@@ -278,10 +278,6 @@ function GameContent({
 
   const send = (action: GameAction) => game.dispatch(action);
   const nextPuzzleId = mode === 'campaign' ? getNextCampaignPuzzleId(puzzle.id) : undefined;
-  const completedRows = game.analysis.rowCounts.filter((count) => count.status === 'match').length;
-  const completedColumns = game.analysis.columnCounts.filter(
-    (count) => count.status === 'match',
-  ).length;
   const selectedShape = SHAPES.find((item) => item.shape === game.state.railShape);
   const selectedToolLabel =
     game.state.selectedTool === 'rail'
@@ -348,24 +344,6 @@ function GameContent({
                   <Text style={styles.metaChipText}>{puzzle.difficulty}</Text>
                 </View>
               ) : null}
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.statusPanel}>
-          <Text style={styles.progressCaption}>PROGRESSION</Text>
-          <View style={styles.statusCounts}>
-            <View style={styles.statusCount}>
-              <Text style={styles.statusCountValue}>
-                {completedRows}/{puzzle.rows}
-              </Text>
-              <Text style={styles.statusCountLabel}>LIGNES</Text>
-            </View>
-            <View style={styles.statusCount}>
-              <Text style={styles.statusCountValue}>
-                {completedColumns}/{puzzle.columns}
-              </Text>
-              <Text style={styles.statusCountLabel}>COLONNES</Text>
             </View>
           </View>
         </View>
@@ -634,50 +612,6 @@ const styles = StyleSheet.create({
     color: theme.gameHud.muted,
     fontSize: 10,
     fontWeight: '800',
-  },
-  statusPanel: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 14,
-    borderWidth: 2,
-    elevation: 2,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    minHeight: 56,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 0,
-  },
-  progressCaption: {
-    color: theme.gameHud.tealDark,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 0.7,
-  },
-  statusCounts: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 5,
-  },
-  statusCount: {
-    alignItems: 'center',
-    gap: 1,
-    minWidth: 35,
-  },
-  statusCountValue: {
-    color: theme.gameHud.tealDark,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  statusCountLabel: {
-    color: theme.gameHud.muted,
-    fontSize: 7,
-    fontWeight: '900',
-    letterSpacing: 0.45,
   },
   loadingState: {
     alignItems: 'center',
