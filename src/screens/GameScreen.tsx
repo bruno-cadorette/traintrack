@@ -41,6 +41,38 @@ const SHAPE_PATHS: Record<RailShape, string> = {
   'west-north': 'M 4 18 Q 18 18 18 4',
 };
 
+type HudIconName = 'back' | 'undo' | 'redo' | 'restart';
+
+const HUD_ICON_PATHS: Record<HudIconName, string> = {
+  back: 'M15 18 L9 12 L15 6',
+  undo: 'M9 7 L4 12 L9 17 M4 12 H13 A6 6 0 1 1 7.7 18',
+  redo: 'M15 7 L20 12 L15 17 M20 12 H11 A6 6 0 1 0 16.3 18',
+  restart: 'M20 11 A8 8 0 1 1 17.4 6.6 M20 4 V11 H13',
+};
+
+function HudIcon({
+  name,
+  color = theme.gameHud.outline,
+  size = 20,
+}: {
+  name: HudIconName;
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Svg height={size} viewBox="0 0 24 24" width={size}>
+      <Path
+        d={HUD_ICON_PATHS[name]}
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2.25}
+      />
+    </Svg>
+  );
+}
+
 function RailShapeIcon({
   shape,
   selected,
@@ -48,8 +80,8 @@ function RailShapeIcon({
   shape: RailShape;
   selected: boolean;
 }) {
-  const railColor = selected ? theme.colors.panel : theme.colors.rail;
-  const highlightColor = selected ? theme.colors.railHighlight : theme.colors.primary;
+  const railColor = selected ? theme.gameHud.panel : theme.gameHud.rail;
+  const highlightColor = selected ? theme.gameHud.yellow : theme.gameHud.teal;
 
   return (
     <Svg height={36} viewBox="0 0 36 36" width={36}>
@@ -73,18 +105,54 @@ function RailShapeIcon({
   );
 }
 
+function UtilityGlyph({
+  kind,
+  selected,
+}: {
+  kind: 'uncertain' | 'empty' | 'erase';
+  selected: boolean;
+}) {
+  const color = selected ? theme.gameHud.panel : theme.gameHud.tealDark;
+
+  if (kind === 'uncertain') {
+    return <Text style={[styles.utilityMark, { color }]}>?</Text>;
+  }
+
+  const path =
+    kind === 'empty'
+      ? 'M6 6 L18 18 M18 6 L6 18'
+      : 'M4 13 L12 5 H19 L21 7 V14 L17 18 H9 Z M10 18 L17 11';
+
+  return (
+    <Svg height={24} viewBox="0 0 24 24" width={24}>
+      <Path
+        d={path}
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2.2}
+      />
+    </Svg>
+  );
+}
+
 function ToolButton({
   label,
   selected,
   onPress,
   icon,
   accessibilityLabel,
+  caption,
+  compact = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   icon?: React.ReactNode;
   accessibilityLabel?: string;
+  caption?: string;
+  compact?: boolean;
 }) {
   return (
     <Pressable
@@ -94,27 +162,60 @@ function ToolButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.toolButton,
+        compact ? styles.shapeToolButton : styles.utilityToolButton,
         selected ? styles.toolButtonSelected : undefined,
         pressed ? styles.pressed : undefined,
       ]}
     >
-      {icon ?? (
+      {icon ? (
+        <View style={styles.toolIcon}>{icon}</View>
+      ) : (
         <Text style={[styles.toolButtonText, selected ? styles.toolButtonTextSelected : undefined]}>
           {label}
         </Text>
       )}
+      {caption ? (
+        <Text style={[styles.toolCaption, selected ? styles.toolCaptionSelected : undefined]}>
+          {caption}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function IconButton({
+  accessibilityLabel,
+  icon,
+  onPress,
+}: {
+  accessibilityLabel: string;
+  icon: HudIconName;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconButton, pressed ? styles.pressed : undefined]}
+    >
+      <HudIcon name={icon} />
     </Pressable>
   );
 }
 
 function ActionButton({
   label,
+  icon,
   onPress,
   disabled = false,
+  danger = false,
 }: {
   label: string;
+  icon: HudIconName;
   onPress: () => void;
   disabled?: boolean;
+  danger?: boolean;
 }) {
   return (
     <Pressable
@@ -124,11 +225,17 @@ function ActionButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.actionButton,
+        danger ? styles.actionButtonDanger : undefined,
         pressed ? styles.pressed : undefined,
         disabled ? styles.disabled : undefined,
       ]}
     >
-      <Text style={styles.actionText}>{label}</Text>
+      <HudIcon
+        color={danger ? theme.gameHud.coral : theme.gameHud.tealDark}
+        name={icon}
+        size={17}
+      />
+      <Text style={[styles.actionText, danger ? styles.actionTextDanger : undefined]}>{label}</Text>
     </Pressable>
   );
 }
@@ -171,6 +278,19 @@ function GameContent({
 
   const send = (action: GameAction) => game.dispatch(action);
   const nextPuzzleId = mode === 'campaign' ? getNextCampaignPuzzleId(puzzle.id) : undefined;
+  const completedRows = game.analysis.rowCounts.filter((count) => count.status === 'match').length;
+  const completedColumns = game.analysis.columnCounts.filter(
+    (count) => count.status === 'match',
+  ).length;
+  const selectedShape = SHAPES.find((item) => item.shape === game.state.railShape);
+  const selectedToolLabel =
+    game.state.selectedTool === 'rail'
+      ? selectedShape?.label ?? 'Rail'
+      : game.state.selectedTool === 'uncertain'
+        ? 'À revoir'
+        : game.state.selectedTool === 'empty'
+          ? 'Vide'
+          : 'Effacer';
 
   const restart = () => {
     if (hasPlayerChanges(game.state)) {
@@ -201,20 +321,53 @@ function GameContent({
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.gameContent}>
         <View style={styles.gameHeader}>
-          <Pressable
+          <IconButton
             accessibilityLabel="Retour à l’écran précédent"
-            accessibilityRole="button"
+            icon="back"
             onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            <Text style={styles.backText}>Retour</Text>
-          </Pressable>
-          <Text style={styles.eyebrow}>{mode === 'daily' ? 'PUZZLE DU JOUR' : 'CAMPAGNE'}</Text>
-          <Text style={styles.gameTitle}>{mode === 'daily' ? date : puzzle.title}</Text>
-          <Text style={styles.gameMeta}>
-            {puzzle.rows} x {puzzle.columns}
-            {puzzle.difficulty ? `  ·  ${puzzle.difficulty}` : ''}
-          </Text>
+          />
+          <View style={styles.stationSign}>
+            <View style={styles.signHeader}>
+              <View style={styles.signBolt} />
+              <Text style={styles.eyebrow}>
+                {mode === 'daily' ? 'PUZZLE DU JOUR' : 'LIGNE DE CAMPAGNE'}
+              </Text>
+              <View style={styles.signBolt} />
+            </View>
+            <Text numberOfLines={1} style={styles.gameTitle}>
+              {mode === 'daily' ? date : puzzle.title}
+            </Text>
+            <View style={styles.metadataRow}>
+              <View style={styles.metaChip}>
+                <Text style={styles.metaChipText}>
+                  {puzzle.rows} × {puzzle.columns}
+                </Text>
+              </View>
+              {puzzle.difficulty ? (
+                <View style={styles.metaChip}>
+                  <Text style={styles.metaChipText}>{puzzle.difficulty}</Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.statusPanel}>
+          <Text style={styles.progressCaption}>PROGRESSION</Text>
+          <View style={styles.statusCounts}>
+            <View style={styles.statusCount}>
+              <Text style={styles.statusCountValue}>
+                {completedRows}/{puzzle.rows}
+              </Text>
+              <Text style={styles.statusCountLabel}>LIGNES</Text>
+            </View>
+            <View style={styles.statusCount}>
+              <Text style={styles.statusCountValue}>
+                {completedColumns}/{puzzle.columns}
+              </Text>
+              <Text style={styles.statusCountLabel}>COLONNES</Text>
+            </View>
+          </View>
         </View>
 
         <PuzzleBoard
@@ -224,8 +377,18 @@ function GameContent({
           puzzle={puzzle}
         />
 
-        <View style={styles.shapeSection}>
-          <Text style={styles.sectionLabel}>FORME DU RAIL</Text>
+        <View style={styles.toolbox}>
+          <View style={styles.toolboxHeader}>
+            <View style={styles.toolboxHeading}>
+              <Text style={styles.toolboxEyebrow}>BOÎTE À OUTILS</Text>
+              <Text style={styles.toolboxTitle}>Pièces de voie</Text>
+            </View>
+            <View style={styles.selectedToolBadge}>
+              <Text numberOfLines={1} style={styles.selectedToolText}>
+                {selectedToolLabel}
+              </Text>
+            </View>
+          </View>
           <View style={styles.shapeGrid}>
             {SHAPES.map((item) => (
               <ToolButton
@@ -241,24 +404,41 @@ function GameContent({
                 key={item.shape}
                 label={item.label}
                 onPress={() => send({ type: 'selectRailShape', shape: item.shape })}
+                compact
                 selected={
                   game.state.selectedTool === 'rail' &&
                   game.state.railShape === item.shape
                 }
               />
             ))}
+          </View>
+          <View style={styles.toolboxDivider} />
+          <View style={styles.utilityRow}>
             <ToolButton
               accessibilityLabel="Marquer la case comme incertaine"
-              label="?"
+              caption="À revoir"
+              icon={
+                <UtilityGlyph
+                  kind="uncertain"
+                  selected={game.state.selectedTool === 'uncertain'}
+                />
+              }
+              label="À revoir"
               onPress={() => send({ type: 'selectTool', tool: 'uncertain' })}
               selected={game.state.selectedTool === 'uncertain'}
             />
             <ToolButton
+              accessibilityLabel="Marquer la case comme vide"
+              caption="Vide"
+              icon={<UtilityGlyph kind="empty" selected={game.state.selectedTool === 'empty'} />}
               label="Vide"
               onPress={() => send({ type: 'selectTool', tool: 'empty' })}
               selected={game.state.selectedTool === 'empty'}
             />
             <ToolButton
+              accessibilityLabel="Effacer la case sélectionnée"
+              caption="Effacer"
+              icon={<UtilityGlyph kind="erase" selected={game.state.selectedTool === 'erase'} />}
               label="Effacer"
               onPress={() => send({ type: 'selectTool', tool: 'erase' })}
               selected={game.state.selectedTool === 'erase'}
@@ -269,15 +449,17 @@ function GameContent({
         <View style={styles.historyRow}>
           <ActionButton
             disabled={!game.canUndo}
+            icon="undo"
             label="Annuler"
             onPress={() => send({ type: 'undo' })}
           />
           <ActionButton
             disabled={!game.canRedo}
+            icon="redo"
             label="Rétablir"
             onPress={() => send({ type: 'redo' })}
           />
-          <ActionButton label="Recommencer" onPress={restart} />
+          <ActionButton danger icon="restart" label="Repartir" onPress={restart} />
         </View>
 
         {game.hasStorageError ? (
@@ -294,7 +476,10 @@ function GameContent({
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.resultCard}>
-            <Text style={styles.resultEyebrow}>BRAVO</Text>
+            <View style={styles.resultBadge}>
+              <Text style={styles.resultBadgeCheck}>✓</Text>
+            </View>
+            <Text style={styles.resultEyebrow}>ARRIVÉE EN GARE</Text>
             <Text style={styles.resultTitle}>Chemin terminé</Text>
             <Text style={styles.resultText}>
               {mode === 'daily'
@@ -360,42 +545,139 @@ export function GameScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   safeArea: {
-    backgroundColor: theme.colors.paper,
+    backgroundColor: theme.gameHud.canvas,
     flex: 1,
   },
   gameContent: {
-    gap: theme.spacing.md,
+    gap: 12,
+    paddingHorizontal: theme.spacing.md,
     paddingBottom: theme.spacing.xl,
   },
   gameHeader: {
-    gap: 4,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.sm,
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
   },
-  backButton: {
-    alignSelf: 'flex-start',
+  iconButton: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 18,
+    borderWidth: 2,
+    elevation: 2,
+    height: 48,
     justifyContent: 'center',
-    minHeight: 48,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 0,
+    width: 48,
   },
-  backText: {
-    color: theme.colors.primary,
-    fontSize: theme.text.body,
-    fontWeight: '800',
+  stationSign: {
+    backgroundColor: theme.gameHud.panelWarm,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 16,
+    borderWidth: 2,
+    elevation: 2,
+    flex: 1,
+    gap: 3,
+    minWidth: 0,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 7,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 0,
+  },
+  signHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 7,
+    justifyContent: 'center',
+  },
+  signBolt: {
+    backgroundColor: theme.gameHud.coral,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 3,
+    borderWidth: 1,
+    height: 6,
+    width: 6,
   },
   eyebrow: {
-    color: theme.colors.accent,
-    fontSize: theme.text.small,
+    color: theme.gameHud.tealDark,
+    fontSize: 9,
     fontWeight: '900',
-    letterSpacing: 2,
+    letterSpacing: 1.1,
   },
   gameTitle: {
-    color: theme.colors.ink,
-    fontSize: theme.text.heading,
+    color: theme.gameHud.outline,
+    fontSize: 18,
+    fontWeight: '900',
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  metadataRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    justifyContent: 'center',
+  },
+  metaChip: {
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.gridLine,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  metaChipText: {
+    color: theme.gameHud.muted,
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  statusPanel: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 14,
+    borderWidth: 2,
+    elevation: 2,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    minHeight: 56,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 0,
+  },
+  progressCaption: {
+    color: theme.gameHud.tealDark,
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 0.7,
+  },
+  statusCounts: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 5,
+  },
+  statusCount: {
+    alignItems: 'center',
+    gap: 1,
+    minWidth: 35,
+  },
+  statusCountValue: {
+    color: theme.gameHud.tealDark,
+    fontSize: 14,
     fontWeight: '900',
   },
-  gameMeta: {
-    color: theme.colors.muted,
-    fontSize: theme.text.small,
+  statusCountLabel: {
+    color: theme.gameHud.muted,
+    fontSize: 7,
+    fontWeight: '900',
+    letterSpacing: 0.45,
   },
   loadingState: {
     alignItems: 'center',
@@ -410,152 +692,275 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg,
   },
   title: {
-    color: theme.colors.ink,
+    color: theme.gameHud.outline,
     fontSize: theme.text.heading,
     fontWeight: '900',
   },
   subtitle: {
-    color: theme.colors.muted,
+    color: theme.gameHud.muted,
     fontSize: theme.text.body,
     lineHeight: 24,
   },
-  shapeSection: {
+  toolbox: {
+    backgroundColor: theme.gameHud.panelWarm,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 18,
+    borderWidth: 2,
+    elevation: 2,
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.lg,
+    padding: theme.spacing.sm,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 0,
   },
-  sectionLabel: {
-    color: theme.colors.muted,
-    fontSize: 11,
+  toolboxHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  toolboxHeading: {
+    gap: 2,
+  },
+  toolboxEyebrow: {
+    color: theme.gameHud.tealDark,
+    fontSize: 9,
     fontWeight: '900',
-    letterSpacing: 1,
-    marginTop: theme.spacing.sm,
+    letterSpacing: 0.9,
+  },
+  toolboxTitle: {
+    color: theme.gameHud.outline,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  selectedToolBadge: {
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    maxWidth: 112,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  selectedToolText: {
+    color: theme.gameHud.tealDark,
+    fontSize: 10,
+    fontWeight: '900',
   },
   shapeGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
+    gap: 4,
+    justifyContent: 'space-between',
   },
   toolButton: {
     alignItems: 'center',
-    backgroundColor: theme.colors.panel,
-    borderColor: theme.colors.line,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 11,
+    borderWidth: 1.5,
     justifyContent: 'center',
-    minHeight: 48,
-    minWidth: 76,
-    paddingHorizontal: theme.spacing.sm,
   },
   toolButtonSelected: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+    backgroundColor: theme.gameHud.teal,
+    borderWidth: 2,
+  },
+  shapeToolButton: {
+    flex: 1,
+    minHeight: 50,
+    paddingHorizontal: 1,
+  },
+  utilityToolButton: {
+    flex: 1,
+    gap: 1,
+    minHeight: 56,
+    paddingHorizontal: 2,
+    paddingVertical: 4,
+  },
+  toolIcon: {
+    alignItems: 'center',
+    height: 36,
+    justifyContent: 'center',
+    width: '100%',
+  },
+  toolCaption: {
+    color: theme.gameHud.outline,
+    fontSize: 9,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  toolCaptionSelected: {
+    color: theme.gameHud.panel,
+  },
+  utilityMark: {
+    fontSize: 22,
+    fontWeight: '900',
+    lineHeight: 26,
+  },
+  toolboxDivider: {
+    backgroundColor: theme.gameHud.outline,
+    height: 1,
+    opacity: 0.18,
+  },
+  utilityRow: {
+    flexDirection: 'row',
+    gap: 6,
   },
   toolButtonText: {
-    color: theme.colors.ink,
+    color: theme.gameHud.outline,
     fontSize: theme.text.small,
-    fontWeight: '700',
+    fontWeight: '900',
   },
   toolButtonTextSelected: {
-    color: theme.colors.panel,
+    color: theme.gameHud.panel,
   },
   historyRow: {
     flexDirection: 'row',
-    gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.lg,
+    gap: 6,
   },
   actionButton: {
     alignItems: 'center',
-    backgroundColor: theme.colors.panel,
-    borderColor: theme.colors.line,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 12,
+    borderWidth: 1.5,
     flex: 1,
+    flexDirection: 'row',
+    gap: 4,
     justifyContent: 'center',
     minHeight: 48,
-    paddingHorizontal: theme.spacing.sm,
+    paddingHorizontal: 4,
+  },
+  actionButtonDanger: {
+    backgroundColor: '#FFF2E9',
+    borderColor: theme.gameHud.coral,
   },
   actionText: {
-    color: theme.colors.ink,
-    fontSize: theme.text.small,
-    fontWeight: '800',
+    color: theme.gameHud.outline,
+    fontSize: 10,
+    fontWeight: '900',
     textAlign: 'center',
+  },
+  actionTextDanger: {
+    color: theme.gameHud.coral,
   },
   disabled: {
     opacity: 0.4,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.82,
+    transform: [{ translateY: 1 }],
   },
   storageWarning: {
-    color: theme.colors.danger,
+    backgroundColor: theme.colors.dangerHighlight,
+    borderColor: theme.gameHud.signalRed,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    color: theme.gameHud.signalRed,
     fontSize: theme.text.small,
-    paddingHorizontal: theme.spacing.lg,
+    fontWeight: '700',
+    lineHeight: 19,
+    padding: theme.spacing.sm,
   },
   primaryButton: {
     alignItems: 'center',
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.md,
+    backgroundColor: theme.gameHud.teal,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 14,
+    borderWidth: 2,
+    elevation: 2,
     justifyContent: 'center',
     minHeight: 54,
     paddingHorizontal: theme.spacing.md,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 0,
   },
   primaryButtonText: {
-    color: theme.colors.panel,
+    color: theme.gameHud.panel,
     fontSize: theme.text.body,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   modalBackdrop: {
     alignItems: 'center',
-    backgroundColor: 'rgba(23, 33, 43, 0.5)',
+    backgroundColor: 'rgba(45, 59, 68, 0.62)',
     flex: 1,
     justifyContent: 'center',
     padding: theme.spacing.lg,
   },
   resultCard: {
-    backgroundColor: theme.colors.paper,
-    borderRadius: theme.radius.lg,
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 20,
+    borderWidth: 2,
+    elevation: 6,
     gap: theme.spacing.md,
     maxWidth: 380,
     padding: theme.spacing.lg,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 0,
     width: '100%',
   },
+  resultBadge: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.yellow,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 27,
+    borderWidth: 2,
+    height: 54,
+    justifyContent: 'center',
+    width: 54,
+  },
+  resultBadgeCheck: {
+    color: theme.gameHud.tealDark,
+    fontSize: 30,
+    fontWeight: '900',
+    lineHeight: 34,
+  },
   resultEyebrow: {
-    color: theme.colors.success,
+    color: theme.gameHud.tealDark,
     fontSize: theme.text.small,
     fontWeight: '900',
-    letterSpacing: 2,
+    letterSpacing: 1.2,
   },
   resultTitle: {
-    color: theme.colors.ink,
+    color: theme.gameHud.outline,
     fontSize: theme.text.heading,
     fontWeight: '900',
+    textAlign: 'center',
   },
   resultText: {
-    color: theme.colors.muted,
+    color: theme.gameHud.muted,
     fontSize: theme.text.body,
     lineHeight: 23,
+    textAlign: 'center',
   },
   secondaryModalButton: {
     alignItems: 'center',
-    borderColor: theme.colors.line,
+    alignSelf: 'stretch',
+    borderColor: theme.gameHud.gridLine,
     borderRadius: theme.radius.md,
-    borderWidth: 1,
+    borderWidth: 1.5,
     justifyContent: 'center',
     minHeight: 52,
   },
   secondaryModalText: {
-    color: theme.colors.primaryDark,
+    color: theme.gameHud.tealDark,
     fontSize: theme.text.body,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   replayButton: {
     alignItems: 'center',
+    alignSelf: 'stretch',
     minHeight: 48,
     justifyContent: 'center',
   },
   replayText: {
-    color: theme.colors.muted,
+    color: theme.gameHud.muted,
     fontSize: theme.text.small,
-    fontWeight: '800',
+    fontWeight: '900',
   },
 });

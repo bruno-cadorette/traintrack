@@ -15,6 +15,7 @@ type TrackCellProps = {
   position: Position;
   size: number;
   fixed: boolean;
+  invalid?: boolean;
   endpoint?: 'entry' | 'exit';
   endpointSide?: Direction;
   onPress: () => void;
@@ -55,6 +56,7 @@ export function TrackCell({
   position,
   size,
   fixed,
+  invalid = false,
   endpoint,
   endpointSide,
   onPress,
@@ -69,7 +71,12 @@ export function TrackCell({
     : '';
   const label = `Ligne ${position.row + 1}, colonne ${position.column + 1}, ${cellDescription(
     cell,
-  )}${endpointLabel ? `, ${endpointLabel}` : ''}${fixed ? ', case imposée' : ''}`;
+  )}${endpointLabel ? `, ${endpointLabel}` : ''}${fixed ? ', case imposée' : ''}${
+    invalid ? ', rail incompatible avec une case voisine' : ''
+  }`;
+  const railStrokeWidth = Math.min(18, Math.max(8, size * 0.22));
+  const railHighlightWidth = Math.max(2, railStrokeWidth * 0.32);
+  const uncertaintyFontSize = Math.min(42, Math.max(26, size * 0.45));
 
   return (
     <Pressable
@@ -92,6 +99,7 @@ export function TrackCell({
         { width: size, height: size },
         pressed && !fixed ? styles.pressed : undefined,
         fixed ? styles.fixed : undefined,
+        invalid ? styles.invalid : undefined,
       ]}
     >
       <Svg height={size} width={size}>
@@ -100,18 +108,18 @@ export function TrackCell({
             <Path
               d={railPath(size, cell.connections)}
               fill="none"
-              stroke={theme.colors.rail}
+              stroke={theme.gameHud.rail}
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeWidth={10}
+              strokeWidth={railStrokeWidth}
             />
             <Path
               d={railPath(size, cell.connections)}
               fill="none"
-              stroke={theme.colors.railHighlight}
+              stroke={theme.gameHud.railShine}
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeWidth={3}
+              strokeWidth={railHighlightWidth}
             />
           </>
         ) : null}
@@ -121,15 +129,15 @@ export function TrackCell({
               d={`M ${size * 0.35} ${size * 0.35} L ${size * 0.65} ${
                 size * 0.65
               }`}
-              stroke={theme.colors.muted}
-              strokeWidth={2}
+              stroke={theme.gameHud.muted}
+              strokeWidth={Math.max(2, size * 0.035)}
             />
             <Path
               d={`M ${size * 0.65} ${size * 0.35} L ${size * 0.35} ${
                 size * 0.65
               }`}
-              stroke={theme.colors.muted}
-              strokeWidth={2}
+              stroke={theme.gameHud.muted}
+              strokeWidth={Math.max(2, size * 0.035)}
             />
           </>
         ) : null}
@@ -137,16 +145,23 @@ export function TrackCell({
           <Circle
             cx={endpointSide ? points[endpointSide](size).split(',')[0] : size / 2}
             cy={endpointSide ? points[endpointSide](size).split(',')[1] : size / 2}
-            fill={endpoint === 'entry' ? theme.colors.success : theme.colors.accent}
-            r={6}
-            stroke={theme.colors.panel}
+            fill={endpoint === 'entry' ? theme.gameHud.green : theme.gameHud.coral}
+            r={Math.min(12, Math.max(6, size * 0.14))}
+            stroke={theme.gameHud.panel}
             strokeWidth={2}
           />
         ) : null}
       </Svg>
       {cell.kind === 'uncertain' ? (
         <View pointerEvents="none" style={styles.uncertainOverlay}>
-          <Text style={styles.uncertainMark}>?</Text>
+          <Text
+            style={[
+              styles.uncertainMark,
+              { fontSize: uncertaintyFontSize, lineHeight: uncertaintyFontSize * 1.1 },
+            ]}
+          >
+            ?
+          </Text>
         </View>
       ) : null}
       {fixed ? <Text style={styles.fixedMark}>•</Text> : null}
@@ -171,20 +186,23 @@ export function TrackCell({
 const styles = StyleSheet.create({
   cell: {
     alignItems: 'center',
-    backgroundColor: theme.colors.panel,
-    borderColor: theme.colors.line,
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.gridLine,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
     overflow: 'visible',
   },
   pressed: {
-    backgroundColor: theme.colors.railHighlight,
+    backgroundColor: theme.gameHud.activeSoft,
   },
   fixed: {
-    backgroundColor: '#E8F0F1',
+    backgroundColor: theme.gameHud.fixed,
+  },
+  invalid: {
+    backgroundColor: theme.colors.dangerHighlight,
   },
   fixedMark: {
-    color: theme.colors.primaryDark,
+    color: theme.gameHud.tealDark,
     fontSize: 20,
     lineHeight: 16,
     position: 'absolute',
@@ -192,7 +210,7 @@ const styles = StyleSheet.create({
     top: 0,
   },
   uncertainMark: {
-    color: theme.colors.primary,
+    color: theme.gameHud.tealDark,
     fontSize: 26,
     fontWeight: '900',
   },
@@ -203,7 +221,7 @@ const styles = StyleSheet.create({
   },
   endpointLabel: {
     alignItems: 'center',
-    backgroundColor: theme.colors.ink,
+    backgroundColor: theme.gameHud.outline,
     borderRadius: 8,
     height: 16,
     justifyContent: 'center',
@@ -215,7 +233,7 @@ const styles = StyleSheet.create({
   southLabel: { bottom: -8, left: '50%' },
   westLabel: { left: -8, top: '50%' },
   endpointText: {
-    color: theme.colors.panel,
+    color: theme.gameHud.panel,
     fontSize: 10,
     fontWeight: '800',
   },

@@ -1,5 +1,9 @@
 import { PUZZLES, validatePuzzleCatalog } from '../../src/content/puzzles';
-import { analyzeGrid, createInitialGrid } from '../../src/game/rules';
+import {
+  analyzeGrid,
+  createInitialGrid,
+  isRailPlacementInvalid,
+} from '../../src/game/rules';
 import { railCell } from '../../src/game/types';
 
 describe('puzzle rules', () => {
@@ -31,6 +35,20 @@ describe('puzzle rules', () => {
 
     expect(unfinished.status).toBe('incomplete');
     expect(analyzeGrid(puzzle, tooManyRails).status).toBe('invalid');
+  });
+
+  it('detects a rail that does not connect to an adjacent rail', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+    const compatibleGrid = createInitialGrid(puzzle);
+    compatibleGrid[1] = railCell(['west', 'east']);
+    const grid = createInitialGrid(puzzle);
+    grid[1] = railCell(['east', 'south']);
+
+    expect(isRailPlacementInvalid(puzzle, compatibleGrid, 1)).toBe(false);
+    expect(isRailPlacementInvalid(puzzle, grid, 1)).toBe(true);
   });
 
   it('validates the embedded catalog structure', () => {

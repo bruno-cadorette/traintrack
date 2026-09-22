@@ -176,6 +176,76 @@ export function isFixedCell(puzzle: PuzzleDefinition, index: number): boolean {
   return Boolean(getForcedCell(puzzle, positionForIndex(puzzle, index)));
 }
 
+export function isRailPlacementInvalid(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  index: number,
+): boolean {
+  const cell = grid[index];
+  if (!isRailCell(cell)) {
+    return false;
+  }
+  if (!isValidConnections(cell.connections)) {
+    return true;
+  }
+
+  const position = positionForIndex(puzzle, index);
+  const forcedCell = getForcedCell(puzzle, position);
+  if (forcedCell && !sameConnections(cell.connections, forcedCell.connections)) {
+    return true;
+  }
+
+  for (const direction of cell.connections) {
+    const next = move(position, direction);
+    if (!isInside(puzzle, next)) {
+      const isExpectedEndpoint =
+        (cellKey(position) === cellKey(puzzle.entry.position) &&
+          direction === puzzle.entry.side) ||
+        (cellKey(position) === cellKey(puzzle.exit.position) &&
+          direction === puzzle.exit.side);
+      if (!isExpectedEndpoint) {
+        return true;
+      }
+      continue;
+    }
+
+    const nextCell = grid[indexForPosition(puzzle, next)];
+    if (nextCell?.kind === 'empty') {
+      return true;
+    }
+    if (isRailCell(nextCell) && !hasConnection(nextCell, oppositeDirection(direction))) {
+      return true;
+    }
+  }
+
+  for (const direction of DIRECTIONS) {
+    const next = move(position, direction);
+    if (!isInside(puzzle, next)) {
+      continue;
+    }
+
+    const nextCell = grid[indexForPosition(puzzle, next)];
+    if (
+      isRailCell(nextCell) &&
+      hasConnection(nextCell, oppositeDirection(direction)) &&
+      !cell.connections.includes(direction)
+    ) {
+      return true;
+    }
+  }
+
+  for (const endpoint of [puzzle.entry, puzzle.exit]) {
+    if (
+      cellKey(position) === cellKey(endpoint.position) &&
+      !hasConnection(cell, endpoint.side)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function createInitialGrid(puzzle: PuzzleDefinition): Grid {
   const grid: Grid = Array.from({ length: puzzle.rows * puzzle.columns }, () => ({
     kind: 'unknown' as const,

@@ -9,12 +9,13 @@ import {
 
 import { theme } from '../../app/theme';
 import {
+  GridAnalysis,
   cellKey,
   isFixedCell,
+  isRailPlacementInvalid,
 } from '../rules';
 import { CellState, Direction, Grid, Position, PuzzleDefinition } from '../types';
 import { TrackCell } from './TrackCell';
-import { GridAnalysis } from '../rules';
 
 type PuzzleBoardProps = {
   puzzle: PuzzleDefinition;
@@ -38,12 +39,12 @@ function endpointForPosition(
 
 function countColor(status: 'under' | 'match' | 'over') {
   if (status === 'match') {
-    return theme.colors.success;
+    return theme.gameHud.green;
   }
   if (status === 'over') {
-    return theme.colors.danger;
+    return theme.gameHud.signalRed;
   }
-  return theme.colors.muted;
+  return theme.gameHud.muted;
 }
 
 function safeCell(cell: CellState | undefined): CellState {
@@ -58,9 +59,16 @@ export function PuzzleBoard({
 }: PuzzleBoardProps) {
   const { width } = useWindowDimensions();
   const clueSize = 42;
-  const available = Math.max(220, width - 48 - clueSize);
-  const cellSize = Math.min(64, Math.max(48, Math.floor(available / puzzle.columns)));
+  const boardSize = Math.max(220, Math.min(360, width - 32));
+  const gridAreaSize = boardSize - 4 - clueSize;
+  const cellSize = Math.floor(
+    Math.min(gridAreaSize / puzzle.columns, gridAreaSize / puzzle.rows),
+  );
+  const clueFontSize = Math.min(24, Math.max(15, Math.round(cellSize * 0.32)));
   const boardWidth = cellSize * puzzle.columns;
+  const boardHeight = cellSize * puzzle.rows;
+  const gridOffsetX = (gridAreaSize - boardWidth) / 2;
+  const gridOffsetY = (gridAreaSize - boardHeight) / 2;
   const boardRef = useRef<View>(null);
   const originRef = useRef({ x: 0, y: 0 });
   const activeDragRef = useRef(false);
@@ -75,8 +83,11 @@ export function PuzzleBoard({
   interactionRef.current = { puzzle, cellSize, clueSize, onCellPress };
 
   const paintAtPoint = (pageX: number, pageY: number) => {
-    const { puzzle: currentPuzzle, cellSize: currentCellSize, clueSize: currentClueSize } =
-      interactionRef.current;
+    const {
+      puzzle: currentPuzzle,
+      cellSize: currentCellSize,
+      clueSize: currentClueSize,
+    } = interactionRef.current;
     const column = Math.floor(
       (pageX - originRef.current.x - currentClueSize) / currentCellSize,
     );
@@ -205,17 +216,33 @@ export function PuzzleBoard({
       horizontal
       showsHorizontalScrollIndicator={false}
     >
-      <View style={styles.boardShell}>
-        <View style={styles.columnCluesRow}>
-          <View style={{ width: clueSize }} />
+      <View style={[styles.boardShell, { height: boardSize, width: boardSize }]}>
+        <View
+          style={[
+            styles.columnCluesRow,
+            {
+              height: clueSize,
+              left: 0,
+              top: gridOffsetY,
+              width: clueSize + gridOffsetX + boardWidth,
+            },
+          ]}
+        >
+          <View style={{ height: clueSize, width: clueSize + gridOffsetX }} />
           <View style={[styles.columnClues, { width: boardWidth }]}>
             {puzzle.columnClues.map((clue, index) => (
-              <View key={`column-clue-${index}`} style={{ width: cellSize }}>
+              <View
+                key={`column-clue-${index}`}
+                style={[styles.columnClueCell, { height: clueSize, width: cellSize }]}
+              >
                 <Text
                   accessibilityLabel={`Indice colonne ${index + 1} : ${clue}`}
                   style={[
                     styles.clue,
-                    { color: countColor(analysis.columnCounts[index]?.status ?? 'under') },
+                    {
+                      color: countColor(analysis.columnCounts[index]?.status ?? 'under'),
+                      fontSize: clueFontSize,
+                    },
                   ]}
                 >
                   {clue}
@@ -224,7 +251,18 @@ export function PuzzleBoard({
             ))}
           </View>
         </View>
-        <View ref={boardRef} style={styles.rowsTouchArea}>
+        <View
+          ref={boardRef}
+          style={[
+            styles.rowsTouchArea,
+            {
+              height: boardHeight,
+              left: gridOffsetX,
+              top: clueSize + gridOffsetY,
+              width: clueSize + boardWidth,
+            },
+          ]}
+        >
           {puzzle.rowClues.map((clue, row) => (
             <View key={`row-${row}`} style={styles.boardRow}>
               <Text
@@ -232,7 +270,11 @@ export function PuzzleBoard({
                 style={[
                   styles.clue,
                   styles.rowClue,
-                  { width: clueSize, color: countColor(analysis.rowCounts[row]?.status ?? 'under') },
+                  {
+                    width: clueSize,
+                    color: countColor(analysis.rowCounts[row]?.status ?? 'under'),
+                    fontSize: clueFontSize,
+                  },
                 ]}
               >
                 {clue}
@@ -242,13 +284,15 @@ export function PuzzleBoard({
                   const position = { row, column };
                   const index = row * puzzle.columns + column;
                   const endpoint = endpointForPosition(position, puzzle);
+                  const fixed = isFixedCell(puzzle, index);
                   return (
                     <TrackCell
                       key={`${row}-${column}`}
                       cell={safeCell(grid[index])}
                       endpoint={endpoint?.type}
                       endpointSide={endpoint?.side}
-                      fixed={isFixedCell(puzzle, index)}
+                      fixed={fixed}
+                      invalid={!fixed && isRailPlacementInvalid(puzzle, grid, index)}
                       onDragEnd={resetGesture}
                       onDragMove={handleDragMove}
                       onDragStart={(pageX, pageY) => handleDragStart(index, pageX, pageY)}
@@ -269,36 +313,47 @@ export function PuzzleBoard({
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingHorizontal: theme.spacing.sm,
+    alignItems: 'center',
   },
   boardShell: {
     alignSelf: 'center',
-    backgroundColor: theme.colors.panel,
-    borderColor: theme.colors.line,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: theme.radius.md,
+    borderWidth: 2,
+    elevation: 2,
     overflow: 'visible',
-    paddingBottom: 1,
-    paddingTop: theme.spacing.sm,
+    position: 'relative',
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 0,
   },
   columnCluesRow: {
     flexDirection: 'row',
+    position: 'absolute',
   },
   columnClues: {
     flexDirection: 'row',
+  },
+  columnClueCell: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 2,
   },
   boardRow: {
     flexDirection: 'row',
   },
   rowsTouchArea: {
-    alignSelf: 'flex-start',
+    position: 'absolute',
   },
   cellsRow: {
     flexDirection: 'row',
   },
   clue: {
+    color: theme.gameHud.outline,
     fontSize: theme.text.clue,
-    fontWeight: '800',
+    fontWeight: '900',
     textAlign: 'center',
   },
   rowClue: {
