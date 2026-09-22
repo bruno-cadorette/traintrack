@@ -224,23 +224,6 @@ function GameContent({
           puzzle={puzzle}
         />
 
-        <View style={styles.progressPanel}>
-          <Text style={styles.progressTitle}>
-            {game.analysis.status === 'invalid'
-              ? 'Une contrainte est dépassée'
-              : game.analysis.status === 'solved'
-                ? 'Chemin complet'
-                : 'Construction en cours'}
-          </Text>
-          <Text style={styles.progressText}>
-            {game.analysis.railCount} rail{game.analysis.railCount > 1 ? 's' : ''} posé
-            {game.analysis.railCount > 1 ? 's' : ''}. Les cases restantes peuvent rester inconnues.
-          </Text>
-          {game.analysis.violations[0] ? (
-            <Text style={styles.violation}>{game.analysis.violations[0].message}</Text>
-          ) : null}
-        </View>
-
         <View style={styles.shapeSection}>
           <Text style={styles.sectionLabel}>FORME DU RAIL</Text>
           <View style={styles.shapeGrid}>
@@ -435,30 +418,6 @@ const styles = StyleSheet.create({
     color: theme.colors.muted,
     fontSize: theme.text.body,
     lineHeight: 24,
-  },
-  progressPanel: {
-    backgroundColor: theme.colors.panel,
-    borderColor: theme.colors.line,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    gap: 4,
-    marginHorizontal: theme.spacing.lg,
-    padding: theme.spacing.md,
-  },
-  progressTitle: {
-    color: theme.colors.ink,
-    fontSize: theme.text.body,
-    fontWeight: '800',
-  },
-  progressText: {
-    color: theme.colors.muted,
-    fontSize: theme.text.small,
-    lineHeight: 18,
-  },
-  violation: {
-    color: theme.colors.danger,
-    fontSize: theme.text.small,
-    lineHeight: 18,
   },
   shapeSection: {
     gap: theme.spacing.sm,

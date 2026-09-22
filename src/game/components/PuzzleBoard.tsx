@@ -66,6 +66,9 @@ export function PuzzleBoard({
   const activeDragRef = useRef(false);
   const originReadyRef = useRef(false);
   const pendingPointRef = useRef<{ x: number; y: number } | null>(null);
+  const dragStartPointRef = useRef<{ x: number; y: number } | null>(null);
+  const dragStartIndexRef = useRef<number | null>(null);
+  const draggingRef = useRef(false);
   const lastTouchPointRef = useRef<{ x: number; y: number } | null>(null);
   const lastIndexRef = useRef<number | null>(null);
   const interactionRef = useRef({ puzzle, cellSize, clueSize, onCellPress });
@@ -122,13 +125,32 @@ export function PuzzleBoard({
     activeDragRef.current = false;
     originReadyRef.current = false;
     pendingPointRef.current = null;
+    dragStartPointRef.current = null;
+    dragStartIndexRef.current = null;
+    draggingRef.current = false;
     lastTouchPointRef.current = null;
     lastIndexRef.current = null;
   };
 
-  const handleDragStart = (pageX: number, pageY: number) => {
+  const activateDrag = (pageX: number, pageY: number) => {
+    const startPoint = dragStartPointRef.current;
+    const startIndex = dragStartIndexRef.current;
+    if (!startPoint || startIndex === null || draggingRef.current) {
+      return;
+    }
+
+    draggingRef.current = true;
+    lastTouchPointRef.current = startPoint;
+    lastIndexRef.current = startIndex;
+    interactionRef.current.onCellPress(startIndex);
+    paintBetweenPoints(pageX, pageY);
+  };
+
+  const handleDragStart = (index: number, pageX: number, pageY: number) => {
     resetGesture();
     activeDragRef.current = true;
+    dragStartIndexRef.current = index;
+    dragStartPointRef.current = { x: pageX, y: pageY };
     pendingPointRef.current = { x: pageX, y: pageY };
     boardRef.current?.measureInWindow((x, y) => {
       if (!activeDragRef.current) {
@@ -137,8 +159,15 @@ export function PuzzleBoard({
       originRef.current = { x, y };
       originReadyRef.current = true;
       const pendingPoint = pendingPointRef.current;
-      if (pendingPoint) {
-        paintBetweenPoints(pendingPoint.x, pendingPoint.y);
+      const startPoint = dragStartPointRef.current;
+      if (pendingPoint && startPoint) {
+        const distance = Math.max(
+          Math.abs(pendingPoint.x - startPoint.x),
+          Math.abs(pendingPoint.y - startPoint.y),
+        );
+        if (distance >= 12) {
+          activateDrag(pendingPoint.x, pendingPoint.y);
+        }
       }
     });
   };
@@ -148,9 +177,26 @@ export function PuzzleBoard({
       return;
     }
     pendingPointRef.current = { x: pageX, y: pageY };
-    if (originReadyRef.current) {
-      paintBetweenPoints(pageX, pageY);
+    const startPoint = dragStartPointRef.current;
+    if (!startPoint) {
+      return;
     }
+
+    const distance = Math.max(
+      Math.abs(pageX - startPoint.x),
+      Math.abs(pageY - startPoint.y),
+    );
+    if (distance < 12) {
+      return;
+    }
+    if (!originReadyRef.current) {
+      return;
+    }
+    if (!draggingRef.current) {
+      activateDrag(pageX, pageY);
+      return;
+    }
+    paintBetweenPoints(pageX, pageY);
   };
 
   return (
@@ -205,7 +251,7 @@ export function PuzzleBoard({
                       fixed={isFixedCell(puzzle, index)}
                       onDragEnd={resetGesture}
                       onDragMove={handleDragMove}
-                      onDragStart={handleDragStart}
+                      onDragStart={(pageX, pageY) => handleDragStart(index, pageX, pageY)}
                       onPress={() => onCellPress(index)}
                       position={position}
                       size={cellSize}
