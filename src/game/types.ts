@@ -1,0 +1,95 @@
+export const DIRECTIONS = ['north', 'east', 'south', 'west'] as const;
+
+export type Direction = (typeof DIRECTIONS)[number];
+
+export type Position = {
+  row: number;
+  column: number;
+};
+
+export type Endpoint = {
+  position: Position;
+  side: Direction;
+};
+
+export type RailConnections = readonly [Direction, Direction];
+
+export type RailShape =
+  | 'horizontal'
+  | 'vertical'
+  | 'north-east'
+  | 'east-south'
+  | 'south-west'
+  | 'west-north';
+
+export type UnknownCell = {
+  kind: 'unknown';
+};
+
+export type EmptyCell = {
+  kind: 'empty';
+};
+
+export type UncertainCell = {
+  kind: 'uncertain';
+};
+
+export type RailCell = {
+  kind: 'rail';
+  connections: RailConnections;
+};
+
+export type CellState = UnknownCell | EmptyCell | UncertainCell | RailCell;
+
+export type Grid = CellState[];
+
+export type ForcedCell = {
+  position: Position;
+  connections: RailConnections;
+};
+
+export type PuzzleDefinition = {
+  id: string;
+  title: string;
+  difficulty?: string;
+  rows: number;
+  columns: number;
+  rowClues: readonly number[];
+  columnClues: readonly number[];
+  entry: Endpoint;
+  exit: Endpoint;
+  forcedCells?: readonly ForcedCell[];
+};
+
+export type GameTool = 'rail' | 'empty' | 'uncertain' | 'erase';
+
+export type GameState = {
+  puzzleId: string;
+  grid: Grid;
+  initialGrid: Grid;
+  past: Grid[];
+  future: Grid[];
+  selectedTool: GameTool;
+  railShape: RailShape;
+};
+
+export type GameAction =
+  | { type: 'selectTool'; tool: GameTool }
+  | { type: 'selectRailShape'; shape: RailShape }
+  | { type: 'paintCell'; index: number }
+  | { type: 'setCell'; index: number; cell: CellState }
+  | { type: 'undo' }
+  | { type: 'redo' }
+  | { type: 'restart' }
+  | { type: 'hydrate'; grid: Grid };
+
+export const unknownCell = (): UnknownCell => ({ kind: 'unknown' });
+
+export const emptyCell = (): EmptyCell => ({ kind: 'empty' });
+
+export const uncertainCell = (): UncertainCell => ({ kind: 'uncertain' });
+
+export const railCell = (connections: RailConnections): RailCell => ({
+  kind: 'rail',
+  connections,
+});

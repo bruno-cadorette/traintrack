@@ -1,0 +1,47 @@
+import { PUZZLES } from '../../src/content/puzzles';
+import { analyzeGrid } from '../../src/game/rules';
+import { createGameState, gameReducer } from '../../src/game/reducer';
+
+describe('game reducer', () => {
+  it('supports painting, undo, redo and immutable forced cells', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+    const initial = createGameState(puzzle);
+    const painted = gameReducer(initial, { type: 'paintCell', index: 1 }, puzzle);
+    const unchanged = gameReducer(painted, { type: 'paintCell', index: 0 }, puzzle);
+    const undone = gameReducer(painted, { type: 'undo' }, puzzle);
+    const redone = gameReducer(undone, { type: 'redo' }, puzzle);
+
+    expect(painted.grid[1]?.kind).toBe('rail');
+    expect(unchanged.grid[0]?.kind).toBe('rail');
+    expect(undone.grid[1]?.kind).toBe('unknown');
+    expect(redone.grid[1]?.kind).toBe('rail');
+  });
+
+  it('keeps a restart compatible with the puzzle rules', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+    let state = createGameState(puzzle);
+    state = gameReducer(state, { type: 'paintCell', index: 1 }, puzzle);
+    state = gameReducer(state, { type: 'restart' }, puzzle);
+
+    expect(analyzeGrid(puzzle, state.grid).railCount).toBe(1);
+  });
+
+  it('supports an uncertain annotation without counting it as a rail', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+    let state = createGameState(puzzle);
+    state = gameReducer(state, { type: 'selectTool', tool: 'uncertain' }, puzzle);
+    state = gameReducer(state, { type: 'paintCell', index: 1 }, puzzle);
+
+    expect(state.grid[1]?.kind).toBe('uncertain');
+    expect(analyzeGrid(puzzle, state.grid).railCount).toBe(1);
+  });
+});

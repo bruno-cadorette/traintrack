@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Train Track",
+    "slug": "traintrack",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "traintrack",
+    "assetBundlePatterns": ["**/*"],
+    "android": {
+      "package": "com.traintrack.app"
+    }
+  }
+}

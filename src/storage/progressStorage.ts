@@ -1,0 +1,260 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { isDateKey } from '../game/daily';
+import { CellState, Grid, RailConnections } from '../game/types';
+import { isValidConnections } from '../game/rules';
+
+export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v1';
+export const PROGRESS_VERSION = 1 as const;
+
+export type SavedDraft = {
+  puzzleId: string;
+  grid: Grid;
+};
+
+export type DailyDraft = SavedDraft & {
+  date: string;
+};
+
+export type ProgressDocument = {
+  version: typeof PROGRESS_VERSION;
+  completedCampaignIds: string[];
+  campaignDrafts: Record<string, SavedDraft>;
+  dailyDraft: DailyDraft | null;
+  completedDaily: Record<string, string>;
+};
+
+export type StorageLike = Pick<
+  typeof AsyncStorage,
+  'getItem' | 'setItem'
+>;
+
+export type ProgressLoadResult = {
+  document: ProgressDocument;
+  found: boolean;
+  canPersist: boolean;
+  warning?: string;
+};
+
+export function createEmptyProgress(): ProgressDocument {
+  return {
+    version: PROGRESS_VERSION,
+    completedCampaignIds: [],
+    campaignDrafts: {},
+    dailyDraft: null,
+    completedDaily: {},
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isCell(value: unknown): value is CellState {
+  if (!isRecord(value) || typeof value.kind !== 'string') {
+    return false;
+  }
+  if (
+    value.kind === 'unknown' ||
+    value.kind === 'empty' ||
+    value.kind === 'uncertain'
+  ) {
+    return Object.keys(value).every((key) => key === 'kind');
+  }
+  return value.kind === 'rail' && isValidConnections(value.connections);
+}
+
+function parseGrid(value: unknown): Grid | null {
+  if (!Array.isArray(value) || value.length === 0 || !value.every(isCell)) {
+    return null;
+  }
+  return value.map((cell) => {
+    if (cell.kind === 'rail') {
+      return {
+        kind: 'rail' as const,
+        connections: [cell.connections[0], cell.connections[1]] as RailConnections,
+      };
+    }
+    return { kind: cell.kind };
+  });
+}
+
+function parseDraft(value: unknown): SavedDraft | null {
+  if (!isRecord(value) || typeof value.puzzleId !== 'string') {
+    return null;
+  }
+  const grid = parseGrid(value.grid);
+  return grid ? { puzzleId: value.puzzleId, grid } : null;
+}
+
+function parseDailyDraft(value: unknown): DailyDraft | null {
+  if (!isRecord(value) || !isDateKey(value.date)) {
+    return null;
+  }
+  const draft = parseDraft(value);
+  return draft ? { ...draft, date: value.date } : null;
+}
+
+function parseCompletedIds(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return Array.from(
+    new Set(value.filter((item): item is string => typeof item === 'string')),
+  );
+}
+
+function parseCompletedDaily(value: unknown): Record<string, string> {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const result: Record<string, string> = {};
+  for (const [date, puzzleId] of Object.entries(value)) {
+    if (isDateKey(date) && typeof puzzleId === 'string') {
+      result[date] = puzzleId;
+    }
+  }
+  return result;
+}
+
+export function parseProgress(value: unknown): {
+  document: ProgressDocument;
+  recovered: boolean;
+  warning?: string;
+} {
+  if (!isRecord(value) || value.version !== PROGRESS_VERSION) {
+    return {
+      document: createEmptyProgress(),
+      recovered: false,
+      warning: 'Les données locales ne sont pas compatibles avec cette version.',
+    };
+  }
+
+  let recovered = false;
+  const completedCampaignIds = parseCompletedIds(value.completedCampaignIds);
+  if (!Array.isArray(value.completedCampaignIds)) {
+    recovered = true;
+  }
+
+  const campaignDrafts: Record<string, SavedDraft> = {};
+  if (isRecord(value.campaignDrafts)) {
+    for (const [puzzleId, candidate] of Object.entries(value.campaignDrafts)) {
+      const draft = parseDraft(candidate);
+      if (draft && draft.puzzleId === puzzleId) {
+        campaignDrafts[puzzleId] = draft;
+      } else {
+        recovered = true;
+      }
+    }
+  } else {
+    recovered = true;
+  }
+
+  const dailyDraft =
+    value.dailyDraft === null ? null : parseDailyDraft(value.dailyDraft);
+  if (value.dailyDraft !== null && !dailyDraft) {
+    recovered = true;
+  }
+
+  const completedDaily = parseCompletedDaily(value.completedDaily);
+  if (!isRecord(value.completedDaily)) {
+    recovered = true;
+  }
+
+  return {
+    document: {
+      version: PROGRESS_VERSION,
+      completedCampaignIds,
+      campaignDrafts,
+      dailyDraft,
+      completedDaily,
+    },
+    recovered,
+    ...(recovered
+      ? { warning: 'Certaines données locales invalides ont été ignorées.' }
+      : {}),
+  };
+}
+
+export async function loadProgress(
+  storage: StorageLike = AsyncStorage,
+): Promise<ProgressLoadResult> {
+  let raw: string | null;
+  try {
+    raw = await storage.getItem(PROGRESS_STORAGE_KEY);
+  } catch {
+    return {
+      document: createEmptyProgress(),
+      found: false,
+      canPersist: false,
+      warning: 'La progression locale est indisponible pour le moment.',
+    };
+  }
+
+  if (raw === null) {
+    return {
+      document: createEmptyProgress(),
+      found: false,
+      canPersist: true,
+    };
+  }
+
+  try {
+    const parsed = parseProgress(JSON.parse(raw));
+    return {
+      document: parsed.document,
+      found: true,
+      canPersist: !parsed.warning || parsed.recovered,
+      ...(parsed.warning ? { warning: parsed.warning } : {}),
+    };
+  } catch {
+    return {
+      document: createEmptyProgress(),
+      found: true,
+      canPersist: false,
+      warning: 'La progression locale est illisible et n’a pas été remplacée.',
+    };
+  }
+}
+
+export function serializeProgress(document: ProgressDocument): string {
+  return JSON.stringify(document);
+}
+
+async function completedWriteQueue(): Promise<void> {}
+
+let writeQueue: Promise<void> = completedWriteQueue();
+
+async function writeAfter(
+  previousWrite: Promise<void>,
+  document: ProgressDocument,
+  storage: StorageLike,
+): Promise<void> {
+  try {
+    await previousWrite;
+  } catch {
+    // A failed write must not block later snapshots.
+  }
+  await storage.setItem(PROGRESS_STORAGE_KEY, serializeProgress(document));
+}
+
+async function keepQueueAlive(operation: Promise<void>): Promise<void> {
+  try {
+    await operation;
+  } catch {
+    // The caller still receives the original error from saveProgress.
+  }
+}
+
+export async function saveProgress(
+  document: ProgressDocument,
+  storage: StorageLike = AsyncStorage,
+): Promise<void> {
+  const operation = writeAfter(writeQueue, document, storage);
+  writeQueue = keepQueueAlive(operation);
+  await operation;
+}
+
+export function resetStorageWriteQueueForTests(): void {
+  writeQueue = completedWriteQueue();
+}
