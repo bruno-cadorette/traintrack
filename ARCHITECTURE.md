@@ -138,7 +138,7 @@ La regle retenue est celle d'un chemin ferroviaire orthogonal unique reliant une
 | Indices | Un nombre par ligne et un nombre par colonne. |
 | Entree et sortie | Coordonnees de la case et cote ouvert vers l'exterieur. |
 | Cases imposees | Rails eventuellement presents au depart et non modifiables. |
-| Metadonnees | Titre et difficulte, utiles a l'affichage seulement. |
+| Metadonnees | Difficulte, utile a l'affichage seulement. |
 
 Le catalogue central est reference par deux listes d'identifiants : la campagne et le cycle quotidien. Il peut contenir des puzzles reserves a un mode ou partages entre les deux.
 

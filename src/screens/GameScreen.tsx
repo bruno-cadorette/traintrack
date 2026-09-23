@@ -14,7 +14,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { RootStackParamList } from '../app/navigation';
 import { theme } from '../app/theme';
-import { getNextCampaignPuzzleId } from '../content/campaign';
+import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
 import { getPuzzleById } from '../content/puzzles';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { hasPlayerChanges } from '../game/reducer';
@@ -303,6 +303,8 @@ function GameContent({
     }
   };
 
+  const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id as (typeof CAMPAIGN_PUZZLE_IDS)[number]) + 1;
+
   if (!game.isReady) {
     return (
       <SafeAreaView style={styles.safeArea}>
@@ -331,7 +333,7 @@ function GameContent({
               <View style={styles.signBolt} />
             </View>
             <Text numberOfLines={1} style={styles.gameTitle}>
-              {mode === 'daily' ? date : puzzle.title}
+              {mode === 'daily' ? date : `NIVEAU ${campaignLevel}`}
             </Text>
             <View style={styles.metadataRow}>
               <View style={styles.metaChip}>

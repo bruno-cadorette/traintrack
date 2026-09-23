@@ -17,6 +17,17 @@ export const CURRENTLY_GENERATED_CAMPAIGN_PUZZLE_IDS = [
   'bridge-06',
   'junction-01',
   'junction-02',
+  'walk-01',
+  'walk-02',
+  'walk-03',
+  'walk-04',
+  'walk-05',
+  'walk-06',
+  'walk-07',
+  'walk-08',
+  'walk-09',
+  'walk-10',
+  'walk-11',
 ] as const;
 
 export const CAMPAIGN_PUZZLE_IDS = [

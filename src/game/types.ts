@@ -50,7 +50,6 @@ export type ForcedCell = {
 
 export type PuzzleDefinition = {
   id: string;
-  title: string;
   difficulty?: string;
   rows: number;
   columns: number;

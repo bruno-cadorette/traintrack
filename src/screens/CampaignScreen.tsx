@@ -63,7 +63,7 @@ export function CampaignScreen({ navigation }: Props) {
             const status = statusLabel(completed, inProgress);
             return (
               <Pressable
-                accessibilityLabel={`Niveau ${index + 1}, ${puzzle.title}, ${status.label}`}
+                accessibilityLabel={`Niveau ${index + 1}, grille ${puzzle.rows} par ${puzzle.columns}, ${status.label}`}
                 accessibilityRole="button"
                 key={id}
                 onPress={() =>
@@ -75,7 +75,7 @@ export function CampaignScreen({ navigation }: Props) {
                   <Text style={styles.number}>{index + 1}</Text>
                 </View>
                 <View style={styles.levelCopy}>
-                  <Text style={styles.levelTitle}>{puzzle.title}</Text>
+                  <Text style={styles.levelTitle}>Niveau {index + 1}</Text>
                   <Text style={styles.levelMeta}>
                     {puzzle.rows} x {puzzle.columns}
                     {puzzle.difficulty ? `  ·  ${puzzle.difficulty}` : ''}

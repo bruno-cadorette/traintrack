@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Train Track — maquettes HUD</title>
+    <style>
+      :root {
+        color: #263747;
+        background: #e5e0d4;
+        font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+      }
+
+      button {
+        color: inherit;
+        font: inherit;
+      }
+
+      .svg-defs {
+        height: 0;
+        position: absolute;
+        width: 0;
+      }
+
+      .page {
+        margin: 0 auto;
+        max-width: 1160px;
+        padding: 36px 28px 64px;
+      }
+
+      .page-kicker {
+        color: #496d69;
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.16em;
+        margin: 0 0 8px;
+        text-transform: uppercase;
+      }
+
+      .page h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(30px, 5vw, 48px);
+        font-weight: 700;
+        letter-spacing: -0.045em;
+        line-height: 1;
+        margin: 0;
+      }
+
+      .page-intro {
+        color: #58656a;
+        font-size: 15px;
+        line-height: 1.5;
+        margin: 12px 0 32px;
+        max-width: 620px;
+      }
+
+      .options {
+        align-items: start;
+        display: grid;
+        gap: 34px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .option-heading {
+        align-items: baseline;
+        border-bottom: 1px solid #bcb7aa;
+        display: flex;
+        gap: 12px;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+      }
+
+      .option-number {
+        color: #bb694d;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 17px;
+        font-weight: 700;
+      }
+
+      .option-heading h2 {
+        font-size: 17px;
+        letter-spacing: 0.01em;
+        margin: 0;
+      }
+
+      .option-heading p {
+        color: #667175;
+        font-size: 12px;
+        margin: 3px 0 0;
+      }
+
+      .artboard {
+        box-shadow: 0 16px 34px rgb(39 47 48 / 15%);
+        margin: 0 auto;
+        max-width: 390px;
+        overflow: hidden;
+        width: 100%;
+      }
+
+      .game-screen {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        isolation: isolate;
+        min-height: 790px;
+        overflow: hidden;
+        padding: 18px 17px 20px;
+        position: relative;
+      }
+
+      .game-screen > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .atlas {
+        --sky: #b8d8d8;
+        --paper: #f4e8c9;
+        --ink: #263b3c;
+        --muted-ink: #61736c;
+        --pine: #506e55;
+        --pine-light: #74906a;
+        --sun: #efc556;
+        --rust: #ce674c;
+        --rail: #374746;
+        --rail-fill: #e0c782;
+        --sleeper: #f4e5bd;
+        background-color: var(--sky);
+        background-image: linear-gradient(180deg, #c9e2df 0%, var(--sky) 48%, #c6d5a2 100%);
+        color: var(--ink);
+      }
+
+      .atlas-landscape {
+        bottom: 0;
+        height: 210px;
+        left: 0;
+        pointer-events: none;
+        position: absolute;
+        width: 100%;
+        z-index: 0;
+      }
+
+      .atlas::after {
+        background-image: radial-gradient(rgb(39 54 44 / 12%) 0.55px, transparent 0.7px);
+        background-size: 5px 5px;
+        content: "";
+        inset: 0;
+        opacity: 0.16;
+        pointer-events: none;
+        position: absolute;
+        z-index: 0;
+      }
+
+      .atlas-header {
+        align-items: center;
+        display: grid;
+        gap: 8px;
+        grid-template-columns: 22px 57px 1fr auto;
+        min-height: 64px;
+      }
+
+      .back-mark {
+        background: none;
+        border: 0;
+        color: var(--ink);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 29px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 0;
+        text-align: left;
+      }
+
+      .locomotive {
+        display: block;
+        height: 53px;
+        overflow: visible;
+        width: 57px;
+      }
+
+      .train-outline {
+        fill: var(--ink);
+      }
+
+      .train-body {
+        fill: var(--rust);
+        stroke: var(--ink);
+        stroke-linejoin: round;
+        stroke-width: 2.4;
+      }
+
+      .train-cab {
+        fill: var(--sun);
+        stroke: var(--ink);
+        stroke-linejoin: round;
+        stroke-width: 2.2;
+      }
+
+      .train-glass {
+        fill: #cee4d9;
+        stroke: var(--ink);
+        stroke-width: 1.8;
+      }
+
+      .train-wheel {
+        fill: var(--ink);
+        stroke: var(--paper);
+        stroke-width: 2;
+      }
+
+      .train-steam {
+        fill: none;
+        stroke: var(--paper);
+        stroke-linecap: round;
+        stroke-width: 3;
+      }
+
+      .atlas-destination {
+        min-width: 0;
+      }
+
+      .atlas-destination small,
+      .comic-destination small {
+        display: block;
+        font-size: 8px;
+        font-weight: 900;
+        letter-spacing: 0.17em;
+        margin-bottom: 3px;
+        text-transform: uppercase;
+      }
+
+      .atlas-destination h3,
+      .comic-destination h3 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(17px, 5vw, 21px);
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        line-height: 1;
+        margin: 0;
+        white-space: nowrap;
+      }
+
+      .timer-stamp {
+        align-items: center;
+        background: var(--sun);
+        clip-path: polygon(7% 0, 100% 9%, 91% 100%, 0 89%);
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        height: 43px;
+        justify-content: center;
+        transform: rotate(2deg);
+        width: 55px;
+      }
+
+      .timer-icon {
+        fill: none;
+        height: 13px;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+        width: 13px;
+      }
+
+      .timer-stamp time,
+      .comic-timer time {
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 900;
+        line-height: 1;
+      }
+
+      .board-paper {
+        aspect-ratio: 1;
+        background: var(--paper);
+        border: 2px solid var(--ink);
+        box-shadow: 5px 5px 0 rgb(45 63 54 / 30%);
+        padding: 15px;
+        position: relative;
+      }
+
+      .board-paper::before,
+      .board-paper::after {
+        background: var(--rust);
+        content: "";
+        height: 4px;
+        position: absolute;
+        right: 11px;
+        top: 11px;
+        transform: rotate(-34deg);
+        width: 19px;
+      }
+
+      .board-paper::after {
+        right: 18px;
+        top: 13px;
+        transform: rotate(34deg);
+        width: 12px;
+      }
+
+      .puzzle-layout {
+        display: grid;
+        grid-template-columns: 29px repeat(5, minmax(0, 1fr));
+        grid-template-rows: 29px repeat(5, minmax(0, 1fr));
+        height: 100%;
+        width: 100%;
+      }
+
+      .column-clues,
+      .row-clues {
+        color: var(--ink);
+        display: grid;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .column-clues {
+        align-items: end;
+        grid-column: 2;
+        grid-row: 1;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .row-clues {
+        align-items: center;
+        grid-column: 1;
+        grid-row: 2;
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        justify-items: center;
+      }
+
+      .clue-good {
+        color: #608653;
+      }
+
+      .cells {
+        border-left: 1px solid var(--ink);
+        border-top: 1px solid var(--ink);
+        display: grid;
+        grid-column: 2;
+        grid-row: 2;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+      }
+
+      .cell {
+        align-items: center;
+        background: rgb(250 244 219 / 68%);
+        border-bottom: 1px solid var(--ink);
+        border-right: 1px solid var(--ink);
+        display: flex;
+        justify-content: center;
+        min-width: 0;
+        position: relative;
+      }
+
+      .cell.fixed-cell {
+        background: #e9dcae;
+      }
+
+      .track-piece {
+        color: var(--rail);
+        height: 74%;
+        overflow: visible;
+        width: 74%;
+      }
+
+      .sleeper {
+        fill: none;
+        stroke: var(--sleeper);
+        stroke-linecap: square;
+        stroke-width: 4;
+      }
+
+      .rail-edge {
+        fill: none;
+        stroke: var(--rail);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 11;
+      }
+
+      .rail-face {
+        fill: none;
+        stroke: var(--rail-fill);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 4;
+      }
+
+      .station-token {
+        align-items: center;
+        background: var(--pine);
+        bottom: 2px;
+        color: var(--paper);
+        display: flex;
+        font-size: 7px;
+        font-weight: 900;
+        height: 13px;
+        justify-content: center;
+        left: 2px;
+        position: absolute;
+        width: 14px;
+      }
+
+      .station-token.end {
+        background: var(--rust);
+        bottom: 2px;
+        left: auto;
+        right: 2px;
+      }
+
+      .tool-shelf {
+        border-top: 2px solid var(--ink);
+        padding-top: 8px;
+      }
+
+      .shelf-heading {
+        align-items: baseline;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 2px;
+      }
+
+      .shelf-heading strong {
+        font-size: 9px;
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .shelf-heading span {
+        color: var(--muted-ink);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 11px;
+        font-style: italic;
+      }
+
+      .piece-row {
+        align-items: end;
+        background-image: linear-gradient(var(--ink), var(--ink));
+        background-position: 0 40px;
+        background-repeat: repeat-x;
+        background-size: 100% 2px;
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        min-height: 62px;
+      }
+
+      .rail-choice {
+        align-items: center;
+        background: none;
+        border: 0;
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        justify-content: end;
+        min-width: 0;
+        padding: 4px 0 2px;
+        position: relative;
+      }
+
+      .rail-choice::before {
+        background: var(--sun);
+        clip-path: polygon(13% 14%, 42% 9%, 58% 0, 68% 13%, 94% 10%, 90% 38%, 100% 54%, 83% 69%, 88% 92%, 55% 88%, 40% 100%, 28% 83%, 4% 87%, 13% 58%, 0 43%);
+        content: "";
+        inset: 0 7px 4px;
+        opacity: 0;
+        position: absolute;
+        transform: rotate(-4deg);
+        z-index: -1;
+      }
+
+      .rail-choice.selected::before {
+        opacity: 1;
+      }
+
+      .rail-choice .track-piece {
+        height: 36px;
+        width: 36px;
+      }
+
+      .rail-choice small {
+        color: var(--muted-ink);
+        font-size: 7px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+
+      .rail-choice.selected small {
+        color: var(--ink);
+      }
+
+      .tool-annotations {
+        align-items: center;
+        border-top: 1px dashed rgb(38 59 60 / 48%);
+        display: flex;
+        gap: 0;
+        justify-content: space-around;
+        margin-top: 7px;
+        padding-top: 7px;
+      }
+
+      .annotation {
+        align-items: center;
+        background: none;
+        border: 0;
+        color: var(--muted-ink);
+        display: flex;
+        font-size: 8px;
+        font-weight: 900;
+        gap: 4px;
+        letter-spacing: 0.06em;
+        padding: 1px 4px 3px;
+        text-transform: uppercase;
+      }
+
+      .annotation + .annotation {
+        border-left: 1px solid rgb(38 59 60 / 25%);
+      }
+
+      .annotation b {
+        color: var(--ink);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 16px;
+        line-height: 1;
+      }
+
+      .atlas-actions {
+        align-items: center;
+        border-top: 1px solid rgb(38 59 60 / 45%);
+        display: flex;
+        gap: 0;
+        justify-content: space-between;
+        margin-top: auto;
+        padding-top: 9px;
+      }
+
+      .atlas-action {
+        align-items: center;
+        background: none;
+        border: 0;
+        color: var(--ink);
+        display: flex;
+        font-size: 8px;
+        font-weight: 900;
+        gap: 5px;
+        letter-spacing: 0.08em;
+        padding: 3px 2px;
+        text-transform: uppercase;
+      }
+
+      .atlas-action svg {
+        height: 16px;
+        width: 16px;
+      }
+
+      .comic {
+        --paper: #f8edcf;
+        --ink: #26364d;
+        --muted-ink: #4f5b65;
+        --sky: #94cbd0;
+        --pine: #427c69;
+        --pine-light: #72a380;
+        --sun: #f1c446;
+        --rust: #d64f3d;
+        --rail: #29394a;
+        --rail-fill: #d9aa45;
+        --sleeper: #f6e8c3;
+        background-color: #94cbd0;
+        background-image: linear-gradient(160deg, #b8d9d0 0%, #9bcdd0 42%, #8daf75 42.2%, #8daf75 100%);
+        color: var(--ink);
+      }
+
+      .comic::before {
+        background-image: radial-gradient(rgb(38 54 77 / 36%) 1px, transparent 1.25px);
+        background-position: top right;
+        background-size: 7px 7px;
+        clip-path: polygon(66% 0, 100% 0, 100% 34%, 82% 26%);
+        content: "";
+        height: 220px;
+        pointer-events: none;
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 100%;
+        z-index: 0;
+      }
+
+      .comic-header {
+        align-items: center;
+        display: grid;
+        gap: 9px;
+        grid-template-columns: 25px 52px minmax(0, 1fr) 61px;
+        min-height: 68px;
+      }
+
+      .comic-back {
+        background: none;
+        border: 0;
+        color: var(--ink);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 29px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 0;
+        text-align: left;
+      }
+
+      .comic-destination {
+        background: var(--rust);
+        clip-path: polygon(0 0, 100% 0, 96% 100%, 4% 92%);
+        color: #fff0ca;
+        padding: 7px 10px 10px;
+        position: relative;
+      }
+
+      .comic-destination small {
+        color: #f7cf67;
+        font-size: 8px;
+      }
+
+      .comic-destination h3 {
+        font-size: 19px;
+        text-shadow: 1px 1px 0 #9e3d35;
+      }
+
+      .comic-engine {
+        height: 45px;
+        transform: rotate(3deg);
+        width: 52px;
+      }
+
+      .comic-timer {
+        align-items: center;
+        background: var(--sun);
+        clip-path: polygon(0 8%, 93% 0, 100% 89%, 8% 100%);
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        height: 43px;
+        justify-content: center;
+        transform: rotate(-3deg);
+        width: 61px;
+      }
+
+      .comic-timer .timer-icon {
+        height: 12px;
+        width: 12px;
+      }
+
+      .comic-board {
+        aspect-ratio: 1;
+        background: var(--paper);
+        border: 3px solid var(--ink);
+        box-shadow: 6px 6px 0 var(--rust);
+        padding: 15px;
+        position: relative;
+      }
+
+      .comic-board::after {
+        background-image: radial-gradient(rgb(38 54 77 / 28%) 0.8px, transparent 1px);
+        background-size: 6px 6px;
+        clip-path: polygon(100% 0, 100% 100%, 75% 100%);
+        content: "";
+        inset: 0;
+        pointer-events: none;
+        position: absolute;
+      }
+
+      .comic .puzzle-layout {
+        position: relative;
+        z-index: 1;
+      }
+
+      .comic .column-clues,
+      .comic .row-clues {
+        color: var(--ink);
+        font-family: "Trebuchet MS", system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .comic .clue-good {
+        color: var(--pine);
+        text-decoration: underline 2px var(--sun);
+        text-underline-offset: 2px;
+      }
+
+      .comic .cell {
+        background: #fff6dc;
+      }
+
+      .comic .cell.fixed-cell {
+        background: #e9d99f;
+      }
+
+      .comic .station-token {
+        background: var(--pine);
+      }
+
+      .comic .station-token.end {
+        background: var(--rust);
+      }
+
+      .comic .tool-shelf {
+        border-top: 3px solid var(--ink);
+        padding-top: 8px;
+      }
+
+      .comic .shelf-heading strong {
+        color: var(--rust);
+        font-size: 10px;
+        letter-spacing: 0.11em;
+      }
+
+      .comic .shelf-heading span {
+        color: var(--ink);
+        font-family: "Trebuchet MS", system-ui, sans-serif;
+        font-size: 9px;
+        font-style: normal;
+        font-weight: 900;
+        text-transform: uppercase;
+      }
+
+      .comic .piece-row {
+        background-image: linear-gradient(var(--ink), var(--ink));
+        background-position: 0 42px;
+        background-size: 100% 3px;
+        min-height: 64px;
+      }
+
+      .comic .rail-choice::before {
+        background: var(--sun);
+        clip-path: polygon(12% 0, 28% 14%, 49% 2%, 58% 16%, 84% 6%, 81% 31%, 100% 43%, 82% 61%, 92% 88%, 62% 83%, 47% 100%, 34% 80%, 8% 91%, 16% 59%, 0 39%);
+        inset: -1px 4px 2px;
+        transform: rotate(6deg);
+      }
+
+      .comic .rail-choice.selected .track-piece {
+        transform: translateY(-3px) rotate(-4deg);
+      }
+
+      .comic .rail-choice small {
+        color: var(--ink);
+        font-size: 7px;
+        text-transform: uppercase;
+      }
+
+      .comic .tool-annotations {
+        border-top: 1px dashed rgb(38 54 77 / 60%);
+      }
+
+      .comic .annotation {
+        color: var(--ink);
+        font-size: 7px;
+        font-weight: 900;
+      }
+
+      .comic .annotation b {
+        color: var(--rust);
+        font-family: "Trebuchet MS", system-ui, sans-serif;
+      }
+
+      .comic .atlas-actions {
+        border-top: 2px solid var(--ink);
+      }
+
+      .comic .atlas-action {
+        color: var(--ink);
+      }
+
+      .specimen {
+        margin-top: 15px;
+      }
+
+      .specimen p {
+        color: #56656a;
+        font-size: 12px;
+        line-height: 1.5;
+        margin: 0 0 12px;
+      }
+
+      .swatches {
+        display: flex;
+        gap: 5px;
+      }
+
+      .swatch {
+        border: 1px solid rgb(38 55 71 / 20%);
+        height: 17px;
+        width: 34px;
+      }
+
+      .mock-note {
+        color: #718081;
+        font-size: 11px;
+        line-height: 1.5;
+        margin: 26px auto 0;
+        max-width: 720px;
+        text-align: center;
+      }
+
+      @media (max-width: 820px) {
+        .page {
+          padding: 26px 18px 44px;
+        }
+
+        .options {
+          grid-template-columns: minmax(0, 390px);
+          justify-content: center;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .page {
+          padding-left: 12px;
+          padding-right: 12px;
+        }
+
+        .options {
+          gap: 26px;
+        }
+
+        .game-screen {
+          min-height: 740px;
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="svg-defs" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="locomotive" viewBox="0 0 120 80">
+          <path class="train-steam" d="M72 12c-7-5 2-10 7-6m4 13c-4-7 4-10 9-7" />
+          <path class="train-outline" d="M12 54h91l-8 13H23z" />
+          <path class="train-body" d="M15 31h57l13 13v13H15z" />
+          <path class="train-cab" d="M72 20h21l12 12v25H72z" />
+          <path class="train-glass" d="M78 26h13l8 9H78z" />
+          <path class="train-body" d="M28 20h10v11H28zm20-8h10v19H48z" />
+          <path class="train-outline" d="M22 39h10v13H22zm28 0h10v13H50z" />
+          <circle class="train-wheel" cx="35" cy="61" r="8" />
+          <circle class="train-wheel" cx="72" cy="61" r="8" />
+          <circle class="train-wheel" cx="96" cy="61" r="6" />
+          <path class="train-outline" d="M9 49h8v8H9zm98 3h7v5h-7z" />
+        </symbol>
+        <symbol id="track-h" viewBox="0 0 48 48">
+          <path class="sleeper" d="M10 15v18M24 15v18M38 15v18" />
+          <path class="rail-edge" d="M3 24h42" />
+          <path class="rail-face" d="M4 23h40" />
+        </symbol>
+        <symbol id="track-v" viewBox="0 0 48 48">
+          <path class="sleeper" d="M15 10h18M15 24h18M15 38h18" />
+          <path class="rail-edge" d="M24 3v42" />
+          <path class="rail-face" d="M23 4v40" />
+        </symbol>
+        <symbol id="track-ne" viewBox="0 0 48 48">
+          <path class="sleeper" d="M15 10h18M32 15v9M38 16v10" />
+          <path class="rail-edge" d="M24 3v12c0 5 3 9 9 9h12" />
+          <path class="rail-face" d="M23 4v11c0 5 3 8 9 8h12" />
+        </symbol>
+        <symbol id="track-es" viewBox="0 0 48 48">
+          <path class="sleeper" d="M38 15v18M32 25h-8M31 31h-9" />
+          <path class="rail-edge" d="M45 24H33c-5 0-9 3-9 9v12" />
+          <path class="rail-face" d="M44 23H33c-5 0-8 3-8 9v12" />
+        </symbol>
+        <symbol id="track-sw" viewBox="0 0 48 48">
+          <path class="sleeper" d="M15 38h18M16 32h9M16 26h10" />
+          <path class="rail-edge" d="M24 45V33c0-5-3-9-9-9H3" />
+          <path class="rail-face" d="M25 44V33c0-5-3-8-9-8H4" />
+        </symbol>
+        <symbol id="track-wn" viewBox="0 0 48 48">
+          <path class="sleeper" d="M10 15v18M16 16v9M22 16v10" />
+          <path class="rail-edge" d="M3 24h12c5 0 9-3 9-9V3" />
+          <path class="rail-face" d="M4 25h11c5 0 8-3 8-9V4" />
+        </symbol>
+        <symbol id="stopwatch" viewBox="0 0 24 24">
+          <circle cx="12" cy="14" r="8" />
+          <path d="M10 2h4m-2 0v4m6 1 2-2m-8 6v4l3 2" />
+        </symbol>
+        <symbol id="undo" viewBox="0 0 24 24">
+          <path d="M9 7 4 12l5 5M4 12h9a6 6 0 1 1-5.5 8" />
+        </symbol>
+        <symbol id="redo" viewBox="0 0 24 24">
+          <path d="m15 7 5 5-5 5m5-5h-9a6 6 0 1 0 5.5 8" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <main class="page">
+      <p class="page-kicker">Train Track · explorations HUD</p>
+      <h1>Deux façons de mettre le jeu en scène.</h1>
+      <p class="page-intro">
+        Même puzzle, mêmes commandes. Ici, on compare deux directions artistiques 2D qui
+        intègrent le HUD au monde ferroviaire plutôt que de l’empiler en cartes arrondies.
+      </p>
+
+      <div class="options">
+        <section class="option" aria-labelledby="atlas-title">
+          <div class="option-heading">
+            <span class="option-number">01</span>
+            <div>
+              <h2 id="atlas-title">Le carnet du chef de ligne</h2>
+              <p>Papier découpé, décor doux, signalétique de voyage.</p>
+            </div>
+          </div>
+          <div class="artboard">
+            <div class="game-screen atlas">
+              <svg aria-hidden="true" class="atlas-landscape" preserveAspectRatio="none" viewBox="0 0 400 210">
+                <path d="M0 86 Q48 38 110 82 T236 72 T400 67 V210 H0Z" fill="#90a875" />
+                <path d="M0 124 Q78 75 152 123 T292 109 T400 125 V210 H0Z" fill="#6f8a5e" />
+                <path d="M0 164 Q84 125 162 165 T310 148 T400 158 V210 H0Z" fill="#536f53" />
+                <path d="M0 188H400" stroke="#314c42" stroke-width="3" />
+                <path d="M20 183v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14m25-14v14" stroke="#e5d3a5" stroke-width="4" />
+                <g fill="#435f49">
+                  <path d="m40 113 11-29 11 29zm76 2 13-36 13 36zm240-9 12-33 12 33z" />
+                </g>
+              </svg>
+
+              <header class="atlas-header">
+                <button aria-label="Retour" class="back-mark">‹</button>
+                <svg aria-hidden="true" class="locomotive"><use href="#locomotive" /></svg>
+                <div class="atlas-destination">
+                  <small>Campagne</small>
+                  <h3>Niveau 04</h3>
+                </div>
+                <div aria-label="Temps écoulé : 3 minutes 42 secondes" class="timer-stamp">
+                  <svg aria-hidden="true" class="timer-icon"><use href="#stopwatch" /></svg>
+                  <time datetime="PT3M42S">03:42</time>
+                </div>
+              </header>
+
+              <div class="board-paper">
+                <div class="puzzle-layout">
+                  <div class="column-clues" aria-hidden="true">
+                    <span>1</span><span>2</span><span class="clue-good">2</span><span>1</span><span>2</span>
+                  </div>
+                  <div class="row-clues" aria-hidden="true">
+                    <span>2</span><span class="clue-good">3</span><span>2</span><span>2</span><span>1</span>
+                  </div>
+                  <div aria-label="Grille de puzzle 5 par 5" class="cells">
+                    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                    <div class="cell"><svg class="track-piece"><use href="#track-h" /></svg><span class="station-token">A</span></div><div class="cell"><svg class="track-piece"><use href="#track-h" /></svg></div><div class="cell"><svg class="track-piece"><use href="#track-es" /></svg></div><div class="cell"></div><div class="cell"></div>
+                    <div class="cell"></div><div class="cell"></div><div class="cell"><svg class="track-piece"><use href="#track-v" /></svg></div><div class="cell"></div><div class="cell"></div>
+                    <div class="cell"></div><div class="cell"></div><div class="cell fixed-cell"><svg class="track-piece"><use href="#track-ne" /></svg></div><div class="cell"><svg class="track-piece"><use href="#track-h" /></svg></div><div class="cell"><svg class="track-piece"><use href="#track-h" /></svg><span class="station-token end">B</span></div>
+                    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                  </div>
+                </div>
+              </div>
+
+              <section aria-label="Pièces de voie" class="tool-shelf">
+                <div class="shelf-heading">
+                  <strong>Pièces de voie</strong>
+                  <span>Virage E–S sélectionné</span>
+                </div>
+                <div class="piece-row">
+                  <button aria-label="Rail horizontal" class="rail-choice"><svg class="track-piece"><use href="#track-h" /></svg><small>H</small></button>
+                  <button aria-label="Rail vertical" class="rail-choice"><svg class="track-piece"><use href="#track-v" /></svg><small>V</small></button>
+                  <button aria-label="Virage nord-est" class="rail-choice"><svg class="track-piece"><use href="#track-ne" /></svg><small>N–E</small></button>
+                  <button aria-label="Virage est-sud" class="rail-choice selected"><svg class="track-piece"><use href="#track-es" /></svg><small>E–S</small></button>
+                  <button aria-label="Virage sud-ouest" class="rail-choice"><svg class="track-piece"><use href="#track-sw" /></svg><small>S–O</small></button>
+                  <button aria-label="Virage ouest-nord" class="rail-choice"><svg class="track-piece"><use href="#track-wn" /></svg><small>O–N</small></button>
+                </div>
+                <div class="tool-annotations">
+                  <button class="annotation"><b>?</b> À revoir</button>
+                  <button class="annotation"><b>×</b> Vide</button>
+                  <button class="annotation"><b>⌫</b> Effacer</button>
+                </div>
+              </section>
+
+              <footer class="atlas-actions">
+                <button class="atlas-action"><svg viewBox="0 0 24 24"><use href="#undo" /></svg>Annuler</button>
+                <button class="atlas-action"><svg viewBox="0 0 24 24"><use href="#redo" /></svg>Rétablir</button>
+                <button class="atlas-action">Repartir</button>
+              </footer>
+            </div>
+          </div>
+          <div class="specimen">
+            <p>Atmosphère de carnet illustré, matériaux papier/encre et paysage en arrière-plan. Les commandes restent intégrées aux voies, sans rangée de cartes.</p>
+            <div aria-label="Palette carnet ferroviaire" class="swatches">
+              <span class="swatch" style="background:#f4e8c9"></span>
+              <span class="swatch" style="background:#263b3c"></span>
+              <span class="swatch" style="background:#74906a"></span>
+              <span class="swatch" style="background:#efc556"></span>
+              <span class="swatch" style="background:#ce674c"></span>
+              <span class="swatch" style="background:#b8d8d8"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="option" aria-labelledby="comic-title">
+          <div class="option-heading">
+            <span class="option-number">02</span>
+            <div>
+              <h2 id="comic-title">L’affiche de gare</h2>
+              <p>Graphisme imprimé, aplats affirmés, énergie de bande dessinée.</p>
+            </div>
+          </div>
+          <div class="artboard">
+            <div class="game-screen comic">
+              <header class="comic-header">
+                <button aria-label="Retour" class="comic-back">‹</button>
+                <svg aria-hidden="true" class="locomotive comic-engine"><use href="#locomotive" /></svg>
+                <div class="comic-destination">
+                  <small>Campagne</small>
+                  <h3>Niveau 04</h3>
+                </div>
+                <div aria-label="Temps écoulé : 3 minutes 42 secondes" class="comic-timer">
+                  <svg aria-hidden="true" class="timer-icon"><use href="#stopwatch" /></svg>
+                  <time datetime="PT3M42S">03:42</time>
+                </div>
+              </header>
+
+              <div class="comic-board">
+                <div class="puzzle-layout">
+                  <div class="column-clues" aria-hidden="true">
+                    <span>1</span><span>2</span><span class="clue-good">2</span><span>1</span><span>2</span>
+                  </div>
+                  <div class="row-clues" aria-hidden="true">
+                    <span>2</span><span class="clue-good">3</span><span>2</span><span>2</span><span>1</span>
+                  </div>
+                  <div aria-label="Grille de puzzle 5 par 5" class="cells">
+                    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                    <div class="cell"><svg class="track-piece"><use href="#track-h" /></svg><span class="station-token">A</span></div><div class="cell"><svg class="track-piece"><use href="#track-h" /></svg></div><div class="cell"><svg class="track-piece"><use href="#track-es" /></svg></div><div class="cell"></div><div class="cell"></div>
+                    <div class="cell"></div><div class="cell"></div><div class="cell"><svg class="track-piece"><use href="#track-v" /></svg></div><div class="cell"></div><div class="cell"></div>
+                    <div class="cell"></div><div class="cell"></div><div class="cell fixed-cell"><svg class="track-piece"><use href="#track-ne" /></svg></div><div class="cell"><svg class="track-piece"><use href="#track-h" /></svg></div><div class="cell"><svg class="track-piece"><use href="#track-h" /></svg><span class="station-token end">B</span></div>
+                    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+                  </div>
+                </div>
+              </div>
+
+              <section aria-label="Pièces de voie" class="tool-shelf">
+                <div class="shelf-heading">
+                  <strong>Choisir une pièce</strong>
+                  <span>Est–Sud · actif</span>
+                </div>
+                <div class="piece-row">
+                  <button aria-label="Rail horizontal" class="rail-choice"><svg class="track-piece"><use href="#track-h" /></svg><small>H</small></button>
+                  <button aria-label="Rail vertical" class="rail-choice"><svg class="track-piece"><use href="#track-v" /></svg><small>V</small></button>
+                  <button aria-label="Virage nord-est" class="rail-choice"><svg class="track-piece"><use href="#track-ne" /></svg><small>N–E</small></button>
+                  <button aria-label="Virage est-sud" class="rail-choice selected"><svg class="track-piece"><use href="#track-es" /></svg><small>E–S</small></button>
+                  <button aria-label="Virage sud-ouest" class="rail-choice"><svg class="track-piece"><use href="#track-sw" /></svg><small>S–O</small></button>
+                  <button aria-label="Virage ouest-nord" class="rail-choice"><svg class="track-piece"><use href="#track-wn" /></svg><small>O–N</small></button>
+                </div>
+                <div class="tool-annotations">
+                  <button class="annotation"><b>?</b> À revoir</button>
+                  <button class="annotation"><b>×</b> Vide</button>
+                  <button class="annotation"><b>⌫</b> Effacer</button>
+                </div>
+              </section>
+
+              <footer class="atlas-actions">
+                <button class="atlas-action"><svg viewBox="0 0 24 24"><use href="#undo" /></svg>Annuler</button>
+                <button class="atlas-action"><svg viewBox="0 0 24 24"><use href="#redo" /></svg>Rétablir</button>
+                <button class="atlas-action">Repartir</button>
+              </footer>
+            </div>
+          </div>
+          <div class="specimen">
+            <p>Une identité plus graphique et punchy : le jaune peint l’outil actif, les titres utilisent des bandes découpées et la trame reste cantonnée aux marges.</p>
+            <div aria-label="Palette affiche de gare" class="swatches">
+              <span class="swatch" style="background:#f8edcf"></span>
+              <span class="swatch" style="background:#26364d"></span>
+              <span class="swatch" style="background:#d64f3d"></span>
+              <span class="swatch" style="background:#f1c446"></span>
+              <span class="swatch" style="background:#427c69"></span>
+              <span class="swatch" style="background:#94cbd0"></span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <p class="mock-note">
+        Maquettes statiques pour choisir une direction artistique. Le plateau et les interactions ne sont pas modifiés dans l’application.
+      </p>
+    </main>
+  </body>
+</html>

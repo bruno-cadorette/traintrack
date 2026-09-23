@@ -670,8 +670,8 @@ export function validatePuzzleDefinition(
   puzzle: PuzzleDefinition,
 ): PuzzleValidation {
   const errors: string[] = [];
-  if (!puzzle.id || !puzzle.title) {
-    errors.push('Le puzzle doit avoir un identifiant et un titre.');
+  if (!puzzle.id) {
+    errors.push('Le puzzle doit avoir un identifiant.');
   }
   if (!Number.isInteger(puzzle.rows) || puzzle.rows <= 0) {
     errors.push('Le nombre de lignes est invalide.');
