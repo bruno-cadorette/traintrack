@@ -196,13 +196,16 @@ export function PuzzleBoard({
     const previousIndex = lastIndexRef.current;
     lastIndexRef.current = index;
     if (__DEV__) {
-      console.log('[TrainTrack drag] cellule atteinte', {
-        from: previousIndex,
-        to: index,
-        row,
-        column,
-        tool: dragToolRef.current,
-      });
+      console.log(
+        `[${new Date().toISOString()}] [TrainTrack drag] cellule atteinte`,
+        {
+          from: previousIndex,
+          to: index,
+          row,
+          column,
+          tool: dragToolRef.current,
+        },
+      );
     }
     if (dragToolRef.current === 'rail') {
       const previousPoint = lastTouchPointRef.current;
@@ -213,7 +216,10 @@ export function PuzzleBoard({
         extendPathToIndex(index, horizontalFirst);
       }
       if (__DEV__) {
-        console.log('[TrainTrack drag] chemin courant', dragPathRef.current);
+        console.log(
+          `[${new Date().toISOString()}] [TrainTrack drag] chemin courant`,
+          dragPathRef.current,
+        );
       }
     } else {
       interactionRef.current.onCellPress(index);
@@ -268,12 +274,15 @@ export function PuzzleBoard({
     draggingRef.current = true;
     ignoreNextPressRef.current = true;
     if (__DEV__) {
-      console.log('[TrainTrack drag] activé', {
-        startIndex,
-        target: { x: pageX, y: pageY },
-        origin: originRef.current,
-        tool: dragToolRef.current,
-      });
+      console.log(
+        `[${new Date().toISOString()}] [TrainTrack drag] activé`,
+        {
+          startIndex,
+          target: { x: pageX, y: pageY },
+          origin: originRef.current,
+          tool: dragToolRef.current,
+        },
+      );
     }
     lastTouchPointRef.current = startPoint;
     lastIndexRef.current = startIndex;
@@ -294,7 +303,9 @@ export function PuzzleBoard({
     const gestureVersion = gestureVersionRef.current;
     originMeasuringRef.current = true;
     if (__DEV__) {
-      console.log('[TrainTrack drag] mesure de repli demandée');
+      console.log(
+        `[${new Date().toISOString()}] [TrainTrack drag] mesure de repli demandée`,
+      );
     }
     board.measureInWindow((x, y) => {
       if (gestureVersion !== gestureVersionRef.current) {
@@ -311,7 +322,10 @@ export function PuzzleBoard({
       };
       originReadyRef.current = true;
       if (__DEV__) {
-        console.log('[TrainTrack drag] origine mesurée', originRef.current);
+        console.log(
+          `[${new Date().toISOString()}] [TrainTrack drag] origine mesurée`,
+          originRef.current,
+        );
       }
       const pendingPoint = pendingPointRef.current;
       const startPoint = dragStartPointRef.current;
@@ -355,28 +369,34 @@ export function PuzzleBoard({
     }
 
     if (__DEV__) {
-      console.log('[TrainTrack drag] départ', {
-        index,
-        position: positionForIndex(interactionRef.current.puzzle, index),
-        fixed: isFixedCell(interactionRef.current.puzzle, index),
-        tool: dragToolRef.current,
-        page: { x: pageX, y: pageY },
-        local: { x: locationX, y: locationY },
-        origin: originRef.current,
-        originReady: originReadyRef.current,
-      });
+      console.log(
+        `[${new Date().toISOString()}] [TrainTrack drag] départ`,
+        {
+          index,
+          position: positionForIndex(interactionRef.current.puzzle, index),
+          fixed: isFixedCell(interactionRef.current.puzzle, index),
+          tool: dragToolRef.current,
+          page: { x: pageX, y: pageY },
+          local: { x: locationX, y: locationY },
+          origin: originRef.current,
+          originReady: originReadyRef.current,
+        },
+      );
     }
   };
 
   const handleDragEnd = (cancelled: boolean) => {
     const path = dragPathRef.current;
     if (__DEV__) {
-      console.log('[TrainTrack drag] fin', {
-        cancelled,
-        dragging: draggingRef.current,
-        tool: dragToolRef.current,
-        path,
-      });
+      console.log(
+        `[${new Date().toISOString()}] [TrainTrack drag] fin`,
+        {
+          cancelled,
+          dragging: draggingRef.current,
+          tool: dragToolRef.current,
+          path,
+        },
+      );
     }
     if (
       draggingRef.current &&

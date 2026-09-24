@@ -79,11 +79,14 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
   const dispatch = useCallback(
     (action: GameAction) => {
       if (action.type === 'drawPath' && __DEV__) {
-        console.log('[TrainTrack drag] action reçue', {
-          ready: initializedSessionRef.current === sessionKey,
-          selectedTool: stateRef.current.selectedTool,
-          indices: action.indices,
-        });
+        console.log(
+          `[${new Date().toISOString()}] [TrainTrack drag] action reçue`,
+          {
+            ready: initializedSessionRef.current === sessionKey,
+            selectedTool: stateRef.current.selectedTool,
+            indices: action.indices,
+          },
+        );
       }
       if (initializedSessionRef.current !== sessionKey) {
         return;
@@ -92,14 +95,17 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       const current = stateRef.current;
       const next = gameReducer(current, action, puzzle);
       if (action.type === 'drawPath' && __DEV__) {
-        console.log('[TrainTrack drag] résultat reducer', {
-          changed: next !== current,
-          cells: action.indices.map((index) => ({
-            index,
-            before: current.grid[index],
-            after: next.grid[index],
-          })),
-        });
+        console.log(
+          `[${new Date().toISOString()}] [TrainTrack drag] résultat reducer`,
+          {
+            changed: next !== current,
+            cells: action.indices.map((index) => ({
+              index,
+              before: current.grid[index],
+              after: next.grid[index],
+            })),
+          },
+        );
       }
       if (next === current) {
         return;

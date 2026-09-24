@@ -15,6 +15,7 @@ import Svg, { Path } from 'react-native-svg';
 import { RootStackParamList } from '../app/navigation';
 import { theme } from '../app/theme';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
+import { getMostObviousHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { GameAction, RailShape } from '../game/types';
@@ -236,6 +237,7 @@ function ActionButton({
 }) {
   return (
     <Pressable
+      accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -281,6 +283,7 @@ function GameContent({
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
   const [showResult, setShowResult] = useState(false);
+  const [activeHint, setActiveHint] = useState<ReturnType<typeof getMostObviousHint> | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [solvedElapsedMs, setSolvedElapsedMs] = useState<number | null>(null);
   const { width } = useWindowDimensions();
@@ -449,7 +452,11 @@ function GameContent({
               label="Rétablir"
               onPress={() => send({ type: 'redo' })}
             />
-            <ActionButton icon="hint" label="Indice" onPress={() => {}} />
+            <ActionButton
+              icon="hint"
+              label="Indice"
+              onPress={() => setActiveHint(getMostObviousHint(puzzle, game.state.grid))}
+            />
           </View>
         </View>
 
@@ -457,6 +464,41 @@ function GameContent({
           <Text style={styles.storageWarning}>{game.hasStorageError}</Text>
         ) : null}
       </View>
+
+      <Modal
+        accessibilityViewIsModal
+        animationType="fade"
+        onRequestClose={() => setActiveHint(null)}
+        transparent
+        visible={activeHint !== null}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.hintCard}>
+            <View style={styles.hintBadge}>
+              <HudIcon color={theme.gameHud.tealDark} name="hint" size={24} />
+            </View>
+            <Text style={styles.hintEyebrow}>INDICE DE RAISONNEMENT</Text>
+            <Text style={styles.hintTitle}>{activeHint?.title}</Text>
+            <Text style={styles.hintText}>{activeHint?.explanation}</Text>
+            {activeHint?.position ? (
+              <View style={styles.hintTarget}>
+                <Text style={styles.hintTargetLabel}>CASE À EXAMINER</Text>
+                <Text style={styles.hintTargetValue}>
+                  L{activeHint.position.row + 1} · C{activeHint.position.column + 1}
+                </Text>
+              </View>
+            ) : null}
+            <Pressable
+              accessibilityLabel="Fermer l’indice"
+              accessibilityRole="button"
+              onPress={() => setActiveHint(null)}
+              style={styles.primaryButton}
+            >
+              <Text style={styles.primaryButtonText}>Continuer</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         accessibilityViewIsModal
@@ -805,6 +847,74 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: theme.spacing.lg,
+  },
+  hintCard: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 20,
+    borderWidth: 2,
+    elevation: 6,
+    gap: theme.spacing.md,
+    maxWidth: 380,
+    padding: theme.spacing.lg,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 0,
+    width: '100%',
+  },
+  hintBadge: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.activeSoft,
+    borderColor: theme.gameHud.tealDark,
+    borderRadius: 27,
+    borderWidth: 1.5,
+    height: 54,
+    justifyContent: 'center',
+    width: 54,
+  },
+  hintEyebrow: {
+    color: theme.gameHud.tealDark,
+    fontSize: theme.text.small,
+    fontWeight: '900',
+    letterSpacing: 1.1,
+    textAlign: 'center',
+  },
+  hintTitle: {
+    color: theme.gameHud.outline,
+    fontSize: theme.text.heading,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  hintText: {
+    color: theme.gameHud.muted,
+    fontSize: theme.text.body,
+    lineHeight: 24,
+    textAlign: 'center',
+  },
+  hintTarget: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    backgroundColor: theme.gameHud.canvas,
+    borderColor: theme.gameHud.gridLine,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  hintTargetLabel: {
+    color: theme.gameHud.muted,
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.7,
+  },
+  hintTargetValue: {
+    color: theme.gameHud.tealDark,
+    fontSize: theme.text.body,
+    fontWeight: '900',
   },
   resultCard: {
     alignItems: 'center',

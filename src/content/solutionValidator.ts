@@ -16,11 +16,13 @@ import {
   RailConnections,
 } from '../game/types';
 
-type PathStep = {
+export type PuzzlePathStep = {
   position: { row: number; column: number };
   incoming?: Direction;
   outgoing?: Direction;
 };
+
+type PathStep = PuzzlePathStep;
 
 function connectionsForPath(
   puzzle: PuzzleDefinition,
@@ -100,40 +102,96 @@ function pathMatchesForcedCells(
   });
 }
 
-export function countPuzzleSolutions(
+function pathMatchesGrid(
   puzzle: PuzzleDefinition,
+  path: readonly PathStep[],
+  grid: Grid,
+  complete: boolean,
+): boolean {
+  const pathIndices = new Set<number>();
+
+  for (const [index, step] of path.entries()) {
+    const cellIndex = indexForPosition(puzzle, step.position);
+    const cell = grid[cellIndex];
+    const isStart = index === 0;
+    const isEnd = cellKey(step.position) === cellKey(puzzle.exit.position);
+    const incoming = isStart ? puzzle.entry.side : step.incoming;
+    const outgoing = isEnd ? puzzle.exit.side : step.outgoing;
+    pathIndices.add(cellIndex);
+
+    if (!cell || cell.kind === 'empty') {
+      return false;
+    }
+    if (cell.kind === 'placeholder' && incoming && cell.incoming !== incoming) {
+      return false;
+    }
+    if (cell.kind === 'rail') {
+      if (
+        (incoming && !cell.connections.includes(incoming)) ||
+        (outgoing && !cell.connections.includes(outgoing)) ||
+        (incoming && outgoing && !sameConnections(cell.connections, [incoming, outgoing]))
+      ) {
+        return false;
+      }
+    }
+  }
+
+  if (
+    complete &&
+    grid.some(
+      (cell, index) =>
+        (cell.kind === 'rail' || cell.kind === 'placeholder') &&
+        !pathIndices.has(index),
+    )
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+export function findPuzzleSolutions(
+  puzzle: PuzzleDefinition,
+  candidateGrid: Grid = createInitialGrid(puzzle),
   limit = 2,
-): number {
+): PuzzlePathStep[][] {
   const targetLength = puzzle.rowClues.reduce((sum, clue) => sum + clue, 0);
   const start = puzzle.entry.position;
   const exitKey = cellKey(puzzle.exit.position);
-  let solutions = 0;
+  const solutions: PuzzlePathStep[][] = [];
 
   const visit = (
     path: PathStep[],
   ) => {
-    if (solutions >= limit) {
+    if (solutions.length >= limit) {
       return;
     }
     const current = path[path.length - 1];
     if (!current) {
       return;
     }
-    if (!pathWithinClues(puzzle, path) || !pathMatchesForcedCells(puzzle, path)) {
+    if (
+      !pathWithinClues(puzzle, path) ||
+      !pathMatchesForcedCells(puzzle, path) ||
+      !pathMatchesGrid(puzzle, path, candidateGrid, false)
+    ) {
       return;
     }
 
     if (cellKey(current.position) === exitKey) {
-      if (path.length !== targetLength) {
+      if (
+        path.length !== targetLength ||
+        !pathMatchesGrid(puzzle, path, candidateGrid, true)
+      ) {
         return;
       }
       const grid = connectionsForPath(puzzle, path);
       if (matchesForcedCells(puzzle, grid) && analyzeGrid(puzzle, grid).isSolved) {
-        solutions += 1;
+        solutions.push(path.map((step) => ({ ...step, position: { ...step.position } })));
       }
       return;
     }
-    if (path.length >= targetLength) {
+    if (path.length >= targetLength || limit <= 0) {
       return;
     }
 
@@ -144,6 +202,9 @@ export function countPuzzleSolutions(
       }
       const next = move(current.position, direction);
       if (!isInside(puzzle, next) || visited.has(cellKey(next))) {
+        continue;
+      }
+      if (candidateGrid[indexForPosition(puzzle, next)]?.kind === 'empty') {
         continue;
       }
 
@@ -159,7 +220,11 @@ export function countPuzzleSolutions(
         ...previous,
         outgoing: direction,
       };
-      if (!pathWithinClues(puzzle, nextPath) || !pathMatchesForcedCells(puzzle, nextPath)) {
+      if (
+        !pathWithinClues(puzzle, nextPath) ||
+        !pathMatchesForcedCells(puzzle, nextPath) ||
+        !pathMatchesGrid(puzzle, nextPath, candidateGrid, false)
+      ) {
         continue;
       }
       visit(nextPath);
@@ -168,4 +233,11 @@ export function countPuzzleSolutions(
 
   visit([{ position: start }]);
   return solutions;
+}
+
+export function countPuzzleSolutions(
+  puzzle: PuzzleDefinition,
+  limit = 2,
+): number {
+  return findPuzzleSolutions(puzzle, createInitialGrid(puzzle), limit).length;
 }

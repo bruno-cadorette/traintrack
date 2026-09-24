@@ -80,3 +80,34 @@ it('affiche le temps résolu et le partage dans le puzzle quotidien', () => {
     message: 'TrainTrack : puzzle du jour (2025-01-01)\nRésolu en 2 s.',
   });
 });
+
+it('affiche le raisonnement de l’indice le plus évident', () => {
+  const state = createGameState(puzzle);
+  const analysis = analyzeGrid(puzzle, state.grid);
+  mockedUseGame.mockReturnValue({
+    state,
+    analysis,
+    dispatch: jest.fn(),
+    dailyStartedAtMs: Date.now(),
+    isReady: true,
+    canUndo: false,
+    canRedo: false,
+    hasStorageError: null,
+  });
+
+  const screen = render(
+    <GameScreen
+      navigation={navigation as never}
+      route={route as never}
+    />,
+  );
+
+  fireEvent.press(screen.getByRole('button', { name: 'Indice' }));
+
+  expect(screen.getByText('INDICE DE RAISONNEMENT')).toBeTruthy();
+  expect(screen.getByText(/3 rails pour 3 cases/)).toBeTruthy();
+  expect(screen.getByText('L1 · C2')).toBeTruthy();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Fermer l’indice' }));
+  expect(screen.queryByText('INDICE DE RAISONNEMENT')).toBeNull();
+});
