@@ -1,14 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { theme } from '../../app/theme';
-import {
-  CellState,
-  Direction,
-  Position,
-  RailConnections,
-} from '../types';
+import { RailArtwork, railShapeFromConnections } from './RailArtwork';
+import { CellState, Direction, Position } from '../types';
 
 type TrackCellProps = {
   cell: CellState;
@@ -18,7 +14,6 @@ type TrackCellProps = {
   invalid?: boolean;
   cancelable?: boolean;
   endpoint?: 'entry' | 'exit';
-  endpointSide?: Direction;
   onPress: () => void;
   onDragStart?: (
     pageX: number,
@@ -30,30 +25,12 @@ type TrackCellProps = {
   onDragEnd?: (cancelled: boolean) => void;
 };
 
-const points: Record<Direction, (size: number) => string> = {
-  north: (size) => `${size / 2},2`,
-  east: (size) => `${size - 2},${size / 2}`,
-  south: (size) => `${size / 2},${size - 2}`,
-  west: (size) => `2,${size / 2}`,
-};
-
 const directionLabels: Record<Direction, string> = {
   north: 'le haut',
   east: 'la droite',
   south: 'le bas',
   west: 'la gauche',
 };
-
-function railPath(size: number, connections: RailConnections): string {
-  const center = `${size / 2},${size / 2}`;
-  return `M ${points[connections[0]](size)} L ${center} L ${points[
-    connections[1]
-  ](size)}`;
-}
-
-function railStubPath(size: number, incoming: Direction): string {
-  return `M ${points[incoming](size)} L ${size / 2},${size / 2}`;
-}
 
 function cellDescription(cell: CellState): string {
   if (cell.kind === 'empty') {
@@ -79,7 +56,6 @@ export function TrackCell({
   invalid = false,
   cancelable = true,
   endpoint,
-  endpointSide,
   onPress,
   onDragStart,
   onDragMove,
@@ -95,8 +71,7 @@ export function TrackCell({
   )}${endpointLabel ? `, ${endpointLabel}` : ''}${fixed ? ', case imposée' : ''}${
     invalid ? ', rail incompatible avec une case voisine' : ''
   }`;
-  const railStrokeWidth = Math.min(18, Math.max(8, size * 0.22));
-  const railHighlightWidth = Math.max(2, railStrokeWidth * 0.32);
+  const overlayStrokeWidth = (Math.max(2, size * 0.035) / size) * 100;
   const uncertaintyFontSize = Math.min(24, Math.max(16, size * 0.34));
 
   return (
@@ -127,62 +102,33 @@ export function TrackCell({
         invalid ? styles.invalid : undefined,
       ]}
     >
-      <Svg height={size} width={size}>
-        {cell.kind === 'rail' || cell.kind === 'placeholder' ? (
-          <>
-            <Path
-              d={
-                cell.kind === 'rail'
-                  ? railPath(size, cell.connections)
-                  : railStubPath(size, cell.incoming)
-              }
-              fill="none"
-              stroke={theme.gameHud.rail}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={railStrokeWidth}
-            />
-            <Path
-              d={
-                cell.kind === 'rail'
-                  ? railPath(size, cell.connections)
-                  : railStubPath(size, cell.incoming)
-              }
-              fill="none"
-              stroke={theme.gameHud.railShine}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={railHighlightWidth}
-            />
-          </>
+      <Svg height={size} viewBox="0 0 100 100" width={size}>
+        {cell.kind === 'rail' ? (
+          <RailArtwork
+            highlightColor={theme.gameHud.railShine}
+            railColor={theme.gameHud.rail}
+            shape={railShapeFromConnections(cell.connections)}
+          />
+        ) : cell.kind === 'placeholder' ? (
+          <RailArtwork
+            highlightColor={theme.gameHud.railShine}
+            incoming={cell.incoming}
+            railColor={theme.gameHud.rail}
+          />
         ) : null}
         {cell.kind === 'empty' ? (
           <>
             <Path
-              d={`M ${size * 0.35} ${size * 0.35} L ${size * 0.65} ${
-                size * 0.65
-              }`}
+              d="M 35 35 L 65 65"
               stroke={theme.gameHud.muted}
-              strokeWidth={Math.max(2, size * 0.035)}
+              strokeWidth={overlayStrokeWidth}
             />
             <Path
-              d={`M ${size * 0.65} ${size * 0.35} L ${size * 0.35} ${
-                size * 0.65
-              }`}
+              d="M 65 35 L 35 65"
               stroke={theme.gameHud.muted}
-              strokeWidth={Math.max(2, size * 0.035)}
+              strokeWidth={overlayStrokeWidth}
             />
           </>
-        ) : null}
-        {endpoint ? (
-          <Circle
-            cx={endpointSide ? points[endpointSide](size).split(',')[0] : size / 2}
-            cy={endpointSide ? points[endpointSide](size).split(',')[1] : size / 2}
-            fill={endpoint === 'entry' ? theme.gameHud.green : theme.gameHud.coral}
-            r={Math.min(12, Math.max(6, size * 0.14))}
-            stroke={theme.gameHud.panel}
-            strokeWidth={2}
-          />
         ) : null}
       </Svg>
       {cell.kind === 'uncertain' || cell.kind === 'placeholder' ? (
@@ -197,21 +143,7 @@ export function TrackCell({
           </Text>
         </View>
       ) : null}
-      {fixed ? <Text style={styles.fixedMark}>•</Text> : null}
-      {endpoint ? (
-        <View
-          accessible={false}
-          style={[
-            styles.endpointLabel,
-            endpointSide === 'north' ? styles.northLabel : undefined,
-            endpointSide === 'east' ? styles.eastLabel : undefined,
-            endpointSide === 'south' ? styles.southLabel : undefined,
-            endpointSide === 'west' ? styles.westLabel : undefined,
-          ]}
-        >
-          <Text style={styles.endpointText}>{endpoint === 'entry' ? 'E' : 'S'}</Text>
-        </View>
-      ) : null}
+      {fixed && !endpoint ? <Text style={styles.fixedMark}>•</Text> : null}
     </Pressable>
   );
 }
@@ -251,23 +183,5 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  endpointLabel: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.outline,
-    borderRadius: 8,
-    height: 16,
-    justifyContent: 'center',
-    position: 'absolute',
-    width: 16,
-  },
-  northLabel: { left: '50%', top: -8 },
-  eastLabel: { right: -8, top: '50%' },
-  southLabel: { bottom: -8, left: '50%' },
-  westLabel: { left: -8, top: '50%' },
-  endpointText: {
-    color: theme.gameHud.panel,
-    fontSize: 10,
-    fontWeight: '800',
   },
 });

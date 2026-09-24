@@ -170,6 +170,22 @@ export function findPuzzleSolutions(
     if (!current) {
       return;
     }
+    const visited = new Set(path.map((step) => cellKey(step.position)));
+    const currentKey = cellKey(current.position);
+    // A path cannot revisit a required neighbor after it has been passed.
+    for (const forcedCell of puzzle.forcedCells ?? []) {
+      if (visited.has(cellKey(forcedCell.position))) {
+        continue;
+      }
+      if (
+        forcedCell.connections.some((direction) => {
+          const neighborKey = cellKey(move(forcedCell.position, direction));
+          return neighborKey !== currentKey && visited.has(neighborKey);
+        })
+      ) {
+        return;
+      }
+    }
     if (
       !pathWithinClues(puzzle, path) ||
       !pathMatchesForcedCells(puzzle, path) ||
@@ -195,7 +211,6 @@ export function findPuzzleSolutions(
       return;
     }
 
-    const visited = new Set(path.map((step) => cellKey(step.position)));
     for (const direction of DIRECTIONS) {
       if (path.length === 1 && direction === puzzle.entry.side) {
         continue;

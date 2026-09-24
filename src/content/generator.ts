@@ -11,6 +11,7 @@ export type RandomPuzzleOptions = {
   id: string;
   rows: number;
   columns: number;
+  forcedCheckpointCount?: number;
   random?: () => number;
 };
 
@@ -164,6 +165,7 @@ export function generateRandomPuzzle({
   id,
   rows,
   columns,
+  forcedCheckpointCount = 0,
   random = Math.random,
 }: RandomPuzzleOptions): PuzzleDefinition {
   if (!Number.isInteger(rows) || rows <= 0 || !Number.isInteger(columns) || columns <= 0) {
@@ -174,6 +176,9 @@ export function generateRandomPuzzle({
   }
   if (!id.trim()) {
     throw new Error('Le puzzle doit avoir un identifiant.');
+  }
+  if (!Number.isInteger(forcedCheckpointCount) || forcedCheckpointCount < 0) {
+    throw new RangeError('Le nombre de points de contrôle doit être un entier positif ou nul.');
   }
 
   const ports = boundaryPorts(rows, columns);
@@ -238,6 +243,23 @@ export function generateRandomPuzzle({
       connections: [directionTo(exitPosition, previousToExit), exit.side] as const,
     },
   ];
+  const checkpointCount = Math.min(forcedCheckpointCount, path.length - 2);
+  for (let checkpoint = 1; checkpoint <= checkpointCount; checkpoint += 1) {
+    const pathIndex = Math.round(
+      (checkpoint * (path.length - 1)) / (checkpointCount + 1),
+    );
+    const position = path[pathIndex];
+    const previous = path[pathIndex - 1];
+    const next = path[pathIndex + 1];
+    if (!position || !previous || !next) {
+      continue;
+    }
+
+    forcedCells.push({
+      position,
+      connections: [directionTo(position, previous), directionTo(position, next)],
+    });
+  }
 
   return {
     id,

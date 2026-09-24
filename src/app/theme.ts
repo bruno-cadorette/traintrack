@@ -33,8 +33,8 @@ export const theme = {
     gridLine: '#D5D0C4',
     fixed: '#E8DFC3',
     activeSoft: '#DCE3E0',
-    rail: '#5E5A53',
-    railShine: '#D9D2C2',
+    rail: '#4D6574',
+    railShine: '#D7E5E7',
   },
   spacing: {
     xs: 4,

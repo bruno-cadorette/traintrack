@@ -27,6 +27,27 @@ describe('TrackCell', () => {
     expect(getByText('?')).toBeTruthy();
   });
 
+  it.each([
+    { endpoint: 'entry' as const, label: 'entrée', marker: 'E' },
+    { endpoint: 'exit' as const, label: 'sortie', marker: 'S' },
+  ])(
+    'keeps the $endpoint endpoint accessible without showing its marker',
+    ({ endpoint, label, marker }) => {
+      const { getByLabelText, queryByText } = render(
+        <TrackCell
+          {...cellProps}
+          cell={{ kind: 'rail', connections: ['west', 'east'] }}
+          endpoint={endpoint}
+          fixed
+        />,
+      );
+
+      expect(getByLabelText(new RegExp(label))).toBeTruthy();
+      expect(queryByText(marker)).toBeNull();
+      expect(queryByText('•')).toBeNull();
+    },
+  );
+
   it('shows a question mark and describes the incoming side of a path placeholder', () => {
     const { getByLabelText, getByText } = render(
       <TrackCell

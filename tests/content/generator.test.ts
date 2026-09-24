@@ -74,6 +74,30 @@ describe('random puzzle generator', () => {
     );
   });
 
+  it('can prefill evenly spaced intermediate checkpoints', () => {
+    const puzzle = generateRandomPuzzle({
+      id: 'generated-checkpoints',
+      rows: 5,
+      columns: 5,
+      forcedCheckpointCount: 3,
+      random: seededRandom(20260922),
+    });
+
+    expect(puzzle.forcedCells).toHaveLength(5);
+    expect(countPuzzleSolutions(puzzle)).toBeGreaterThan(0);
+  });
+
+  it('rejects a negative forced checkpoint count', () => {
+    expect(() =>
+      generateRandomPuzzle({
+        id: 'negative-checkpoints',
+        rows: 3,
+        columns: 3,
+        forcedCheckpointCount: -1,
+      }),
+    ).toThrow(RangeError);
+  });
+
   it('rejects grids too small to have distinct endpoints', () => {
     expect(() =>
       generateRandomPuzzle({

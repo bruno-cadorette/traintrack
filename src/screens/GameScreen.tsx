@@ -18,6 +18,7 @@ import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaig
 import { getMostObviousHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
+import { RailArtwork } from '../game/components/RailArtwork';
 import { GameAction, RailShape } from '../game/types';
 import { useGame } from '../game/useGame';
 
@@ -30,15 +31,6 @@ const SHAPE_LABELS: Record<RailShape, string> = {
   'east-south': 'Virage est-sud',
   'south-west': 'Virage sud-ouest',
   'west-north': 'Virage ouest-nord',
-};
-
-const SHAPE_PATHS: Record<RailShape, string> = {
-  horizontal: 'M 4 18 H 32',
-  vertical: 'M 18 4 V 32',
-  'north-east': 'M 18 4 Q 18 18 32 18',
-  'east-south': 'M 32 18 Q 18 18 18 32',
-  'south-west': 'M 18 32 Q 18 18 4 18',
-  'west-north': 'M 4 18 Q 18 18 18 4',
 };
 
 function formatTimer(durationMs: number): string {
@@ -115,22 +107,11 @@ function RailShapeIcon({
   const highlightColor = selected ? theme.gameHud.panel : theme.gameHud.teal;
 
   return (
-    <Svg height={24} viewBox="0 0 36 36" width={24}>
-      <Path
-        d={SHAPE_PATHS[shape]}
-        fill="none"
-        stroke={railColor}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={8}
-      />
-      <Path
-        d={SHAPE_PATHS[shape]}
-        fill="none"
-        stroke={highlightColor}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2.5}
+    <Svg height={24} viewBox="-8 -8 116 116" width={24}>
+      <RailArtwork
+        highlightColor={highlightColor}
+        railColor={railColor}
+        shape={shape}
       />
     </Svg>
   );
@@ -397,6 +378,7 @@ function GameContent({
             grid={game.state.grid}
             onDragPath={(indices) => send({ type: 'drawPath', indices })}
             onCellPress={(index) => send({ type: 'paintCell', index })}
+            onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
             puzzle={puzzle}
             selectedTool={game.state.selectedTool}
           />

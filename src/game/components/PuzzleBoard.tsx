@@ -18,7 +18,6 @@ import {
 import { drawPathGrid } from '../reducer';
 import {
   CellState,
-  Direction,
   GameTool,
   Grid,
   Position,
@@ -32,18 +31,19 @@ type PuzzleBoardProps = {
   analysis: GridAnalysis;
   selectedTool: GameTool;
   onCellPress: (index: number) => void;
+  onFixedRailPress: () => void;
   onDragPath: (indices: number[]) => void;
 };
 
 function endpointForPosition(
   position: Position,
   puzzle: PuzzleDefinition,
-): { type: 'entry' | 'exit'; side: Direction } | undefined {
+): 'entry' | 'exit' | undefined {
   if (cellKey(position) === cellKey(puzzle.entry.position)) {
-    return { type: 'entry', side: puzzle.entry.side };
+    return 'entry';
   }
   if (cellKey(position) === cellKey(puzzle.exit.position)) {
-    return { type: 'exit', side: puzzle.exit.side };
+    return 'exit';
   }
   return undefined;
 }
@@ -68,12 +68,14 @@ export function PuzzleBoard({
   analysis,
   selectedTool,
   onCellPress,
+  onFixedRailPress,
   onDragPath,
 }: PuzzleBoardProps) {
   const { height, width } = useWindowDimensions();
   const boardSize = Math.max(220, Math.min(430, width - 32, height - 260));
   const clueSize = Math.min(48, Math.max(38, Math.round(boardSize * 0.112)));
-  const gridAreaSize = boardSize - 4 - clueSize;
+  const boardInset = 2;
+  const gridAreaSize = boardSize - boardInset * 2 - clueSize;
   const cellSize = Math.floor(
     Math.min(gridAreaSize / puzzle.columns, gridAreaSize / puzzle.rows),
   );
@@ -81,8 +83,6 @@ export function PuzzleBoard({
   const trainSize = Math.min(32, Math.round(clueSize * 0.72));
   const boardWidth = cellSize * puzzle.columns;
   const boardHeight = cellSize * puzzle.rows;
-  const gridOffsetX = (gridAreaSize - boardWidth) / 2;
-  const gridOffsetY = (gridAreaSize - boardHeight) / 2;
   const boardRef = useRef<View>(null);
   const originRef = useRef({ x: 0, y: 0 });
   const activeDragRef = useRef(false);
@@ -104,6 +104,7 @@ export function PuzzleBoard({
     cellSize,
     clueSize,
     onCellPress,
+    onFixedRailPress,
     onDragPath,
     selectedTool,
   });
@@ -112,6 +113,7 @@ export function PuzzleBoard({
     cellSize,
     clueSize,
     onCellPress,
+    onFixedRailPress,
     onDragPath,
     selectedTool,
   };
@@ -414,6 +416,10 @@ export function PuzzleBoard({
       ignoreNextPressRef.current = false;
       return;
     }
+    if (isFixedCell(interactionRef.current.puzzle, index)) {
+      interactionRef.current.onFixedRailPress();
+      return;
+    }
     onCellPress(index);
   };
 
@@ -452,21 +458,29 @@ export function PuzzleBoard({
 
   return (
     <View style={styles.boardContainer}>
-      <View style={[styles.boardShell, { height: boardSize, width: boardSize }]}>
+      <View
+        style={[
+          styles.boardShell,
+          {
+            height: clueSize + boardHeight + boardInset * 2,
+            width: clueSize + boardWidth + boardInset * 2,
+          },
+        ]}
+      >
         <View
           style={[
             styles.columnCluesRow,
             {
               height: clueSize,
-              left: 0,
-              top: gridOffsetY,
-              width: clueSize + gridOffsetX + boardWidth,
+              left: boardInset,
+              top: boardInset,
+              width: clueSize + boardWidth,
             },
           ]}
         >
           <View
             accessibilityLabel="Train"
-            style={[styles.trainCorner, { height: clueSize, width: clueSize + gridOffsetX }]}
+            style={[styles.trainCorner, { height: clueSize, width: clueSize }]}
           >
             <Svg height={trainSize} viewBox="0 0 64 64" width={trainSize}>
               <Path
@@ -521,8 +535,8 @@ export function PuzzleBoard({
             styles.rowsTouchArea,
             {
               height: boardHeight,
-              left: gridOffsetX,
-              top: clueSize + gridOffsetY,
+              left: boardInset,
+              top: clueSize + boardInset,
               width: clueSize + boardWidth,
             },
           ]}
@@ -553,8 +567,7 @@ export function PuzzleBoard({
                     <TrackCell
                       key={`${row}-${column}`}
                       cell={safeCell(displayGrid[index])}
-                      endpoint={endpoint?.type}
-                      endpointSide={endpoint?.side}
+                      endpoint={endpoint}
                       fixed={fixed}
                       invalid={!fixed && isRailPlacementInvalid(puzzle, displayGrid, index)}
                       cancelable={selectedTool !== 'rail'}
@@ -606,6 +619,8 @@ const styles = StyleSheet.create({
   columnClueCell: {
     alignItems: 'center',
     backgroundColor: theme.gameHud.fixed,
+    borderBottomColor: theme.gameHud.outline,
+    borderBottomWidth: 2,
     borderColor: theme.gameHud.panel,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
@@ -613,6 +628,8 @@ const styles = StyleSheet.create({
   trainCorner: {
     alignItems: 'center',
     backgroundColor: theme.gameHud.fixed,
+    borderBottomColor: theme.gameHud.outline,
+    borderBottomWidth: 2,
     borderColor: theme.gameHud.panel,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
@@ -629,6 +646,8 @@ const styles = StyleSheet.create({
   rowClueCell: {
     alignItems: 'center',
     backgroundColor: theme.gameHud.fixed,
+    borderRightColor: theme.gameHud.outline,
+    borderRightWidth: 2,
     borderColor: theme.gameHud.panel,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
