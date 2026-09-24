@@ -1,12 +1,12 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,20 +17,19 @@ import { theme } from '../app/theme';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
 import { getPuzzleById } from '../content/puzzles';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
-import { hasPlayerChanges } from '../game/reducer';
 import { GameAction, RailShape } from '../game/types';
 import { useGame } from '../game/useGame';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
 
-const SHAPES: readonly { shape: RailShape; label: string }[] = [
-  { shape: 'horizontal', label: 'Horizontal' },
-  { shape: 'vertical', label: 'Vertical' },
-  { shape: 'north-east', label: 'Virage N-E' },
-  { shape: 'east-south', label: 'Virage E-S' },
-  { shape: 'south-west', label: 'Virage S-O' },
-  { shape: 'west-north', label: 'Virage O-N' },
-];
+const SHAPE_LABELS: Record<RailShape, string> = {
+  horizontal: 'Horizontal',
+  vertical: 'Vertical',
+  'north-east': 'Virage nord-est',
+  'east-south': 'Virage est-sud',
+  'south-west': 'Virage sud-ouest',
+  'west-north': 'Virage ouest-nord',
+};
 
 const SHAPE_PATHS: Record<RailShape, string> = {
   horizontal: 'M 4 18 H 32',
@@ -41,24 +40,30 @@ const SHAPE_PATHS: Record<RailShape, string> = {
   'west-north': 'M 4 18 Q 18 18 18 4',
 };
 
-type HudIconName = 'back' | 'undo' | 'redo' | 'restart';
+type HudIconName = 'back' | 'help' | 'settings' | 'undo' | 'redo' | 'hint';
 
-const HUD_ICON_PATHS: Record<HudIconName, string> = {
-  back: 'M15 18 L9 12 L15 6',
+const HUD_ICON_PATHS: Record<Exclude<HudIconName, 'help'>, string> = {
+  back: 'M19 12 H5 M12 19 L5 12 L12 5',
+  settings:
+    'M12 8.5 A3.5 3.5 0 1 0 12 15.5 A3.5 3.5 0 0 0 12 8.5 M12 2.5 V5 M12 19 V21.5 M4.9 4.9 L6.7 6.7 M17.3 17.3 L19.1 19.1 M2.5 12 H5 M19 12 H21.5 M4.9 19.1 L6.7 17.3 M17.3 6.7 L19.1 4.9',
   undo: 'M9 7 L4 12 L9 17 M4 12 H13 A6 6 0 1 1 7.7 18',
   redo: 'M15 7 L20 12 L15 17 M20 12 H11 A6 6 0 1 0 16.3 18',
-  restart: 'M20 11 A8 8 0 1 1 17.4 6.6 M20 4 V11 H13',
+  hint: 'M9 18 H15 M10 21 H14 M8.3 14.4 A7 7 0 1 1 15.7 14.4 C14.8 15.2 14.5 16.1 14.5 17 H9.5 C9.5 16.1 9.2 15.2 8.3 14.4',
 };
 
 function HudIcon({
   name,
-  color = theme.gameHud.outline,
+  color = theme.gameHud.ink,
   size = 20,
 }: {
   name: HudIconName;
   color?: string;
   size?: number;
 }) {
+  if (name === 'help') {
+    return <Text style={[styles.helpGlyph, { color }]}>{'?'}</Text>;
+  }
+
   return (
     <Svg height={size} viewBox="0 0 24 24" width={size}>
       <Path
@@ -80,18 +85,18 @@ function RailShapeIcon({
   shape: RailShape;
   selected: boolean;
 }) {
-  const railColor = selected ? theme.gameHud.panel : theme.gameHud.rail;
-  const highlightColor = selected ? theme.gameHud.yellow : theme.gameHud.teal;
+  const railColor = selected ? theme.gameHud.tealDark : theme.gameHud.rail;
+  const highlightColor = selected ? theme.gameHud.panel : theme.gameHud.teal;
 
   return (
-    <Svg height={36} viewBox="0 0 36 36" width={36}>
+    <Svg height={24} viewBox="0 0 36 36" width={24}>
       <Path
         d={SHAPE_PATHS[shape]}
         fill="none"
         stroke={railColor}
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={9}
+        strokeWidth={8}
       />
       <Path
         d={SHAPE_PATHS[shape]}
@@ -99,7 +104,7 @@ function RailShapeIcon({
         stroke={highlightColor}
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={3}
+        strokeWidth={2.5}
       />
     </Svg>
   );
@@ -107,12 +112,10 @@ function RailShapeIcon({
 
 function UtilityGlyph({
   kind,
-  selected,
 }: {
   kind: 'uncertain' | 'empty' | 'erase';
-  selected: boolean;
 }) {
-  const color = selected ? theme.gameHud.panel : theme.gameHud.tealDark;
+  const color = theme.gameHud.tealDark;
 
   if (kind === 'uncertain') {
     return <Text style={[styles.utilityMark, { color }]}>?</Text>;
@@ -138,47 +141,32 @@ function UtilityGlyph({
 }
 
 function ToolButton({
-  label,
   selected,
   onPress,
   icon,
   accessibilityLabel,
   caption,
-  compact = false,
 }: {
-  label: string;
   selected: boolean;
   onPress: () => void;
-  icon?: React.ReactNode;
+  icon: React.ReactNode;
   accessibilityLabel?: string;
-  caption?: string;
-  compact?: boolean;
+  caption: string;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? caption}
       onPress={onPress}
       style={({ pressed }) => [
         styles.toolButton,
-        compact ? styles.shapeToolButton : styles.utilityToolButton,
         selected ? styles.toolButtonSelected : undefined,
         pressed ? styles.pressed : undefined,
       ]}
     >
-      {icon ? (
-        <View style={styles.toolIcon}>{icon}</View>
-      ) : (
-        <Text style={[styles.toolButtonText, selected ? styles.toolButtonTextSelected : undefined]}>
-          {label}
-        </Text>
-      )}
-      {caption ? (
-        <Text style={[styles.toolCaption, selected ? styles.toolCaptionSelected : undefined]}>
-          {caption}
-        </Text>
-      ) : null}
+      <View style={styles.toolIcon}>{icon}</View>
+      <Text style={styles.toolCaption}>{caption}</Text>
     </Pressable>
   );
 }
@@ -187,17 +175,23 @@ function IconButton({
   accessibilityLabel,
   icon,
   onPress,
+  size = 48,
 }: {
   accessibilityLabel: string;
   icon: HudIconName;
   onPress: () => void;
+  size?: number;
 }) {
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.iconButton, pressed ? styles.pressed : undefined]}
+      style={({ pressed }) => [
+        styles.iconButton,
+        { borderRadius: size / 2, height: size, width: size },
+        pressed ? styles.pressed : undefined,
+      ]}
     >
       <HudIcon name={icon} />
     </Pressable>
@@ -209,13 +203,11 @@ function ActionButton({
   icon,
   onPress,
   disabled = false,
-  danger = false,
 }: {
   label: string;
-  icon: HudIconName;
+  icon: 'undo' | 'redo' | 'hint';
   onPress: () => void;
   disabled?: boolean;
-  danger?: boolean;
 }) {
   return (
     <Pressable
@@ -225,17 +217,12 @@ function ActionButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.actionButton,
-        danger ? styles.actionButtonDanger : undefined,
         pressed ? styles.pressed : undefined,
         disabled ? styles.disabled : undefined,
       ]}
     >
-      <HudIcon
-        color={danger ? theme.gameHud.coral : theme.gameHud.tealDark}
-        name={icon}
-        size={17}
-      />
-      <Text style={[styles.actionText, danger ? styles.actionTextDanger : undefined]}>{label}</Text>
+      <HudIcon color={theme.gameHud.tealDark} name={icon} size={17} />
+      <Text style={styles.actionText}>{label}</Text>
     </Pressable>
   );
 }
@@ -269,6 +256,11 @@ function GameContent({
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
   const [showResult, setShowResult] = useState(false);
+  const { width } = useWindowDimensions();
+  const headerButtonSize = width < 380 ? 40 : 48;
+  const headerGap = headerButtonSize === 48 ? 8 : 6;
+  const headerSlotWidth = headerButtonSize * 2 + headerGap;
+  const gameContentWidth = Math.min(430, width - 32);
 
   useEffect(() => {
     if (game.analysis.isSolved) {
@@ -278,31 +270,6 @@ function GameContent({
 
   const send = (action: GameAction) => game.dispatch(action);
   const nextPuzzleId = mode === 'campaign' ? getNextCampaignPuzzleId(puzzle.id) : undefined;
-  const selectedShape = SHAPES.find((item) => item.shape === game.state.railShape);
-  const selectedToolLabel =
-    game.state.selectedTool === 'rail'
-      ? selectedShape?.label ?? 'Rail'
-      : game.state.selectedTool === 'uncertain'
-        ? 'À revoir'
-        : game.state.selectedTool === 'empty'
-          ? 'Vide'
-          : 'Effacer';
-
-  const restart = () => {
-    if (hasPlayerChanges(game.state)) {
-      Alert.alert(
-        'Recommencer la partie ?',
-        'Toutes les cases que vous avez posées seront effacées.',
-        [
-          { text: 'Annuler', style: 'cancel' },
-          { text: 'Recommencer', style: 'destructive', onPress: () => send({ type: 'restart' }) },
-        ],
-      );
-    } else {
-      send({ type: 'restart' });
-    }
-  };
-
   const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id as (typeof CAMPAIGN_PUZZLE_IDS)[number]) + 1;
 
   if (!game.isReady) {
@@ -317,129 +284,113 @@ function GameContent({
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.gameContent}>
+      <ScrollView
+        contentContainerStyle={[styles.gameContent, { width: gameContentWidth }]}
+        style={styles.gameScroll}
+      >
         <View style={styles.gameHeader}>
-          <IconButton
-            accessibilityLabel="Retour à l’écran précédent"
-            icon="back"
-            onPress={() => navigation.goBack()}
-          />
-          <View style={styles.stationSign}>
-            <View style={styles.signHeader}>
-              <View style={styles.signBolt} />
-              <Text style={styles.eyebrow}>
-                {mode === 'daily' ? 'PUZZLE DU JOUR' : 'LIGNE DE CAMPAGNE'}
-              </Text>
-              <View style={styles.signBolt} />
-            </View>
+          <View style={[styles.headerSide, { width: headerSlotWidth }]}>
+            <IconButton
+              accessibilityLabel="Retour à l’écran précédent"
+              icon="back"
+              onPress={() => navigation.goBack()}
+              size={headerButtonSize}
+            />
+          </View>
+          <View
+            pointerEvents="none"
+            style={[styles.headerTitle, { left: headerSlotWidth, right: headerSlotWidth }]}
+          >
             <Text numberOfLines={1} style={styles.gameTitle}>
               {mode === 'daily' ? date : `NIVEAU ${campaignLevel}`}
             </Text>
-            <View style={styles.metadataRow}>
-              <View style={styles.metaChip}>
-                <Text style={styles.metaChipText}>
-                  {puzzle.rows} × {puzzle.columns}
-                </Text>
-              </View>
-              {puzzle.difficulty ? (
-                <View style={styles.metaChip}>
-                  <Text style={styles.metaChipText}>{puzzle.difficulty}</Text>
-                </View>
-              ) : null}
-            </View>
+            <Text style={styles.metadataText}>
+              {puzzle.rows}×{puzzle.columns}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.headerSide,
+              styles.headerActions,
+              { gap: headerGap, width: headerSlotWidth },
+            ]}
+          >
+            <IconButton
+              accessibilityLabel="Aide"
+              icon="help"
+              onPress={() => {}}
+              size={headerButtonSize}
+            />
+            <IconButton
+              accessibilityLabel="Configuration"
+              icon="settings"
+              onPress={() => {}}
+              size={headerButtonSize}
+            />
           </View>
         </View>
 
-        <PuzzleBoard
-          analysis={game.analysis}
-          grid={game.state.grid}
-          onCellPress={(index) => send({ type: 'paintCell', index })}
-          puzzle={puzzle}
-        />
+        <View style={styles.boardSection}>
+          <PuzzleBoard
+            analysis={game.analysis}
+            grid={game.state.grid}
+            onCellPress={(index) => send({ type: 'paintCell', index })}
+            puzzle={puzzle}
+          />
+        </View>
 
         <View style={styles.toolbox}>
-          <View style={styles.toolboxHeader}>
-            <View style={styles.toolboxHeading}>
-              <Text style={styles.toolboxEyebrow}>BOÎTE À OUTILS</Text>
-              <Text style={styles.toolboxTitle}>Pièces de voie</Text>
-            </View>
-            <View style={styles.selectedToolBadge}>
-              <Text numberOfLines={1} style={styles.selectedToolText}>
-                {selectedToolLabel}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.shapeGrid}>
-            {SHAPES.map((item) => (
-              <ToolButton
-                icon={
-                  <RailShapeIcon
-                    selected={
-                      game.state.selectedTool === 'rail' &&
-                      game.state.railShape === item.shape
-                    }
-                    shape={item.shape}
-                  />
-                }
-                key={item.shape}
-                label={item.label}
-                onPress={() => send({ type: 'selectRailShape', shape: item.shape })}
-                compact
-                selected={
-                  game.state.selectedTool === 'rail' &&
-                  game.state.railShape === item.shape
-                }
-              />
-            ))}
-          </View>
-          <View style={styles.toolboxDivider} />
-          <View style={styles.utilityRow}>
+          <View style={styles.toolRow}>
             <ToolButton
-              accessibilityLabel="Marquer la case comme incertaine"
-              caption="À revoir"
+              accessibilityLabel={`Rail ${SHAPE_LABELS[game.state.railShape]}. Appuyer pour changer de rail`}
+              caption="Rail"
               icon={
-                <UtilityGlyph
-                  kind="uncertain"
-                  selected={game.state.selectedTool === 'uncertain'}
+                <RailShapeIcon
+                  selected={game.state.selectedTool === 'rail'}
+                  shape={game.state.railShape}
                 />
               }
-              label="À revoir"
+              onPress={() => send({ type: 'cycleRailShape' })}
+              selected={game.state.selectedTool === 'rail'}
+            />
+            <ToolButton
+              accessibilityLabel="Marquer la case à définir"
+              caption="À définir"
+              icon={<UtilityGlyph kind="uncertain" />}
               onPress={() => send({ type: 'selectTool', tool: 'uncertain' })}
               selected={game.state.selectedTool === 'uncertain'}
             />
             <ToolButton
               accessibilityLabel="Marquer la case comme vide"
               caption="Vide"
-              icon={<UtilityGlyph kind="empty" selected={game.state.selectedTool === 'empty'} />}
-              label="Vide"
+              icon={<UtilityGlyph kind="empty" />}
               onPress={() => send({ type: 'selectTool', tool: 'empty' })}
               selected={game.state.selectedTool === 'empty'}
             />
             <ToolButton
               accessibilityLabel="Effacer la case sélectionnée"
               caption="Effacer"
-              icon={<UtilityGlyph kind="erase" selected={game.state.selectedTool === 'erase'} />}
-              label="Effacer"
+              icon={<UtilityGlyph kind="erase" />}
               onPress={() => send({ type: 'selectTool', tool: 'erase' })}
               selected={game.state.selectedTool === 'erase'}
             />
           </View>
-        </View>
-
-        <View style={styles.historyRow}>
-          <ActionButton
-            disabled={!game.canUndo}
-            icon="undo"
-            label="Annuler"
-            onPress={() => send({ type: 'undo' })}
-          />
-          <ActionButton
-            disabled={!game.canRedo}
-            icon="redo"
-            label="Rétablir"
-            onPress={() => send({ type: 'redo' })}
-          />
-          <ActionButton danger icon="restart" label="Repartir" onPress={restart} />
+          <View style={styles.toolboxDivider} />
+          <View style={styles.historyRow}>
+            <ActionButton
+              disabled={!game.canUndo}
+              icon="undo"
+              label="Annuler"
+              onPress={() => send({ type: 'undo' })}
+            />
+            <ActionButton
+              disabled={!game.canRedo}
+              icon="redo"
+              label="Rétablir"
+              onPress={() => send({ type: 'redo' })}
+            />
+            <ActionButton icon="hint" label="Indice" onPress={() => {}} />
+          </View>
         </View>
 
         {game.hasStorageError ? (
@@ -528,60 +479,50 @@ const styles = StyleSheet.create({
     backgroundColor: theme.gameHud.canvas,
     flex: 1,
   },
+  gameScroll: {
+    flex: 1,
+  },
   gameContent: {
-    gap: 12,
-    paddingHorizontal: theme.spacing.md,
-    paddingBottom: theme.spacing.xl,
+    alignSelf: 'center',
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.md,
   },
   gameHeader: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: theme.spacing.sm,
+    height: 48,
+    justifyContent: 'space-between',
+    position: 'relative',
+  },
+  headerSide: {
+    alignItems: 'center',
+    height: 48,
+    justifyContent: 'center',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  headerTitle: {
+    alignItems: 'center',
+    bottom: 0,
+    justifyContent: 'center',
+    position: 'absolute',
+    top: 0,
   },
   iconButton: {
     alignItems: 'center',
     backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 18,
-    borderWidth: 2,
-    elevation: 2,
-    height: 48,
-    justifyContent: 'center',
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 0,
-    width: 48,
-  },
-  stationSign: {
-    backgroundColor: theme.gameHud.panelWarm,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 16,
-    borderWidth: 2,
-    elevation: 2,
-    flex: 1,
-    gap: 3,
-    minWidth: 0,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 7,
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 0,
-  },
-  signHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 7,
-    justifyContent: 'center',
-  },
-  signBolt: {
-    backgroundColor: theme.gameHud.coral,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 3,
+    borderColor: theme.gameHud.gridLine,
     borderWidth: 1,
-    height: 6,
-    width: 6,
+    elevation: 1,
+    justifyContent: 'center',
+    shadowColor: theme.gameHud.gridLine,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.65,
+    shadowRadius: 0,
   },
   eyebrow: {
     color: theme.gameHud.tealDark,
@@ -590,30 +531,23 @@ const styles = StyleSheet.create({
     letterSpacing: 1.1,
   },
   gameTitle: {
-    color: theme.gameHud.outline,
-    fontSize: 18,
-    fontWeight: '900',
-    lineHeight: 22,
+    color: theme.gameHud.ink,
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    lineHeight: 25,
     textAlign: 'center',
   },
-  metadataRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    justifyContent: 'center',
-  },
-  metaChip: {
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.gridLine,
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  metaChipText: {
+  metadataText: {
     color: theme.gameHud.muted,
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 17,
+  },
+  helpGlyph: {
+    fontSize: 19,
+    fontWeight: '600',
+    lineHeight: 22,
   },
   loadingState: {
     alignItems: 'center',
@@ -637,147 +571,88 @@ const styles = StyleSheet.create({
     fontSize: theme.text.body,
     lineHeight: 24,
   },
+  boardSection: {
+    marginTop: theme.spacing.sm,
+  },
   toolbox: {
     backgroundColor: theme.gameHud.panelWarm,
     borderColor: theme.gameHud.outline,
-    borderRadius: 18,
-    borderWidth: 2,
-    elevation: 2,
-    gap: theme.spacing.sm,
-    padding: theme.spacing.sm,
+    borderRadius: 4,
+    borderWidth: 1,
+    elevation: 1,
+    gap: 5,
+    padding: 6,
     shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.16,
     shadowRadius: 0,
   },
-  toolboxHeader: {
-    alignItems: 'center',
+  toolRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  toolboxHeading: {
-    gap: 2,
-  },
-  toolboxEyebrow: {
-    color: theme.gameHud.tealDark,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 0.9,
-  },
-  toolboxTitle: {
-    color: theme.gameHud.outline,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  selectedToolBadge: {
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    maxWidth: 112,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-  },
-  selectedToolText: {
-    color: theme.gameHud.tealDark,
-    fontSize: 10,
-    fontWeight: '900',
-  },
-  shapeGrid: {
-    flexDirection: 'row',
-    gap: 4,
-    justifyContent: 'space-between',
+    gap: 5,
   },
   toolButton: {
     alignItems: 'center',
     backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 11,
-    borderWidth: 1.5,
+    borderColor: theme.gameHud.controlLine,
+    borderRadius: 3,
+    borderWidth: 1,
+    flex: 1,
+    gap: 2,
     justifyContent: 'center',
-  },
-  toolButtonSelected: {
-    backgroundColor: theme.gameHud.teal,
-    borderWidth: 2,
-  },
-  shapeToolButton: {
-    flex: 1,
-    minHeight: 50,
-    paddingHorizontal: 1,
-  },
-  utilityToolButton: {
-    flex: 1,
-    gap: 1,
-    minHeight: 56,
+    minHeight: 46,
     paddingHorizontal: 2,
     paddingVertical: 4,
   },
+  toolButtonSelected: {
+    backgroundColor: theme.gameHud.activeSoft,
+    borderColor: theme.gameHud.teal,
+    borderWidth: 1.5,
+  },
   toolIcon: {
     alignItems: 'center',
-    height: 36,
+    height: 22,
     justifyContent: 'center',
     width: '100%',
   },
   toolCaption: {
-    color: theme.gameHud.outline,
-    fontSize: 9,
-    fontWeight: '900',
+    color: theme.gameHud.ink,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 14,
     textAlign: 'center',
   },
-  toolCaptionSelected: {
-    color: theme.gameHud.panel,
-  },
   utilityMark: {
-    fontSize: 22,
-    fontWeight: '900',
-    lineHeight: 26,
+    fontSize: 19,
+    fontWeight: '700',
+    lineHeight: 22,
   },
   toolboxDivider: {
-    backgroundColor: theme.gameHud.outline,
+    backgroundColor: theme.gameHud.panel,
     height: 1,
-    opacity: 0.18,
-  },
-  utilityRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  toolButtonText: {
-    color: theme.gameHud.outline,
-    fontSize: theme.text.small,
-    fontWeight: '900',
-  },
-  toolButtonTextSelected: {
-    color: theme.gameHud.panel,
   },
   historyRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 5,
   },
   actionButton: {
     alignItems: 'center',
     backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    borderColor: theme.gameHud.controlLine,
+    borderRadius: 3,
+    borderWidth: 1,
     flex: 1,
-    flexDirection: 'row',
-    gap: 4,
+    flexDirection: 'column',
+    gap: 2,
     justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 4,
-  },
-  actionButtonDanger: {
-    backgroundColor: '#FFF2E9',
-    borderColor: theme.gameHud.coral,
+    minHeight: 46,
+    paddingVertical: 4,
   },
   actionText: {
-    color: theme.gameHud.outline,
-    fontSize: 10,
-    fontWeight: '900',
+    color: theme.gameHud.ink,
+    fontSize: 12,
+    fontWeight: '700',
     textAlign: 'center',
-  },
-  actionTextDanger: {
-    color: theme.gameHud.coral,
   },
   disabled: {
     opacity: 0.4,

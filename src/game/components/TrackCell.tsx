@@ -76,7 +76,7 @@ export function TrackCell({
   }`;
   const railStrokeWidth = Math.min(18, Math.max(8, size * 0.22));
   const railHighlightWidth = Math.max(2, railStrokeWidth * 0.32);
-  const uncertaintyFontSize = Math.min(42, Math.max(26, size * 0.45));
+  const uncertaintyFontSize = Math.min(24, Math.max(16, size * 0.34));
 
   return (
     <Pressable
@@ -210,9 +210,9 @@ const styles = StyleSheet.create({
     top: 0,
   },
   uncertainMark: {
-    color: theme.gameHud.tealDark,
+    color: theme.gameHud.coral,
     fontSize: 26,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   uncertainOverlay: {
     ...StyleSheet.absoluteFill,

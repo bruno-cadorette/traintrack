@@ -14,13 +14,16 @@ export type Endpoint = {
 
 export type RailConnections = readonly [Direction, Direction];
 
-export type RailShape =
-  | 'horizontal'
-  | 'vertical'
-  | 'north-east'
-  | 'east-south'
-  | 'south-west'
-  | 'west-north';
+export const RAIL_SHAPES = [
+  'horizontal',
+  'vertical',
+  'north-east',
+  'east-south',
+  'south-west',
+  'west-north',
+] as const;
+
+export type RailShape = (typeof RAIL_SHAPES)[number];
 
 export type UnknownCell = {
   kind: 'unknown';
@@ -74,7 +77,7 @@ export type GameState = {
 
 export type GameAction =
   | { type: 'selectTool'; tool: GameTool }
-  | { type: 'selectRailShape'; shape: RailShape }
+  | { type: 'cycleRailShape' }
   | { type: 'paintCell'; index: number }
   | { type: 'setCell'; index: number; cell: CellState }
   | { type: 'undo' }

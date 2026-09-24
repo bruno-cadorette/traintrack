@@ -44,4 +44,29 @@ describe('game reducer', () => {
     expect(state.grid[1]?.kind).toBe('uncertain');
     expect(analyzeGrid(puzzle, state.grid).railCount).toBe(1);
   });
+
+  it('cycles through all six rail shapes and selects the rail tool', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    let state = createGameState(puzzle);
+    state = gameReducer(state, { type: 'selectTool', tool: 'empty' }, puzzle);
+
+    const expectedShapes = [
+      'vertical',
+      'north-east',
+      'east-south',
+      'south-west',
+      'west-north',
+      'horizontal',
+    ];
+
+    for (const shape of expectedShapes) {
+      state = gameReducer(state, { type: 'cycleRailShape' }, puzzle);
+      expect(state.railShape).toBe(shape);
+      expect(state.selectedTool).toBe('rail');
+    }
+  });
 });

@@ -4,6 +4,7 @@ import {
   GameState,
   Grid,
   PuzzleDefinition,
+  RAIL_SHAPES,
   RailConnections,
   RailShape,
 } from './types';
@@ -118,10 +119,11 @@ export function gameReducer(
       return state.selectedTool === action.tool
         ? state
         : { ...state, selectedTool: action.tool };
-    case 'selectRailShape':
-      return state.railShape === action.shape && state.selectedTool === 'rail'
-        ? state
-        : { ...state, railShape: action.shape, selectedTool: 'rail' };
+    case 'cycleRailShape': {
+      const currentIndex = RAIL_SHAPES.indexOf(state.railShape);
+      const nextShape = RAIL_SHAPES[(currentIndex + 1) % RAIL_SHAPES.length];
+      return { ...state, railShape: nextShape, selectedTool: 'rail' };
+    }
     case 'paintCell':
       return paintCell(state, puzzle, action.index);
     case 'setCell': {
@@ -182,20 +184,6 @@ export function gameReducer(
     default:
       return state;
   }
-}
-
-export function hasPlayerChanges(state: GameState): boolean {
-  return state.grid.some((cell, index) => {
-    const initial = state.initialGrid[index];
-    if (!initial || cell.kind !== initial.kind) {
-      return true;
-    }
-    return (
-      cell.kind === 'rail' &&
-      initial.kind === 'rail' &&
-      !cell.connections.every((direction) => initial.connections.includes(direction))
-    );
-  });
 }
 
 export function indexToPosition(
