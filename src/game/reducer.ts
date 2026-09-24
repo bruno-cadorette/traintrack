@@ -3,6 +3,7 @@ import {
   GameAction,
   GameState,
   Grid,
+  Direction,
   PuzzleDefinition,
   RAIL_SHAPES,
   RailConnections,
@@ -10,10 +11,14 @@ import {
 } from './types';
 import {
   createInitialGrid,
+  hasConnection,
   indexForPosition,
+  isRailCell,
   isFixedCell,
   normalizeGrid,
+  oppositeDirection,
   positionForIndex,
+  sameConnections,
 } from './rules';
 
 export const SHAPE_CONNECTIONS: Record<RailShape, RailConnections> = {
@@ -26,11 +31,18 @@ export const SHAPE_CONNECTIONS: Record<RailShape, RailConnections> = {
 };
 
 function cloneGrid(grid: Grid): Grid {
-  return grid.map((cell) =>
-    cell.kind === 'rail'
-      ? { kind: 'rail' as const, connections: [...cell.connections] as RailConnections }
-      : { kind: cell.kind },
-  );
+  return grid.map((cell) => {
+    if (cell.kind === 'rail') {
+      return {
+        kind: 'rail' as const,
+        connections: [...cell.connections] as RailConnections,
+      };
+    }
+    if (cell.kind === 'placeholder') {
+      return { kind: 'placeholder' as const, incoming: cell.incoming };
+    }
+    return { kind: cell.kind };
+  });
 }
 
 function gridsEqual(first: Grid, second: Grid): boolean {
@@ -42,6 +54,9 @@ function gridsEqual(first: Grid, second: Grid): boolean {
     const other = second[index];
     if (!other || cell.kind !== other.kind) {
       return false;
+    }
+    if (cell.kind === 'placeholder') {
+      return other.kind === 'placeholder' && cell.incoming === other.incoming;
     }
     return cell.kind !== 'rail' ||
       (other.kind === 'rail' &&
@@ -92,6 +107,118 @@ function paintCell(
   return applyGrid(state, nextGrid);
 }
 
+function directionBetween(
+  puzzle: PuzzleDefinition,
+  fromIndex: number,
+  toIndex: number,
+): Direction | null {
+  const from = positionForIndex(puzzle, fromIndex);
+  const to = positionForIndex(puzzle, toIndex);
+  if (from.row === to.row && to.column === from.column + 1) {
+    return 'east';
+  }
+  if (from.row === to.row && to.column === from.column - 1) {
+    return 'west';
+  }
+  if (from.column === to.column && to.row === from.row + 1) {
+    return 'south';
+  }
+  if (from.column === to.column && to.row === from.row - 1) {
+    return 'north';
+  }
+  return null;
+}
+
+export function drawPathGrid(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  indices: readonly number[],
+): Grid {
+  if (
+    indices.length < 2 ||
+    indices.some((index) => !Number.isInteger(index) || index < 0 || index >= grid.length) ||
+    new Set(indices).size !== indices.length
+  ) {
+    return grid;
+  }
+
+  const directions: Direction[] = [];
+  for (let index = 1; index < indices.length; index += 1) {
+    const direction = directionBetween(
+      puzzle,
+      indices[index - 1] as number,
+      indices[index] as number,
+    );
+    if (!direction) {
+      return grid;
+    }
+    directions.push(direction);
+  }
+
+  const firstIndex = indices[0] as number;
+  const firstCell = grid[firstIndex];
+  const firstDirection = directions[0] as Direction;
+  const nextGrid = cloneGrid(grid);
+  if (isFixedCell(puzzle, firstIndex)) {
+    if (!isRailCell(firstCell) || !hasConnection(firstCell, firstDirection)) {
+      return grid;
+    }
+  } else if (firstCell?.kind === 'placeholder') {
+    if (firstCell.incoming === firstDirection) {
+      return grid;
+    }
+    nextGrid[firstIndex] = {
+      kind: 'rail',
+      connections: [firstCell.incoming, firstDirection],
+    };
+  } else if (
+    firstCell?.kind !== 'rail' ||
+    !hasConnection(firstCell, firstDirection)
+  ) {
+    nextGrid[firstIndex] = {
+      kind: 'rail',
+      connections: [oppositeDirection(firstDirection), firstDirection],
+    };
+  }
+
+  for (let index = 1; index < indices.length - 1; index += 1) {
+    const cellIndex = indices[index] as number;
+    const incoming = oppositeDirection(directions[index - 1] as Direction);
+    const outgoing = directions[index] as Direction;
+    if (incoming === outgoing) {
+      return grid;
+    }
+
+    const expected: RailConnections = [incoming, outgoing];
+    const cell = grid[cellIndex];
+    if (isFixedCell(puzzle, cellIndex)) {
+      if (!isRailCell(cell) || !sameConnections(cell.connections, expected)) {
+        return grid;
+      }
+    } else {
+      nextGrid[cellIndex] = { kind: 'rail', connections: expected };
+    }
+  }
+
+  const lastIndex = indices[indices.length - 1] as number;
+  const lastCell = grid[lastIndex];
+  const incoming = oppositeDirection(directions[directions.length - 1] as Direction);
+  if (isFixedCell(puzzle, lastIndex)) {
+    if (!isRailCell(lastCell) || !hasConnection(lastCell, incoming)) {
+      return grid;
+    }
+  } else if (
+    lastCell?.kind !== 'rail' ||
+    !hasConnection(lastCell, incoming)
+  ) {
+    if (lastCell?.kind !== 'placeholder' || lastCell.incoming !== incoming) {
+      nextGrid[lastIndex] = { kind: 'placeholder', incoming };
+    }
+  }
+
+  return gridsEqual(grid, nextGrid) ? grid : nextGrid;
+}
+
 export function createGameState(
   puzzle: PuzzleDefinition,
   savedGrid?: unknown,
@@ -126,6 +253,10 @@ export function gameReducer(
     }
     case 'paintCell':
       return paintCell(state, puzzle, action.index);
+    case 'drawPath':
+      return state.selectedTool === 'rail'
+        ? applyGrid(state, drawPathGrid(puzzle, state.grid, action.indices))
+        : state;
     case 'setCell': {
       if (
         action.index < 0 ||

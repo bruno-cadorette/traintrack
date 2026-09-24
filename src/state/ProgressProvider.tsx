@@ -25,7 +25,12 @@ type ProgressContextValue = {
   saveCampaignDraft: (puzzleId: string, grid: Grid) => Promise<boolean>;
   completeCampaign: (puzzleId: string) => Promise<boolean>;
   prepareDailySession: (date: string, puzzleId: string) => Promise<boolean>;
-  saveDailyDraft: (date: string, puzzleId: string, grid: Grid) => Promise<boolean>;
+  saveDailyDraft: (
+    date: string,
+    puzzleId: string,
+    grid: Grid,
+    startedAtMs: number,
+  ) => Promise<boolean>;
   completeDaily: (date: string, puzzleId: string) => Promise<boolean>;
   getCampaignDraft: (puzzleId: string) => SavedDraft | undefined;
   getDailyDraft: (date: string, puzzleId: string) => DailyDraft | undefined;
@@ -139,11 +144,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   );
 
   const saveDailyDraft = useCallback(
-    async (date: string, puzzleId: string, grid: Grid) => {
+    async (date: string, puzzleId: string, grid: Grid, startedAtMs: number) => {
       const current = progressRef.current;
       const next: ProgressDocument = {
         ...current,
-        dailyDraft: { date, puzzleId, grid },
+        dailyDraft: { date, puzzleId, grid, startedAtMs },
       };
       return await commit(next);
     },

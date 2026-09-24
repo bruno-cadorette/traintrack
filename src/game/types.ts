@@ -37,12 +37,22 @@ export type UncertainCell = {
   kind: 'uncertain';
 };
 
+export type PathPlaceholderCell = {
+  kind: 'placeholder';
+  incoming: Direction;
+};
+
 export type RailCell = {
   kind: 'rail';
   connections: RailConnections;
 };
 
-export type CellState = UnknownCell | EmptyCell | UncertainCell | RailCell;
+export type CellState =
+  | UnknownCell
+  | EmptyCell
+  | UncertainCell
+  | PathPlaceholderCell
+  | RailCell;
 
 export type Grid = CellState[];
 
@@ -79,6 +89,7 @@ export type GameAction =
   | { type: 'selectTool'; tool: GameTool }
   | { type: 'cycleRailShape' }
   | { type: 'paintCell'; index: number }
+  | { type: 'drawPath'; indices: readonly number[] }
   | { type: 'setCell'; index: number; cell: CellState }
   | { type: 'undo' }
   | { type: 'redo' }

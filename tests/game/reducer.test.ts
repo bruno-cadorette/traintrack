@@ -20,6 +20,40 @@ describe('game reducer', () => {
     expect(redone.grid[1]?.kind).toBe('rail');
   });
 
+  it('turns a path into rails and a directed placeholder at its end', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    let state = createGameState(puzzle);
+    state = gameReducer(
+      state,
+      { type: 'drawPath', indices: [0, 1, 4] },
+      puzzle,
+    );
+
+    expect(state.grid[1]).toEqual({
+      kind: 'rail',
+      connections: ['west', 'south'],
+    });
+    expect(state.grid[4]).toEqual({ kind: 'placeholder', incoming: 'north' });
+    expect(state.past).toHaveLength(1);
+
+    state = gameReducer(state, { type: 'drawPath', indices: [4, 5] }, puzzle);
+
+    expect(state.grid[4]).toEqual({
+      kind: 'rail',
+      connections: ['north', 'east'],
+    });
+    expect(state.grid[5]).toEqual({ kind: 'placeholder', incoming: 'west' });
+    expect(state.past).toHaveLength(2);
+
+    const undone = gameReducer(state, { type: 'undo' }, puzzle);
+    expect(undone.grid[4]).toEqual({ kind: 'placeholder', incoming: 'north' });
+    expect(undone.grid[5]?.kind).toBe('unknown');
+  });
+
   it('keeps a restart compatible with the puzzle rules', () => {
     const puzzle = PUZZLES[0];
     if (!puzzle) {

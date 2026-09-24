@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
-  ScrollView,
+  Share,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -39,6 +39,31 @@ const SHAPE_PATHS: Record<RailShape, string> = {
   'south-west': 'M 18 32 Q 18 18 4 18',
   'west-north': 'M 4 18 Q 18 18 18 4',
 };
+
+function formatTimer(durationMs: number): string {
+  const totalSeconds = Math.floor(Math.max(0, durationMs) / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const paddedMinutes = String(minutes).padStart(2, '0');
+  const paddedSeconds = String(seconds).padStart(2, '0');
+
+  return hours > 0
+    ? `${hours}:${paddedMinutes}:${paddedSeconds}`
+    : `${paddedMinutes}:${paddedSeconds}`;
+}
+
+function formatDuration(durationMs: number): string {
+  const totalSeconds = Math.floor(Math.max(0, durationMs) / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours} h ${minutes} min ${seconds} s`;
+  }
+  return minutes > 0 ? `${minutes} min ${seconds} s` : `${seconds} s`;
+}
 
 type HudIconName = 'back' | 'help' | 'settings' | 'undo' | 'redo' | 'hint';
 
@@ -256,6 +281,8 @@ function GameContent({
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
   const [showResult, setShowResult] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [solvedElapsedMs, setSolvedElapsedMs] = useState<number | null>(null);
   const { width } = useWindowDimensions();
   const headerButtonSize = width < 380 ? 40 : 48;
   const headerGap = headerButtonSize === 48 ? 8 : 6;
@@ -263,12 +290,35 @@ function GameContent({
   const gameContentWidth = Math.min(430, width - 32);
 
   useEffect(() => {
+    if (mode !== 'daily' || !game.isReady || game.analysis.isSolved) {
+      return;
+    }
+
+    const startedAtMs = game.dailyStartedAtMs ?? Date.now();
+    const updateElapsed = () => {
+      setElapsedMs(Math.max(0, Date.now() - startedAtMs));
+    };
+    updateElapsed();
+    const interval = setInterval(updateElapsed, 1000);
+    return () => clearInterval(interval);
+  }, [game.analysis.isSolved, game.dailyStartedAtMs, game.isReady, mode]);
+
+  useEffect(() => {
     if (game.analysis.isSolved) {
+      if (mode === 'daily') {
+        const finishedAtMs = Date.now();
+        const startedAtMs = game.dailyStartedAtMs ?? finishedAtMs;
+        const durationMs = Math.max(0, finishedAtMs - startedAtMs);
+        setElapsedMs(durationMs);
+        setSolvedElapsedMs(durationMs);
+      }
       setShowResult(true);
     }
-  }, [game.analysis.isSolved]);
+  }, [game.analysis.isSolved, game.dailyStartedAtMs, mode]);
 
   const send = (action: GameAction) => game.dispatch(action);
+  const resultElapsedMs = solvedElapsedMs ?? elapsedMs;
+  const formattedResultDuration = formatDuration(resultElapsedMs);
   const nextPuzzleId = mode === 'campaign' ? getNextCampaignPuzzleId(puzzle.id) : undefined;
   const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id as (typeof CAMPAIGN_PUZZLE_IDS)[number]) + 1;
 
@@ -284,10 +334,7 @@ function GameContent({
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        contentContainerStyle={[styles.gameContent, { width: gameContentWidth }]}
-        style={styles.gameScroll}
-      >
+      <View style={[styles.gameContent, { width: gameContentWidth }]}>
         <View style={styles.gameHeader}>
           <View style={[styles.headerSide, { width: headerSlotWidth }]}>
             <IconButton
@@ -330,12 +377,25 @@ function GameContent({
           </View>
         </View>
 
+        {mode === 'daily' ? (
+          <View
+            accessible
+            accessibilityLabel={`Temps écoulé : ${formatTimer(elapsedMs)}`}
+            style={styles.dailyTimer}
+          >
+            <Text style={styles.dailyTimerLabel}>TEMPS</Text>
+            <Text style={styles.dailyTimerValue}>{formatTimer(elapsedMs)}</Text>
+          </View>
+        ) : null}
+
         <View style={styles.boardSection}>
           <PuzzleBoard
             analysis={game.analysis}
             grid={game.state.grid}
+            onDragPath={(indices) => send({ type: 'drawPath', indices })}
             onCellPress={(index) => send({ type: 'paintCell', index })}
             puzzle={puzzle}
+            selectedTool={game.state.selectedTool}
           />
         </View>
 
@@ -396,7 +456,7 @@ function GameContent({
         {game.hasStorageError ? (
           <Text style={styles.storageWarning}>{game.hasStorageError}</Text>
         ) : null}
-      </ScrollView>
+      </View>
 
       <Modal
         accessibilityViewIsModal
@@ -419,6 +479,11 @@ function GameContent({
                   ? 'Le prochain niveau vous attend.'
                   : 'Vous avez terminé la campagne.'}
             </Text>
+            {mode === 'daily' ? (
+              <Text style={styles.resultTime}>
+                Temps : {formattedResultDuration}
+              </Text>
+            ) : null}
             {mode === 'campaign' && nextPuzzleId ? (
               <Pressable
                 accessibilityRole="button"
@@ -429,6 +494,23 @@ function GameContent({
                 style={styles.primaryButton}
               >
                 <Text style={styles.primaryButtonText}>Niveau suivant</Text>
+              </Pressable>
+            ) : null}
+            {mode === 'daily' ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  void Share.share({
+                    title: 'Puzzle du jour TrainTrack',
+                    message: [
+                      `TrainTrack : puzzle du jour${date ? ` (${date})` : ''}`,
+                      `Résolu en ${formattedResultDuration}.`,
+                    ].join('\n'),
+                  })
+                }
+                style={styles.primaryButton}
+              >
+                <Text style={styles.primaryButtonText}>Partager mon temps</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -452,6 +534,8 @@ function GameContent({
                 accessibilityRole="button"
                 onPress={() => {
                   setShowResult(false);
+                  setSolvedElapsedMs(null);
+                  setElapsedMs(0);
                   send({ type: 'restart' });
                 }}
                 style={styles.replayButton}
@@ -479,12 +563,9 @@ const styles = StyleSheet.create({
     backgroundColor: theme.gameHud.canvas,
     flex: 1,
   },
-  gameScroll: {
-    flex: 1,
-  },
   gameContent: {
     alignSelf: 'center',
-    flexGrow: 1,
+    flex: 1,
     justifyContent: 'space-between',
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
@@ -573,6 +654,32 @@ const styles = StyleSheet.create({
   },
   boardSection: {
     marginTop: theme.spacing.sm,
+  },
+  dailyTimer: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.gridLine,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+  },
+  dailyTimerLabel: {
+    color: theme.gameHud.muted,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  dailyTimerValue: {
+    color: theme.gameHud.ink,
+    fontSize: 18,
+    fontWeight: '900',
+    letterSpacing: 1.1,
+    lineHeight: 22,
   },
   toolbox: {
     backgroundColor: theme.gameHud.panelWarm,
@@ -747,6 +854,12 @@ const styles = StyleSheet.create({
     color: theme.gameHud.muted,
     fontSize: theme.text.body,
     lineHeight: 23,
+    textAlign: 'center',
+  },
+  resultTime: {
+    color: theme.gameHud.tealDark,
+    fontSize: theme.text.heading,
+    fontWeight: '900',
     textAlign: 'center',
   },
   secondaryModalButton: {

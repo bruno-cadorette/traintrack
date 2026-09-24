@@ -1,6 +1,5 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -14,15 +13,26 @@ import {
   cellKey,
   isFixedCell,
   isRailPlacementInvalid,
+  positionForIndex,
 } from '../rules';
-import { CellState, Direction, Grid, Position, PuzzleDefinition } from '../types';
+import { drawPathGrid } from '../reducer';
+import {
+  CellState,
+  Direction,
+  GameTool,
+  Grid,
+  Position,
+  PuzzleDefinition,
+} from '../types';
 import { TrackCell } from './TrackCell';
 
 type PuzzleBoardProps = {
   puzzle: PuzzleDefinition;
   grid: Grid;
   analysis: GridAnalysis;
+  selectedTool: GameTool;
   onCellPress: (index: number) => void;
+  onDragPath: (indices: number[]) => void;
 };
 
 function endpointForPosition(
@@ -56,7 +66,9 @@ export function PuzzleBoard({
   puzzle,
   grid,
   analysis,
+  selectedTool,
   onCellPress,
+  onDragPath,
 }: PuzzleBoardProps) {
   const { height, width } = useWindowDimensions();
   const boardSize = Math.max(220, Math.min(430, width - 32, height - 260));
@@ -75,23 +87,97 @@ export function PuzzleBoard({
   const originRef = useRef({ x: 0, y: 0 });
   const activeDragRef = useRef(false);
   const originReadyRef = useRef(false);
+  const originMeasuringRef = useRef(false);
+  const gestureVersionRef = useRef(0);
   const pendingPointRef = useRef<{ x: number; y: number } | null>(null);
   const dragStartPointRef = useRef<{ x: number; y: number } | null>(null);
   const dragStartIndexRef = useRef<number | null>(null);
   const draggingRef = useRef(false);
   const lastTouchPointRef = useRef<{ x: number; y: number } | null>(null);
   const lastIndexRef = useRef<number | null>(null);
-  const interactionRef = useRef({ puzzle, cellSize, clueSize, onCellPress });
-  interactionRef.current = { puzzle, cellSize, clueSize, onCellPress };
+  const dragToolRef = useRef<GameTool>('rail');
+  const dragPathRef = useRef<number[] | null>(null);
+  const ignoreNextPressRef = useRef(false);
+  const [dragPath, setDragPath] = useState<number[] | null>(null);
+  const interactionRef = useRef({
+    puzzle,
+    cellSize,
+    clueSize,
+    onCellPress,
+    onDragPath,
+    selectedTool,
+  });
+  interactionRef.current = {
+    puzzle,
+    cellSize,
+    clueSize,
+    onCellPress,
+    onDragPath,
+    selectedTool,
+  };
+
+  const updateDragPath = (nextPath: number[]) => {
+    dragPathRef.current = nextPath;
+    setDragPath(nextPath);
+  };
+
+  const appendPathIndex = (index: number) => {
+    const path = dragPathRef.current;
+    if (!path) {
+      return;
+    }
+
+    const existingPosition = path.lastIndexOf(index);
+    const nextPath =
+      existingPosition === path.length - 1
+        ? path
+        : existingPosition >= 0
+          ? path.slice(0, existingPosition + 1)
+          : [...path, index];
+    if (nextPath !== path) {
+      updateDragPath(nextPath);
+    }
+  };
+
+  const extendPathToIndex = (index: number, horizontalFirst: boolean) => {
+    const path = dragPathRef.current;
+    const lastPathIndex = path?.[path.length - 1];
+    if (lastPathIndex === undefined) {
+      return;
+    }
+
+    const currentPosition = positionForIndex(
+      interactionRef.current.puzzle,
+      lastPathIndex,
+    );
+    const targetPosition = positionForIndex(
+      interactionRef.current.puzzle,
+      index,
+    );
+    let row = currentPosition.row;
+    let column = currentPosition.column;
+    while (row !== targetPosition.row || column !== targetPosition.column) {
+      if (
+        column !== targetPosition.column &&
+        (horizontalFirst || row === targetPosition.row)
+      ) {
+        column += Math.sign(targetPosition.column - column);
+      } else {
+        row += Math.sign(targetPosition.row - row);
+      }
+      appendPathIndex(
+        row * interactionRef.current.puzzle.columns + column,
+      );
+    }
+  };
 
   const paintAtPoint = (pageX: number, pageY: number) => {
     const {
       puzzle: currentPuzzle,
       cellSize: currentCellSize,
-      clueSize: currentClueSize,
     } = interactionRef.current;
     const column = Math.floor(
-      (pageX - originRef.current.x - currentClueSize) / currentCellSize,
+      (pageX - originRef.current.x) / currentCellSize,
     );
     const row = Math.floor((pageY - originRef.current.y) / currentCellSize);
     if (
@@ -107,8 +193,31 @@ export function PuzzleBoard({
     if (lastIndexRef.current === index) {
       return;
     }
+    const previousIndex = lastIndexRef.current;
     lastIndexRef.current = index;
-    interactionRef.current.onCellPress(index);
+    if (__DEV__) {
+      console.log('[TrainTrack drag] cellule atteinte', {
+        from: previousIndex,
+        to: index,
+        row,
+        column,
+        tool: dragToolRef.current,
+      });
+    }
+    if (dragToolRef.current === 'rail') {
+      const previousPoint = lastTouchPointRef.current;
+      const horizontalFirst =
+        !previousPoint ||
+        Math.abs(pageX - previousPoint.x) >= Math.abs(pageY - previousPoint.y);
+      if (previousIndex !== null) {
+        extendPathToIndex(index, horizontalFirst);
+      }
+      if (__DEV__) {
+        console.log('[TrainTrack drag] chemin courant', dragPathRef.current);
+      }
+    } else {
+      interactionRef.current.onCellPress(index);
+    }
   };
 
   const paintBetweenPoints = (pageX: number, pageY: number) => {
@@ -135,14 +244,18 @@ export function PuzzleBoard({
   };
 
   const resetGesture = () => {
+    gestureVersionRef.current += 1;
     activeDragRef.current = false;
     originReadyRef.current = false;
+    originMeasuringRef.current = false;
     pendingPointRef.current = null;
     dragStartPointRef.current = null;
     dragStartIndexRef.current = null;
     draggingRef.current = false;
     lastTouchPointRef.current = null;
     lastIndexRef.current = null;
+    dragPathRef.current = null;
+    setDragPath(null);
   };
 
   const activateDrag = (pageX: number, pageY: number) => {
@@ -153,24 +266,53 @@ export function PuzzleBoard({
     }
 
     draggingRef.current = true;
+    ignoreNextPressRef.current = true;
+    if (__DEV__) {
+      console.log('[TrainTrack drag] activé', {
+        startIndex,
+        target: { x: pageX, y: pageY },
+        origin: originRef.current,
+        tool: dragToolRef.current,
+      });
+    }
     lastTouchPointRef.current = startPoint;
     lastIndexRef.current = startIndex;
-    interactionRef.current.onCellPress(startIndex);
+    if (dragToolRef.current === 'rail') {
+      updateDragPath([startIndex]);
+    } else {
+      interactionRef.current.onCellPress(startIndex);
+    }
     paintBetweenPoints(pageX, pageY);
   };
 
-  const handleDragStart = (index: number, pageX: number, pageY: number) => {
-    resetGesture();
-    activeDragRef.current = true;
-    dragStartIndexRef.current = index;
-    dragStartPointRef.current = { x: pageX, y: pageY };
-    pendingPointRef.current = { x: pageX, y: pageY };
-    boardRef.current?.measureInWindow((x, y) => {
+  const measureBoardOrigin = () => {
+    const board = boardRef.current;
+    if (!board || originMeasuringRef.current || originReadyRef.current) {
+      return;
+    }
+
+    const gestureVersion = gestureVersionRef.current;
+    originMeasuringRef.current = true;
+    if (__DEV__) {
+      console.log('[TrainTrack drag] mesure de repli demandée');
+    }
+    board.measureInWindow((x, y) => {
+      if (gestureVersion !== gestureVersionRef.current) {
+        return;
+      }
+      originMeasuringRef.current = false;
       if (!activeDragRef.current) {
         return;
       }
-      originRef.current = { x, y };
+
+      originRef.current = {
+        x: x + interactionRef.current.clueSize,
+        y,
+      };
       originReadyRef.current = true;
+      if (__DEV__) {
+        console.log('[TrainTrack drag] origine mesurée', originRef.current);
+      }
       const pendingPoint = pendingPointRef.current;
       const startPoint = dragStartPointRef.current;
       if (pendingPoint && startPoint) {
@@ -183,6 +325,76 @@ export function PuzzleBoard({
         }
       }
     });
+  };
+
+  const handleDragStart = (
+    index: number,
+    pageX: number,
+    pageY: number,
+    locationX: number,
+    locationY: number,
+  ) => {
+    resetGesture();
+    ignoreNextPressRef.current = false;
+    dragToolRef.current = interactionRef.current.selectedTool;
+    activeDragRef.current = true;
+    dragStartIndexRef.current = index;
+    dragStartPointRef.current = { x: pageX, y: pageY };
+    pendingPointRef.current = { x: pageX, y: pageY };
+
+    if (Number.isFinite(locationX) && Number.isFinite(locationY)) {
+      const position = positionForIndex(interactionRef.current.puzzle, index);
+      originRef.current = {
+        x:
+          pageX -
+          locationX -
+          position.column * interactionRef.current.cellSize,
+        y: pageY - locationY - position.row * interactionRef.current.cellSize,
+      };
+      originReadyRef.current = true;
+    }
+
+    if (__DEV__) {
+      console.log('[TrainTrack drag] départ', {
+        index,
+        position: positionForIndex(interactionRef.current.puzzle, index),
+        fixed: isFixedCell(interactionRef.current.puzzle, index),
+        tool: dragToolRef.current,
+        page: { x: pageX, y: pageY },
+        local: { x: locationX, y: locationY },
+        origin: originRef.current,
+        originReady: originReadyRef.current,
+      });
+    }
+  };
+
+  const handleDragEnd = (cancelled: boolean) => {
+    const path = dragPathRef.current;
+    if (__DEV__) {
+      console.log('[TrainTrack drag] fin', {
+        cancelled,
+        dragging: draggingRef.current,
+        tool: dragToolRef.current,
+        path,
+      });
+    }
+    if (
+      draggingRef.current &&
+      dragToolRef.current === 'rail' &&
+      path &&
+      path.length > 1
+    ) {
+      interactionRef.current.onDragPath(path);
+    }
+    resetGesture();
+  };
+
+  const handleCellPress = (index: number) => {
+    if (ignoreNextPressRef.current) {
+      ignoreNextPressRef.current = false;
+      return;
+    }
+    onCellPress(index);
   };
 
   const handleDragMove = (pageX: number, pageY: number) => {
@@ -203,6 +415,7 @@ export function PuzzleBoard({
       return;
     }
     if (!originReadyRef.current) {
+      measureBoardOrigin();
       return;
     }
     if (!draggingRef.current) {
@@ -212,12 +425,13 @@ export function PuzzleBoard({
     paintBetweenPoints(pageX, pageY);
   };
 
+  const displayGrid =
+    dragPath && dragToolRef.current === 'rail'
+      ? drawPathGrid(puzzle, grid, dragPath)
+      : grid;
+
   return (
-    <ScrollView
-      contentContainerStyle={styles.scrollContent}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-    >
+    <View style={styles.boardContainer}>
       <View style={[styles.boardShell, { height: boardSize, width: boardSize }]}>
         <View
           style={[
@@ -318,15 +532,18 @@ export function PuzzleBoard({
                   return (
                     <TrackCell
                       key={`${row}-${column}`}
-                      cell={safeCell(grid[index])}
+                      cell={safeCell(displayGrid[index])}
                       endpoint={endpoint?.type}
                       endpointSide={endpoint?.side}
                       fixed={fixed}
-                      invalid={!fixed && isRailPlacementInvalid(puzzle, grid, index)}
-                      onDragEnd={resetGesture}
+                      invalid={!fixed && isRailPlacementInvalid(puzzle, displayGrid, index)}
+                      cancelable={selectedTool !== 'rail'}
+                      onDragEnd={handleDragEnd}
                       onDragMove={handleDragMove}
-                      onDragStart={(pageX, pageY) => handleDragStart(index, pageX, pageY)}
-                      onPress={() => onCellPress(index)}
+                      onDragStart={(pageX, pageY, locationX, locationY) =>
+                        handleDragStart(index, pageX, pageY, locationX, locationY)
+                      }
+                      onPress={() => handleCellPress(index)}
                       position={position}
                       size={cellSize}
                     />
@@ -337,12 +554,12 @@ export function PuzzleBoard({
           ))}
         </View>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
+  boardContainer: {
     alignItems: 'center',
   },
   boardShell: {

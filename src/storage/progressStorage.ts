@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { isDateKey } from '../game/daily';
 import { CellState, Grid, RailConnections } from '../game/types';
-import { isValidConnections } from '../game/rules';
+import { isDirection, isValidConnections } from '../game/rules';
 
 export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v1';
 export const PROGRESS_VERSION = 1 as const;
@@ -14,6 +14,7 @@ export type SavedDraft = {
 
 export type DailyDraft = SavedDraft & {
   date: string;
+  startedAtMs?: number;
 };
 
 export type ProgressDocument = {
@@ -61,6 +62,12 @@ function isCell(value: unknown): value is CellState {
   ) {
     return Object.keys(value).every((key) => key === 'kind');
   }
+  if (value.kind === 'placeholder') {
+    return (
+      isDirection(value.incoming) &&
+      Object.keys(value).every((key) => key === 'kind' || key === 'incoming')
+    );
+  }
   return value.kind === 'rail' && isValidConnections(value.connections);
 }
 
@@ -74,6 +81,9 @@ function parseGrid(value: unknown): Grid | null {
         kind: 'rail' as const,
         connections: [cell.connections[0], cell.connections[1]] as RailConnections,
       };
+    }
+    if (cell.kind === 'placeholder') {
+      return { kind: 'placeholder' as const, incoming: cell.incoming };
     }
     return { kind: cell.kind };
   });
@@ -92,7 +102,17 @@ function parseDailyDraft(value: unknown): DailyDraft | null {
     return null;
   }
   const draft = parseDraft(value);
-  return draft ? { ...draft, date: value.date } : null;
+  if (!draft) {
+    return null;
+  }
+  const startedAtMs = value.startedAtMs;
+  return {
+    ...draft,
+    date: value.date,
+    ...(typeof startedAtMs === 'number' && Number.isFinite(startedAtMs) && startedAtMs >= 0
+      ? { startedAtMs }
+      : {}),
+  };
 }
 
 function parseCompletedIds(value: unknown): string[] {

@@ -3,6 +3,7 @@ import {
   analyzeGrid,
   createInitialGrid,
   isRailPlacementInvalid,
+  normalizeGrid,
 } from '../../src/game/rules';
 import { railCell } from '../../src/game/types';
 
@@ -49,6 +50,37 @@ describe('puzzle rules', () => {
 
     expect(isRailPlacementInvalid(puzzle, compatibleGrid, 1)).toBe(false);
     expect(isRailPlacementInvalid(puzzle, grid, 1)).toBe(true);
+  });
+
+  it('counts a directed placeholder as a provisional rail without completing the path', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    const grid = createInitialGrid(puzzle);
+    grid[1] = { kind: 'placeholder', incoming: 'west' };
+    const analysis = analyzeGrid(puzzle, grid);
+
+    expect(analysis.railCount).toBe(2);
+    expect(analysis.rowCounts[0]?.actual).toBe(2);
+    expect(analysis.pendingConnections).toBe(true);
+    expect(analysis.status).toBe('incomplete');
+  });
+
+  it('restores a placeholder with its incoming side from a saved grid', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    const grid = createInitialGrid(puzzle);
+    grid[1] = { kind: 'placeholder', incoming: 'west' };
+
+    expect(normalizeGrid(puzzle, grid)[1]).toEqual({
+      kind: 'placeholder',
+      incoming: 'west',
+    });
   });
 
   it('validates the embedded catalog structure', () => {

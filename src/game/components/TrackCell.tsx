@@ -16,12 +16,18 @@ type TrackCellProps = {
   size: number;
   fixed: boolean;
   invalid?: boolean;
+  cancelable?: boolean;
   endpoint?: 'entry' | 'exit';
   endpointSide?: Direction;
   onPress: () => void;
-  onDragStart?: (pageX: number, pageY: number) => void;
+  onDragStart?: (
+    pageX: number,
+    pageY: number,
+    locationX: number,
+    locationY: number,
+  ) => void;
   onDragMove?: (pageX: number, pageY: number) => void;
-  onDragEnd?: () => void;
+  onDragEnd?: (cancelled: boolean) => void;
 };
 
 const points: Record<Direction, (size: number) => string> = {
@@ -31,11 +37,22 @@ const points: Record<Direction, (size: number) => string> = {
   west: (size) => `2,${size / 2}`,
 };
 
+const directionLabels: Record<Direction, string> = {
+  north: 'le haut',
+  east: 'la droite',
+  south: 'le bas',
+  west: 'la gauche',
+};
+
 function railPath(size: number, connections: RailConnections): string {
   const center = `${size / 2},${size / 2}`;
   return `M ${points[connections[0]](size)} L ${center} L ${points[
     connections[1]
   ](size)}`;
+}
+
+function railStubPath(size: number, incoming: Direction): string {
+  return `M ${points[incoming](size)} L ${size / 2},${size / 2}`;
 }
 
 function cellDescription(cell: CellState): string {
@@ -48,6 +65,9 @@ function cellDescription(cell: CellState): string {
   if (cell.kind === 'uncertain') {
     return 'case marquée incertaine';
   }
+  if (cell.kind === 'placeholder') {
+    return `chemin provisoire entrant par ${directionLabels[cell.incoming]}`;
+  }
   return `rail ${cell.connections.join('-')}`;
 }
 
@@ -57,6 +77,7 @@ export function TrackCell({
   size,
   fixed,
   invalid = false,
+  cancelable = true,
   endpoint,
   endpointSide,
   onPress,
@@ -82,15 +103,19 @@ export function TrackCell({
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      accessibilityState={{ disabled: fixed }}
-      disabled={fixed}
+      cancelable={cancelable}
       hitSlop={2}
       onPressIn={(event) =>
-        onDragStart?.(event.nativeEvent.pageX, event.nativeEvent.pageY)
+        onDragStart?.(
+          event.nativeEvent.pageX,
+          event.nativeEvent.pageY,
+          event.nativeEvent.locationX,
+          event.nativeEvent.locationY,
+        )
       }
       onPress={onPress}
-      onTouchCancel={onDragEnd}
-      onTouchEnd={onDragEnd}
+      onTouchCancel={() => onDragEnd?.(true)}
+      onTouchEnd={() => onDragEnd?.(false)}
       onTouchMove={(event) =>
         onDragMove?.(event.nativeEvent.pageX, event.nativeEvent.pageY)
       }
@@ -103,10 +128,14 @@ export function TrackCell({
       ]}
     >
       <Svg height={size} width={size}>
-        {cell.kind === 'rail' ? (
+        {cell.kind === 'rail' || cell.kind === 'placeholder' ? (
           <>
             <Path
-              d={railPath(size, cell.connections)}
+              d={
+                cell.kind === 'rail'
+                  ? railPath(size, cell.connections)
+                  : railStubPath(size, cell.incoming)
+              }
               fill="none"
               stroke={theme.gameHud.rail}
               strokeLinecap="round"
@@ -114,7 +143,11 @@ export function TrackCell({
               strokeWidth={railStrokeWidth}
             />
             <Path
-              d={railPath(size, cell.connections)}
+              d={
+                cell.kind === 'rail'
+                  ? railPath(size, cell.connections)
+                  : railStubPath(size, cell.incoming)
+              }
               fill="none"
               stroke={theme.gameHud.railShine}
               strokeLinecap="round"
@@ -152,7 +185,7 @@ export function TrackCell({
           />
         ) : null}
       </Svg>
-      {cell.kind === 'uncertain' ? (
+      {cell.kind === 'uncertain' || cell.kind === 'placeholder' ? (
         <View pointerEvents="none" style={styles.uncertainOverlay}>
           <Text
             style={[

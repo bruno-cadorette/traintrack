@@ -8,6 +8,16 @@ describe('progress storage format', () => {
   it('round-trips a versioned document', () => {
     const document = createEmptyProgress();
     document.completedCampaignIds.push('yard-01');
+    document.campaignDrafts['yard-01'] = {
+      puzzleId: 'yard-01',
+      grid: [{ kind: 'placeholder', incoming: 'west' }],
+    };
+    document.dailyDraft = {
+      date: '2025-01-01',
+      puzzleId: 'yard-01',
+      grid: [{ kind: 'unknown' }],
+      startedAtMs: 1735689600000,
+    };
 
     const parsed = parseProgress(JSON.parse(serializeProgress(document)));
 

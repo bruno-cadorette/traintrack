@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import { TrackCell } from '../../src/game/components/TrackCell';
 
@@ -25,5 +25,39 @@ describe('TrackCell', () => {
     );
 
     expect(getByText('?')).toBeTruthy();
+  });
+
+  it('shows a question mark and describes the incoming side of a path placeholder', () => {
+    const { getByLabelText, getByText } = render(
+      <TrackCell
+        {...cellProps}
+        cell={{ kind: 'placeholder', incoming: 'west' }}
+      />,
+    );
+
+    expect(getByText('?')).toBeTruthy();
+    expect(getByLabelText(/chemin provisoire entrant par la gauche/)).toBeTruthy();
+  });
+
+  it('keeps fixed rails pressable so they can start a drag', () => {
+    const onDragStart = jest.fn();
+    const onPress = jest.fn();
+    const { getByLabelText } = render(
+      <TrackCell
+        {...cellProps}
+        cell={{ kind: 'rail', connections: ['west', 'east'] }}
+        fixed
+        onDragStart={onDragStart}
+        onPress={onPress}
+      />,
+    );
+
+    fireEvent(getByLabelText(/case imposée/), 'pressIn', {
+      nativeEvent: { pageX: 12, pageY: 34, locationX: 5, locationY: 6 },
+    });
+    fireEvent.press(getByLabelText(/case imposée/));
+
+    expect(onDragStart).toHaveBeenCalledWith(12, 34, 5, 6);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

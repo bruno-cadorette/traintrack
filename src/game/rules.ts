@@ -113,6 +113,10 @@ export function oppositeDirection(direction: Direction): Direction {
   return OPPOSITE[direction];
 }
 
+export function isDirection(value: unknown): value is Direction {
+  return typeof value === 'string' && DIRECTIONS.includes(value as Direction);
+}
+
 export function hasConnection(
   cell: CellState | undefined,
   direction: Direction,
@@ -125,7 +129,11 @@ export function isRailCell(cell: CellState | undefined): cell is RailCell {
 }
 
 export function isUndecidedCell(cell: CellState | undefined): boolean {
-  return cell?.kind === 'unknown' || cell?.kind === 'uncertain';
+  return (
+    cell?.kind === 'unknown' ||
+    cell?.kind === 'uncertain' ||
+    cell?.kind === 'placeholder'
+  );
 }
 
 export function isValidConnections(value: unknown): value is RailConnections {
@@ -279,7 +287,11 @@ export function normalizeGrid(
       return fallback;
     }
 
-    const value = cell as { kind?: unknown; connections?: unknown };
+    const value = cell as {
+      kind?: unknown;
+      connections?: unknown;
+      incoming?: unknown;
+    };
     if (value.kind === 'unknown') {
       return { kind: 'unknown' as const };
     }
@@ -288,6 +300,11 @@ export function normalizeGrid(
     }
     if (value.kind === 'uncertain') {
       return { kind: 'uncertain' as const };
+    }
+    if (value.kind === 'placeholder') {
+      return isDirection(value.incoming)
+        ? { kind: 'placeholder' as const, incoming: value.incoming }
+        : fallback;
     }
     const connections = normalizeConnections(value.connections);
     return connections
@@ -324,7 +341,7 @@ export function countRails(
   const columns = Array.from({ length: puzzle.columns }, () => 0);
 
   grid.forEach((cell, index) => {
-    if (cell.kind !== 'rail') {
+    if (cell.kind !== 'rail' && cell.kind !== 'placeholder') {
       return;
     }
     const position = positionForIndex(puzzle, index);
@@ -498,6 +515,10 @@ export function analyzeGrid(
   let pendingConnections = false;
 
   for (const [index, cell] of grid.entries()) {
+    if (cell.kind === 'placeholder') {
+      pendingConnections = true;
+      continue;
+    }
     if (cell.kind !== 'rail') {
       continue;
     }

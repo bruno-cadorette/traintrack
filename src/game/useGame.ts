@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useProgress } from '../state/ProgressProvider';
 import { analyzeGrid } from './rules';
@@ -16,6 +16,7 @@ export type UseGameOptions = {
 function changesGrid(action: GameAction): boolean {
   return (
     action.type === 'paintCell' ||
+    action.type === 'drawPath' ||
     action.type === 'setCell' ||
     action.type === 'undo' ||
     action.type === 'redo' ||
@@ -26,62 +27,103 @@ function changesGrid(action: GameAction): boolean {
 export function useGame({ mode, puzzle, date }: UseGameOptions) {
   const progress = useProgress();
   const sessionKey = `${mode}:${mode === 'daily' ? date ?? '' : puzzle.id}`;
-  const initialStateRef = useRef<GameState>(createGameState(puzzle));
-  const [state, rawDispatch] = useReducer(
-    (current: GameState, action: GameAction) =>
-      gameReducer(current, action, puzzle),
-    initialStateRef.current,
-  );
+  const [state, setState] = useState<GameState>(() => createGameState(puzzle));
+  const [dailyStartedAtMs, setDailyStartedAtMs] = useState<number | null>(null);
   const stateRef = useRef(state);
+  const dailyStartedAtRef = useRef<number | null>(null);
+  const analysisCacheRef = useRef<{
+    puzzle: PuzzleDefinition;
+    grid: GameState['grid'];
+    analysis: ReturnType<typeof analyzeGrid>;
+  } | null>(null);
   const initializedSessionRef = useRef<string | null>(null);
   const completionRequestedRef = useRef(false);
 
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
+  const analyzeAndCache = useCallback(
+    (grid: GameState['grid']) => {
+      const analysis = analyzeGrid(puzzle, grid);
+      analysisCacheRef.current = { puzzle, grid, analysis };
+      return analysis;
+    },
+    [puzzle],
+  );
 
   useEffect(() => {
     if (progress.isLoading || initializedSessionRef.current === sessionKey) {
       return;
     }
 
+    const dailyDraft =
+      mode === 'daily' && date
+        ? progress.getDailyDraft(date, puzzle.id)
+        : undefined;
     const savedDraft =
       mode === 'campaign'
         ? progress.getCampaignDraft(puzzle.id)
-        : date
-          ? progress.getDailyDraft(date, puzzle.id)
-          : undefined;
+        : dailyDraft;
+    const startedAtMs =
+      mode === 'daily' ? dailyDraft?.startedAtMs ?? Date.now() : null;
     const hydrated = createGameState(puzzle, savedDraft?.grid);
     stateRef.current = hydrated;
-    rawDispatch({ type: 'hydrate', grid: hydrated.grid });
+    setState(hydrated);
+    dailyStartedAtRef.current = startedAtMs;
+    setDailyStartedAtMs(startedAtMs);
     initializedSessionRef.current = sessionKey;
     completionRequestedRef.current = false;
 
     if (mode === 'daily' && date) {
       void progress.prepareDailySession(date, puzzle.id);
     }
-  }, [date, mode, progress, puzzle, rawDispatch, sessionKey]);
+  }, [date, mode, progress, puzzle, sessionKey, setState]);
 
   const dispatch = useCallback(
     (action: GameAction) => {
+      if (action.type === 'drawPath' && __DEV__) {
+        console.log('[TrainTrack drag] action reçue', {
+          ready: initializedSessionRef.current === sessionKey,
+          selectedTool: stateRef.current.selectedTool,
+          indices: action.indices,
+        });
+      }
       if (initializedSessionRef.current !== sessionKey) {
         return;
       }
 
       const current = stateRef.current;
       const next = gameReducer(current, action, puzzle);
+      if (action.type === 'drawPath' && __DEV__) {
+        console.log('[TrainTrack drag] résultat reducer', {
+          changed: next !== current,
+          cells: action.indices.map((index) => ({
+            index,
+            before: current.grid[index],
+            after: next.grid[index],
+          })),
+        });
+      }
       if (next === current) {
         return;
       }
 
-      stateRef.current = next;
-      rawDispatch(action);
+      if (action.type === 'restart') {
+        completionRequestedRef.current = false;
+        if (mode === 'daily') {
+          const restartedAtMs = Date.now();
+          dailyStartedAtRef.current = restartedAtMs;
+          setDailyStartedAtMs(restartedAtMs);
+        }
+      }
 
-      if (!changesGrid(action)) {
+      const analysis = changesGrid(action)
+        ? analyzeAndCache(next.grid)
+        : undefined;
+      stateRef.current = next;
+      setState(next);
+
+      if (!analysis) {
         return;
       }
 
-      const analysis = analyzeGrid(puzzle, next.grid);
       if (analysis.isSolved) {
         if (!completionRequestedRef.current) {
           completionRequestedRef.current = true;
@@ -94,11 +136,33 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       } else if (mode === 'campaign') {
         void progress.saveCampaignDraft(puzzle.id, next.grid);
       } else if (date) {
-        void progress.saveDailyDraft(date, puzzle.id, next.grid);
+        void progress.saveDailyDraft(
+          date,
+          puzzle.id,
+          next.grid,
+          dailyStartedAtRef.current ?? Date.now(),
+        );
       }
     },
-    [date, mode, progress, puzzle, rawDispatch, sessionKey],
+    [
+      analyzeAndCache,
+      date,
+      mode,
+      progress,
+      puzzle,
+      sessionKey,
+      setDailyStartedAtMs,
+      setState,
+    ],
   );
+
+  const analysis = useMemo(() => {
+    const cached = analysisCacheRef.current;
+    if (cached?.puzzle === puzzle && cached.grid === state.grid) {
+      return cached.analysis;
+    }
+    return analyzeGrid(puzzle, state.grid);
+  }, [puzzle, state.grid]);
 
   useEffect(() => {
     if (
@@ -107,7 +171,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
     ) {
       return;
     }
-    if (!analyzeGrid(puzzle, state.grid).isSolved) {
+    if (!analysis.isSolved) {
       return;
     }
 
@@ -117,13 +181,13 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
     } else if (date) {
       void progress.completeDaily(date, puzzle.id);
     }
-  }, [date, mode, progress, puzzle, sessionKey, state]);
+  }, [analysis, date, mode, progress, puzzle, sessionKey]);
 
-  const analysis = analyzeGrid(puzzle, state.grid);
   return {
     state,
     analysis,
     dispatch,
+    dailyStartedAtMs,
     isReady: !progress.isLoading && initializedSessionRef.current === sessionKey,
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
