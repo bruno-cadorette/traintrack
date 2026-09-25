@@ -2,7 +2,7 @@ import { Dimensions } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 
-import { PuzzleBoard } from '../../src/game/components/PuzzleBoard';
+import { getBoardMetrics, PuzzleBoard } from '../../src/game/components/PuzzleBoard';
 import { analyzeGrid, createInitialGrid } from '../../src/game/rules';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
 
@@ -20,12 +20,7 @@ describe('PuzzleBoard drag drawing', () => {
 
   it('sends the cells crossed from a fixed rail to the path reducer', () => {
     const { width, height } = Dimensions.get('window');
-    const boardSize = Math.max(220, Math.min(430, width - 32, height - 260));
-    const clueSize = Math.min(48, Math.max(38, Math.round(boardSize * 0.112)));
-    const gridAreaSize = boardSize - 4 - clueSize;
-    const cellSize = Math.floor(
-      Math.min(gridAreaSize / puzzle.columns, gridAreaSize / puzzle.rows),
-    );
+    const { cellSize } = getBoardMetrics(width, height, puzzle.rows, puzzle.columns);
     const halfCell = cellSize / 2;
     const grid = createInitialGrid(puzzle);
     const onCellPress = jest.fn();
@@ -72,12 +67,7 @@ describe('PuzzleBoard drag drawing', () => {
 
   it('keeps the path already drawn when the native touch is cancelled', () => {
     const { width, height } = Dimensions.get('window');
-    const boardSize = Math.max(220, Math.min(430, width - 32, height - 260));
-    const clueSize = Math.min(48, Math.max(38, Math.round(boardSize * 0.112)));
-    const gridAreaSize = boardSize - 4 - clueSize;
-    const cellSize = Math.floor(
-      Math.min(gridAreaSize / puzzle.columns, gridAreaSize / puzzle.rows),
-    );
+    const { cellSize } = getBoardMetrics(width, height, puzzle.rows, puzzle.columns);
     const halfCell = cellSize / 2;
     const grid = createInitialGrid(puzzle);
     const onDragPath = jest.fn();
@@ -125,12 +115,7 @@ describe('PuzzleBoard drag drawing', () => {
       ],
     };
     const { width, height } = Dimensions.get('window');
-    const boardSize = Math.max(220, Math.min(430, width - 32, height - 260));
-    const clueSize = Math.min(48, Math.max(38, Math.round(boardSize * 0.112)));
-    const gridAreaSize = boardSize - 4 - clueSize;
-    const cellSize = Math.floor(
-      Math.min(gridAreaSize / puzzle.columns, gridAreaSize / puzzle.rows),
-    );
+    const { cellSize } = getBoardMetrics(width, height, puzzle.rows, puzzle.columns);
     const halfCell = cellSize / 2;
     const grid = createInitialGrid(puzzle);
     const onDragPath = jest.fn();

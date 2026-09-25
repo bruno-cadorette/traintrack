@@ -3,6 +3,7 @@ import seedrandom from 'seedrandom';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
+import { TranslationKey } from '../app/locale';
 import { theme } from '../app/theme';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { ChunkyFrame } from './GameMenu';
@@ -22,7 +23,7 @@ const WAVE = (2 * Math.PI) / 5;
 const SLEEPER_SPACING = 16;
 const SLEEPER_THICKNESS = 6;
 
-type DecorKind =
+export type DecorKind =
   | 'tree'
   | 'bush'
   | 'flowers'
@@ -108,6 +109,14 @@ export const ZONE_THEMES: readonly ZoneTheme[] = [
     decorSpacing: 15,
     decorClearance: 58,
   },
+];
+
+export const ZONE_NAME_KEYS: readonly TranslationKey[] = [
+  'campaignZoneMeadow',
+  'campaignZoneForest',
+  'campaignZoneDesert',
+  'campaignZoneGlacier',
+  'campaignZoneCity',
 ];
 
 export type MapPoint = { x: number; y: number };
@@ -333,7 +342,7 @@ export function trackPoseBefore(
   };
 }
 
-type Decor = { kind: DecorKind | 'speck'; x: number; y: number; size: number };
+export type Decor = { kind: DecorKind | 'speck'; x: number; y: number; size: number };
 
 const CITY_FACADES = ['#2E2C5C', '#3B3874', '#27254F', '#46417F'];
 
@@ -400,7 +409,8 @@ function scatterDecor(zone: MapZone, layout: CampaignMapLayout): Decor[] {
   );
 }
 
-function DecorShape({ item, speck }: { item: Decor; speck: string }) {
+/** One scenery prop (tree, cactus, building…) standing on the ground at (x, y). */
+export function DecorShape({ item, speck }: { item: Decor; speck: string }) {
   const { x, y, size: s } = item;
   const o = c.outline;
   switch (item.kind) {

@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -12,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { RootStackParamList } from '../app/navigation';
 import {
@@ -23,16 +24,24 @@ import {
   translateStorageError,
 } from '../app/locale';
 import { theme } from '../app/theme';
+import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
+import { dailySceneryIndex, GameBackdrop } from '../components/GameBackdrop';
+import { ChunkyCard, ChunkyFrame, GameButton, Medallion } from '../components/GameMenu';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
+import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { getMostObviousHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { RailArtwork } from '../game/components/RailArtwork';
+import { CELL_COLORS } from '../game/components/TrackCell';
 import { GameAction, RailShape } from '../game/types';
 import { useGame } from '../game/useGame';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
+
+const c = theme.menu;
+const NIGHT_ZONE = 4;
 
 const SHAPE_LABEL_KEYS: Record<RailShape, TranslationKey> = {
   horizontal: 'horizontal',
@@ -91,7 +100,7 @@ const HUD_ICON_PATHS: Record<Exclude<HudIconName, 'help'>, string> = {
 
 function HudIcon({
   name,
-  color = theme.gameHud.ink,
+  color = c.outline,
   size = 20,
 }: {
   name: HudIconName;
@@ -99,7 +108,7 @@ function HudIcon({
   size?: number;
 }) {
   if (name === 'help') {
-    return <Text style={[styles.helpGlyph, { color }]}>{'?'}</Text>;
+    return <Text style={[styles.helpGlyph, { color, fontSize: size }]}>{'?'}</Text>;
   }
 
   return (
@@ -110,7 +119,7 @@ function HudIcon({
         stroke={color}
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={2.25}
+        strokeWidth={2.8}
       />
     </Svg>
   );
@@ -123,14 +132,11 @@ function RailShapeIcon({
   shape: RailShape;
   selected: boolean;
 }) {
-  const railColor = selected ? theme.gameHud.tealDark : theme.gameHud.rail;
-  const highlightColor = selected ? theme.gameHud.panel : theme.gameHud.teal;
-
   return (
-    <Svg height={24} viewBox="-8 -8 116 116" width={24}>
+    <Svg height={26} viewBox="-8 -8 116 116" width={26}>
       <RailArtwork
-        highlightColor={highlightColor}
-        railColor={railColor}
+        highlightColor={selected ? c.dailyFace : CELL_COLORS.railShine}
+        railColor={selected ? c.white : CELL_COLORS.rail}
         shape={shape}
       />
     </Svg>
@@ -138,12 +144,12 @@ function RailShapeIcon({
 }
 
 function UtilityGlyph({
+  color,
   kind,
 }: {
+  color: string;
   kind: 'uncertain' | 'empty' | 'erase';
 }) {
-  const color = theme.gameHud.tealDark;
-
   if (kind === 'uncertain') {
     return <Text style={[styles.utilityMark, { color }]}>?</Text>;
   }
@@ -161,7 +167,7 @@ function UtilityGlyph({
         stroke={color}
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth={2.2}
+        strokeWidth={2.8}
       />
     </Svg>
   );
@@ -186,14 +192,26 @@ function ToolButton({
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel ?? caption}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.toolButton,
-        selected ? styles.toolButtonSelected : undefined,
-        pressed ? styles.pressed : undefined,
-      ]}
+      style={styles.toolSlot}
     >
-      <View style={styles.toolIcon}>{icon}</View>
-      <Text style={styles.toolCaption}>{caption}</Text>
+      {({ pressed }) => (
+        <ChunkyFrame
+          depth={5}
+          edge={selected ? c.dailyEdge : c.settingsEdge}
+          face={selected ? c.dailyFace : c.white}
+          pressed={pressed}
+          radius={14}
+          style={styles.toolFace}
+        >
+          <View style={styles.toolIcon}>{icon}</View>
+          <Text
+            numberOfLines={1}
+            style={[styles.toolCaption, selected ? styles.toolCaptionSelected : undefined]}
+          >
+            {caption}
+          </Text>
+        </ChunkyFrame>
+      )}
     </Pressable>
   );
 }
@@ -213,14 +231,22 @@ function IconButton({
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
+      hitSlop={4}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.iconButton,
-        { borderRadius: size / 2, height: size, width: size },
-        pressed ? styles.pressed : undefined,
-      ]}
+      style={{ width: size }}
     >
-      <HudIcon name={icon} />
+      {({ pressed }) => (
+        <ChunkyFrame
+          depth={5}
+          edge={c.settingsEdge}
+          face={c.white}
+          pressed={pressed}
+          radius={size / 2}
+          style={[styles.iconButtonFace, { height: size - 11 }]}
+        >
+          <HudIcon name={icon} size={size < 44 ? 18 : 20} />
+        </ChunkyFrame>
+      )}
     </Pressable>
   );
 }
@@ -236,6 +262,7 @@ function ActionButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const isHint = icon === 'hint';
   return (
     <Pressable
       accessibilityLabel={label}
@@ -243,14 +270,23 @@ function ActionButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.actionButton,
-        pressed ? styles.pressed : undefined,
-        disabled ? styles.disabled : undefined,
-      ]}
+      style={[styles.toolSlot, disabled ? styles.disabled : undefined]}
     >
-      <HudIcon color={theme.gameHud.tealDark} name={icon} size={17} />
-      <Text style={styles.actionText}>{label}</Text>
+      {({ pressed }) => (
+        <ChunkyFrame
+          depth={5}
+          edge={isHint ? '#C98A00' : c.settingsEdge}
+          face={isHint ? c.trainGold : c.white}
+          pressed={pressed}
+          radius={14}
+          style={styles.actionFace}
+        >
+          <HudIcon name={icon} size={18} />
+          <Text numberOfLines={1} style={styles.actionText}>
+            {label}
+          </Text>
+        </ChunkyFrame>
+      )}
     </Pressable>
   );
 }
@@ -260,23 +296,26 @@ function UnknownPuzzle({
   puzzleId,
   language,
 }: Props & { puzzleId: string; language: AppLanguage }) {
+  const { height, width } = useWindowDimensions();
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.recoverableState}>
-        <Text style={styles.eyebrow}>{t(language, 'unknownPuzzleEyebrow')}</Text>
-        <Text style={styles.title}>{t(language, 'unknownPuzzleTitle')}</Text>
-        <Text style={styles.subtitle}>
-          {t(language, 'unknownPuzzleMessage', { id: puzzleId })}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('Home')}
-          style={styles.primaryButton}
-        >
-          <Text style={styles.primaryButtonText}>{t(language, 'backToMenu')}</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+    <View style={styles.root}>
+      <GameBackdrop height={height} width={width} zoneIndex={0} />
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.recoverableState}>
+          <ChunkyCard>
+            <Text style={styles.dialogEyebrow}>{t(language, 'unknownPuzzleEyebrow')}</Text>
+            <Text style={styles.dialogTitle}>{t(language, 'unknownPuzzleTitle')}</Text>
+            <Text style={styles.dialogText}>
+              {t(language, 'unknownPuzzleMessage', { id: puzzleId })}
+            </Text>
+            <GameButton
+              label={t(language, 'backToMenu')}
+              onPress={() => navigation.navigate('Home')}
+            />
+          </ChunkyCard>
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -298,8 +337,8 @@ function GameContent({
   const [solvedElapsedMs, setSolvedElapsedMs] = useState<number | null>(null);
   const dailySummaryNavigationRequestedRef = useRef(false);
   const { height, width } = useWindowDimensions();
-  const headerButtonSize = width < 380 ? 40 : 48;
-  const headerGap = headerButtonSize === 48 ? 8 : 6;
+  const headerButtonSize = width < 380 ? 42 : 48;
+  const headerGap = 6;
   const headerSlotWidth = headerButtonSize * 2 + headerGap;
   const gameContentWidth = Math.min(430, width - 32);
 
@@ -364,6 +403,19 @@ function GameContent({
   const formattedResultDuration = formatDuration(resultElapsedMs, language);
   const nextPuzzleId = mode === 'campaign' ? getNextCampaignPuzzleId(puzzle.id) : undefined;
   const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id as (typeof CAMPAIGN_PUZZLE_IDS)[number]) + 1;
+  // Campaign levels take the look of their map zone; the daily puzzle's look follows the date.
+  const zoneIndex =
+    mode === 'daily'
+      ? dailySceneryIndex(date ?? '')
+      : campaignLevel > 0
+        ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
+        : 0;
+  const zone = ZONE_THEMES[zoneIndex]!;
+  const accent = { face: zone.banner, edge: zone.bannerDark };
+  const subtitle =
+    mode === 'daily'
+      ? `${puzzle.rows}×${puzzle.columns} · ${t(language, 'dailyPuzzle')}`
+      : `${puzzle.rows}×${puzzle.columns} · ${t(language, ZONE_NAME_KEYS[zoneIndex]!)}`;
 
   const confirmRestart = () => {
     Alert.alert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
@@ -382,467 +434,507 @@ function GameContent({
     ]);
   };
 
+  const backdrop = (
+    <>
+      {zoneIndex === NIGHT_ZONE ? <StatusBar style="light" /> : null}
+      <GameBackdrop height={height} width={width} zoneIndex={zoneIndex} />
+    </>
+  );
+
   if (!game.isReady) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.loadingState}>
-          <Text style={styles.subtitle}>{t(language, 'loadingGame')}</Text>
-        </View>
-      </SafeAreaView>
+      <View style={styles.root}>
+        {backdrop}
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.loadingState}>
+            <Text style={styles.loadingText}>{t(language, 'loadingGame')}</Text>
+          </View>
+        </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={[styles.gameContent, { width: gameContentWidth }]}>
-        <View style={styles.gameHeader}>
-          <View style={[styles.headerSide, { width: headerSlotWidth }]}>
-            <IconButton
-              accessibilityLabel={t(language, 'previousScreen')}
-              icon="back"
-              onPress={() => navigation.goBack()}
-              size={headerButtonSize}
-            />
+    <View style={styles.root}>
+      {backdrop}
+      <SafeAreaView style={styles.safeArea}>
+        <View style={[styles.gameContent, { width: gameContentWidth }]}>
+          <View style={styles.gameHeader}>
+            <View style={[styles.headerSide, { width: headerSlotWidth }]}>
+              <IconButton
+                accessibilityLabel={t(language, 'previousScreen')}
+                icon="back"
+                onPress={() => navigation.goBack()}
+                size={headerButtonSize}
+              />
+            </View>
+            <View
+              pointerEvents="none"
+              style={[styles.headerTitle, { left: headerSlotWidth, right: headerSlotWidth }]}
+            >
+              <View style={[styles.titleRibbon, { backgroundColor: accent.face }]}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.gameTitle}>
+                  {mode === 'daily'
+                    ? date
+                    : t(language, 'levelTitle', { level: campaignLevel })}
+                </Text>
+              </View>
+              <View style={styles.metadataPill}>
+                <Text numberOfLines={1} style={styles.metadataText}>
+                  {subtitle}
+                </Text>
+              </View>
+            </View>
+            <View
+              style={[
+                styles.headerSide,
+                styles.headerActions,
+                { gap: headerGap, width: headerSlotWidth },
+              ]}
+            >
+              <IconButton
+                accessibilityLabel={t(language, 'help')}
+                icon="help"
+                onPress={() => setShowHelp(true)}
+                size={headerButtonSize}
+              />
+              <IconButton
+                accessibilityLabel={t(language, 'settings')}
+                icon="settings"
+                onPress={() => setShowSettings(true)}
+                size={headerButtonSize}
+              />
+            </View>
           </View>
-          <View
-            pointerEvents="none"
-            style={[styles.headerTitle, { left: headerSlotWidth, right: headerSlotWidth }]}
-          >
-            <Text numberOfLines={1} style={styles.gameTitle}>
-              {mode === 'daily'
-                ? date
-                : t(language, 'levelTitle', { level: campaignLevel })}
-            </Text>
-            <Text style={styles.metadataText}>
-              {puzzle.rows}×{puzzle.columns}
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.headerSide,
-              styles.headerActions,
-              { gap: headerGap, width: headerSlotWidth },
-            ]}
-          >
-            <IconButton
-              accessibilityLabel={t(language, 'help')}
-              icon="help"
-              onPress={() => setShowHelp(true)}
-              size={headerButtonSize}
-            />
-            <IconButton
-              accessibilityLabel={t(language, 'settings')}
-              icon="settings"
-              onPress={() => setShowSettings(true)}
-              size={headerButtonSize}
-            />
-          </View>
-        </View>
 
-        {mode === 'daily' ? (
-          <View
-            accessible
-            accessibilityLabel={t(language, 'elapsedTimeAccessibility', {
-              time: formatTimer(elapsedMs),
-            })}
-            style={styles.dailyTimer}
-          >
-            <Text style={styles.dailyTimerLabel}>{t(language, 'time')}</Text>
-            <Text style={styles.dailyTimerValue}>{formatTimer(elapsedMs)}</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.boardSection}>
-          <PuzzleBoard
-            analysis={game.analysis}
-            grid={game.state.grid}
-            language={language}
-            onDragPath={(indices) => send({ type: 'drawPath', indices })}
-            onCellPress={(index) => send({ type: 'paintCell', index })}
-            onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
-            puzzle={puzzle}
-            selectedTool={game.state.selectedTool}
-            vibrationEnabled={vibrationEnabled}
-          />
-        </View>
-
-        <View style={styles.toolbox}>
-          <View style={styles.toolRow}>
-            <ToolButton
-              accessibilityLabel={t(language, 'railToolAccessibility', {
-                shape: t(language, SHAPE_LABEL_KEYS[game.state.railShape]),
+          {mode === 'daily' ? (
+            <View
+              accessible
+              accessibilityLabel={t(language, 'elapsedTimeAccessibility', {
+                time: formatTimer(elapsedMs),
               })}
-              caption={t(language, 'railCaption')}
-              icon={
-                <RailShapeIcon
-                  selected={game.state.selectedTool === 'rail'}
-                  shape={game.state.railShape}
+              style={styles.dailyTimer}
+            >
+              <Svg height={18} viewBox="0 0 24 24" width={18}>
+                <Circle cx={12} cy={13} fill={c.white} r={9} stroke={c.outline} strokeWidth={2.6} />
+                <Path
+                  d="M12 8.5 V13 L15 15 M9.5 2.5 H14.5"
+                  fill="none"
+                  stroke={c.outline}
+                  strokeLinecap="round"
+                  strokeWidth={2.6}
                 />
-              }
-              onPress={() => send({ type: 'cycleRailShape' })}
-              selected={game.state.selectedTool === 'rail'}
-            />
-            <ToolButton
-              accessibilityLabel={t(language, 'uncertainToolAccessibility')}
-              caption={t(language, 'uncertainCaption')}
-              icon={<UtilityGlyph kind="uncertain" />}
-              onPress={() => send({ type: 'selectTool', tool: 'uncertain' })}
-              selected={game.state.selectedTool === 'uncertain'}
-            />
-            <ToolButton
-              accessibilityLabel={t(language, 'emptyToolAccessibility')}
-              caption={t(language, 'emptyCaption')}
-              icon={<UtilityGlyph kind="empty" />}
-              onPress={() => send({ type: 'selectTool', tool: 'empty' })}
-              selected={game.state.selectedTool === 'empty'}
-            />
-            <ToolButton
-              accessibilityLabel={t(language, 'eraseToolAccessibility')}
-              caption={t(language, 'eraseCaption')}
-              icon={<UtilityGlyph kind="erase" />}
-              onPress={() => send({ type: 'selectTool', tool: 'erase' })}
-              selected={game.state.selectedTool === 'erase'}
+              </Svg>
+              <Text style={styles.dailyTimerLabel}>{t(language, 'time')}</Text>
+              <Text style={styles.dailyTimerValue}>{formatTimer(elapsedMs)}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.boardSection}>
+            <PuzzleBoard
+              analysis={game.analysis}
+              frame={accent}
+              grid={game.state.grid}
+              language={language}
+              onDragPath={(indices) => send({ type: 'drawPath', indices })}
+              onCellPress={(index) => send({ type: 'paintCell', index })}
+              onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
+              puzzle={puzzle}
+              selectedTool={game.state.selectedTool}
+              vibrationEnabled={vibrationEnabled}
             />
           </View>
-          <View style={styles.toolboxDivider} />
-          <View style={styles.historyRow}>
-            <ActionButton
-              disabled={!game.canUndo}
-              icon="undo"
-              label={t(language, 'undo')}
-              onPress={() => send({ type: 'undo' })}
-            />
-            <ActionButton
-              disabled={!game.canRedo}
-              icon="redo"
-              label={t(language, 'redo')}
-              onPress={() => send({ type: 'redo' })}
-            />
-            <ActionButton
-              icon="hint"
-              label={t(language, 'hint')}
-              onPress={() =>
-                setActiveHint(getMostObviousHint(puzzle, game.state.grid, language))
-              }
-            />
-          </View>
+
+          <ChunkyFrame
+            depth={7}
+            edge={c.settingsEdge}
+            face={c.settingsFace}
+            pressed={false}
+            radius={20}
+            style={styles.toolbox}
+          >
+            <View style={styles.toolRow}>
+              <ToolButton
+                accessibilityLabel={t(language, 'railToolAccessibility', {
+                  shape: t(language, SHAPE_LABEL_KEYS[game.state.railShape]),
+                })}
+                caption={t(language, 'railCaption')}
+                icon={
+                  <RailShapeIcon
+                    selected={game.state.selectedTool === 'rail'}
+                    shape={game.state.railShape}
+                  />
+                }
+                onPress={() => send({ type: 'cycleRailShape' })}
+                selected={game.state.selectedTool === 'rail'}
+              />
+              <ToolButton
+                accessibilityLabel={t(language, 'uncertainToolAccessibility')}
+                caption={t(language, 'uncertainCaption')}
+                icon={
+                  <UtilityGlyph
+                    color={game.state.selectedTool === 'uncertain' ? c.white : c.campaignEdge}
+                    kind="uncertain"
+                  />
+                }
+                onPress={() => send({ type: 'selectTool', tool: 'uncertain' })}
+                selected={game.state.selectedTool === 'uncertain'}
+              />
+              <ToolButton
+                accessibilityLabel={t(language, 'emptyToolAccessibility')}
+                caption={t(language, 'emptyCaption')}
+                icon={
+                  <UtilityGlyph
+                    color={game.state.selectedTool === 'empty' ? c.white : c.outline}
+                    kind="empty"
+                  />
+                }
+                onPress={() => send({ type: 'selectTool', tool: 'empty' })}
+                selected={game.state.selectedTool === 'empty'}
+              />
+              <ToolButton
+                accessibilityLabel={t(language, 'eraseToolAccessibility')}
+                caption={t(language, 'eraseCaption')}
+                icon={
+                  <UtilityGlyph
+                    color={game.state.selectedTool === 'erase' ? c.white : c.outline}
+                    kind="erase"
+                  />
+                }
+                onPress={() => send({ type: 'selectTool', tool: 'erase' })}
+                selected={game.state.selectedTool === 'erase'}
+              />
+            </View>
+            <View style={styles.historyRow}>
+              <ActionButton
+                disabled={!game.canUndo}
+                icon="undo"
+                label={t(language, 'undo')}
+                onPress={() => send({ type: 'undo' })}
+              />
+              <ActionButton
+                disabled={!game.canRedo}
+                icon="redo"
+                label={t(language, 'redo')}
+                onPress={() => send({ type: 'redo' })}
+              />
+              <ActionButton
+                icon="hint"
+                label={t(language, 'hint')}
+                onPress={() =>
+                  setActiveHint(getMostObviousHint(puzzle, game.state.grid, language))
+                }
+              />
+            </View>
+          </ChunkyFrame>
+
+          {game.hasStorageError ? (
+            <Text style={styles.storageWarning}>
+              {translateStorageError(game.hasStorageError, language)}
+            </Text>
+          ) : null}
         </View>
 
-        {game.hasStorageError ? (
-          <Text style={styles.storageWarning}>
-            {translateStorageError(game.hasStorageError, language)}
-          </Text>
-        ) : null}
-      </View>
-
-      <Modal
-        accessibilityViewIsModal
-        animationType="fade"
-        onRequestClose={() => setShowHelp(false)}
-        transparent
-        visible={showHelp}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.helpCard, { maxHeight: height * 0.86 }]}>
-            <ScrollView
-              contentContainerStyle={styles.helpContent}
-              showsVerticalScrollIndicator={false}
-              style={styles.helpScrollView}
-            >
-              <View style={styles.helpHeader}>
-                <View style={styles.helpBadge}>
-                  <HudIcon color={theme.gameHud.tealDark} name="help" size={24} />
+        <Modal
+          accessibilityViewIsModal
+          animationType="fade"
+          onRequestClose={() => setShowHelp(false)}
+          transparent
+          visible={showHelp}
+        >
+          <View style={styles.modalBackdrop}>
+            <ChunkyCard style={{ maxHeight: height * 0.86 }}>
+              <ScrollView
+                contentContainerStyle={styles.dialogScrollContent}
+                showsVerticalScrollIndicator={false}
+                style={styles.dialogScroll}
+              >
+                <View style={styles.dialogHeader}>
+                  <Medallion color={c.dailyFace}>
+                    <HudIcon color={c.white} name="help" size={28} />
+                  </Medallion>
+                  <Text style={styles.dialogEyebrow}>{t(language, 'guideEyebrow')}</Text>
+                  <Text style={styles.dialogTitle}>{t(language, 'rulesTitle')}</Text>
                 </View>
-                <Text style={styles.helpEyebrow}>{t(language, 'guideEyebrow')}</Text>
-                <Text style={styles.helpTitle}>{t(language, 'rulesTitle')}</Text>
-              </View>
 
-              <View style={styles.helpSection}>
-                <Text style={styles.helpSectionTitle}>{t(language, 'objectiveTitle')}</Text>
-                <Text style={styles.helpText}>{t(language, 'objectiveBody')}</Text>
-              </View>
+                <View style={styles.dialogSection}>
+                  <Text style={styles.sectionTitle}>{t(language, 'objectiveTitle')}</Text>
+                  <Text style={styles.sectionText}>{t(language, 'objectiveBody')}</Text>
+                </View>
 
-              <View style={styles.helpSection}>
-                <Text style={styles.helpSectionTitle}>{t(language, 'readCluesTitle')}</Text>
-                <Text style={styles.helpText}>{t(language, 'readCluesBody')}</Text>
-              </View>
+                <View style={styles.dialogSection}>
+                  <Text style={styles.sectionTitle}>{t(language, 'readCluesTitle')}</Text>
+                  <Text style={styles.sectionText}>{t(language, 'readCluesBody')}</Text>
+                </View>
 
-              <View style={styles.helpSection}>
-                <Text style={styles.helpSectionTitle}>{t(language, 'placeRailsTitle')}</Text>
-                <Text style={styles.helpText}>{t(language, 'placeRailsBody')}</Text>
-              </View>
+                <View style={styles.dialogSection}>
+                  <Text style={styles.sectionTitle}>{t(language, 'placeRailsTitle')}</Text>
+                  <Text style={styles.sectionText}>{t(language, 'placeRailsBody')}</Text>
+                </View>
 
-              <View style={styles.helpSection}>
-                <Text style={styles.helpSectionTitle}>{t(language, 'dragTitle')}</Text>
-                <Text style={styles.helpText}>{t(language, 'dragBody')}</Text>
-              </View>
+                <View style={styles.dialogSection}>
+                  <Text style={styles.sectionTitle}>{t(language, 'dragTitle')}</Text>
+                  <Text style={styles.sectionText}>{t(language, 'dragBody')}</Text>
+                </View>
 
-              <View style={styles.helpSection}>
-                <Text style={styles.helpSectionTitle}>{t(language, 'otherToolsTitle')}</Text>
-                <Text style={styles.helpText}>{t(language, 'otherToolsBody')}</Text>
-              </View>
-            </ScrollView>
-            <Pressable
-              accessibilityLabel={t(language, 'closeHelp')}
-              accessibilityRole="button"
-              onPress={() => setShowHelp(false)}
-              style={styles.primaryButton}
-            >
-              <Text style={styles.primaryButtonText}>{t(language, 'continue')}</Text>
-            </Pressable>
+                <View style={styles.dialogSection}>
+                  <Text style={styles.sectionTitle}>{t(language, 'otherToolsTitle')}</Text>
+                  <Text style={styles.sectionText}>{t(language, 'otherToolsBody')}</Text>
+                </View>
+              </ScrollView>
+              <GameButton
+                accessibilityLabel={t(language, 'closeHelp')}
+                label={t(language, 'continue')}
+                onPress={() => setShowHelp(false)}
+              />
+            </ChunkyCard>
           </View>
-        </View>
-      </Modal>
+        </Modal>
 
-      <Modal
-        accessibilityViewIsModal
-        animationType="fade"
-        onRequestClose={() => setShowSettings(false)}
-        transparent
-        visible={showSettings}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.settingsCard, { maxHeight: height * 0.86 }]}>
-            <ScrollView
-              contentContainerStyle={styles.settingsContent}
-              showsVerticalScrollIndicator={false}
-              style={styles.settingsScrollView}
-            >
-              <View style={styles.settingsHeader}>
-                <View style={styles.settingsBadge}>
-                  <HudIcon color={theme.gameHud.tealDark} name="settings" size={24} />
+        <Modal
+          accessibilityViewIsModal
+          animationType="fade"
+          onRequestClose={() => setShowSettings(false)}
+          transparent
+          visible={showSettings}
+        >
+          <View style={styles.modalBackdrop}>
+            <ChunkyCard style={{ maxHeight: height * 0.86 }}>
+              <ScrollView
+                contentContainerStyle={styles.dialogScrollContent}
+                showsVerticalScrollIndicator={false}
+                style={styles.dialogScroll}
+              >
+                <View style={styles.dialogHeader}>
+                  <Medallion>
+                    <HudIcon name="settings" size={28} />
+                  </Medallion>
+                  <Text style={styles.dialogTitle}>{t(language, 'settingsTitle')}</Text>
                 </View>
-                <Text style={styles.settingsEyebrow}>{t(language, 'settingsTitle')}</Text>
-              </View>
 
-              <View style={[styles.settingsSection, styles.languageSection]}>
-                <Text style={styles.settingsLabel}>{t(language, 'language')}</Text>
-                <View style={styles.languageOptions}>
-                  {(['fr', 'en'] as const).map((option) => {
-                    const label = t(
-                      language,
-                      option === 'fr' ? 'languageFrench' : 'languageEnglish',
-                    );
-                    const selected = language === option;
-                    return (
-                      <Pressable
-                        accessibilityLabel={label}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        key={option}
-                        onPress={() => void preferences.setLanguage(option)}
-                        style={({ pressed }) => [
-                          styles.languageOption,
-                          selected ? styles.languageOptionSelected : undefined,
-                          pressed ? styles.pressed : undefined,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.languageOptionText,
-                            selected ? styles.languageOptionTextSelected : undefined,
-                          ]}
+                <View style={styles.dialogSection}>
+                  <Text style={styles.settingsLabel}>{t(language, 'language')}</Text>
+                  <View style={styles.languageOptions}>
+                    {(['fr', 'en'] as const).map((option) => {
+                      const label = t(
+                        language,
+                        option === 'fr' ? 'languageFrench' : 'languageEnglish',
+                      );
+                      const selected = language === option;
+                      return (
+                        <Pressable
+                          accessibilityLabel={label}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          key={option}
+                          onPress={() => void preferences.setLanguage(option)}
+                          style={styles.languageOption}
                         >
-                          {label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                          {({ pressed }) => (
+                            <ChunkyFrame
+                              depth={5}
+                              edge={selected ? c.dailyEdge : c.settingsEdge}
+                              face={selected ? c.dailyFace : c.white}
+                              pressed={pressed || selected}
+                              radius={14}
+                              style={styles.languageOptionFace}
+                            >
+                              <Text
+                                style={[
+                                  styles.languageOptionText,
+                                  selected ? styles.languageOptionTextSelected : undefined,
+                                ]}
+                              >
+                                {label}
+                              </Text>
+                            </ChunkyFrame>
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
-              </View>
 
-              <View style={styles.settingsSection}>
-                <View style={styles.settingsCopy}>
-                  <Text style={styles.settingsLabel}>{t(language, 'vibration')}</Text>
-                  <Text style={styles.settingsDescription}>
-                    {t(language, 'vibrationDescription')}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityLabel={t(language, 'vibration')}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: vibrationEnabled }}
-                  onPress={() =>
-                    void preferences.setVibrationEnabled(!vibrationEnabled)
-                  }
-                  style={styles.vibrationToggle}
-                >
-                  <View
-                    style={[
-                      styles.switchTrack,
-                      vibrationEnabled ? styles.switchTrackEnabled : undefined,
-                    ]}
+                <View style={[styles.dialogSection, styles.vibrationRow]}>
+                  <View style={styles.settingsCopy}>
+                    <Text style={styles.settingsLabel}>{t(language, 'vibration')}</Text>
+                    <Text style={styles.sectionText}>
+                      {t(language, 'vibrationDescription')}
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityLabel={t(language, 'vibration')}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: vibrationEnabled }}
+                    onPress={() =>
+                      void preferences.setVibrationEnabled(!vibrationEnabled)
+                    }
+                    style={styles.vibrationToggle}
                   >
                     <View
                       style={[
-                        styles.switchThumb,
-                        vibrationEnabled ? styles.switchThumbEnabled : undefined,
+                        styles.switchTrack,
+                        vibrationEnabled ? styles.switchTrackEnabled : undefined,
                       ]}
-                    />
-                  </View>
-                  <Text style={styles.vibrationValue}>
-                    {t(language, vibrationEnabled ? 'enabled' : 'disabled')}
-                  </Text>
-                </Pressable>
-              </View>
+                    >
+                      <View
+                        style={[
+                          styles.switchThumb,
+                          vibrationEnabled ? styles.switchThumbEnabled : undefined,
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.vibrationValue}>
+                      {t(language, vibrationEnabled ? 'enabled' : 'disabled')}
+                    </Text>
+                  </Pressable>
+                </View>
 
-              <View style={[styles.settingsSection, styles.resetSection]}>
-                <Text style={styles.settingsDescription}>
-                  {t(language, 'resetLevelDescription')}
+                <View style={styles.dialogSection}>
+                  <Text style={styles.sectionText}>
+                    {t(language, 'resetLevelDescription')}
+                  </Text>
+                  <GameButton
+                    label={t(language, 'resetLevel')}
+                    onPress={confirmRestart}
+                    variant="danger"
+                  />
+                </View>
+              </ScrollView>
+              <GameButton
+                accessibilityLabel={t(language, 'closeSettings')}
+                label={t(language, 'continue')}
+                onPress={() => setShowSettings(false)}
+              />
+            </ChunkyCard>
+          </View>
+        </Modal>
+
+        <Modal
+          accessibilityViewIsModal
+          animationType="fade"
+          onRequestClose={() => setActiveHint(null)}
+          transparent
+          visible={activeHint !== null}
+        >
+          <View style={styles.modalBackdrop}>
+            <ChunkyCard style={styles.compactDialog}>
+              <View style={styles.dialogHeader}>
+                <Medallion>
+                  <HudIcon name="hint" size={28} />
+                </Medallion>
+                <Text style={styles.dialogEyebrow}>{t(language, 'hintHeading')}</Text>
+                <Text style={styles.dialogTitle}>{activeHint?.title}</Text>
+              </View>
+              <Text style={styles.dialogText}>{activeHint?.explanation}</Text>
+              {activeHint?.position ? (
+                <View style={[styles.dialogSection, styles.hintTarget]}>
+                  <Text style={styles.hintTargetLabel}>{t(language, 'hintTarget')}</Text>
+                  <Text style={styles.hintTargetValue}>
+                    {t(language, 'hintPosition', {
+                      row: activeHint.position.row + 1,
+                      column: activeHint.position.column + 1,
+                    })}
+                  </Text>
+                </View>
+              ) : null}
+              <GameButton
+                accessibilityLabel={t(language, 'closeHint')}
+                label={t(language, 'continue')}
+                onPress={() => setActiveHint(null)}
+              />
+            </ChunkyCard>
+          </View>
+        </Modal>
+
+        <Modal
+          accessibilityViewIsModal
+          animationType="fade"
+          onRequestClose={() => setShowResult(false)}
+          transparent
+          visible={showResult}
+        >
+          <View style={styles.modalBackdrop}>
+            <ChunkyCard style={styles.compactDialog}>
+              <View style={styles.dialogHeader}>
+                <Medallion color={c.statusDone}>
+                  <Text style={styles.resultBadgeCheck}>✓</Text>
+                </Medallion>
+                <View style={[styles.resultRibbon, { backgroundColor: accent.face }]}>
+                  <Text style={styles.resultEyebrow}>{t(language, 'resultEyebrow')}</Text>
+                </View>
+                <Text style={styles.dialogTitle}>{t(language, 'resultTitle')}</Text>
+              </View>
+              <Text style={styles.dialogText}>
+                {mode === 'daily'
+                  ? t(language, 'dailyResult')
+                  : nextPuzzleId
+                    ? t(language, 'nextCampaignResult')
+                    : t(language, 'campaignFinishedResult')}
+              </Text>
+              {mode === 'daily' ? (
+                <Text style={styles.resultTime}>
+                  {t(language, 'timePrefix', { duration: formattedResultDuration })}
                 </Text>
+              ) : null}
+              {mode === 'campaign' && nextPuzzleId ? (
+                <GameButton
+                  label={t(language, 'nextLevel')}
+                  onPress={() => {
+                    setShowResult(false);
+                    navigation.replace('Game', { mode: 'campaign', puzzleId: nextPuzzleId });
+                  }}
+                />
+              ) : null}
+              {mode === 'daily' ? (
+                <GameButton
+                  label={t(language, 'shareMyTime')}
+                  onPress={() =>
+                    void Share.share({
+                      title: t(language, 'shareDailyTitle'),
+                      message: t(language, 'shareDailyMessage', {
+                        dateSuffix: date ? ` (${date})` : '',
+                        duration: formattedResultDuration,
+                      }),
+                    })
+                  }
+                />
+              ) : null}
+              <GameButton
+                label={
+                  mode === 'daily'
+                    ? t(language, 'backToMenu')
+                    : t(language, 'returnToCampaign')
+                }
+                onPress={() => {
+                  setShowResult(false);
+                  if (mode === 'daily') {
+                    navigation.navigate('Home');
+                  } else {
+                    navigation.navigate('Campaign');
+                  }
+                }}
+                variant="secondary"
+              />
+              {mode === 'daily' ? (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={confirmRestart}
-                  style={({ pressed }) => [
-                    styles.resetButton,
-                    pressed ? styles.pressed : undefined,
-                  ]}
+                  onPress={() => {
+                    setShowResult(false);
+                    setSolvedElapsedMs(null);
+                    setElapsedMs(0);
+                    send({ type: 'restart' });
+                  }}
+                  style={styles.replayButton}
                 >
-                  <Text style={styles.resetButtonText}>{t(language, 'resetLevel')}</Text>
+                  <Text style={styles.replayText}>{t(language, 'replay')}</Text>
                 </Pressable>
-              </View>
-            </ScrollView>
-            <Pressable
-              accessibilityLabel={t(language, 'closeSettings')}
-              accessibilityRole="button"
-              onPress={() => setShowSettings(false)}
-              style={styles.primaryButton}
-            >
-              <Text style={styles.primaryButtonText}>{t(language, 'continue')}</Text>
-            </Pressable>
+              ) : null}
+            </ChunkyCard>
           </View>
-        </View>
-      </Modal>
-
-      <Modal
-        accessibilityViewIsModal
-        animationType="fade"
-        onRequestClose={() => setActiveHint(null)}
-        transparent
-        visible={activeHint !== null}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.hintCard}>
-            <View style={styles.hintBadge}>
-              <HudIcon color={theme.gameHud.tealDark} name="hint" size={24} />
-            </View>
-            <Text style={styles.hintEyebrow}>{t(language, 'hintHeading')}</Text>
-            <Text style={styles.hintTitle}>{activeHint?.title}</Text>
-            <Text style={styles.hintText}>{activeHint?.explanation}</Text>
-            {activeHint?.position ? (
-              <View style={styles.hintTarget}>
-                <Text style={styles.hintTargetLabel}>{t(language, 'hintTarget')}</Text>
-                <Text style={styles.hintTargetValue}>
-                  {t(language, 'hintPosition', {
-                    row: activeHint.position.row + 1,
-                    column: activeHint.position.column + 1,
-                  })}
-                </Text>
-              </View>
-            ) : null}
-            <Pressable
-              accessibilityLabel={t(language, 'closeHint')}
-              accessibilityRole="button"
-              onPress={() => setActiveHint(null)}
-              style={styles.primaryButton}
-            >
-              <Text style={styles.primaryButtonText}>{t(language, 'continue')}</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        accessibilityViewIsModal
-        animationType="fade"
-        onRequestClose={() => setShowResult(false)}
-        transparent
-        visible={showResult}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.resultCard}>
-            <View style={styles.resultBadge}>
-              <Text style={styles.resultBadgeCheck}>✓</Text>
-            </View>
-            <Text style={styles.resultEyebrow}>{t(language, 'resultEyebrow')}</Text>
-            <Text style={styles.resultTitle}>{t(language, 'resultTitle')}</Text>
-            <Text style={styles.resultText}>
-              {mode === 'daily'
-                ? t(language, 'dailyResult')
-                : nextPuzzleId
-                  ? t(language, 'nextCampaignResult')
-                  : t(language, 'campaignFinishedResult')}
-            </Text>
-            {mode === 'daily' ? (
-              <Text style={styles.resultTime}>
-                {t(language, 'timePrefix', { duration: formattedResultDuration })}
-              </Text>
-            ) : null}
-            {mode === 'campaign' && nextPuzzleId ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setShowResult(false);
-                  navigation.replace('Game', { mode: 'campaign', puzzleId: nextPuzzleId });
-                }}
-                style={styles.primaryButton}
-              >
-                <Text style={styles.primaryButtonText}>{t(language, 'nextLevel')}</Text>
-              </Pressable>
-            ) : null}
-            {mode === 'daily' ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  void Share.share({
-                    title: t(language, 'shareDailyTitle'),
-                    message: t(language, 'shareDailyMessage', {
-                      dateSuffix: date ? ` (${date})` : '',
-                      duration: formattedResultDuration,
-                    }),
-                  })
-                }
-                style={styles.primaryButton}
-              >
-                <Text style={styles.primaryButtonText}>{t(language, 'shareMyTime')}</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setShowResult(false);
-                if (mode === 'daily') {
-                  navigation.navigate('Home');
-                } else {
-                  navigation.navigate('Campaign');
-                }
-              }}
-              style={styles.secondaryModalButton}
-            >
-              <Text style={styles.secondaryModalText}>
-                {mode === 'daily'
-                  ? t(language, 'backToMenu')
-                  : t(language, 'returnToCampaign')}
-              </Text>
-            </Pressable>
-            {mode === 'daily' ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setShowResult(false);
-                  setSolvedElapsedMs(null);
-                  setElapsedMs(0);
-                  send({ type: 'restart' });
-                }}
-                style={styles.replayButton}
-              >
-                <Text style={styles.replayText}>{t(language, 'replay')}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
+        </Modal>
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -864,27 +956,30 @@ export function GameScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
+  root: {
+    backgroundColor: c.skyMid,
+    flex: 1,
+  },
   safeArea: {
-    backgroundColor: theme.gameHud.canvas,
     flex: 1,
   },
   gameContent: {
     alignSelf: 'center',
     flex: 1,
     justifyContent: 'space-between',
-    paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
   },
   gameHeader: {
     alignItems: 'center',
     flexDirection: 'row',
-    height: 48,
+    height: 60,
     justifyContent: 'space-between',
     position: 'relative',
   },
   headerSide: {
     alignItems: 'center',
-    height: 48,
+    height: 60,
     justifyContent: 'center',
   },
   headerActions: {
@@ -898,42 +993,46 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
   },
-  iconButton: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.gridLine,
-    borderWidth: 1,
-    elevation: 1,
-    justifyContent: 'center',
-    shadowColor: theme.gameHud.gridLine,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.65,
-    shadowRadius: 0,
-  },
-  eyebrow: {
-    color: theme.gameHud.tealDark,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.1,
+  titleRibbon: {
+    borderColor: c.outline,
+    borderRadius: 10,
+    borderWidth: 3,
+    maxWidth: '100%',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
   gameTitle: {
-    color: theme.gameHud.ink,
-    fontSize: 21,
-    fontWeight: '800',
+    color: c.white,
+    fontSize: 18,
+    fontWeight: '900',
     letterSpacing: 0.5,
-    lineHeight: 25,
     textAlign: 'center',
+    textShadowColor: c.outline,
+    textShadowOffset: { height: 2, width: 0 },
+    textShadowRadius: 0,
+  },
+  metadataPill: {
+    backgroundColor: c.white,
+    borderColor: c.outline,
+    borderRadius: 10,
+    borderWidth: 2,
+    marginTop: -3,
+    maxWidth: '100%',
+    paddingHorizontal: 8,
+    paddingVertical: 1,
   },
   metadataText: {
-    color: theme.gameHud.muted,
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 17,
+    color: c.outline,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  iconButtonFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   helpGlyph: {
-    fontSize: 19,
-    fontWeight: '600',
-    lineHeight: 22,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   loadingState: {
     alignItems: 'center',
@@ -941,21 +1040,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: theme.spacing.lg,
   },
+  loadingText: {
+    backgroundColor: c.white,
+    borderColor: c.outline,
+    borderRadius: 14,
+    borderWidth: 2.5,
+    color: c.outline,
+    fontSize: 16,
+    fontWeight: '900',
+    overflow: 'hidden',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
   recoverableState: {
     flex: 1,
-    gap: theme.spacing.md,
     justifyContent: 'center',
     padding: theme.spacing.lg,
-  },
-  title: {
-    color: theme.gameHud.outline,
-    fontSize: theme.text.heading,
-    fontWeight: '900',
-  },
-  subtitle: {
-    color: theme.gameHud.muted,
-    fontSize: theme.text.body,
-    lineHeight: 24,
   },
   boardSection: {
     marginTop: theme.spacing.sm,
@@ -963,524 +1063,293 @@ const styles = StyleSheet.create({
   dailyTimer: {
     alignItems: 'center',
     alignSelf: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.gridLine,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
+    backgroundColor: c.white,
+    borderColor: c.outline,
+    borderRadius: 16,
+    borderWidth: 2.5,
     flexDirection: 'row',
-    gap: theme.spacing.sm,
+    gap: 6,
     marginTop: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
   },
   dailyTimerLabel: {
-    color: theme.gameHud.muted,
-    fontSize: 10,
+    color: c.outline,
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1,
+    opacity: 0.7,
+  },
+  dailyTimerValue: {
+    color: c.outline,
+    fontSize: 19,
+    fontVariant: ['tabular-nums'],
     fontWeight: '900',
     letterSpacing: 1,
   },
-  dailyTimerValue: {
-    color: theme.gameHud.ink,
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-    lineHeight: 22,
-  },
   toolbox: {
-    backgroundColor: theme.gameHud.panelWarm,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 4,
-    borderWidth: 1,
-    elevation: 1,
-    gap: 5,
-    padding: 6,
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.16,
-    shadowRadius: 0,
+    gap: 8,
+    padding: 8,
   },
   toolRow: {
     flexDirection: 'row',
-    gap: 5,
+    gap: 6,
   },
-  toolButton: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.controlLine,
-    borderRadius: 3,
-    borderWidth: 1,
+  historyRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  toolSlot: {
     flex: 1,
-    gap: 2,
-    justifyContent: 'center',
-    minHeight: 46,
-    paddingHorizontal: 2,
-    paddingVertical: 4,
   },
-  toolButtonSelected: {
-    backgroundColor: theme.gameHud.activeSoft,
-    borderColor: theme.gameHud.teal,
-    borderWidth: 1.5,
+  toolFace: {
+    alignItems: 'center',
+    gap: 1,
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: 2,
+    paddingVertical: 3,
   },
   toolIcon: {
     alignItems: 'center',
-    height: 22,
+    height: 24,
     justifyContent: 'center',
     width: '100%',
   },
   toolCaption: {
-    color: theme.gameHud.ink,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 14,
+    color: c.outline,
+    fontSize: 11,
+    fontWeight: '900',
     textAlign: 'center',
+  },
+  toolCaptionSelected: {
+    color: c.white,
   },
   utilityMark: {
-    fontSize: 19,
-    fontWeight: '700',
-    lineHeight: 22,
+    fontSize: 21,
+    fontWeight: '900',
+    lineHeight: 24,
   },
-  toolboxDivider: {
-    backgroundColor: theme.gameHud.panel,
-    height: 1,
-  },
-  historyRow: {
+  actionFace: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: 5,
-  },
-  actionButton: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.controlLine,
-    borderRadius: 3,
-    borderWidth: 1,
-    flex: 1,
-    flexDirection: 'column',
-    gap: 2,
     justifyContent: 'center',
-    minHeight: 46,
-    paddingVertical: 4,
+    minHeight: 36,
+    paddingHorizontal: 4,
   },
   actionText: {
-    color: theme.gameHud.ink,
+    color: c.outline,
+    flexShrink: 1,
     fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
+    fontWeight: '900',
   },
   disabled: {
-    opacity: 0.4,
-  },
-  pressed: {
-    opacity: 0.82,
-    transform: [{ translateY: 1 }],
+    opacity: 0.45,
   },
   storageWarning: {
-    backgroundColor: theme.colors.dangerHighlight,
-    borderColor: theme.gameHud.signalRed,
+    backgroundColor: c.white,
+    borderColor: c.outline,
     borderRadius: 10,
-    borderWidth: 1.5,
-    color: theme.gameHud.signalRed,
+    borderWidth: 2,
+    color: c.trainRedDark,
     fontSize: theme.text.small,
     fontWeight: '700',
     lineHeight: 19,
+    marginTop: theme.spacing.sm,
+    overflow: 'hidden',
     padding: theme.spacing.sm,
-  },
-  primaryButton: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.teal,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 14,
-    borderWidth: 2,
-    elevation: 2,
-    justifyContent: 'center',
-    minHeight: 54,
-    paddingHorizontal: theme.spacing.md,
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 0,
-  },
-  primaryButtonText: {
-    color: theme.gameHud.panel,
-    fontSize: theme.text.body,
-    fontWeight: '900',
   },
   modalBackdrop: {
     alignItems: 'center',
-    backgroundColor: 'rgba(45, 59, 68, 0.62)',
+    backgroundColor: 'rgba(12, 32, 58, 0.62)',
     flex: 1,
     justifyContent: 'center',
-    padding: theme.spacing.lg,
+    padding: 20,
   },
-  helpCard: {
-    alignItems: 'stretch',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 20,
-    borderWidth: 2,
-    elevation: 6,
-    gap: theme.spacing.md,
-    maxWidth: 420,
-    padding: theme.spacing.lg,
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 0,
-    width: '100%',
+  compactDialog: {
+    maxWidth: 380,
   },
-  helpScrollView: {
+  dialogScroll: {
     flexShrink: 1,
   },
-  helpContent: {
-    gap: theme.spacing.md,
-    paddingBottom: theme.spacing.xs,
+  dialogScrollContent: {
+    gap: 12,
+    paddingBottom: 4,
   },
-  helpHeader: {
+  dialogHeader: {
     alignItems: 'center',
-    gap: theme.spacing.xs,
+    gap: 6,
   },
-  helpBadge: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.activeSoft,
-    borderColor: theme.gameHud.tealDark,
-    borderRadius: 27,
-    borderWidth: 1.5,
-    height: 54,
-    justifyContent: 'center',
-    width: 54,
-  },
-  helpEyebrow: {
-    color: theme.gameHud.tealDark,
-    fontSize: theme.text.small,
+  dialogEyebrow: {
+    color: c.outline,
+    fontSize: 12,
     fontWeight: '900',
     letterSpacing: 1.1,
+    opacity: 0.7,
     textAlign: 'center',
   },
-  helpTitle: {
-    color: theme.gameHud.outline,
-    fontSize: theme.text.heading,
+  dialogTitle: {
+    color: c.outline,
+    fontSize: 24,
     fontWeight: '900',
     textAlign: 'center',
   },
-  helpSection: {
-    backgroundColor: theme.gameHud.canvas,
-    borderColor: theme.gameHud.gridLine,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    gap: theme.spacing.xs,
-    padding: theme.spacing.sm,
+  dialogText: {
+    color: c.outline,
+    fontSize: 15,
+    lineHeight: 22,
+    opacity: 0.85,
+    textAlign: 'center',
   },
-  helpSectionTitle: {
-    color: theme.gameHud.tealDark,
-    fontSize: 11,
+  dialogSection: {
+    backgroundColor: c.white,
+    borderColor: c.settingsEdge,
+    borderRadius: 16,
+    borderWidth: 2,
+    gap: 8,
+    padding: 12,
+  },
+  sectionTitle: {
+    color: c.dailyEdge,
+    fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.8,
   },
-  helpText: {
-    color: theme.gameHud.muted,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  settingsCard: {
-    alignItems: 'stretch',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 20,
-    borderWidth: 2,
-    elevation: 6,
-    gap: theme.spacing.md,
-    maxWidth: 420,
-    padding: theme.spacing.lg,
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 0,
-    width: '100%',
-  },
-  settingsScrollView: {
-    flexShrink: 1,
-  },
-  settingsContent: {
-    gap: theme.spacing.md,
-    paddingBottom: theme.spacing.xs,
-  },
-  settingsHeader: {
-    alignItems: 'center',
-    gap: theme.spacing.xs,
-  },
-  settingsBadge: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.activeSoft,
-    borderColor: theme.gameHud.tealDark,
-    borderRadius: 27,
-    borderWidth: 1.5,
-    height: 54,
-    justifyContent: 'center',
-    width: 54,
-  },
-  settingsEyebrow: {
-    color: theme.gameHud.tealDark,
-    fontSize: theme.text.heading,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  settingsSection: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.canvas,
-    borderColor: theme.gameHud.gridLine,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-    justifyContent: 'space-between',
-    padding: theme.spacing.md,
-  },
-  languageSection: {
-    alignItems: 'stretch',
-    flexDirection: 'column',
+  sectionText: {
+    color: c.outline,
+    fontSize: 13,
+    lineHeight: 19,
+    opacity: 0.8,
   },
   settingsLabel: {
-    color: theme.gameHud.outline,
-    fontSize: theme.text.body,
+    color: c.outline,
+    fontSize: 15,
     fontWeight: '900',
   },
   languageOptions: {
-    flex: 1,
     flexDirection: 'row',
-    gap: theme.spacing.sm,
+    gap: 10,
   },
   languageOption: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.gridLine,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
     flex: 1,
-    justifyContent: 'center',
-    minHeight: 46,
-    paddingHorizontal: theme.spacing.sm,
   },
-  languageOptionSelected: {
-    backgroundColor: theme.gameHud.activeSoft,
-    borderColor: theme.gameHud.tealDark,
-    borderWidth: 1.5,
+  languageOptionFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 42,
   },
   languageOptionText: {
-    color: theme.gameHud.muted,
-    fontSize: theme.text.body,
-    fontWeight: '700',
+    color: c.outline,
+    fontSize: 14,
+    fontWeight: '900',
   },
   languageOptionTextSelected: {
-    color: theme.gameHud.tealDark,
-    fontWeight: '900',
+    color: c.white,
+  },
+  vibrationRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
   },
   settingsCopy: {
     flex: 1,
-    gap: theme.spacing.xs,
-  },
-  settingsDescription: {
-    color: theme.gameHud.muted,
-    flexShrink: 1,
-    fontSize: theme.text.small,
-    lineHeight: 19,
+    gap: 3,
   },
   vibrationToggle: {
     alignItems: 'center',
-    gap: theme.spacing.xs,
+    gap: 5,
+    minWidth: 66,
   },
   switchTrack: {
-    alignItems: 'flex-start',
-    backgroundColor: theme.gameHud.gridLine,
-    borderRadius: 14,
-    height: 28,
+    backgroundColor: '#C5CED8',
+    borderColor: c.outline,
+    borderRadius: 18,
+    borderWidth: 3,
+    height: 36,
     justifyContent: 'center',
     padding: 3,
-    width: 52,
+    width: 64,
   },
   switchTrackEnabled: {
-    backgroundColor: theme.gameHud.teal,
+    backgroundColor: c.statusDone,
   },
   switchThumb: {
-    backgroundColor: theme.gameHud.panel,
-    borderRadius: 11,
-    height: 22,
-    width: 22,
+    backgroundColor: c.white,
+    borderColor: c.outline,
+    borderRadius: 12,
+    borderWidth: 2.5,
+    height: 24,
+    width: 24,
   },
   switchThumbEnabled: {
     alignSelf: 'flex-end',
   },
   vibrationValue: {
-    color: theme.gameHud.tealDark,
+    color: c.outline,
     fontSize: 11,
-    fontWeight: '800',
-  },
-  resetSection: {
-    alignItems: 'stretch',
-    flexDirection: 'column',
-  },
-  resetButton: {
-    alignItems: 'center',
-    alignSelf: 'stretch',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.signalRed,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1.5,
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: theme.spacing.sm,
-  },
-  resetButtonText: {
-    color: theme.gameHud.signalRed,
-    fontSize: theme.text.body,
     fontWeight: '900',
-    textAlign: 'center',
-  },
-  hintCard: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 20,
-    borderWidth: 2,
-    elevation: 6,
-    gap: theme.spacing.md,
-    maxWidth: 380,
-    padding: theme.spacing.lg,
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 0,
-    width: '100%',
-  },
-  hintBadge: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.activeSoft,
-    borderColor: theme.gameHud.tealDark,
-    borderRadius: 27,
-    borderWidth: 1.5,
-    height: 54,
-    justifyContent: 'center',
-    width: 54,
-  },
-  hintEyebrow: {
-    color: theme.gameHud.tealDark,
-    fontSize: theme.text.small,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-    textAlign: 'center',
-  },
-  hintTitle: {
-    color: theme.gameHud.outline,
-    fontSize: theme.text.heading,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  hintText: {
-    color: theme.gameHud.muted,
-    fontSize: theme.text.body,
-    lineHeight: 24,
-    textAlign: 'center',
+    textTransform: 'uppercase',
   },
   hintTarget: {
     alignItems: 'center',
-    alignSelf: 'stretch',
-    backgroundColor: theme.gameHud.canvas,
-    borderColor: theme.gameHud.gridLine,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
   },
   hintTargetLabel: {
-    color: theme.gameHud.muted,
+    color: c.outline,
     fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.7,
+    opacity: 0.7,
   },
   hintTargetValue: {
-    color: theme.gameHud.tealDark,
-    fontSize: theme.text.body,
+    color: c.dailyEdge,
+    fontSize: 17,
     fontWeight: '900',
-  },
-  resultCard: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 20,
-    borderWidth: 2,
-    elevation: 6,
-    gap: theme.spacing.md,
-    maxWidth: 380,
-    padding: theme.spacing.lg,
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 0,
-    width: '100%',
-  },
-  resultBadge: {
-    alignItems: 'center',
-    backgroundColor: theme.gameHud.yellow,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 27,
-    borderWidth: 2,
-    height: 54,
-    justifyContent: 'center',
-    width: 54,
   },
   resultBadgeCheck: {
-    color: theme.gameHud.tealDark,
-    fontSize: 30,
+    color: c.white,
+    fontSize: 32,
     fontWeight: '900',
-    lineHeight: 34,
+    lineHeight: 36,
+    textShadowColor: c.outline,
+    textShadowOffset: { height: 2, width: 0 },
+    textShadowRadius: 0,
+  },
+  resultRibbon: {
+    borderColor: c.outline,
+    borderRadius: 8,
+    borderWidth: 2.5,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
   },
   resultEyebrow: {
-    color: theme.gameHud.tealDark,
-    fontSize: theme.text.small,
+    color: c.white,
+    fontSize: 13,
     fontWeight: '900',
     letterSpacing: 1.2,
-  },
-  resultTitle: {
-    color: theme.gameHud.outline,
-    fontSize: theme.text.heading,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  resultText: {
-    color: theme.gameHud.muted,
-    fontSize: theme.text.body,
-    lineHeight: 23,
-    textAlign: 'center',
+    textShadowColor: c.outline,
+    textShadowOffset: { height: 1.5, width: 0 },
+    textShadowRadius: 0,
   },
   resultTime: {
-    color: theme.gameHud.tealDark,
-    fontSize: theme.text.heading,
+    color: c.dailyEdge,
+    fontSize: 22,
     fontWeight: '900',
     textAlign: 'center',
-  },
-  secondaryModalButton: {
-    alignItems: 'center',
-    alignSelf: 'stretch',
-    borderColor: theme.gameHud.gridLine,
-    borderRadius: theme.radius.md,
-    borderWidth: 1.5,
-    justifyContent: 'center',
-    minHeight: 52,
-  },
-  secondaryModalText: {
-    color: theme.gameHud.tealDark,
-    fontSize: theme.text.body,
-    fontWeight: '900',
   },
   replayButton: {
     alignItems: 'center',
     alignSelf: 'stretch',
-    minHeight: 48,
     justifyContent: 'center',
+    minHeight: 40,
   },
   replayText: {
-    color: theme.gameHud.muted,
-    fontSize: theme.text.small,
+    color: c.outline,
+    fontSize: 14,
     fontWeight: '900',
+    opacity: 0.7,
+    textDecorationLine: 'underline',
   },
 });

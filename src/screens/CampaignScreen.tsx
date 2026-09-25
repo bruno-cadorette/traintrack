@@ -1,7 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,9 +8,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
-import { AppLanguage, t, TranslationKey, translateStorageError } from '../app/locale';
+import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
 import { theme } from '../app/theme';
 import {
@@ -28,10 +26,11 @@ import {
   TerminusMarker,
   TrackPose,
   trackPoseBefore,
+  ZONE_NAME_KEYS,
   ZONE_THEMES,
   ZoneBanner,
 } from '../components/CampaignMap';
-import { ChunkyFrame, MenuIcon } from '../components/GameMenu';
+import { BackButton, MenuIcon } from '../components/GameMenu';
 import { useReduceMotion } from '../components/menuMotion';
 import { CAMPAIGN_LEVELS } from '../content/campaignLevels';
 import { useProgress } from '../state/ProgressProvider';
@@ -39,13 +38,6 @@ import { useProgress } from '../state/ProgressProvider';
 type Props = NativeStackScreenProps<RootStackParamList, 'Campaign'>;
 
 const c = theme.menu;
-const ZONE_NAME_KEYS: readonly TranslationKey[] = [
-  'campaignZoneMeadow',
-  'campaignZoneForest',
-  'campaignZoneDesert',
-  'campaignZoneGlacier',
-  'campaignZoneCity',
-];
 
 function statusLabel(state: StationState, language: AppLanguage): string {
   if (state === 'completed') {
@@ -82,21 +74,6 @@ function trainPose(layout: CampaignMapLayout, nextIndex: number): TrackPose {
     );
   }
   return trackPoseBefore(layout, layout.trackPoints.length - 1, 14 + MAP_TRAIN_LENGTH / 2);
-}
-
-function BackArrow() {
-  return (
-    <Svg height={22} viewBox="0 0 22 22" width={22}>
-      <Path
-        d="M13.5 4 L6.5 11 L13.5 18"
-        fill="none"
-        stroke={c.outline}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={4}
-      />
-    </Svg>
-  );
 }
 
 // The map only depends on the screen width, so reopening the campaign reuses it.
@@ -180,26 +157,10 @@ export function CampaignScreen({ navigation }: Props) {
     <View style={styles.root}>
       <SafeAreaView edges={['top']} style={styles.hud}>
         <View style={styles.hudRow}>
-          <Pressable
+          <BackButton
             accessibilityLabel={t(language, 'backToMenu')}
-            accessibilityRole="button"
-            hitSlop={8}
             onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            {({ pressed }) => (
-              <ChunkyFrame
-                depth={5}
-                edge={c.settingsEdge}
-                face={c.white}
-                pressed={pressed}
-                radius={23}
-                style={styles.backFace}
-              >
-                <BackArrow />
-              </ChunkyFrame>
-            )}
-          </Pressable>
+          />
           <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
             {t(language, 'campaign')}
           </Text>
@@ -355,15 +316,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     paddingTop: 8,
-  },
-  backButton: {
-    width: 46,
-  },
-  backFace: {
-    alignItems: 'center',
-    height: 34,
-    justifyContent: 'center',
-    paddingRight: 2,
   },
   hudTitle: {
     color: c.white,

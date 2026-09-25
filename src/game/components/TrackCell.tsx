@@ -11,6 +11,18 @@ import { theme } from '../../app/theme';
 import { RailArtwork, railShapeFromConnections } from './RailArtwork';
 import { CellState, Direction, Position } from '../types';
 
+export const CELL_COLORS = {
+  background: '#FFFDF6',
+  gridLine: '#E6DCC4',
+  pressed: '#E2EEFF',
+  fixed: '#FFE9A8',
+  invalid: '#FFC7C2',
+  rail: '#7D8A99',
+  railShine: '#EEF2F6',
+  cross: '#8A98A8',
+  mark: theme.menu.campaignEdge,
+} as const;
+
 type TrackCellProps = {
   cell: CellState;
   position: Position;
@@ -129,27 +141,27 @@ export function TrackCell({
       <Svg height={size} viewBox="0 0 100 100" width={size}>
         {cell.kind === 'rail' ? (
           <RailArtwork
-            highlightColor={theme.gameHud.railShine}
-            railColor={theme.gameHud.rail}
+            highlightColor={CELL_COLORS.railShine}
+            railColor={CELL_COLORS.rail}
             shape={railShapeFromConnections(cell.connections)}
           />
         ) : cell.kind === 'placeholder' ? (
           <RailArtwork
-            highlightColor={theme.gameHud.railShine}
+            highlightColor={CELL_COLORS.railShine}
             incoming={cell.incoming}
-            railColor={theme.gameHud.rail}
+            railColor={CELL_COLORS.rail}
           />
         ) : null}
         {cell.kind === 'empty' ? (
           <>
             <Path
               d="M 35 35 L 65 65"
-              stroke={theme.gameHud.muted}
+              stroke={CELL_COLORS.cross}
               strokeWidth={overlayStrokeWidth}
             />
             <Path
               d="M 65 35 L 35 65"
-              stroke={theme.gameHud.muted}
+              stroke={CELL_COLORS.cross}
               strokeWidth={overlayStrokeWidth}
             />
           </>
@@ -175,23 +187,23 @@ export function TrackCell({
 const styles = StyleSheet.create({
   cell: {
     alignItems: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.gridLine,
+    backgroundColor: CELL_COLORS.background,
+    borderColor: CELL_COLORS.gridLine,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
     overflow: 'visible',
   },
   pressed: {
-    backgroundColor: theme.gameHud.activeSoft,
+    backgroundColor: CELL_COLORS.pressed,
   },
   fixed: {
-    backgroundColor: theme.gameHud.fixed,
+    backgroundColor: CELL_COLORS.fixed,
   },
   invalid: {
-    backgroundColor: theme.colors.dangerHighlight,
+    backgroundColor: CELL_COLORS.invalid,
   },
   fixedMark: {
-    color: theme.gameHud.tealDark,
+    color: CELL_COLORS.mark,
     fontSize: 20,
     lineHeight: 16,
     position: 'absolute',
@@ -199,9 +211,9 @@ const styles = StyleSheet.create({
     top: 0,
   },
   uncertainMark: {
-    color: theme.gameHud.coral,
+    color: CELL_COLORS.mark,
     fontSize: 26,
-    fontWeight: '700',
+    fontWeight: '900',
   },
   uncertainOverlay: {
     ...StyleSheet.absoluteFill,

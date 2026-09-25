@@ -5,7 +5,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, G, Rect } from 'react-native-svg';
 
 import { AppLanguage, DEFAULT_LANGUAGE, t } from '../../app/locale';
 import { theme } from '../../app/theme';
@@ -37,7 +37,32 @@ type PuzzleBoardProps = {
   onDragPath: (indices: number[]) => void;
   language?: AppLanguage;
   vibrationEnabled?: boolean;
+  /** Colours of the chunky frame around the board (defaults to the meadow red). */
+  frame?: { face: string; edge: string };
 };
+
+const c = theme.menu;
+/** Frame padding plus its border, on each side of the board. */
+const FRAME_THICKNESS = 10;
+const FRAME_DEPTH = 6;
+
+/** Board, clue strip and cell sizes for a puzzle on a screen of the given size. */
+export function getBoardMetrics(
+  screenWidth: number,
+  screenHeight: number,
+  rows: number,
+  columns: number,
+) {
+  const boardSize = Math.max(
+    220,
+    Math.min(430, screenWidth - 32 - FRAME_THICKNESS * 2, screenHeight - 290),
+  );
+  const clueSize = Math.min(48, Math.max(38, Math.round(boardSize * 0.112)));
+  const boardInset = 2;
+  const gridAreaSize = boardSize - boardInset * 2 - clueSize;
+  const cellSize = Math.floor(Math.min(gridAreaSize / columns, gridAreaSize / rows));
+  return { boardInset, boardSize, cellSize, clueSize };
+}
 
 function endpointForPosition(
   position: Position,
@@ -54,12 +79,12 @@ function endpointForPosition(
 
 function countColor(status: 'under' | 'match' | 'over') {
   if (status === 'match') {
-    return theme.gameHud.green;
+    return c.statusDone;
   }
   if (status === 'over') {
-    return theme.gameHud.signalRed;
+    return c.trainRed;
   }
-  return theme.gameHud.muted;
+  return c.outline;
 }
 
 function safeCell(cell: CellState | undefined): CellState {
@@ -93,14 +118,14 @@ export function PuzzleBoard({
   onDragPath,
   language = DEFAULT_LANGUAGE,
   vibrationEnabled = true,
+  frame = { face: c.ribbon, edge: c.ribbonDark },
 }: PuzzleBoardProps) {
   const { height, width } = useWindowDimensions();
-  const boardSize = Math.max(220, Math.min(430, width - 32, height - 260));
-  const clueSize = Math.min(48, Math.max(38, Math.round(boardSize * 0.112)));
-  const boardInset = 2;
-  const gridAreaSize = boardSize - boardInset * 2 - clueSize;
-  const cellSize = Math.floor(
-    Math.min(gridAreaSize / puzzle.columns, gridAreaSize / puzzle.rows),
+  const { boardInset, cellSize, clueSize } = getBoardMetrics(
+    width,
+    height,
+    puzzle.rows,
+    puzzle.columns,
   );
   const clueFontSize = Math.min(32, Math.max(18, Math.round(cellSize * 0.5)));
   const trainSize = Math.min(32, Math.round(clueSize * 0.72));
@@ -514,140 +539,135 @@ export function PuzzleBoard({
 
   return (
     <View style={styles.boardContainer}>
-      <View
-        style={[
-          styles.boardShell,
-          {
-            height: clueSize + boardHeight + boardInset * 2,
-            width: clueSize + boardWidth + boardInset * 2,
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.columnCluesRow,
-            {
-              height: clueSize,
-              left: boardInset,
-              top: boardInset,
-              width: clueSize + boardWidth,
-            },
-          ]}
-        >
+      <View style={[styles.frame, { backgroundColor: frame.edge }]}>
+        <View style={[styles.frameFace, { backgroundColor: frame.face }]}>
+          <View pointerEvents="none" style={styles.frameGloss} />
           <View
-            accessibilityLabel={t(language, 'train')}
-            style={[styles.trainCorner, { height: clueSize, width: clueSize }]}
+            style={[
+              styles.boardShell,
+              {
+                height: clueSize + boardHeight + boardInset * 2,
+                width: clueSize + boardWidth + boardInset * 2,
+              },
+            ]}
           >
-            <Svg height={trainSize} viewBox="0 0 64 64" width={trainSize}>
-              <Path
-                d="M16 13h31a5 5 0 0 1 5 5v28H12V18a5 5 0 0 1 4-5Z"
-                fill={theme.gameHud.panel}
-                stroke={theme.gameHud.ink}
-                strokeWidth={3}
-              />
-              <Path
-                d="M19 19h10v11H19zm15 0h10v11H34z"
-                fill={theme.gameHud.panel}
-                stroke={theme.gameHud.ink}
-                strokeWidth={2}
-              />
-              <Path
-                d="M12 38h40M19 46l-5 7m33-7 5 7M20 37v8m22-8v8M23 8h14m-10 0v5"
-                fill="none"
-                stroke={theme.gameHud.ink}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={3}
-              />
-              <Circle cx={22} cy={47} fill={theme.gameHud.ink} r={4} />
-              <Circle cx={42} cy={47} fill={theme.gameHud.ink} r={4} />
-            </Svg>
-          </View>
-          <View style={[styles.columnClues, { width: boardWidth }]}>
-            {puzzle.columnClues.map((clue, index) => (
+            <View
+              style={[
+                styles.columnCluesRow,
+                {
+                  height: clueSize,
+                  left: boardInset,
+                  top: boardInset,
+                  width: clueSize + boardWidth,
+                },
+              ]}
+            >
               <View
-                key={`column-clue-${index}`}
-                style={[styles.columnClueCell, { height: clueSize, width: cellSize }]}
+                accessibilityLabel={t(language, 'train')}
+                style={[styles.trainCorner, { height: clueSize, width: clueSize }]}
               >
-                <Text
-                  accessibilityLabel={t(language, 'columnClueAccessibility', {
-                    column: index + 1,
-                    clue,
-                  })}
-                  style={[
-                    styles.clue,
-                    {
-                      color: countColor(analysis.columnCounts[index]?.status ?? 'under'),
-                      fontSize: clueFontSize,
-                    },
-                  ]}
-                >
-                  {clue}
-                </Text>
+                <Svg height={trainSize} viewBox="0 0 64 64" width={trainSize}>
+                  <G stroke={c.outline} strokeLinejoin="round" strokeWidth={3.5}>
+                    <Rect fill={c.trainIron} height={8} rx={3} width={52} x={6} y={42} />
+                    <Rect fill={c.trainRed} height={26} rx={6} width={34} x={24} y={20} />
+                    <Rect fill={c.trainRed} height={38} rx={4} width={20} x={6} y={8} />
+                    <Rect fill={c.trainWindow} height={12} rx={3} strokeWidth={2.5} width={11} x={10.5} y={14} />
+                    <Rect fill={c.trainIron} height={16} rx={2} width={9} x={43} y={6} />
+                    <Rect fill={c.trainGold} height={26} strokeWidth={2.5} width={5} x={34} y={20} />
+                    <Circle cx={17} cy={52} fill={c.trainRed} r={7} />
+                    <Circle cx={45} cy={52} fill={c.trainRed} r={7} />
+                  </G>
+                  <Circle cx={17} cy={52} fill={c.trainGold} r={2.4} />
+                  <Circle cx={45} cy={52} fill={c.trainGold} r={2.4} />
+                </Svg>
               </View>
-            ))}
-          </View>
-        </View>
-        <View
-          ref={boardRef}
-          style={[
-            styles.rowsTouchArea,
-            {
-              height: boardHeight,
-              left: boardInset,
-              top: clueSize + boardInset,
-              width: clueSize + boardWidth,
-            },
-          ]}
-        >
-          {puzzle.rowClues.map((clue, row) => (
-            <View key={`row-${row}`} style={styles.boardRow}>
-              <View style={[styles.rowClueCell, { height: cellSize, width: clueSize }]}>
-                <Text
-                  accessibilityLabel={t(language, 'rowClueAccessibility', {
-                    row: row + 1,
-                    clue,
-                  })}
-                  style={[
-                    styles.clue,
-                    {
-                      color: countColor(analysis.rowCounts[row]?.status ?? 'under'),
-                      fontSize: clueFontSize,
-                    },
-                  ]}
-                >
-                  {clue}
-                </Text>
-              </View>
-              <View style={styles.cellsRow}>
-                {Array.from({ length: puzzle.columns }, (_, column) => {
-                  const position = { row, column };
-                  const index = row * puzzle.columns + column;
-                  const endpoint = endpointForPosition(position, puzzle);
-                  const fixed = isFixedCell(puzzle, index);
-                  return (
-                    <TrackCell
-                      key={`${row}-${column}`}
-                      cell={safeCell(displayGrid[index])}
-                      endpoint={endpoint}
-                      fixed={fixed}
-                      invalid={!fixed && isRailPlacementInvalid(puzzle, displayGrid, index)}
-                      language={language}
-                      cancelable={selectedTool !== 'rail'}
-                      onDragEnd={handleDragEnd}
-                      onDragMove={handleDragMove}
-                      onDragStart={(pageX, pageY, locationX, locationY) =>
-                        handleDragStart(index, pageX, pageY, locationX, locationY)
-                      }
-                      onPress={() => handleCellPress(index)}
-                      position={position}
-                      size={cellSize}
-                    />
-                  );
-                })}
+              <View style={[styles.columnClues, { width: boardWidth }]}>
+                {puzzle.columnClues.map((clue, index) => (
+                  <View
+                    key={`column-clue-${index}`}
+                    style={[styles.columnClueCell, { height: clueSize, width: cellSize }]}
+                  >
+                    <Text
+                      accessibilityLabel={t(language, 'columnClueAccessibility', {
+                        column: index + 1,
+                        clue,
+                      })}
+                      style={[
+                        styles.clue,
+                        {
+                          color: countColor(analysis.columnCounts[index]?.status ?? 'under'),
+                          fontSize: clueFontSize,
+                        },
+                      ]}
+                    >
+                      {clue}
+                    </Text>
+                  </View>
+                ))}
               </View>
             </View>
-          ))}
+            <View
+              ref={boardRef}
+              style={[
+                styles.rowsTouchArea,
+                {
+                  height: boardHeight,
+                  left: boardInset,
+                  top: clueSize + boardInset,
+                  width: clueSize + boardWidth,
+                },
+              ]}
+            >
+              {puzzle.rowClues.map((clue, row) => (
+                <View key={`row-${row}`} style={styles.boardRow}>
+                  <View style={[styles.rowClueCell, { height: cellSize, width: clueSize }]}>
+                    <Text
+                      accessibilityLabel={t(language, 'rowClueAccessibility', {
+                        row: row + 1,
+                        clue,
+                      })}
+                      style={[
+                        styles.clue,
+                        {
+                          color: countColor(analysis.rowCounts[row]?.status ?? 'under'),
+                          fontSize: clueFontSize,
+                        },
+                      ]}
+                    >
+                      {clue}
+                    </Text>
+                  </View>
+                  <View style={styles.cellsRow}>
+                    {Array.from({ length: puzzle.columns }, (_, column) => {
+                      const position = { row, column };
+                      const index = row * puzzle.columns + column;
+                      const endpoint = endpointForPosition(position, puzzle);
+                      const fixed = isFixedCell(puzzle, index);
+                      return (
+                        <TrackCell
+                          key={`${row}-${column}`}
+                          cell={safeCell(displayGrid[index])}
+                          endpoint={endpoint}
+                          fixed={fixed}
+                          invalid={!fixed && isRailPlacementInvalid(puzzle, displayGrid, index)}
+                          language={language}
+                          cancelable={selectedTool !== 'rail'}
+                          onDragEnd={handleDragEnd}
+                          onDragMove={handleDragMove}
+                          onDragStart={(pageX, pageY, locationX, locationY) =>
+                            handleDragStart(index, pageX, pageY, locationX, locationY)
+                          }
+                          onPress={() => handleCellPress(index)}
+                          position={position}
+                          size={cellSize}
+                        />
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
         </View>
       </View>
     </View>
@@ -658,19 +678,34 @@ const styles = StyleSheet.create({
   boardContainer: {
     alignItems: 'center',
   },
+  frame: {
+    borderColor: c.outline,
+    borderRadius: 18,
+    borderWidth: 3,
+    paddingBottom: FRAME_DEPTH,
+  },
+  frameFace: {
+    borderRadius: 15,
+    overflow: 'hidden',
+    padding: FRAME_THICKNESS - 3,
+  },
+  frameGloss: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    height: FRAME_THICKNESS - 4,
+    left: 8,
+    position: 'absolute',
+    right: 8,
+    top: 2,
+    borderRadius: 3,
+  },
   boardShell: {
     alignSelf: 'center',
-    backgroundColor: theme.gameHud.panel,
-    borderColor: theme.gameHud.outline,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    elevation: 2,
+    backgroundColor: '#FFFDF6',
+    borderColor: c.outline,
+    borderRadius: 6,
+    borderWidth: 2.5,
     overflow: 'visible',
     position: 'relative',
-    shadowColor: theme.gameHud.outline,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 0,
   },
   columnCluesRow: {
     flexDirection: 'row',
@@ -681,20 +716,20 @@ const styles = StyleSheet.create({
   },
   columnClueCell: {
     alignItems: 'center',
-    backgroundColor: theme.gameHud.fixed,
-    borderBottomColor: theme.gameHud.outline,
-    borderBottomWidth: 2,
-    borderColor: theme.gameHud.panel,
+    backgroundColor: '#FFEFC9',
+    borderBottomColor: c.outline,
+    borderBottomWidth: 2.5,
+    borderColor: '#F3DDAA',
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },
   trainCorner: {
     alignItems: 'center',
-    backgroundColor: theme.gameHud.fixed,
-    borderBottomColor: theme.gameHud.outline,
-    borderBottomWidth: 2,
-    borderColor: theme.gameHud.panel,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: '#FFE08A',
+    borderBottomColor: c.outline,
+    borderBottomWidth: 2.5,
+    borderRightColor: c.outline,
+    borderRightWidth: 2.5,
     justifyContent: 'center',
   },
   boardRow: {
@@ -708,16 +743,17 @@ const styles = StyleSheet.create({
   },
   rowClueCell: {
     alignItems: 'center',
-    backgroundColor: theme.gameHud.fixed,
-    borderRightColor: theme.gameHud.outline,
-    borderRightWidth: 2,
-    borderColor: theme.gameHud.panel,
+    backgroundColor: '#FFEFC9',
+    borderRightColor: c.outline,
+    borderRightWidth: 2.5,
+    borderColor: '#F3DDAA',
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },
   clue: {
-    color: theme.gameHud.outline,
+    color: c.outline,
     fontSize: theme.text.clue,
+    fontVariant: ['tabular-nums'],
     fontWeight: '900',
     textAlign: 'center',
   },

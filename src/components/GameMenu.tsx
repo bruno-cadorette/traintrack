@@ -396,7 +396,173 @@ export function MenuButton({
   );
 }
 
+/** Round white chunky button with a back arrow. */
+export function BackButton({
+  accessibilityLabel,
+  onPress,
+  size = 46,
+}: {
+  accessibilityLabel: string;
+  onPress: () => void;
+  size?: number;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={onPress}
+      style={{ width: size }}
+    >
+      {({ pressed }) => (
+        <ChunkyFrame
+          depth={5}
+          edge={c.settingsEdge}
+          face={c.white}
+          pressed={pressed}
+          radius={size / 2}
+          style={[styles.backFace, { height: size - 12 }]}
+        >
+          <Svg height={22} viewBox="0 0 22 22" width={22}>
+            <Path
+              d="M13.5 4 L6.5 11 L13.5 18"
+              fill="none"
+              stroke={c.outline}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={4}
+            />
+          </Svg>
+        </ChunkyFrame>
+      )}
+    </Pressable>
+  );
+}
+
+/** Round outlined badge, used at the top of cards and dialogs. */
+export function Medallion({
+  children,
+  color = c.trainGold,
+}: {
+  children: ReactNode;
+  color?: string;
+}) {
+  return <View style={[styles.roundBadge, { backgroundColor: color }]}>{children}</View>;
+}
+
+/** Raised, non-interactive card (dialogs, result panels). */
+export function ChunkyCard({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[styles.card, style]}>
+      <ChunkyFrame
+        depth={8}
+        edge={c.settingsEdge}
+        face={c.settingsFace}
+        pressed={false}
+        radius={26}
+        style={styles.cardFace}
+      >
+        {children}
+      </ChunkyFrame>
+    </View>
+  );
+}
+
+const BUTTON_VARIANTS = {
+  primary: { edge: c.campaignEdge, face: c.campaignFace, text: c.white },
+  secondary: { edge: c.settingsEdge, face: c.white, text: c.outline },
+  danger: { edge: c.trainRedDark, face: c.trainRed, text: c.white },
+} as const;
+
+/** Big chunky text button (dialogs, result screens). */
+export function GameButton({
+  accessibilityLabel,
+  label,
+  onPress,
+  variant = 'primary',
+}: {
+  accessibilityLabel?: string;
+  label: string;
+  onPress: () => void;
+  variant?: keyof typeof BUTTON_VARIANTS;
+}) {
+  const colors = BUTTON_VARIANTS[variant];
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      onPress={onPress}
+    >
+      {({ pressed }) => (
+        <ChunkyFrame
+          depth={6}
+          edge={colors.edge}
+          face={colors.face}
+          pressed={pressed}
+          radius={18}
+          style={styles.gameButtonFace}
+        >
+          <Text
+            style={[
+              styles.gameButtonText,
+              { color: colors.text },
+              colors.text === c.white ? styles.gameButtonTextShadow : undefined,
+            ]}
+          >
+            {label}
+          </Text>
+        </ChunkyFrame>
+      )}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  backFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingRight: 2,
+  },
+  roundBadge: {
+    alignItems: 'center',
+    borderColor: c.outline,
+    borderRadius: 30,
+    borderWidth: 3,
+    height: 60,
+    justifyContent: 'center',
+    width: 60,
+  },
+  card: {
+    maxWidth: 420,
+    width: '100%',
+  },
+  cardFace: {
+    gap: 14,
+    padding: 18,
+  },
+  gameButtonFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 12,
+  },
+  gameButtonText: {
+    fontSize: 17,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+    textAlign: 'center',
+  },
+  gameButtonTextShadow: {
+    textShadowColor: c.outline,
+    textShadowOffset: { height: 2, width: 0 },
+    textShadowRadius: 0,
+  },
   logo: {
     alignItems: 'center',
   },
