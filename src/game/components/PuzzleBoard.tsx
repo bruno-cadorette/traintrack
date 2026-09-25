@@ -53,6 +53,12 @@ const c = theme.menu;
 /** Frame padding plus its border, on each side of the board. */
 const FRAME_THICKNESS = 10;
 const FRAME_DEPTH = 6;
+/**
+ * Shortest gap between two placement clicks while dragging. A fast swipe lays
+ * a rail every few milliseconds, and a native sound plus haptic for each one
+ * backs up the JS thread; at this rate it still reads as one click per rail.
+ */
+const PLACE_FEEDBACK_INTERVAL_MS = 45;
 
 /** Board, clue strip and cell sizes for a puzzle on a screen of the given size. */
 export function getBoardMetrics(
@@ -140,6 +146,7 @@ export function PuzzleBoard({
   const dragToolRef = useRef<GameTool>('rail');
   const dragPathRef = useRef<number[] | null>(null);
   const ignoreNextPressRef = useRef(false);
+  const lastPlaceFeedbackAtRef = useRef(Number.NEGATIVE_INFINITY);
   const [dragPath, setDragPath] = useState<number[] | null>(null);
   const interactionRef = useRef({
     puzzle,
@@ -171,6 +178,18 @@ export function PuzzleBoard({
     setDragPath(nextPath);
   };
 
+  const playPlaceFeedback = () => {
+    const now = Date.now();
+    if (now - lastPlaceFeedbackAtRef.current < PLACE_FEEDBACK_INTERVAL_MS) {
+      return;
+    }
+    lastPlaceFeedbackAtRef.current = now;
+    const { vibrationEnabled: shouldVibrate, soundEnabled: shouldPlaySound } =
+      interactionRef.current;
+    playLightHaptic(shouldVibrate);
+    playSound('place', shouldPlaySound);
+  };
+
   const appendPathIndex = (index: number) => {
     const path = dragPathRef.current;
     if (!path) {
@@ -186,35 +205,22 @@ export function PuzzleBoard({
           : [...path, index];
     if (nextPath !== path) {
       if (existingPosition < 0) {
-        const {
-          grid: currentGrid,
-          puzzle: currentPuzzle,
-          vibrationEnabled: shouldVibrate,
-          soundEnabled: shouldPlaySound,
-        } = interactionRef.current;
+        const { grid: currentGrid, puzzle: currentPuzzle } =
+          interactionRef.current;
         const previewGrid = drawPathGrid(currentPuzzle, currentGrid, nextPath);
         const newlyPlacedIndices = path.length === 1 ? [path[0], index] : [index];
-        let playedHaptic = false;
-
-        newlyPlacedIndices.forEach((placedIndex) => {
-          if (
+        const placedRail = newlyPlacedIndices.some(
+          (placedIndex) =>
             placedIndex !== undefined &&
             !isFixedCell(currentPuzzle, placedIndex) &&
-            !sameCell(currentGrid[placedIndex], previewGrid[placedIndex])
-          ) {
-            playLightHaptic(shouldVibrate);
-            playSound('place', shouldPlaySound);
-            playedHaptic = true;
-          }
-        });
+            !sameCell(currentGrid[placedIndex], previewGrid[placedIndex]),
+        );
 
         if (
-          !playedHaptic &&
-          isFixedCell(currentPuzzle, index) &&
-          previewGrid !== currentGrid
+          placedRail ||
+          (isFixedCell(currentPuzzle, index) && previewGrid !== currentGrid)
         ) {
-          playLightHaptic(shouldVibrate);
-          playSound('place', shouldPlaySound);
+          playPlaceFeedback();
         }
       }
       updateDragPath(nextPath);

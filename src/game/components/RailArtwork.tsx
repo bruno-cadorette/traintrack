@@ -77,6 +77,104 @@ const SLEEPER_HIGHLIGHT = '#E5AB78';
 const SLEEPER_GRAIN = '#925A3B';
 const PLATFORM = '#F1D6AA';
 
+/** Rounds so the path strings stay short. */
+function fmt(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
+/** Turns (px, py) by `rotation` degrees around (cx, cy), as an SVG point. */
+function rotatePoint(
+  px: number,
+  py: number,
+  cx: number,
+  cy: number,
+  rotation: number,
+): string {
+  const radians = (rotation * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  return `${fmt(cx + (px - cx) * cos - (py - cy) * sin)} ${fmt(
+    cy + (px - cx) * sin + (py - cy) * cos,
+  )}`;
+}
+
+/**
+ * One sleeper plank (60 × 12, rounded by 4) centred on the sleeper and offset
+ * by `dy` across it, as a single subpath. Rotation keeps the corner arcs
+ * circular, so only the points need turning.
+ */
+function sleeperPlank({ x, y, rotation }: Sleeper, dy: number): string {
+  const radius = 4;
+  const left = x - 30;
+  const right = x + 30;
+  const top = y + dy;
+  const bottom = top + 12;
+  const at = (px: number, py: number) => rotatePoint(px, py, x, y, rotation);
+  const arc = (px: number, py: number) =>
+    `A ${radius} ${radius} 0 0 1 ${at(px, py)}`;
+  return [
+    `M ${at(left + radius, top)}`,
+    `L ${at(right - radius, top)}`,
+    arc(right, top + radius),
+    `L ${at(right, bottom - radius)}`,
+    arc(right - radius, bottom),
+    `L ${at(left + radius, bottom)}`,
+    arc(left, bottom - radius),
+    `L ${at(left, top + radius)}`,
+    arc(left + radius, top),
+    'Z',
+  ].join(' ');
+}
+
+/** A line along the sleeper, from x + `from` to x + `to`, `dy` across it. */
+function sleeperLine(
+  { x, y, rotation }: Sleeper,
+  from: number,
+  to: number,
+  dy: number,
+): string {
+  return `M ${rotatePoint(x + from, y + dy, x, y, rotation)} L ${rotatePoint(
+    x + to,
+    y + dy,
+    x,
+    y,
+    rotation,
+  )}`;
+}
+
+/**
+ * A track's sleepers and rails merged layer by layer into single paths, worked
+ * out once per kind of tile. Each cell then mounts seven SVG nodes instead of
+ * five per sleeper plus six rail strokes, which made laying many rails lag.
+ */
+type TrackLayers = {
+  sleeperShadow: string;
+  sleeperBody: string;
+  sleeperHighlight: string;
+  sleeperGrain: string;
+  rails: string;
+};
+
+function trackLayers(sleepers: Sleeper[], railPaths: string[]): TrackLayers {
+  const merge = (draw: (sleeper: Sleeper) => string) =>
+    sleepers.map(draw).join(' ');
+  return {
+    sleeperShadow: merge((sleeper) => sleeperPlank(sleeper, -4)),
+    sleeperBody: merge((sleeper) => sleeperPlank(sleeper, -7)),
+    sleeperHighlight: merge((sleeper) => sleeperLine(sleeper, -22, 20, -4)),
+    sleeperGrain: merge((sleeper) => sleeperLine(sleeper, -12, 4, 1)),
+    rails: railPaths.join(' '),
+  };
+}
+
+const STRAIGHT_TRACK = trackLayers(STRAIGHT_SLEEPERS, STRAIGHT_RAIL_PATHS);
+const CORNER_TRACK = trackLayers(CORNER_SLEEPERS, CORNER_RAIL_PATHS);
+const PLACEHOLDER_TRACK = trackLayers(
+  PLACEHOLDER_SLEEPERS,
+  PLACEHOLDER_RAIL_PATHS,
+);
+const UNKNOWN_TRACK = trackLayers(HUB_SLEEPERS, UNKNOWN_RAIL_PATHS);
+
 type RailArtworkProps = {
   railColor: string;
   highlightColor: string;
@@ -107,27 +205,23 @@ export function railShapeFromConnections(
 
 export function RailArtwork(props: RailArtworkProps) {
   let rotation = 0;
-  let railPaths: string[];
-  let sleepers: Sleeper[];
+  let track: TrackLayers;
   // Each cell needs its own mask id; React's ids carry characters url(#…) can't take.
   const fadeId = `rail-fade-${useId().replace(/[^\w-]/g, '')}`;
   let platform = false;
   let fade = false;
 
   if ('unknown' in props) {
-    railPaths = UNKNOWN_RAIL_PATHS;
-    sleepers = HUB_SLEEPERS;
+    track = UNKNOWN_TRACK;
     platform = true;
   } else if ('incoming' in props) {
     rotation = PLACEHOLDER_ROTATIONS[props.incoming];
-    railPaths = PLACEHOLDER_RAIL_PATHS;
-    sleepers = PLACEHOLDER_SLEEPERS;
+    track = PLACEHOLDER_TRACK;
     fade = true;
   } else {
     rotation = SHAPE_ROTATIONS[props.shape];
     const isStraight = props.shape === 'horizontal' || props.shape === 'vertical';
-    railPaths = isStraight ? STRAIGHT_RAIL_PATHS : CORNER_RAIL_PATHS;
-    sleepers = isStraight ? STRAIGHT_SLEEPERS : CORNER_SLEEPERS;
+    track = isStraight ? STRAIGHT_TRACK : CORNER_TRACK;
   }
 
   return (
@@ -178,79 +272,50 @@ export function RailArtwork(props: RailArtworkProps) {
         </Defs>
       ) : null}
       <G mask={fade ? `url(#${fadeId})` : undefined}>
-        {sleepers.map(({ x, y, rotation: sleeperRotation }, index) => (
-          <G
-            key={`sleeper-${index}`}
-            originX={x}
-            originY={y}
-            rotation={sleeperRotation}
-          >
-            <Rect
-              fill={SLEEPER_SHADOW}
-              height={12}
-              rx={4}
-              width={60}
-              x={x - 30}
-              y={y - 4}
-            />
-            <Rect
-              fill={SLEEPER}
-              height={12}
-              rx={4}
-              stroke={SLEEPER_OUTLINE}
-              strokeWidth={2.5}
-              width={60}
-              x={x - 30}
-              y={y - 7}
-            />
-            <Path
-              d={`M ${x - 22} ${y - 4} H ${x + 20}`}
-              fill="none"
-              stroke={SLEEPER_HIGHLIGHT}
-              strokeLinecap="round"
-              strokeWidth={1.8}
-            />
-            <Path
-              d={`M ${x - 12} ${y + 1} H ${x + 4}`}
-              fill="none"
-              opacity={0.7}
-              stroke={SLEEPER_GRAIN}
-              strokeLinecap="round"
-              strokeWidth={1.3}
-            />
-          </G>
-        ))}
+        <Path d={track.sleeperShadow} fill={SLEEPER_SHADOW} />
+        <Path
+          d={track.sleeperBody}
+          fill={SLEEPER}
+          stroke={SLEEPER_OUTLINE}
+          strokeWidth={2.5}
+        />
+        <Path
+          d={track.sleeperHighlight}
+          fill="none"
+          stroke={SLEEPER_HIGHLIGHT}
+          strokeLinecap="round"
+          strokeWidth={1.8}
+        />
+        <Path
+          d={track.sleeperGrain}
+          fill="none"
+          opacity={0.7}
+          stroke={SLEEPER_GRAIN}
+          strokeLinecap="round"
+          strokeWidth={1.3}
+        />
         {/* Layer by layer, so crossing rails merge instead of stacking. */}
-        {railPaths.map((path, index) => (
-          <Path
-            d={path}
-            fill="none"
-            key={`rail-outline-${index}`}
-            stroke={RAIL_OUTLINE}
-            strokeLinecap="round"
-            strokeWidth={15}
-          />
-        ))}
-        {railPaths.map((path, index) => (
-          <Path
-            d={path}
-            fill="none"
-            key={`rail-body-${index}`}
-            stroke={props.railColor}
-            strokeLinecap="round"
-            strokeWidth={10.5}
-          />
-        ))}
-        {railPaths.map((path, index) => (
-          <Path
-            d={path}
-            fill="none"
-            key={`rail-shine-${index}`}
-            stroke={props.highlightColor}
-            strokeLinecap="round"
-            strokeWidth={2.3}
-          />
-        ))}
+        <Path
+          d={track.rails}
+          fill="none"
+          stroke={RAIL_OUTLINE}
+          strokeLinecap="round"
+          strokeWidth={15}
+        />
+        <Path
+          d={track.rails}
+          fill="none"
+          stroke={props.railColor}
+          strokeLinecap="round"
+          strokeWidth={10.5}
+        />
+        <Path
+          d={track.rails}
+          fill="none"
+          stroke={props.highlightColor}
+          strokeLinecap="round"
+          strokeWidth={2.3}
+        />
       </G>
     </G>
   );

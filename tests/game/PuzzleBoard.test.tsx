@@ -14,8 +14,16 @@ jest.mock('expo-haptics', () => ({
 const puzzle = FULL_LINE_TEST_PUZZLE;
 
 describe('PuzzleBoard drag drawing', () => {
+  let now = 0;
+
   beforeEach(() => {
     jest.mocked(Haptics.impactAsync).mockClear();
+    // Each simulated touch lands well after the last, like a finger would.
+    jest.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('sends the cells crossed from a fixed rail to the path reducer', () => {
@@ -156,5 +164,47 @@ describe('PuzzleBoard drag drawing', () => {
 
     expect(onDragPath).toHaveBeenCalledWith([0, 1, 2]);
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('clicks once for rails laid faster than the feedback can keep up', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(now);
+    const { width, height } = Dimensions.get('window');
+    const { cellSize } = getBoardMetrics(width, height, puzzle.rows, puzzle.columns);
+    const halfCell = cellSize / 2;
+    const grid = createInitialGrid(puzzle);
+    const onDragPath = jest.fn();
+    const { getByLabelText } = render(
+      <PuzzleBoard
+        analysis={analyzeGrid(puzzle, grid)}
+        grid={grid}
+        onCellPress={jest.fn()}
+        onFixedRailPress={jest.fn()}
+        onDragPath={onDragPath}
+        puzzle={puzzle}
+        selectedTool="rail"
+      />,
+    );
+    const startCell = getByLabelText(/Ligne 1, colonne 1/);
+
+    fireEvent(startCell, 'pressIn', {
+      nativeEvent: {
+        pageX: halfCell,
+        pageY: halfCell,
+        locationX: halfCell,
+        locationY: halfCell,
+      },
+    });
+    fireEvent(startCell, 'touchMove', {
+      nativeEvent: { pageX: halfCell + cellSize, pageY: halfCell },
+    });
+    fireEvent(startCell, 'touchMove', {
+      nativeEvent: { pageX: halfCell + cellSize, pageY: halfCell + cellSize },
+    });
+    fireEvent(startCell, 'touchEnd', {
+      nativeEvent: { pageX: halfCell + cellSize, pageY: halfCell + cellSize },
+    });
+
+    expect(onDragPath).toHaveBeenCalledWith([0, 1, 4]);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   });
 });
