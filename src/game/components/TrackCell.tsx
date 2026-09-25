@@ -114,7 +114,8 @@ function TrackCellView({
     invalid ? `, ${t(language, 'invalidRail')}` : ''
   }`;
   const overlayStrokeWidth = (Math.max(2, size * 0.035) / size) * 100;
-  const uncertaintyFontSize = Math.min(24, Math.max(16, size * 0.34));
+  // Sized with the cell so the mark always fits between the crossing's rails.
+  const uncertaintyFontSize = size * 0.3;
 
   return (
     <Pressable
@@ -157,6 +158,12 @@ function TrackCellView({
             highlightColor={CELL_COLORS.railShine}
             incoming={cell.incoming}
             railColor={CELL_COLORS.rail}
+          />
+        ) : cell.kind === 'uncertain' ? (
+          <RailArtwork
+            highlightColor={CELL_COLORS.railShine}
+            railColor={CELL_COLORS.rail}
+            unknown
           />
         ) : null}
         {cell.kind === 'empty' ? (

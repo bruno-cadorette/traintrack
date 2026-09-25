@@ -39,6 +39,32 @@ const OUTWARD: Record<Direction, { x: number; y: number }> = {
   west: { x: -1, y: 0 },
 };
 
+/** Where the route passes `distance` cells from its start, clamped to its ends. */
+export function pointAtDistance(
+  points: readonly RoutePoint[],
+  distance: number,
+): RoutePoint {
+  const first = points[0]!;
+  if (distance <= first.distance) {
+    return first;
+  }
+  for (let index = 1; index < points.length; index += 1) {
+    const after = points[index]!;
+    if (after.distance >= distance) {
+      const before = points[index - 1]!;
+      const span = after.distance - before.distance || 1;
+      const ratio = (distance - before.distance) / span;
+      return {
+        x: before.x + (after.x - before.x) * ratio,
+        y: before.y + (after.y - before.y) * ratio,
+        angle: before.angle + (after.angle - before.angle) * ratio,
+        distance,
+      };
+    }
+  }
+  return points[points.length - 1]!;
+}
+
 /** Points sampled along each quarter turn; straight rails need only their ends. */
 const CURVE_SAMPLES = 8;
 

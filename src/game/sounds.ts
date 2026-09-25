@@ -1,6 +1,6 @@
 import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
-export type SoundEffect = 'place' | 'mark' | 'erase' | 'tap' | 'hint' | 'win';
+export type SoundEffect = 'place' | 'mark' | 'erase' | 'tap' | 'hint' | 'win' | 'choo';
 
 const SOURCES: Record<SoundEffect, number> = {
   place: require('../../assets/sounds/place.wav'),
@@ -9,6 +9,7 @@ const SOURCES: Record<SoundEffect, number> = {
   tap: require('../../assets/sounds/tap.wav'),
   hint: require('../../assets/sounds/hint.wav'),
   win: require('../../assets/sounds/win.wav'),
+  choo: require('../../assets/sounds/choo.wav'),
 };
 
 /** Players per effect: a quick drag lays rails faster than one clip ends. */
@@ -19,6 +20,7 @@ const VOICES: Record<SoundEffect, number> = {
   tap: 2,
   hint: 1,
   win: 1,
+  choo: 1,
 };
 
 type Voice = {
@@ -37,6 +39,9 @@ function createVoice(effect: SoundEffect): Voice {
     if (status.didJustFinish) {
       // Rewind as soon as a clip ends rather than when it is next needed:
       // seeking right before playing is what made the sound trail the haptic.
+      // Android keeps a finished player in "play" mode, so it must be paused
+      // first or the rewind starts the clip again, looping it forever.
+      player.pause();
       void player
         .seekTo(0)
         .then(() => {

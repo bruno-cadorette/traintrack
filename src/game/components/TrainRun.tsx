@@ -4,7 +4,8 @@ import Svg, { Circle, G, Rect } from 'react-native-svg';
 
 import { theme } from '../../app/theme';
 import { useReduceMotion } from '../../components/menuMotion';
-import { RoutePoint, routePoints, traceRoute } from '../trainPath';
+import { playSound } from '../sounds';
+import { pointAtDistance, RoutePoint, routePoints, traceRoute } from '../trainPath';
 import { Grid, PuzzleDefinition } from '../types';
 
 const c = theme.menu;
@@ -23,6 +24,90 @@ const MIN_DURATION_MS = 1800;
 const MAX_DURATION_MS = 6000;
 /** Pause once the last wagon has left, before the level is declared finished. */
 const ARRIVAL_PAUSE_MS = 250;
+
+/** The smokestack sits this far ahead of the locomotive's middle, in cells. */
+const CHIMNEY_OFFSET = (53 / 64 - 0.5) * CAR_LENGTH;
+/** One puff every this many cells travelled, and never more than MAX_PUFFS. */
+const SMOKE_SPACING = 0.42;
+const MAX_PUFFS = 40;
+const SMOKE_LIFE_MS = 900;
+const PUFF_SIZE = 0.3;
+/** Every puff drifts the same way, as if blown by a light breeze, in cells. */
+const WIND = { x: 0.12, y: -0.32 };
+
+type Puff = {
+  x: number;
+  y: number;
+  /** Progress at which the puff leaves the smokestack, and at which it has faded. */
+  born: number;
+  gone: number;
+  drift: { x: number; y: number };
+};
+
+/** Smoke left behind by the locomotive while it is on the grid. */
+function smokePuffs(
+  points: readonly RoutePoint[],
+  travel: number,
+  durationMs: number,
+): Puff[] {
+  const length = points[points.length - 1]!.distance;
+  const first = LEAD_CELLS;
+  const last = length - LEAD_CELLS;
+  const count = Math.min(MAX_PUFFS, Math.max(1, Math.floor((last - first) / SMOKE_SPACING)));
+  const life = Math.min(0.4, SMOKE_LIFE_MS / durationMs);
+
+  return Array.from({ length: count }, (_, index) => {
+    const distance = first + ((last - first) * (index + 0.5)) / count;
+    const chimney = pointAtDistance(points, distance + CHIMNEY_OFFSET);
+    const born = distance / travel;
+    const jitter = (((index * 37) % 7) - 3) * 0.04;
+    return {
+      x: chimney.x,
+      y: chimney.y,
+      born,
+      gone: Math.min(1, born + life),
+      drift: { x: WIND.x + jitter, y: WIND.y - Math.abs(jitter) },
+    };
+  });
+}
+
+function SmokePuff({
+  puff,
+  progress,
+  cellSize,
+}: {
+  puff: Puff;
+  progress: Animated.Value;
+  cellSize: number;
+}) {
+  const size = PUFF_SIZE * cellSize;
+  const inputRange = [puff.born, puff.born + (puff.gone - puff.born) * 0.15, puff.gone];
+  const along = (values: number[]) =>
+    progress.interpolate({ extrapolate: 'clamp', inputRange, outputRange: values });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.puff,
+        {
+          borderRadius: size / 2,
+          borderWidth: Math.max(1, cellSize * 0.025),
+          height: size,
+          left: puff.x * cellSize - size / 2,
+          top: puff.y * cellSize - size / 2,
+          width: size,
+          opacity: along([0, 0.95, 0]),
+          transform: [
+            { translateX: along([0, puff.drift.x * 0.2, puff.drift.x].map((v) => v * cellSize)) },
+            { translateY: along([0, puff.drift.y * 0.2, puff.drift.y].map((v) => v * cellSize)) },
+            { scale: along([0.4, 0.9, 1.9]) },
+          ],
+        },
+      ]}
+    />
+  );
+}
 
 /** Cars are drawn from above, heading east, on a 64×40 canvas. */
 function CarSprite({ kind }: { kind: CarKind }) {
@@ -107,16 +192,20 @@ export function TrainRun({
   grid,
   cellSize,
   onArrived,
+  soundEnabled = true,
 }: {
   puzzle: PuzzleDefinition;
   grid: Grid;
   cellSize: number;
   onArrived: () => void;
+  soundEnabled?: boolean;
 }) {
   const reduceMotion = useReduceMotion();
   const progress = useRef(new Animated.Value(0)).current;
   const onArrivedRef = useRef(onArrived);
   onArrivedRef.current = onArrived;
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
 
   const points = useMemo(() => {
     const route = traceRoute(puzzle, grid);
@@ -124,6 +213,11 @@ export function TrainRun({
   }, [grid, puzzle]);
   const length = points?.[points.length - 1]?.distance ?? 0;
   const travel = length + CAR_GAP * (CARS.length - 1);
+  const durationMs = Math.min(MAX_DURATION_MS, Math.max(MIN_DURATION_MS, travel * MS_PER_CELL));
+  const puffs = useMemo(
+    () => (points ? smokePuffs(points, travel, durationMs) : []),
+    [durationMs, points, travel],
+  );
 
   useEffect(() => {
     if (!points || reduceMotion) {
@@ -134,11 +228,12 @@ export function TrainRun({
     progress.setValue(0);
     let pause: ReturnType<typeof setTimeout> | undefined;
     const animation = Animated.timing(progress, {
-      duration: Math.min(MAX_DURATION_MS, Math.max(MIN_DURATION_MS, travel * MS_PER_CELL)),
+      duration: durationMs,
       easing: Easing.inOut(Easing.quad),
       toValue: 1,
       useNativeDriver: true,
     });
+    playSound('choo', soundEnabledRef.current);
     animation.start(({ finished }) => {
       if (finished) {
         pause = setTimeout(() => onArrivedRef.current(), ARRIVAL_PAUSE_MS);
@@ -150,7 +245,7 @@ export function TrainRun({
         clearTimeout(pause);
       }
     };
-  }, [points, progress, reduceMotion, travel]);
+  }, [durationMs, points, progress, reduceMotion]);
 
   if (!points || reduceMotion) {
     return null;
@@ -210,6 +305,9 @@ export function TrainRun({
           </Animated.View>
         );
       })}
+      {puffs.map((puff, index) => (
+        <SmokePuff cellSize={cellSize} key={`puff-${index}`} progress={progress} puff={puff} />
+      ))}
     </View>
   );
 }
@@ -222,6 +320,11 @@ const styles = StyleSheet.create({
     top: 0,
   },
   car: {
+    position: 'absolute',
+  },
+  puff: {
+    backgroundColor: c.smoke,
+    borderColor: c.cloudShade,
     position: 'absolute',
   },
 });

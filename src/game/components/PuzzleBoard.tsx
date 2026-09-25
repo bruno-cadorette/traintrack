@@ -734,6 +734,7 @@ export function PuzzleBoard({
                   grid={grid}
                   onArrived={onTrainArrived}
                   puzzle={puzzle}
+                  soundEnabled={soundEnabled}
                 />
               </View>
             ) : null}

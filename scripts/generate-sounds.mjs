@@ -3,7 +3,8 @@
 //
 // Every effect is a soft mallet striking wood: a low body that thuds and dies
 // quickly, a muffled contact noise, and no bright highs that could grate when
-// a player lays dozens of rails in a row.
+// a player lays dozens of rails in a row. The one exception is the train's
+// soft steam whistle, which only sounds once per finished level.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,15 +25,24 @@ function strike({
   glide = 0.015,
   decay = 30,
   attack = 0.002,
+  release = 0.012,
   volume = 1,
   partials = [[1, 1, 1]],
 }) {
-  return { start, duration, from, to, glide, decay, attack, volume, partials };
+  return { start, duration, from, to, glide, decay, attack, release, volume, partials };
 }
 
 /** Muffled contact noise: `lowpass` near 0 keeps only the dull part of the hit. */
-function thud({ start = 0, duration, decay = 80, attack = 0.001, volume = 1, lowpass = 0.05 }) {
-  return { start, duration, decay, attack, volume, lowpass, noise: true };
+function thud({
+  start = 0,
+  duration,
+  decay = 80,
+  attack = 0.001,
+  release = 0.012,
+  volume = 1,
+  lowpass = 0.05,
+}) {
+  return { start, duration, decay, attack, release, volume, lowpass, noise: true };
 }
 
 function render(layers, { peak = 0.5, soften = 0.35 } = {}) {
@@ -55,7 +65,7 @@ function render(layers, { peak = 0.5, soften = 0.35 } = {}) {
     for (let i = 0; i < count; i += 1) {
       const t = i / SAMPLE_RATE;
       const attack = Math.min(1, t / layer.attack);
-      const release = Math.min(1, (count - i) / (0.012 * SAMPLE_RATE));
+      const release = Math.min(1, (count - i) / (layer.release * SAMPLE_RATE));
       const envelope = attack * release * layer.volume;
       let value = 0;
       if (layer.noise) {
@@ -116,6 +126,26 @@ const WOOD = [[1, 1, 1], [2.3, 0.35, 1.8], [3.9, 0.12, 2.6]];
 const MARIMBA = [[1, 1, 1], [3.95, 0.18, 2.2], [9.9, 0.03, 4]];
 
 const NOTE = { C4: 261.63, E4: 329.63, G4: 392, A4: 440, C5: 523.25 };
+/** Three chimes of a steam whistle, tuned to a major chord so it rings with the win arpeggio. */
+const WHISTLE = [[1, 1, 1], [NOTE.E4 / NOTE.C4, 0.8, 1], [NOTE.G4 / NOTE.C4, 0.65, 1]];
+
+/** One whistle blast: the pitch scoops up as steam rushes in, with a breathy hiss. */
+function whistleBlast(start, duration) {
+  return [
+    strike({
+      start,
+      duration,
+      from: NOTE.C4 * 0.9,
+      to: NOTE.C4,
+      glide: 0.05,
+      decay: 1.2,
+      attack: 0.04,
+      release: 0.09,
+      partials: WHISTLE,
+    }),
+    thud({ start, duration, decay: 2, attack: 0.03, release: 0.09, volume: 0.35, lowpass: 0.3 }),
+  ];
+}
 
 const sounds = {
   // Hammering a rail onto its sleeper: a round, low "tok".
@@ -152,6 +182,11 @@ const sounds = {
     strike({ start: 0.54, duration: 0.5, from: NOTE.G4, glide: 0.001, decay: 7, partials: MARIMBA }),
     strike({ start: 0.64, duration: 0.9, from: NOTE.C5, glide: 0.001, decay: 4.5, partials: MARIMBA }),
   ], { peak: 0.5 }),
+  // The train sets off: "tchou-tchou", a short blast then a longer one.
+  choo: render([
+    ...whistleBlast(0, 0.24),
+    ...whistleBlast(0.32, 0.62),
+  ], { peak: 0.42 }),
 };
 
 mkdirSync(OUTPUT_DIR, { recursive: true });

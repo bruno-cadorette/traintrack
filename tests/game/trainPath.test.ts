@@ -1,5 +1,5 @@
 import { createInitialGrid } from '../../src/game/rules';
-import { routePoints, traceRoute } from '../../src/game/trainPath';
+import { pointAtDistance, routePoints, traceRoute } from '../../src/game/trainPath';
 import { PuzzleDefinition, railCell } from '../../src/game/types';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
 
@@ -58,5 +58,17 @@ describe('train route', () => {
       .forEach((point) => {
         expect(Math.hypot(point.x - 1, point.y - 1)).toBeCloseTo(0.5);
       });
+  });
+
+  it('finds the point at any distance along the route, clamped to its ends', () => {
+    const puzzle = FULL_LINE_TEST_PUZZLE;
+    const grid = createInitialGrid(puzzle);
+    grid[1] = railCell(['west', 'east']);
+    grid[2] = railCell(['west', 'east']);
+    const points = routePoints(puzzle, traceRoute(puzzle, grid)!, 0.5);
+
+    expect(pointAtDistance(points, 1.75)).toMatchObject({ x: 1.25, y: 0.5, angle: 0 });
+    expect(pointAtDistance(points, -1)).toMatchObject({ x: -0.5, y: 0.5 });
+    expect(pointAtDistance(points, 99)).toMatchObject({ x: 3.5, y: 0.5 });
   });
 });
