@@ -4,13 +4,7 @@ export const DEFAULT_LANGUAGE: AppLanguage = 'fr';
 
 const messages = {
   fr: {
-    homeEyebrow: 'LE PETIT TRAIN DES ÉNIGMES',
     homeTitle: 'Reliez les rails.',
-    homeSubtitle: 'Un seul chemin à tracer. Tous les rails à la bonne place. À toi de jouer !',
-    arcadeReady: 'PRÊT À JOUER',
-    arcadeChooseMode: 'CHOISIS TON MODE',
-    campaignModeLabel: 'MODE HISTOIRE',
-    dailyModeLabel: 'DÉFI QUOTIDIEN',
     homeSettingsDescription: 'Langue et retour vibratoire',
     playCampaign: 'Jouer la campagne',
     dailyPuzzle: 'Puzzle du jour',
@@ -39,7 +33,6 @@ const messages = {
     inProgress: 'En cours',
     toPlay: 'À jouer',
     toStart: 'À commencer',
-    offlineNote: 'Tout le contenu est embarqué sur le téléphone.',
     chooseLevel: 'Choisis ta station !',
     campaignIntro: 'Tous les niveaux sont accessibles. Vous pouvez reprendre ou rejouer n’importe lequel.',
     back: 'Retour',
@@ -151,13 +144,7 @@ const messages = {
     storageSaveFailed: 'La dernière modification n’a pas pu être sauvegardée.',
   },
   en: {
-    homeEyebrow: 'ALL ABOARD THE PUZZLE LINE',
     homeTitle: 'Connect the tracks.',
-    homeSubtitle: 'One route to solve. Every track in place. Your move!',
-    arcadeReady: 'READY TO PLAY',
-    arcadeChooseMode: 'CHOOSE YOUR MODE',
-    campaignModeLabel: 'STORY MODE',
-    dailyModeLabel: 'DAILY CHALLENGE',
     homeSettingsDescription: 'Language and haptic feedback',
     playCampaign: 'Play campaign',
     dailyPuzzle: 'Daily puzzle',
@@ -186,7 +173,6 @@ const messages = {
     inProgress: 'In progress',
     toPlay: 'Ready to play',
     toStart: 'Not started',
-    offlineNote: 'All content is available offline on your device.',
     chooseLevel: 'Pick your station!',
     campaignIntro: 'Every level is unlocked. Resume or replay any level at any time.',
     back: 'Back',
