@@ -172,6 +172,14 @@ export function drawPathGrid(
       connections: [firstCell.incoming, firstDirection],
     };
   } else if (
+    firstCell?.kind === 'unknown' ||
+    firstCell?.kind === 'uncertain'
+  ) {
+    nextGrid[firstIndex] = {
+      kind: 'placeholder',
+      incoming: firstDirection,
+    };
+  } else if (
     firstCell?.kind !== 'rail' ||
     !hasConnection(firstCell, firstDirection)
   ) {

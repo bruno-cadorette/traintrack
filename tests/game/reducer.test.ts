@@ -70,6 +70,41 @@ describe('game reducer', () => {
     });
   });
 
+  it('keeps blank and uncertain drag origins open when they connect to a fixed rail', () => {
+    const puzzleWithVerticalRail = {
+      ...puzzle,
+      forcedCells: [
+        {
+          position: { row: 1, column: 0 },
+          connections: ['north', 'south'] as const,
+        },
+      ],
+    };
+
+    for (const startingCell of [
+      { kind: 'unknown' },
+      { kind: 'uncertain' },
+    ] as const) {
+      let state = createGameState(puzzleWithVerticalRail);
+      state = gameReducer(
+        state,
+        { type: 'setCell', index: 6, cell: startingCell },
+        puzzleWithVerticalRail,
+      );
+      state = gameReducer(
+        state,
+        { type: 'drawPath', indices: [6, 3] },
+        puzzleWithVerticalRail,
+      );
+
+      expect(state.grid[6]).toEqual({ kind: 'placeholder', incoming: 'north' });
+      expect(state.grid[3]).toEqual({
+        kind: 'rail',
+        connections: ['north', 'south'],
+      });
+    }
+  });
+
   it('keeps a restart compatible with the puzzle rules', () => {
     let state = createGameState(puzzle);
     state = gameReducer(state, { type: 'paintCell', index: 1 }, puzzle);
