@@ -92,3 +92,28 @@ it('opens the daily game when today’s puzzle is not complete', () => {
     date: daily.date,
   });
 });
+
+it('opens the campaign from its home option', () => {
+  const { screen, navigation } = renderHome();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Jouer la campagne' }));
+
+  expect(navigation.navigate).toHaveBeenCalledWith('Campaign');
+});
+
+it('opens configuration and saves language and vibration preferences', () => {
+  const progress = createProgressContext(true);
+  mockedUseProgress.mockReturnValue(progress);
+  const { screen } = renderHome();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Configuration' }));
+
+  expect(screen.getByText('Paramètres')).not.toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'English' }));
+  expect(progress.setLanguage).toHaveBeenCalledWith('en');
+
+  fireEvent.press(screen.getByRole('switch', { name: 'Vibration' }));
+  expect(progress.setVibrationEnabled).toHaveBeenCalledWith(
+    !progress.progress.settings.vibrationEnabled,
+  );
+});

@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../app/navigation';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { theme } from '../app/theme';
+import { TrainIllustration } from '../components/TrainIllustration';
 import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
 import { useProgress } from '../state/ProgressProvider';
 
@@ -89,35 +90,73 @@ export function DailySummaryScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <Pressable
           accessibilityLabel={t(language, 'backToMenu')}
           accessibilityRole="button"
           onPress={() => navigation.navigate('Home')}
           style={styles.backButton}
         >
+          <Text style={styles.backArrow}>‹</Text>
           <Text style={styles.backText}>{t(language, 'back')}</Text>
         </Pressable>
 
         <View style={styles.resultHeader}>
-          <View style={styles.resultBadge}>
-            <Text style={styles.resultBadgeCheck}>✓</Text>
+          <View style={styles.resultHeading}>
+            <View style={styles.resultBadge}>
+              <Text style={styles.resultBadgeCheck}>✓</Text>
+            </View>
+            <View style={styles.resultHeadingCopy}>
+              <Text style={styles.eyebrow}>{t(language, 'resultEyebrow')}</Text>
+              <Text style={styles.title}>{t(language, 'resultTitle')}</Text>
+            </View>
           </View>
-          <Text style={styles.eyebrow}>{t(language, 'resultEyebrow')}</Text>
-          <Text style={styles.title}>{t(language, 'resultTitle')}</Text>
-          <Text style={styles.date}>{date}</Text>
+          <View style={styles.dateRow}>
+            <View style={styles.dateStation} />
+            <Text style={styles.date}>{date}</Text>
+          </View>
           <Text style={styles.subtitle}>{t(language, 'dailyResult')}</Text>
-          <View style={styles.timePanel}>
-            <Text style={styles.metricLabel}>{t(language, 'time')}</Text>
-            <Text style={styles.timeValue}>
-              {formatDailyTime(durationMs)}
-            </Text>
+          <View style={styles.arrivalScene}>
+            <View style={styles.arrivalMarker} />
+            <TrainIllustration arcade height={110} width={196} />
+          </View>
+          <View style={styles.timeTicket}>
+            <View style={styles.ticketPunchLeft} />
+            <View style={styles.ticketPunchRight} />
+            <View style={styles.ticketTopRow}>
+              <Text style={styles.ticketLabel}>{t(language, 'resultTicketLabel')}</Text>
+              <Text style={styles.ticketDate}>{date.slice(5).replace('-', '/')}</Text>
+            </View>
+            <View style={styles.ticketDivider} />
+            <View style={styles.ticketBody}>
+              <View>
+                <Text style={styles.metricLabel}>{t(language, 'time')}</Text>
+                <Text style={styles.timeValue}>{formatDailyTime(durationMs)}</Text>
+              </View>
+              <View style={styles.ticketStamp}>
+                <Text style={styles.ticketStampText}>OK</Text>
+              </View>
+            </View>
           </View>
         </View>
 
         <View style={styles.summaryCard}>
-          <Text style={styles.cardLabel}>{t(language, 'lastSevenDays')}</Text>
+          <View style={styles.weekHeader}>
+            <View style={styles.weekHeaderLamp} />
+            <Text style={styles.cardLabel}>{t(language, 'lastSevenDays')}</Text>
+          </View>
           <View style={styles.weekRow}>
+            <View pointerEvents="none" style={styles.weekTrack}>
+              <View style={styles.weekRail} />
+              <View style={styles.weekSleepers}>
+                {Array.from({ length: 8 }, (_, index) => (
+                  <View key={index} style={styles.weekSleeper} />
+                ))}
+              </View>
+            </View>
             {summary.days.map((day) => {
               const completed = day.status === 'completed';
               const marker = completed ? '✓' : day.isToday ? '·' : '—';
@@ -223,138 +262,307 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: theme.spacing.lg,
-    padding: theme.spacing.lg,
+    alignSelf: 'center',
+    gap: theme.spacing.md,
+    maxWidth: 560,
+    padding: theme.spacing.md,
     paddingBottom: theme.spacing.xl,
+    width: '100%',
   },
   backButton: {
     alignSelf: 'flex-start',
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 5,
     justifyContent: 'center',
-    minHeight: 48,
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.xs,
+  },
+  backArrow: {
+    color: theme.colors.primary,
+    fontSize: 32,
+    fontWeight: '500',
+    lineHeight: 34,
+    marginTop: -3,
   },
   backText: {
     color: theme.colors.primary,
-    fontSize: theme.text.body,
-    fontWeight: '800',
+    fontSize: theme.text.small,
+    fontWeight: '900',
   },
   resultHeader: {
-    alignItems: 'center',
-    backgroundColor: theme.colors.panel,
-    borderColor: theme.colors.line,
-    borderRadius: theme.radius.md,
+    backgroundColor: theme.arcade.panel,
+    borderBottomColor: theme.arcade.cyan,
+    borderBottomWidth: 4,
+    borderColor: theme.arcade.border,
+    borderRadius: theme.radius.lg,
     borderWidth: 1,
     gap: theme.spacing.sm,
+    overflow: 'hidden',
     padding: theme.spacing.lg,
+  },
+  resultHeading: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: theme.spacing.md,
   },
   resultBadge: {
     alignItems: 'center',
-    backgroundColor: theme.colors.success,
+    backgroundColor: theme.arcade.gold,
+    borderColor: theme.arcade.ink,
     borderRadius: 28,
+    borderWidth: 2,
     height: 56,
     justifyContent: 'center',
     width: 56,
   },
   resultBadgeCheck: {
-    color: theme.colors.panel,
+    color: theme.arcade.ink,
     fontSize: 30,
     fontWeight: '900',
   },
+  resultHeadingCopy: {
+    flex: 1,
+    gap: 4,
+  },
   eyebrow: {
-    color: theme.colors.accent,
-    fontSize: theme.text.small,
+    color: theme.arcade.cyan,
+    fontSize: 10,
     fontWeight: '900',
-    letterSpacing: 1.5,
-    marginTop: theme.spacing.xs,
+    letterSpacing: 1.2,
   },
   title: {
-    color: theme.colors.ink,
-    fontSize: theme.text.heading,
+    color: theme.arcade.ink,
+    fontSize: 22,
     fontWeight: '900',
-    textAlign: 'center',
+  },
+  dateRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 7,
+    marginLeft: 2,
+  },
+  dateStation: {
+    backgroundColor: theme.gameHud.coral,
+    borderColor: theme.arcade.ink,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 8,
+    width: 8,
   },
   date: {
-    color: theme.colors.muted,
-    fontSize: theme.text.body,
-    fontWeight: '700',
+    color: theme.arcade.muted,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '800',
   },
   subtitle: {
-    color: theme.colors.muted,
+    color: theme.arcade.muted,
     fontSize: theme.text.small,
     lineHeight: 20,
-    textAlign: 'center',
   },
-  timePanel: {
+  arrivalScene: {
     alignItems: 'center',
-    backgroundColor: theme.colors.paper,
-    borderRadius: theme.radius.sm,
-    gap: 2,
-    marginTop: theme.spacing.sm,
-    minWidth: 136,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.sm,
+    height: 102,
+    justifyContent: 'center',
+    marginTop: theme.spacing.xs,
+    position: 'relative',
+  },
+  arrivalMarker: {
+    backgroundColor: theme.arcade.gold,
+    borderColor: theme.arcade.ink,
+    borderRadius: 7,
+    borderWidth: 2,
+    height: 15,
+    left: 0,
+    position: 'absolute',
+    top: 39,
+    width: 15,
+  },
+  timeTicket: {
+    backgroundColor: theme.gameHud.panelWarm,
+    borderColor: theme.arcade.border,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
+    padding: theme.spacing.md,
+    position: 'relative',
+  },
+  ticketPunchLeft: {
+    backgroundColor: theme.arcade.panel,
+    borderRadius: 7,
+    height: 14,
+    left: -7,
+    position: 'absolute',
+    top: '50%',
+    width: 14,
+  },
+  ticketPunchRight: {
+    backgroundColor: theme.arcade.panel,
+    borderRadius: 7,
+    height: 14,
+    position: 'absolute',
+    right: -7,
+    top: '50%',
+    width: 14,
+  },
+  ticketTopRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  ticketLabel: {
+    color: theme.arcade.cyan,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  ticketDate: {
+    color: theme.gameHud.muted,
+    fontSize: 10,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '800',
+  },
+  ticketDivider: {
+    borderBottomColor: theme.gameHud.controlLine,
+    borderBottomWidth: 1,
+    borderStyle: 'dashed',
+  },
+  ticketBody: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  ticketStamp: {
+    alignItems: 'center',
+    borderColor: theme.arcade.green,
+    borderRadius: 20,
+    borderStyle: 'dashed',
+    borderWidth: 2,
+    height: 40,
+    justifyContent: 'center',
+    transform: [{ rotate: '-8deg' }],
+    width: 40,
+  },
+  ticketStampText: {
+    color: theme.arcade.green,
+    fontSize: 22,
+    fontWeight: '900',
   },
   timeValue: {
-    color: theme.colors.ink,
-    fontSize: 26,
+    color: theme.gameHud.ink,
+    fontSize: 30,
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
+    lineHeight: 34,
   },
   summaryCard: {
-    backgroundColor: theme.colors.panel,
+    backgroundColor: theme.gameHud.panel,
     borderColor: theme.colors.line,
-    borderRadius: theme.radius.md,
+    borderRadius: theme.radius.lg,
     borderWidth: 1,
     gap: theme.spacing.md,
     padding: theme.spacing.md,
   },
+  weekHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
   cardLabel: {
-    color: theme.colors.muted,
+    color: theme.gameHud.muted,
     fontSize: 11,
     fontWeight: '900',
     letterSpacing: 1,
   },
+  weekHeaderLamp: {
+    backgroundColor: theme.gameHud.yellow,
+    borderColor: theme.gameHud.controlLine,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 10,
+    width: 10,
+  },
   weekRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    position: 'relative',
   },
   weekDay: {
     alignItems: 'center',
     flex: 1,
     gap: 4,
+    zIndex: 1,
   },
   weekdayName: {
-    color: theme.colors.muted,
+    color: theme.gameHud.muted,
     fontSize: 10,
     fontWeight: '800',
   },
   dateNumber: {
-    color: theme.colors.ink,
+    color: theme.gameHud.ink,
     fontSize: 12,
     fontWeight: '700',
   },
+  weekTrack: {
+    height: 12,
+    left: '4%',
+    position: 'absolute',
+    right: '4%',
+    top: 41,
+  },
+  weekRail: {
+    backgroundColor: theme.gameHud.rail,
+    borderBottomColor: theme.gameHud.controlLine,
+    borderBottomWidth: 1,
+    borderTopColor: theme.gameHud.controlLine,
+    borderTopWidth: 1,
+    height: 8,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 2,
+  },
+  weekSleepers: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    height: 12,
+    justifyContent: 'space-between',
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+  },
+  weekSleeper: {
+    backgroundColor: theme.gameHud.panelWarm,
+    borderRadius: 2,
+    height: 12,
+    width: 3,
+  },
   statusMark: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: 13,
     borderWidth: 1,
-    height: 24,
+    height: 26,
     justifyContent: 'center',
-    width: 24,
+    width: 26,
   },
   statusCompleted: {
-    backgroundColor: theme.colors.success,
-    borderColor: theme.colors.success,
+    backgroundColor: theme.gameHud.green,
+    borderColor: theme.gameHud.panel,
   },
   statusMissed: {
-    backgroundColor: theme.colors.paper,
-    borderColor: theme.colors.line,
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.controlLine,
   },
   statusToday: {
-    backgroundColor: theme.colors.panel,
-    borderColor: theme.colors.accent,
+    backgroundColor: theme.gameHud.yellow,
+    borderColor: theme.gameHud.tealDark,
   },
   statusCurrent: {
-    borderColor: theme.colors.accent,
-    borderWidth: 2,
+    borderColor: theme.gameHud.coral,
+    borderWidth: 2.5,
   },
   statusMarkText: {
     fontSize: 13,
@@ -362,28 +570,30 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   statusCompletedText: {
-    color: theme.colors.panel,
+    color: theme.gameHud.panel,
   },
   statusMissedText: {
-    color: theme.colors.muted,
+    color: theme.gameHud.muted,
   },
   statusTodayText: {
-    color: theme.colors.accent,
+    color: theme.gameHud.ink,
   },
   metricsRow: {
     flexDirection: 'row',
     gap: theme.spacing.sm,
   },
   metric: {
-    backgroundColor: theme.colors.paper,
+    backgroundColor: theme.gameHud.panelWarm,
+    borderColor: theme.gameHud.fixed,
     borderRadius: theme.radius.sm,
+    borderWidth: 1,
     flex: 1,
     gap: 4,
     minHeight: 68,
     padding: theme.spacing.sm,
   },
   metricLabel: {
-    color: theme.colors.muted,
+    color: theme.gameHud.muted,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.6,
@@ -394,14 +604,14 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   metricValue: {
-    color: theme.colors.ink,
+    color: theme.gameHud.ink,
     fontSize: 20,
     fontWeight: '900',
     marginTop: 2,
     fontVariant: ['tabular-nums'],
   },
   metricUnit: {
-    color: theme.colors.muted,
+    color: theme.gameHud.muted,
     fontSize: theme.text.small,
     fontWeight: '700',
   },
@@ -415,26 +625,34 @@ const styles = StyleSheet.create({
   },
   button: {
     alignItems: 'center',
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.arcade.gold,
+    borderBottomColor: theme.arcade.coral,
+    borderBottomWidth: 5,
+    borderColor: theme.arcade.ink,
     borderRadius: theme.radius.md,
+    borderWidth: 1,
     justifyContent: 'center',
     minHeight: 56,
     paddingHorizontal: theme.spacing.md,
   },
   secondaryButton: {
-    backgroundColor: theme.colors.panel,
-    borderColor: theme.colors.primary,
+    backgroundColor: theme.arcade.panel,
+    borderBottomColor: theme.arcade.track,
+    borderBottomWidth: 4,
+    borderColor: theme.arcade.cyan,
     borderWidth: 1,
   },
   buttonPressed: {
-    opacity: 0.8,
+    borderBottomWidth: 2,
+    opacity: 0.9,
+    transform: [{ translateY: 3 }],
   },
   buttonText: {
-    color: theme.colors.panel,
+    color: theme.arcade.ink,
     fontSize: theme.text.body,
     fontWeight: '800',
   },
   secondaryButtonText: {
-    color: theme.colors.primaryDark,
+    color: theme.arcade.ink,
   },
 });
