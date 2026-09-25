@@ -42,6 +42,16 @@ describe('progress storage format', () => {
     expect(parsed.recovered).toBe(true);
   });
 
+  it('shows the tutorial to new players only', () => {
+    expect(createEmptyProgress().tutorialSeen).toBe(false);
+
+    const { tutorialSeen: _omitted, ...savedBeforeTutorial } = createEmptyProgress();
+    const parsed = parseProgress(savedBeforeTutorial);
+
+    expect(parsed.document.tutorialSeen).toBe(true);
+    expect(parsed.recovered).toBe(false);
+  });
+
   it('rejects progress documents from unsupported versions', () => {
     const parsed = parseProgress({ ...createEmptyProgress(), version: 1 });
 

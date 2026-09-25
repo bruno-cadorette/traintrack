@@ -44,6 +44,7 @@ beforeEach(() => {
     setLanguage: jest.fn(async () => true),
     setVibrationEnabled: jest.fn(async () => true),
     setSoundEnabled: jest.fn(async () => true),
+    markTutorialSeen: jest.fn(async () => true),
   });
 });
 
@@ -148,6 +149,7 @@ describe('useGame', () => {
       setLanguage: jest.fn(async () => true),
       setVibrationEnabled: jest.fn(async () => true),
       setSoundEnabled: jest.fn(async () => true),
+      markTutorialSeen: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
@@ -183,6 +185,7 @@ describe('useGame', () => {
       setLanguage: jest.fn(async () => true),
       setVibrationEnabled: jest.fn(async () => true),
       setSoundEnabled: jest.fn(async () => true),
+      markTutorialSeen: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
@@ -220,6 +223,7 @@ describe('useGame', () => {
       setLanguage: jest.fn(async () => true),
       setVibrationEnabled: jest.fn(async () => true),
       setSoundEnabled: jest.fn(async () => true),
+      markTutorialSeen: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));

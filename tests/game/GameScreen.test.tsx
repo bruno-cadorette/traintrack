@@ -52,6 +52,7 @@ function createProgressContext() {
     setLanguage,
     setVibrationEnabled,
     setSoundEnabled,
+    markTutorialSeen: jest.fn(async () => true),
   };
 }
 

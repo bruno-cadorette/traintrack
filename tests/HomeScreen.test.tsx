@@ -16,6 +16,7 @@ function createProgressContext(
   dailyCompleted: boolean,
 ): ReturnType<typeof useProgress> {
   const progress = createEmptyProgress();
+  progress.tutorialSeen = true;
   const today = getLocalDateKey(new Date());
   if (dailyCompleted) {
     progress.completedDaily[today] = getDailySelectionForDate(today).puzzleId;
@@ -38,6 +39,7 @@ function createProgressContext(
     setLanguage: jest.fn(async () => true),
     setVibrationEnabled: jest.fn(async () => true),
     setSoundEnabled: jest.fn(async () => true),
+    markTutorialSeen: jest.fn(async () => true),
   };
 }
 
@@ -122,4 +124,29 @@ it('opens configuration and saves language, vibration and sound preferences', ()
   expect(progress.setSoundEnabled).toHaveBeenCalledWith(
     !progress.progress.settings.soundEnabled,
   );
+});
+
+it('starts the tutorial by itself on first launch', () => {
+  const progress = createProgressContext(false);
+  progress.progress.tutorialSeen = false;
+  mockedUseProgress.mockReturnValue(progress);
+
+  const { navigation } = renderHome();
+
+  expect(navigation.navigate).toHaveBeenCalledWith('Tutorial');
+});
+
+it('leaves players who have seen the tutorial on the menu', () => {
+  const { navigation } = renderHome();
+
+  expect(navigation.navigate).not.toHaveBeenCalled();
+});
+
+it('replays the tutorial from the configuration', () => {
+  const { screen, navigation } = renderHome();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Configuration' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Revoir le tutoriel' }));
+
+  expect(navigation.navigate).toHaveBeenCalledWith('Tutorial');
 });

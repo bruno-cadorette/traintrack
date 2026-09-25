@@ -26,6 +26,8 @@ export type ProgressDocument = {
   dailyDraft: DailyDraft | null;
   completedDaily: Record<string, string>;
   dailyBestTimes: Record<string, number>;
+  /** Set once the tutorial has been opened, so it only starts by itself on first launch. */
+  tutorialSeen: boolean;
 };
 
 export type AppSettings = {
@@ -61,6 +63,7 @@ export function createEmptyProgress(): ProgressDocument {
     dailyDraft: null,
     completedDaily: {},
     dailyBestTimes: {},
+    tutorialSeen: false,
   };
 }
 
@@ -285,6 +288,9 @@ export function parseProgress(value: unknown): {
       dailyDraft,
       completedDaily,
       dailyBestTimes: parsedDailyBestTimes.dailyBestTimes,
+      // Saves from before the tutorial existed belong to players who already know the game.
+      tutorialSeen:
+        typeof value.tutorialSeen === 'boolean' ? value.tutorialSeen : true,
     },
     recovered,
     ...(recovered

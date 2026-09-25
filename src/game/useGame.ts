@@ -8,7 +8,8 @@ import { createGameState, gameReducer } from './reducer';
 import { SoundEffect, playSound } from './sounds';
 import { CellState, GameAction, GameState, PuzzleDefinition } from './types';
 
-export type GameMode = 'campaign' | 'daily';
+/** Tutorial boards are played like the others but never saved or recorded. */
+export type GameMode = 'campaign' | 'daily' | 'tutorial';
 
 export type UseGameOptions = {
   mode: GameMode;

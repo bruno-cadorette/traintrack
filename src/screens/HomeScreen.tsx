@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AppState,
   AppStateStatus,
@@ -15,7 +15,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
 import { theme } from '../app/theme';
-import { ChunkyFrame, GameLogo, MenuButton, MenuIcon } from '../components/GameMenu';
+import {
+  ChunkyFrame,
+  GameButton,
+  GameLogo,
+  MenuButton,
+  MenuIcon,
+} from '../components/GameMenu';
 import { RailStage, SkyBackdrop } from '../components/HomeScene';
 import { useReduceMotion } from '../components/menuMotion';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
@@ -142,6 +148,7 @@ function SettingSwitch({
 function HomeSettingsModal({
   language,
   onClose,
+  onReplayTutorial,
   setLanguage,
   setSoundEnabled,
   setVibrationEnabled,
@@ -151,6 +158,7 @@ function HomeSettingsModal({
 }: {
   language: AppLanguage;
   onClose: () => void;
+  onReplayTutorial: () => void;
   setLanguage: (language: AppLanguage) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
@@ -257,6 +265,12 @@ function HomeSettingsModal({
               onToggle={() => void setVibrationEnabled(!vibrationEnabled)}
             />
 
+            <GameButton
+              label={t(language, 'tutorialReplay')}
+              onPress={onReplayTutorial}
+              variant="secondary"
+            />
+
             <Pressable
               accessibilityLabel={t(language, 'closeSettings')}
               accessibilityRole="button"
@@ -302,7 +316,21 @@ export function HomeScreen({ navigation }: Props) {
     completed: completedCampaignCount,
     total: CAMPAIGN_PUZZLE_IDS.length,
   });
+  const tutorialOpenedRef = useRef(false);
   const animated = !reduceMotion && !showSettings;
+
+  // New players start with the tutorial; it marks itself as seen once opened.
+  useEffect(() => {
+    if (
+      progress.isLoading ||
+      progress.progress.tutorialSeen ||
+      tutorialOpenedRef.current
+    ) {
+      return;
+    }
+    tutorialOpenedRef.current = true;
+    navigation.navigate('Tutorial');
+  }, [navigation, progress.isLoading, progress.progress.tutorialSeen]);
   const logoWidth = Math.min(windowWidth - 48, 340, windowHeight * 0.36);
 
   return (
@@ -399,6 +427,10 @@ export function HomeScreen({ navigation }: Props) {
       <HomeSettingsModal
         language={language}
         onClose={() => setShowSettings(false)}
+        onReplayTutorial={() => {
+          setShowSettings(false);
+          navigation.navigate('Tutorial');
+        }}
         setLanguage={progress.setLanguage}
         setSoundEnabled={progress.setSoundEnabled}
         setVibrationEnabled={progress.setVibrationEnabled}

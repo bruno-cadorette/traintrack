@@ -8,6 +8,7 @@ import { CampaignScreen } from '../screens/CampaignScreen';
 import { DailySummaryScreen } from '../screens/DailySummaryScreen';
 import { GameScreen } from '../screens/GameScreen';
 import { HomeScreen } from '../screens/HomeScreen';
+import { TutorialScreen } from '../screens/TutorialScreen';
 
 export type RootStackParamList = {
   Home: undefined;
@@ -22,6 +23,7 @@ export type RootStackParamList = {
     puzzleId: string;
     durationMs: number;
   };
+  Tutorial: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -43,6 +45,7 @@ export function AppNavigation() {
         <Stack.Screen name="Campaign" component={CampaignScreen} />
         <Stack.Screen name="Game" component={GameScreen} />
         <Stack.Screen name="DailySummary" component={DailySummaryScreen} />
+        <Stack.Screen name="Tutorial" component={TutorialScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

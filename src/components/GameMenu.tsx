@@ -237,6 +237,7 @@ export function ChunkyFrame({
   pressed,
   radius = 22,
   style,
+  frameStyle,
 }: {
   children: ReactNode;
   depth?: number;
@@ -245,6 +246,8 @@ export function ChunkyFrame({
   pressed: boolean;
   radius?: number;
   style?: StyleProp<ViewStyle>;
+  /** Style of the outer edge slab, around the face. */
+  frameStyle?: StyleProp<ViewStyle>;
 }) {
   const sunk = pressed ? depth - 2 : 0;
   return (
@@ -256,6 +259,7 @@ export function ChunkyFrame({
           borderRadius: radius,
           paddingBottom: depth - sunk,
         },
+        frameStyle,
       ]}
     >
       <View
@@ -464,9 +468,10 @@ export function ChunkyCard({
         depth={8}
         edge={c.settingsEdge}
         face={c.settingsFace}
+        frameStyle={styles.cardShrink}
         pressed={false}
         radius={26}
-        style={styles.cardFace}
+        style={[styles.cardFace, styles.cardShrink]}
       >
         {children}
       </ChunkyFrame>
@@ -541,6 +546,11 @@ const styles = StyleSheet.create({
   card: {
     maxWidth: 420,
     width: '100%',
+  },
+  // Lets a card capped with maxHeight squeeze its scrollable content instead of overflowing.
+  cardShrink: {
+    flexShrink: 1,
+    minHeight: 0,
   },
   cardFace: {
     gap: 14,

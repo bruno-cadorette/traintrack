@@ -47,6 +47,8 @@ type PuzzleBoardProps = {
   /** Runs the train along the finished track, then calls `onTrainArrived`. */
   trainRunning?: boolean;
   onTrainArrived?: () => void;
+  /** Height of extra content the screen shows around the board, beyond the usual game HUD. */
+  reservedHeight?: number;
 };
 
 const c = theme.menu;
@@ -66,10 +68,11 @@ export function getBoardMetrics(
   screenHeight: number,
   rows: number,
   columns: number,
+  reservedHeight = 0,
 ) {
   const boardSize = Math.max(
     220,
-    Math.min(430, screenWidth - 32 - FRAME_THICKNESS * 2, screenHeight - 290),
+    Math.min(430, screenWidth - 32 - FRAME_THICKNESS * 2, screenHeight - 290 - reservedHeight),
   );
   const clueSize = Math.min(48, Math.max(38, Math.round(boardSize * 0.112)));
   const boardInset = 2;
@@ -119,6 +122,7 @@ export function PuzzleBoard({
   frame = { face: c.ribbon, edge: c.ribbonDark },
   trainRunning = false,
   onTrainArrived = () => undefined,
+  reservedHeight = 0,
 }: PuzzleBoardProps) {
   const { height, width } = useWindowDimensions();
   const { boardInset, cellSize, clueSize } = getBoardMetrics(
@@ -126,6 +130,7 @@ export function PuzzleBoard({
     height,
     puzzle.rows,
     puzzle.columns,
+    reservedHeight,
   );
   const clueFontSize = Math.min(32, Math.max(18, Math.round(cellSize * 0.5)));
   const trainSize = Math.min(32, Math.round(clueSize * 0.72));

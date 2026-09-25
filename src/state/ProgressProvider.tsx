@@ -47,6 +47,7 @@ type ProgressContextValue = {
   setLanguage: (language: AppLanguage) => Promise<boolean>;
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
+  markTutorialSeen: () => Promise<boolean>;
 };
 
 const ProgressContext = createContext<ProgressContextValue | undefined>(undefined);
@@ -229,6 +230,14 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const markTutorialSeen = useCallback(async () => {
+    const current = progressRef.current;
+    if (current.tutorialSeen) {
+      return true;
+    }
+    return await commit({ ...current, tutorialSeen: true });
+  }, [commit]);
+
   // A fresh object on every provider render would redraw every consumer,
   // including screens kept mounted underneath the game in the stack.
   const value = useMemo<ProgressContextValue>(
@@ -252,11 +261,13 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setLanguage,
       setVibrationEnabled,
       setSoundEnabled,
+      markTutorialSeen,
     }),
     [
       completeCampaign,
       completeDaily,
       isLoading,
+      markTutorialSeen,
       prepareDailySession,
       progress,
       saveCampaignDraft,
