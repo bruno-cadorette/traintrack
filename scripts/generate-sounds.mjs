@@ -1,5 +1,9 @@
 // Synthesizes the game's short sound effects into assets/sounds/*.wav.
 // Run with `node scripts/generate-sounds.mjs` after tweaking a recipe.
+//
+// Every effect is a soft mallet striking wood: a low body that thuds and dies
+// quickly, a muffled contact noise, and no bright highs that could grate when
+// a player lays dozens of rails in a row.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,16 +11,31 @@ import { fileURLToPath } from 'node:url';
 const SAMPLE_RATE = 22050;
 const OUTPUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'sounds');
 
-/** A tone that starts at `start` seconds, with a quick attack and exponential decay. */
-function tone({ start = 0, duration, from, to = from, decay = 18, volume = 1, harmonics = [1] }) {
-  return { start, duration, from, to, decay, volume, harmonics };
+/**
+ * A struck resonance. The pitch starts at `from` and settles on `to` within
+ * roughly `glide` seconds, which gives a strike its "thunk". Each partial is
+ * [frequency ratio, weight, extra decay factor] so upper partials die sooner.
+ */
+function strike({
+  start = 0,
+  duration,
+  from,
+  to = from,
+  glide = 0.015,
+  decay = 30,
+  attack = 0.002,
+  volume = 1,
+  partials = [[1, 1, 1]],
+}) {
+  return { start, duration, from, to, glide, decay, attack, volume, partials };
 }
 
-function noise({ start = 0, duration, decay = 40, volume = 1, lowpass = 0.3 }) {
-  return { start, duration, decay, volume, lowpass, noise: true };
+/** Muffled contact noise: `lowpass` near 0 keeps only the dull part of the hit. */
+function thud({ start = 0, duration, decay = 80, attack = 0.001, volume = 1, lowpass = 0.05 }) {
+  return { start, duration, decay, attack, volume, lowpass, noise: true };
 }
 
-function render(layers, peak = 0.7) {
+function render(layers, { peak = 0.5, soften = 0.35 } = {}) {
   const length = Math.ceil(
     Math.max(...layers.map((layer) => layer.start + layer.duration)) * SAMPLE_RATE,
   );
@@ -30,28 +49,40 @@ function render(layers, peak = 0.7) {
   for (const layer of layers) {
     const offset = Math.floor(layer.start * SAMPLE_RATE);
     const count = Math.floor(layer.duration * SAMPLE_RATE);
-    let phase = 0;
+    const phases = layer.partials?.map(() => 0) ?? [];
     let filtered = 0;
+    let smoothed = 0;
     for (let i = 0; i < count; i += 1) {
       const t = i / SAMPLE_RATE;
-      const progress = i / count;
-      const attack = Math.min(1, t / 0.004);
-      const release = Math.min(1, (count - i) / (0.01 * SAMPLE_RATE));
-      const envelope = attack * release * Math.exp(-layer.decay * t) * layer.volume;
-      let value;
+      const attack = Math.min(1, t / layer.attack);
+      const release = Math.min(1, (count - i) / (0.012 * SAMPLE_RATE));
+      const envelope = attack * release * layer.volume;
+      let value = 0;
       if (layer.noise) {
+        // Two one-pole passes roll the noise off far more than one would.
         filtered += layer.lowpass * (random() - filtered);
-        value = filtered * 3;
+        smoothed += layer.lowpass * (filtered - smoothed);
+        value = smoothed * 12 * Math.exp(-layer.decay * t);
       } else {
-        const frequency = layer.from * Math.pow(layer.to / layer.from, progress);
-        phase += (2 * Math.PI * frequency) / SAMPLE_RATE;
-        value = layer.harmonics.reduce(
-          (sum, weight, index) => sum + weight * Math.sin(phase * (index + 1)),
-          0,
-        );
+        const frequency =
+          layer.to + (layer.from - layer.to) * Math.exp(-t / layer.glide);
+        layer.partials.forEach(([ratio, weight, decayFactor], index) => {
+          phases[index] += (2 * Math.PI * frequency * ratio) / SAMPLE_RATE;
+          value +=
+            weight *
+            Math.sin(phases[index]) *
+            Math.exp(-layer.decay * decayFactor * t);
+        });
       }
       samples[offset + i] += value * envelope;
     }
+  }
+
+  // A final gentle low-pass takes the edge off every transient.
+  let previous = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    previous += (1 - soften) * (samples[i] - previous);
+    samples[i] = previous;
   }
 
   const max = samples.reduce((current, value) => Math.max(current, Math.abs(value)), 0) || 1;
@@ -79,41 +110,48 @@ function toWav(samples) {
   return buffer;
 }
 
-const NOTE = { C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568 };
+/** Wooden body partials of a sleeper: a few inharmonic modes that fade fast. */
+const WOOD = [[1, 1, 1], [2.3, 0.35, 1.8], [3.9, 0.12, 2.6]];
+/** A soft marimba bar: its strong overtone sits about two octaves up. */
+const MARIMBA = [[1, 1, 1], [3.95, 0.18, 2.2], [9.9, 0.03, 4]];
+
+const NOTE = { C4: 261.63, E4: 329.63, G4: 392, A4: 440, C5: 523.25 };
 
 const sounds = {
-  // A wooden "clack" of a rail piece snapping into place.
+  // Hammering a rail onto its sleeper: a round, low "tok".
   place: render([
-    tone({ duration: 0.09, from: 900, to: 520, decay: 45, harmonics: [1, 0.35, 0.15] }),
-    noise({ duration: 0.03, decay: 120, volume: 0.5, lowpass: 0.5 }),
-  ], 0.6),
-  // A softer tick for the "empty" and "uncertain" markers.
+    strike({ duration: 0.16, from: 260, to: 165, decay: 32, partials: WOOD }),
+    thud({ duration: 0.05, decay: 90, volume: 0.45, lowpass: 0.06 }),
+  ], { peak: 0.55 }),
+  // A lighter tap with the side of the mallet for the markers.
   mark: render([
-    tone({ duration: 0.07, from: 1400, to: 1100, decay: 60, harmonics: [1, 0.2] }),
-  ], 0.45),
-  // A short downward swish when a cell is cleared.
+    strike({ duration: 0.1, from: 380, to: 300, decay: 50, volume: 0.8, partials: WOOD }),
+    thud({ duration: 0.03, decay: 130, volume: 0.25, lowpass: 0.08 }),
+  ], { peak: 0.38 }),
+  // Prying a piece loose: a soft, hollow double knock that falls in pitch.
   erase: render([
-    noise({ duration: 0.12, decay: 25, volume: 0.6, lowpass: 0.15 }),
-    tone({ duration: 0.1, from: 700, to: 350, decay: 30, volume: 0.5 }),
-  ], 0.45),
-  // Undo/redo and tool switches.
+    strike({ duration: 0.1, from: 230, to: 170, decay: 45, partials: WOOD }),
+    strike({ start: 0.07, duration: 0.14, from: 190, to: 130, decay: 38, volume: 0.75, partials: WOOD }),
+    thud({ duration: 0.04, decay: 100, volume: 0.3, lowpass: 0.05 }),
+  ], { peak: 0.42 }),
+  // Undo/redo and tool switches: the quietest knuckle tap.
   tap: render([
-    tone({ duration: 0.06, from: 660, to: 700, decay: 55, harmonics: [1, 0.25] }),
-  ], 0.4),
-  // Two bright notes when a hint opens.
+    strike({ duration: 0.07, from: 470, to: 420, decay: 70, partials: WOOD }),
+  ], { peak: 0.3 }),
+  // Two soft wooden chimes when a hint opens.
   hint: render([
-    tone({ duration: 0.25, from: NOTE.E5, decay: 14, harmonics: [1, 0.3, 0.1] }),
-    tone({ start: 0.09, duration: 0.35, from: NOTE.A5, decay: 10, harmonics: [1, 0.3, 0.1] }),
-  ], 0.5),
-  // Level cleared: a rising arpeggio capped by a little train whistle.
+    strike({ duration: 0.45, from: NOTE.E4, glide: 0.001, decay: 9, partials: MARIMBA }),
+    strike({ start: 0.12, duration: 0.55, from: NOTE.A4, glide: 0.001, decay: 8, partials: MARIMBA }),
+  ], { peak: 0.4 }),
+  // Level cleared: two last hammer blows, then a warm marimba arpeggio.
   win: render([
-    tone({ duration: 0.3, from: NOTE.C5, decay: 9, harmonics: [1, 0.4, 0.15] }),
-    tone({ start: 0.1, duration: 0.3, from: NOTE.E5, decay: 9, harmonics: [1, 0.4, 0.15] }),
-    tone({ start: 0.2, duration: 0.3, from: NOTE.G5, decay: 9, harmonics: [1, 0.4, 0.15] }),
-    tone({ start: 0.3, duration: 0.7, from: NOTE.C6, decay: 5, harmonics: [1, 0.4, 0.15] }),
-    tone({ start: 0.45, duration: 0.55, from: NOTE.E6, to: NOTE.E6 * 0.98, decay: 4, volume: 0.35, harmonics: [1, 0.6] }),
-    tone({ start: 0.45, duration: 0.55, from: NOTE.G6, to: NOTE.G6 * 0.98, decay: 4, volume: 0.35, harmonics: [1, 0.6] }),
-  ], 0.7),
+    strike({ duration: 0.16, from: 260, to: 165, decay: 32, partials: WOOD }),
+    strike({ start: 0.14, duration: 0.16, from: 260, to: 165, decay: 32, partials: WOOD }),
+    strike({ start: 0.34, duration: 0.5, from: NOTE.C4, glide: 0.001, decay: 7, partials: MARIMBA }),
+    strike({ start: 0.44, duration: 0.5, from: NOTE.E4, glide: 0.001, decay: 7, partials: MARIMBA }),
+    strike({ start: 0.54, duration: 0.5, from: NOTE.G4, glide: 0.001, decay: 7, partials: MARIMBA }),
+    strike({ start: 0.64, duration: 0.9, from: NOTE.C5, glide: 0.001, decay: 4.5, partials: MARIMBA }),
+  ], { peak: 0.5 }),
 };
 
 mkdirSync(OUTPUT_DIR, { recursive: true });

@@ -11,25 +11,67 @@ const SOURCES: Record<SoundEffect, number> = {
   win: require('../../assets/sounds/win.wav'),
 };
 
-const players: Partial<Record<SoundEffect, AudioPlayer>> = {};
-let audioModeConfigured = false;
+/** Players per effect: a quick drag lays rails faster than one clip ends. */
+const VOICES: Record<SoundEffect, number> = {
+  place: 4,
+  mark: 3,
+  erase: 3,
+  tap: 2,
+  hint: 1,
+  win: 1,
+};
 
-function getPlayer(effect: SoundEffect): AudioPlayer {
-  if (!audioModeConfigured) {
-    audioModeConfigured = true;
+type Voice = {
+  player: AudioPlayer;
+  /** Loaded and rewound to the start, so `play()` sounds immediately. */
+  ready: boolean;
+};
+
+const voices: Partial<Record<SoundEffect, Voice[]>> = {};
+const nextVoice: Partial<Record<SoundEffect, number>> = {};
+
+function createVoice(effect: SoundEffect): Voice {
+  const player = createAudioPlayer(SOURCES[effect], { downloadFirst: true });
+  const voice: Voice = { player, ready: true };
+  player.addListener('playbackStatusUpdate', (status) => {
+    if (status.didJustFinish) {
+      // Rewind as soon as a clip ends rather than when it is next needed:
+      // seeking right before playing is what made the sound trail the haptic.
+      void player
+        .seekTo(0)
+        .then(() => {
+          voice.ready = true;
+        })
+        .catch(() => undefined);
+    }
+  });
+  return voice;
+}
+
+function getVoices(effect: SoundEffect): Voice[] {
+  let pool = voices[effect];
+  if (!pool) {
+    pool = Array.from({ length: VOICES[effect] }, () => createVoice(effect));
+    voices[effect] = pool;
+  }
+  return pool;
+}
+
+/**
+ * Loads every effect up front so the first tap is not spent fetching a file.
+ * Call once when the app starts.
+ */
+export function preloadSounds() {
+  try {
     // Game effects follow the silent switch and never interrupt the player's music.
     void setAudioModeAsync({
       playsInSilentMode: false,
       interruptionMode: 'mixWithOthers',
     }).catch(() => undefined);
+    (Object.keys(SOURCES) as SoundEffect[]).forEach(getVoices);
+  } catch {
+    // Sound is a nicety: a missing audio module must never break the game.
   }
-
-  let player = players[effect];
-  if (!player) {
-    player = createAudioPlayer(SOURCES[effect]);
-    players[effect] = player;
-  }
-  return player;
 }
 
 export function playSound(effect: SoundEffect, enabled = true) {
@@ -38,10 +80,24 @@ export function playSound(effect: SoundEffect, enabled = true) {
   }
 
   try {
-    const player = getPlayer(effect);
-    // Restart from the top so rapid taps each get their own click.
-    void player.seekTo(0).catch(() => undefined);
-    player.play();
+    const pool = getVoices(effect);
+    const start = nextVoice[effect] ?? 0;
+    let voice = pool[start]!;
+    for (let offset = 0; offset < pool.length; offset += 1) {
+      const candidate = pool[(start + offset) % pool.length]!;
+      if (candidate.ready) {
+        voice = candidate;
+        break;
+      }
+    }
+    nextVoice[effect] = (pool.indexOf(voice) + 1) % pool.length;
+
+    if (!voice.ready) {
+      // Every voice is still sounding: cut the oldest short and restart it.
+      void voice.player.seekTo(0).catch(() => undefined);
+    }
+    voice.ready = false;
+    voice.player.play();
   } catch {
     // Sound is a nicety: a missing audio module must never break the game.
   }

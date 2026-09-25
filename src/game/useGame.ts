@@ -149,21 +149,22 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
         return;
       }
 
+      // Feedback goes out before the grid analysis so the click lands with the
+      // haptic instead of trailing it.
+      const { soundEnabled, vibrationEnabled } = progress.progress.settings;
       if (action.type === 'paintCell') {
-        playLightHaptic(progress.progress.settings.vibrationEnabled);
+        playLightHaptic(vibrationEnabled);
+      }
+      const effect = soundForAction(action, next);
+      if (effect) {
+        playSound(effect, soundEnabled);
       }
 
-      const { soundEnabled } = progress.progress.settings;
       const analysis = changesGrid(action)
         ? analyzeAndCache(next.grid)
         : undefined;
       if (analysis?.isSolved && !completionRequestedRef.current) {
         playSound('win', soundEnabled);
-      } else {
-        const effect = soundForAction(action, next);
-        if (effect) {
-          playSound(effect, soundEnabled);
-        }
       }
 
       if (action.type === 'restart') {

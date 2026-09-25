@@ -5,6 +5,7 @@ jest.mock(
 
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(() => ({
+    addListener: jest.fn(),
     play: jest.fn(),
     seekTo: jest.fn(async () => undefined),
   })),
