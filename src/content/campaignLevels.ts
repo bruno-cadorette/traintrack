@@ -6,6 +6,9 @@ export type CampaignLevel = {
   seed: number;
 };
 
+export const CAMPAIGN_ZONE_COUNT = 5;
+export const CAMPAIGN_LEVELS_PER_ZONE = 50;
+
 const SIZE_VARIATIONS = [
   [0, 0],
   [0, 1],
@@ -19,10 +22,17 @@ const SIZE_VARIATIONS = [
 // Bump this base to regenerate the campaign with a new deterministic route set.
 const CAMPAIGN_SEED_BASE = 0x54520200;
 
+// Each zone ramps its grid size up by two steps, then the next zone restarts one
+// step above where the previous one started (3→5, 4→6, … 7→9).
 export const CAMPAIGN_LEVELS: readonly CampaignLevel[] = Array.from(
-  { length: 50 },
+  { length: CAMPAIGN_ZONE_COUNT * CAMPAIGN_LEVELS_PER_ZONE },
   (_, index) => {
-    const size = Math.min(9, 3 + Math.floor(index / 7));
+    const zone = Math.floor(index / CAMPAIGN_LEVELS_PER_ZONE);
+    const step = index % CAMPAIGN_LEVELS_PER_ZONE;
+    const size = Math.min(
+      9,
+      3 + zone + Math.floor((step * 3) / CAMPAIGN_LEVELS_PER_ZONE),
+    );
     const variation = SIZE_VARIATIONS[index % SIZE_VARIATIONS.length]!;
     const rows = Math.min(9, size + variation[0]);
     const columns = Math.min(9, size + variation[1]);

@@ -4,29 +4,46 @@ import { CAMPAIGN_LEVELS } from './campaignLevels';
 import { getGeneratedDailyPuzzleById } from './daily';
 import { generateRandomPuzzle } from './generator';
 
-// Fixed seeds keep generated campaign boards stable across launches.
-const GENERATED_CAMPAIGN_PUZZLES = CAMPAIGN_LEVELS.map(
-  ({ id, rows, columns, difficulty, seed }) => ({
+// Fixed seeds keep generated campaign boards stable across launches. Boards are
+// generated on first use so opening the app (or the campaign map) stays instant.
+const campaignLevelById = new Map(CAMPAIGN_LEVELS.map((level) => [level.id, level]));
+const generatedCampaignPuzzles = new Map<string, PuzzleDefinition>();
+
+function getCampaignPuzzle(id: string): PuzzleDefinition | undefined {
+  const cached = generatedCampaignPuzzles.get(id);
+  if (cached) {
+    return cached;
+  }
+  const level = campaignLevelById.get(id);
+  if (!level) {
+    return undefined;
+  }
+  const puzzle = {
     ...generateRandomPuzzle({
       id,
-      rows,
-      columns,
-      seed,
+      rows: level.rows,
+      columns: level.columns,
+      seed: level.seed,
     }),
-    difficulty,
-  }),
-);
+    difficulty: level.difficulty,
+  };
+  generatedCampaignPuzzles.set(id, puzzle);
+  return puzzle;
+}
 
-export const PUZZLES: readonly PuzzleDefinition[] = GENERATED_CAMPAIGN_PUZZLES;
-
-const puzzleById = new Map(PUZZLES.map((puzzle) => [puzzle.id, puzzle]));
+export function getCampaignPuzzles(): PuzzleDefinition[] {
+  return CAMPAIGN_LEVELS.flatMap(({ id }) => {
+    const puzzle = getCampaignPuzzle(id);
+    return puzzle ? [puzzle] : [];
+  });
+}
 
 export function getPuzzleById(id: string): PuzzleDefinition | undefined {
-  return puzzleById.get(id) ?? getGeneratedDailyPuzzleById(id);
+  return getCampaignPuzzle(id) ?? getGeneratedDailyPuzzleById(id);
 }
 
 export function validatePuzzleCatalog(
-  puzzles: readonly PuzzleDefinition[] = PUZZLES,
+  puzzles: readonly PuzzleDefinition[] = getCampaignPuzzles(),
 ): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   if (puzzles.length === 0) {
@@ -43,4 +60,3 @@ export function validatePuzzleCatalog(
   return { valid: errors.length === 0, errors };
 }
 
-export const CATALOG_VALIDATION = validatePuzzleCatalog();

@@ -7,6 +7,10 @@ import {
   DAILY_PUZZLE_VALIDATION_DATES,
   getDailyPuzzle,
 } from '../../src/content/daily';
+import {
+  CAMPAIGN_LEVELS_PER_ZONE,
+  CAMPAIGN_ZONE_COUNT,
+} from '../../src/content/campaignLevels';
 import { getPuzzleById } from '../../src/content/puzzles';
 import { countPuzzleSolutions } from '../../src/content/solutionValidator';
 
@@ -15,28 +19,35 @@ describe('embedded content', () => {
     expect(CONTENT_VALIDATION).toEqual({ valid: true, errors: [] });
   });
 
-  it('contains fifty generated campaign levels that progress up to nine by nine', () => {
+  it('contains five zones of fifty generated levels that ramp up to nine by nine', () => {
     const puzzles = CAMPAIGN_PUZZLE_IDS.map((id) => getPuzzleById(id));
     const definedPuzzles = puzzles.filter(
       (puzzle): puzzle is NonNullable<typeof puzzle> => puzzle !== undefined,
     );
+    const levelCount = CAMPAIGN_ZONE_COUNT * CAMPAIGN_LEVELS_PER_ZONE;
 
-    expect(CAMPAIGN_PUZZLE_IDS).toHaveLength(50);
-    expect(new Set(CAMPAIGN_PUZZLE_IDS).size).toBe(50);
+    expect(levelCount).toBe(250);
+    expect(CAMPAIGN_PUZZLE_IDS).toHaveLength(levelCount);
+    expect(new Set(CAMPAIGN_PUZZLE_IDS).size).toBe(levelCount);
     expect(CAMPAIGN_PUZZLE_IDS[0]).toBe('campaign-01');
     expect(CAMPAIGN_PUZZLE_IDS[49]).toBe('campaign-50');
-    expect(definedPuzzles).toHaveLength(50);
+    expect(CAMPAIGN_PUZZLE_IDS[249]).toBe('campaign-250');
+    expect(definedPuzzles).toHaveLength(levelCount);
     expect(definedPuzzles[0]).toMatchObject({ rows: 3, columns: 3 });
-    expect(definedPuzzles[49]).toMatchObject({ rows: 9, columns: 9 });
-    expect(
-      definedPuzzles.every((puzzle) => puzzle.rows <= 9 && puzzle.columns <= 9),
-    ).toBe(true);
+    expect(definedPuzzles[249]).toMatchObject({ rows: 9, columns: 9 });
     const largestDimensions = definedPuzzles.map((puzzle) =>
       Math.max(puzzle.rows, puzzle.columns),
     );
-    expect(largestDimensions).toEqual(
-      [...largestDimensions].sort((first, second) => first - second),
-    );
+    for (let zone = 0; zone < CAMPAIGN_ZONE_COUNT; zone += 1) {
+      const zoneDimensions = largestDimensions.slice(
+        zone * CAMPAIGN_LEVELS_PER_ZONE,
+        (zone + 1) * CAMPAIGN_LEVELS_PER_ZONE,
+      );
+      // Every zone starts one size above the previous one and ramps up from there.
+      expect(Math.min(...zoneDimensions)).toBe(3 + zone);
+      expect(Math.max(...zoneDimensions)).toBe(Math.min(9, 3 + zone + 3));
+      expect(zoneDimensions[0]).toBeLessThan(zoneDimensions[zoneDimensions.length - 1]!);
+    }
     definedPuzzles.forEach((puzzle) => {
       expect(puzzle.forcedCells).toHaveLength(2);
       const forcedCellKeys = (puzzle.forcedCells ?? []).map(

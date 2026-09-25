@@ -1,7 +1,7 @@
 import { createInitialGrid } from '../../src/game/rules';
 import { railCell } from '../../src/game/types';
 import { getMostObviousHint } from '../../src/content/hints';
-import { PUZZLES } from '../../src/content/puzzles';
+import { getCampaignPuzzles } from '../../src/content/puzzles';
 import { findPuzzleSolutions } from '../../src/content/solutionValidator';
 import type { PuzzleDefinition } from '../../src/game/types';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
@@ -191,7 +191,7 @@ describe('puzzle hints', () => {
   });
 
   it('can produce a hint for every embedded puzzle', () => {
-    for (const puzzle of PUZZLES) {
+    for (const puzzle of getCampaignPuzzles()) {
       const hint = getMostObviousHint(puzzle, createInitialGrid(puzzle));
       expect(hint.explanation.length).toBeGreaterThan(20);
       expect(hint.title).not.toBe('Le trajet est bloqué');
