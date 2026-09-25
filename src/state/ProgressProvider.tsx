@@ -8,7 +8,9 @@ import React, {
   useState,
 } from 'react';
 
+import { AppLanguage } from '../app/locale';
 import {
+  AppSettings,
   DailyDraft,
   ProgressDocument,
   SavedDraft,
@@ -17,6 +19,7 @@ import {
   saveProgress,
 } from '../storage/progressStorage';
 import { Grid } from '../game/types';
+import { updateDailyBestTime } from '../game/dailyProgress';
 
 type ProgressContextValue = {
   progress: ProgressDocument;
@@ -31,11 +34,17 @@ type ProgressContextValue = {
     grid: Grid,
     startedAtMs: number,
   ) => Promise<boolean>;
-  completeDaily: (date: string, puzzleId: string) => Promise<boolean>;
+  completeDaily: (
+    date: string,
+    puzzleId: string,
+    durationMs: number,
+  ) => Promise<boolean>;
   getCampaignDraft: (puzzleId: string) => SavedDraft | undefined;
   getDailyDraft: (date: string, puzzleId: string) => DailyDraft | undefined;
   isCampaignCompleted: (puzzleId: string) => boolean;
   isDailyCompleted: (date: string) => boolean;
+  setLanguage: (language: AppLanguage) => Promise<boolean>;
+  setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
 };
 
 const ProgressContext = createContext<ProgressContextValue | undefined>(undefined);
@@ -156,7 +165,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   );
 
   const completeDaily = useCallback(
-    async (date: string, puzzleId: string) => {
+    async (date: string, puzzleId: string, durationMs: number) => {
       const current = progressRef.current;
       const next: ProgressDocument = {
         ...current,
@@ -165,8 +174,40 @@ export function ProgressProvider({ children }: PropsWithChildren) {
           ...current.completedDaily,
           [date]: puzzleId,
         },
+        dailyBestTimes: updateDailyBestTime(
+          current.dailyBestTimes,
+          date,
+          durationMs,
+        ),
       };
       return await commit(next);
+    },
+    [commit],
+  );
+
+  const setLanguage = useCallback(
+    async (language: AppLanguage) => {
+      const current = progressRef.current;
+      if (current.settings.language === language) {
+        return true;
+      }
+      const settings: AppSettings = { ...current.settings, language };
+      return await commit({ ...current, settings });
+    },
+    [commit],
+  );
+
+  const setVibrationEnabled = useCallback(
+    async (enabled: boolean) => {
+      const current = progressRef.current;
+      if (current.settings.vibrationEnabled === enabled) {
+        return true;
+      }
+      const settings: AppSettings = {
+        ...current.settings,
+        vibrationEnabled: enabled,
+      };
+      return await commit({ ...current, settings });
     },
     [commit],
   );
@@ -188,6 +229,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     isCampaignCompleted: (puzzleId) =>
       progress.completedCampaignIds.includes(puzzleId),
     isDailyCompleted: (date) => Boolean(progress.completedDaily[date]),
+    setLanguage,
+    setVibrationEnabled,
   };
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

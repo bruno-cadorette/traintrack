@@ -207,13 +207,18 @@ export function drawPathGrid(
     if (!isRailCell(lastCell) || !hasConnection(lastCell, incoming)) {
       return grid;
     }
+  } else if (lastCell?.kind === 'placeholder') {
+    if (lastCell.incoming !== incoming) {
+      nextGrid[lastIndex] = {
+        kind: 'rail',
+        connections: [lastCell.incoming, incoming],
+      };
+    }
   } else if (
     lastCell?.kind !== 'rail' ||
     !hasConnection(lastCell, incoming)
   ) {
-    if (lastCell?.kind !== 'placeholder' || lastCell.incoming !== incoming) {
-      nextGrid[lastIndex] = { kind: 'placeholder', incoming };
-    }
+    nextGrid[lastIndex] = { kind: 'placeholder', incoming };
   }
 
   return gridsEqual(grid, nextGrid) ? grid : nextGrid;

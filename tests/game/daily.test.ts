@@ -1,25 +1,26 @@
 import {
   calendarDayNumber,
-  daysBetween,
   getLocalDateKey,
-  selectDailyPuzzleId,
+  isDateKey,
+  positiveModulo,
 } from '../../src/game/daily';
 
-describe('daily puzzle selection', () => {
-  const ids = ['one', 'two', 'three'];
-
-  it('cycles deterministically from the reference date', () => {
-    expect(selectDailyPuzzleId('2025-01-01', ids, '2025-01-01')).toBe('one');
-    expect(selectDailyPuzzleId('2025-01-02', ids, '2025-01-01')).toBe('two');
-    expect(selectDailyPuzzleId('2025-01-04', ids, '2025-01-01')).toBe('one');
-  });
-
-  it('handles dates before the reference and leap years', () => {
-    expect(daysBetween('2025-01-01', '2024-12-31')).toBe(-1);
-    expect(daysBetween('2024-02-28', '2024-03-01')).toBe(2);
+describe('daily puzzle date helpers', () => {
+  it('uses Gregorian calendar dates, including leap years', () => {
+    expect(calendarDayNumber('2024-03-01') - calendarDayNumber('2024-02-28')).toBe(2);
     expect(calendarDayNumber('2024-02-29')).toBe(
       calendarDayNumber('2024-02-28') + 1,
     );
+  });
+
+  it('validates ISO date keys', () => {
+    expect(isDateKey('2024-02-29')).toBe(true);
+    expect(isDateKey('2025-02-29')).toBe(false);
+    expect(isDateKey('2025-2-09')).toBe(false);
+  });
+
+  it('normalizes negative modulo values for dates before the epoch', () => {
+    expect(positiveModulo(-1, 3)).toBe(2);
   });
 
   it('uses the local calendar date', () => {

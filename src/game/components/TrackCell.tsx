@@ -2,6 +2,12 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import {
+  AppLanguage,
+  DEFAULT_LANGUAGE,
+  TranslationKey,
+  t,
+} from '../../app/locale';
 import { theme } from '../../app/theme';
 import { RailArtwork, railShapeFromConnections } from './RailArtwork';
 import { CellState, Direction, Position } from '../types';
@@ -14,6 +20,7 @@ type TrackCellProps = {
   invalid?: boolean;
   cancelable?: boolean;
   endpoint?: 'entry' | 'exit';
+  language?: AppLanguage;
   onPress: () => void;
   onDragStart?: (
     pageX: number,
@@ -25,27 +32,40 @@ type TrackCellProps = {
   onDragEnd?: (cancelled: boolean) => void;
 };
 
-const directionLabels: Record<Direction, string> = {
-  north: 'le haut',
-  east: 'la droite',
-  south: 'le bas',
-  west: 'la gauche',
+const DIRECTION_KEYS: Record<Direction, TranslationKey> = {
+  north: 'directionNorth',
+  east: 'directionEast',
+  south: 'directionSouth',
+  west: 'directionWest',
 };
 
-function cellDescription(cell: CellState): string {
+const CONNECTION_KEYS: Record<Direction, TranslationKey> = {
+  north: 'connectionNorth',
+  east: 'connectionEast',
+  south: 'connectionSouth',
+  west: 'connectionWest',
+};
+
+function cellDescription(cell: CellState, language: AppLanguage): string {
   if (cell.kind === 'empty') {
-    return 'case marquée vide';
+    return t(language, 'cellEmpty');
   }
   if (cell.kind === 'unknown') {
-    return 'case indéterminée';
+    return t(language, 'cellUnknown');
   }
   if (cell.kind === 'uncertain') {
-    return 'case marquée incertaine';
+    return t(language, 'cellUncertain');
   }
   if (cell.kind === 'placeholder') {
-    return `chemin provisoire entrant par ${directionLabels[cell.incoming]}`;
+    return t(language, 'cellPlaceholder', {
+      direction: t(language, DIRECTION_KEYS[cell.incoming]),
+    });
   }
-  return `rail ${cell.connections.join('-')}`;
+  return t(language, 'cellRail', {
+    connections: cell.connections
+      .map((direction) => t(language, CONNECTION_KEYS[direction]))
+      .join('-'),
+  });
 }
 
 export function TrackCell({
@@ -56,6 +76,7 @@ export function TrackCell({
   invalid = false,
   cancelable = true,
   endpoint,
+  language = DEFAULT_LANGUAGE,
   onPress,
   onDragStart,
   onDragMove,
@@ -63,13 +84,17 @@ export function TrackCell({
 }: TrackCellProps) {
   const endpointLabel = endpoint
     ? endpoint === 'entry'
-      ? 'entrée'
-      : 'sortie'
+      ? t(language, 'entry')
+      : t(language, 'exit')
     : '';
-  const label = `Ligne ${position.row + 1}, colonne ${position.column + 1}, ${cellDescription(
-    cell,
-  )}${endpointLabel ? `, ${endpointLabel}` : ''}${fixed ? ', case imposée' : ''}${
-    invalid ? ', rail incompatible avec une case voisine' : ''
+  const label = `${t(language, 'rowLabel', { row: position.row + 1 })}, ${t(
+    language,
+    'columnLabel',
+    { column: position.column + 1 },
+  )}, ${cellDescription(cell, language)}${endpointLabel ? `, ${endpointLabel}` : ''}${
+    fixed ? `, ${t(language, 'fixedCell')}` : ''
+  }${
+    invalid ? `, ${t(language, 'invalidRail')}` : ''
   }`;
   const overlayStrokeWidth = (Math.max(2, size * 0.035) / size) * 100;
   const uncertaintyFontSize = Math.min(24, Math.max(16, size * 0.34));

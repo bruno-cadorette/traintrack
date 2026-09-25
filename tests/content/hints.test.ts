@@ -22,6 +22,14 @@ describe('puzzle hints', () => {
     expect(hint.explanation).toContain('entièrement parcourue');
   });
 
+  it('returns an English hint when English is selected', () => {
+    const puzzle = getPuzzle('yard-01');
+    const hint = getMostObviousHint(puzzle, createInitialGrid(puzzle), 'en');
+
+    expect(hint.title).toBe('A track piece is required here');
+    expect(hint.explanation).toContain('Row 1 calls for 3 track pieces across 3 cells');
+  });
+
   it('uses a zero column clue to explain where no rail can go', () => {
     const puzzle = getPuzzle('switch-02');
     const hint = getMostObviousHint(puzzle, createInitialGrid(puzzle));

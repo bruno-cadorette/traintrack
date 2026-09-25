@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { AppLanguage, DEFAULT_LANGUAGE } from '../app/locale';
 import { isDateKey } from '../game/daily';
 import { CellState, Grid, RailConnections } from '../game/types';
 import { isDirection, isValidConnections } from '../game/rules';
 
 export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v1';
-export const PROGRESS_VERSION = 1 as const;
+export const PROGRESS_VERSION = 2 as const;
 
 export type SavedDraft = {
   puzzleId: string;
@@ -19,10 +20,22 @@ export type DailyDraft = SavedDraft & {
 
 export type ProgressDocument = {
   version: typeof PROGRESS_VERSION;
+  settings: AppSettings;
   completedCampaignIds: string[];
   campaignDrafts: Record<string, SavedDraft>;
   dailyDraft: DailyDraft | null;
   completedDaily: Record<string, string>;
+  dailyBestTimes: Record<string, number>;
+};
+
+export type AppSettings = {
+  language: AppLanguage;
+  vibrationEnabled: boolean;
+};
+
+export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
+  language: DEFAULT_LANGUAGE,
+  vibrationEnabled: true,
 };
 
 export type StorageLike = Pick<
@@ -40,10 +53,12 @@ export type ProgressLoadResult = {
 export function createEmptyProgress(): ProgressDocument {
   return {
     version: PROGRESS_VERSION,
+    settings: { ...DEFAULT_APP_SETTINGS },
     completedCampaignIds: [],
     campaignDrafts: {},
     dailyDraft: null,
     completedDaily: {},
+    dailyBestTimes: {},
   };
 }
 
@@ -124,6 +139,36 @@ function parseCompletedIds(value: unknown): string[] {
   );
 }
 
+function parseAppSettings(value: unknown): {
+  settings: AppSettings;
+  recovered: boolean;
+} {
+  if (value === undefined) {
+    return { settings: { ...DEFAULT_APP_SETTINGS }, recovered: false };
+  }
+
+  if (!isRecord(value)) {
+    return { settings: { ...DEFAULT_APP_SETTINGS }, recovered: true };
+  }
+
+  const hasValidLanguage = value.language === 'fr' || value.language === 'en';
+  const hasValidVibration = typeof value.vibrationEnabled === 'boolean';
+  return {
+    settings: {
+      language:
+        value.language === 'en'
+          ? 'en'
+          : value.language === 'fr'
+            ? 'fr'
+            : DEFAULT_APP_SETTINGS.language,
+      vibrationEnabled: typeof value.vibrationEnabled === 'boolean'
+        ? value.vibrationEnabled
+        : DEFAULT_APP_SETTINGS.vibrationEnabled,
+    },
+    recovered: !hasValidLanguage || !hasValidVibration,
+  };
+}
+
 function parseCompletedDaily(value: unknown): Record<string, string> {
   if (!isRecord(value)) {
     return {};
@@ -137,12 +182,45 @@ function parseCompletedDaily(value: unknown): Record<string, string> {
   return result;
 }
 
+function parseDailyBestTimes(
+  value: unknown,
+  completedDaily: Record<string, string>,
+  isLegacyDocument: boolean,
+): { dailyBestTimes: Record<string, number>; recovered: boolean } {
+  if (value === undefined && isLegacyDocument) {
+    return { dailyBestTimes: {}, recovered: false };
+  }
+  if (!isRecord(value)) {
+    return { dailyBestTimes: {}, recovered: true };
+  }
+
+  const dailyBestTimes: Record<string, number> = {};
+  let recovered = false;
+  for (const [date, durationMs] of Object.entries(value)) {
+    if (
+      isDateKey(date) &&
+      completedDaily[date] &&
+      typeof durationMs === 'number' &&
+      Number.isFinite(durationMs) &&
+      durationMs >= 0
+    ) {
+      dailyBestTimes[date] = durationMs;
+    } else {
+      recovered = true;
+    }
+  }
+  return { dailyBestTimes, recovered };
+}
+
 export function parseProgress(value: unknown): {
   document: ProgressDocument;
   recovered: boolean;
   warning?: string;
 } {
-  if (!isRecord(value) || value.version !== PROGRESS_VERSION) {
+  if (
+    !isRecord(value) ||
+    (value.version !== 1 && value.version !== PROGRESS_VERSION)
+  ) {
     return {
       document: createEmptyProgress(),
       recovered: false,
@@ -150,7 +228,8 @@ export function parseProgress(value: unknown): {
     };
   }
 
-  let recovered = false;
+  const parsedSettings = parseAppSettings(value.settings);
+  let recovered = parsedSettings.recovered;
   const completedCampaignIds = parseCompletedIds(value.completedCampaignIds);
   if (!Array.isArray(value.completedCampaignIds)) {
     recovered = true;
@@ -180,14 +259,22 @@ export function parseProgress(value: unknown): {
   if (!isRecord(value.completedDaily)) {
     recovered = true;
   }
+  const parsedDailyBestTimes = parseDailyBestTimes(
+    value.dailyBestTimes,
+    completedDaily,
+    value.version === 1,
+  );
+  recovered ||= parsedDailyBestTimes.recovered;
 
   return {
     document: {
       version: PROGRESS_VERSION,
+      settings: parsedSettings.settings,
       completedCampaignIds,
       campaignDrafts,
       dailyDraft,
       completedDaily,
+      dailyBestTimes: parsedDailyBestTimes.dailyBestTimes,
     },
     recovered,
     ...(recovered

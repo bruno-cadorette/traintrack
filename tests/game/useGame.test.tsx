@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 
 import { PUZZLES } from '../../src/content/puzzles';
 import { createGameState } from '../../src/game/reducer';
@@ -7,6 +8,11 @@ import { useGame } from '../../src/game/useGame';
 import { createEmptyProgress } from '../../src/storage/progressStorage';
 import { useProgress } from '../../src/state/ProgressProvider';
 
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: { Light: 'light' },
+  impactAsync: jest.fn(async () => undefined),
+}));
+
 jest.mock('../../src/state/ProgressProvider', () => ({
   useProgress: jest.fn(),
 }));
@@ -14,6 +20,7 @@ jest.mock('../../src/state/ProgressProvider', () => ({
 const mockedUseProgress = jest.mocked(useProgress);
 
 beforeEach(() => {
+  jest.mocked(Haptics.impactAsync).mockClear();
   mockedUseProgress.mockReturnValue({
     progress: createEmptyProgress(),
     isLoading: false,
@@ -27,6 +34,8 @@ beforeEach(() => {
     getDailyDraft: () => undefined,
     isCampaignCompleted: () => false,
     isDailyCompleted: () => false,
+    setLanguage: jest.fn(async () => true),
+    setVibrationEnabled: jest.fn(async () => true),
   });
 });
 
@@ -50,8 +59,69 @@ describe('useGame', () => {
     act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
 
     expect(result.current.state.grid[1]?.kind).toBe('rail');
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(
+      Haptics.ImpactFeedbackStyle.Light,
+    );
     expect(analyzeGrid).toHaveBeenCalledTimes(1);
     analyzeGrid.mockRestore();
+  });
+
+  it('vibre uniquement quand la pose ou l’effacement modifie la case', async () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      result.current.dispatch({ type: 'selectTool', tool: 'erase' });
+      result.current.dispatch({ type: 'paintCell', index: 1 });
+    });
+
+    expect(result.current.state.grid[1]?.kind).toBe('unknown');
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('respecte le réglage qui désactive la vibration', async () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    const progress = createEmptyProgress();
+    progress.settings.vibrationEnabled = false;
+    mockedUseProgress.mockReturnValue({
+      progress,
+      isLoading: false,
+      storageError: null,
+      saveCampaignDraft: jest.fn(async () => true),
+      completeCampaign: jest.fn(async () => true),
+      prepareDailySession: jest.fn(async () => true),
+      saveDailyDraft: jest.fn(async () => true),
+      completeDaily: jest.fn(async () => true),
+      getCampaignDraft: () => undefined,
+      getDailyDraft: () => undefined,
+      isCampaignCompleted: () => false,
+      isDailyCompleted: () => false,
+      setLanguage: jest.fn(async () => true),
+      setVibrationEnabled: jest.fn(async () => true),
+    });
+
+    const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
   });
 
   it('restores and saves the daily timer start with the draft', async () => {
@@ -80,6 +150,8 @@ describe('useGame', () => {
       }),
       isCampaignCompleted: () => false,
       isDailyCompleted: () => false,
+      setLanguage: jest.fn(async () => true),
+      setVibrationEnabled: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
@@ -95,5 +167,43 @@ describe('useGame', () => {
       expect.any(Array),
       startedAtMs,
     );
+  });
+
+  it('records the daily completion time from the saved session start', async () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    const date = '2025-01-01';
+    const now = jest.spyOn(Date, 'now').mockReturnValue(10000);
+    const completeDaily = jest.fn(async () => true);
+    mockedUseProgress.mockReturnValue({
+      progress: createEmptyProgress(),
+      isLoading: false,
+      storageError: null,
+      saveCampaignDraft: jest.fn(async () => true),
+      completeCampaign: jest.fn(async () => true),
+      prepareDailySession: jest.fn(async () => true),
+      saveDailyDraft: jest.fn(async () => true),
+      completeDaily,
+      getCampaignDraft: () => undefined,
+      getDailyDraft: () => undefined,
+      isCampaignCompleted: () => false,
+      isDailyCompleted: () => false,
+      setLanguage: jest.fn(async () => true),
+      setVibrationEnabled: jest.fn(async () => true),
+    });
+
+    const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    now.mockReturnValue(15000);
+    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+
+    expect(completeDaily).toHaveBeenCalledTimes(1);
+    expect(completeDaily).toHaveBeenCalledWith(date, puzzle.id, 5000);
+    expect(result.current.dailyCompletionDurationMs).toBe(5000);
   });
 });

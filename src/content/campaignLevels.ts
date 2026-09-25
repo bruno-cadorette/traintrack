@@ -3,7 +3,6 @@ export type CampaignLevel = {
   rows: number;
   columns: number;
   difficulty: 'Facile' | 'Moyen' | 'Difficile';
-  forcedCheckpointCount: number;
   seed: number;
 };
 
@@ -17,6 +16,9 @@ const SIZE_VARIATIONS = [
   [1, 1],
 ] as const;
 
+// Bump this base to regenerate the campaign with a new deterministic route set.
+const CAMPAIGN_SEED_BASE = 0x54520200;
+
 export const CAMPAIGN_LEVELS: readonly CampaignLevel[] = Array.from(
   { length: 50 },
   (_, index) => {
@@ -25,11 +27,6 @@ export const CAMPAIGN_LEVELS: readonly CampaignLevel[] = Array.from(
     const rows = Math.min(9, size + variation[0]);
     const columns = Math.min(9, size + variation[1]);
     const maxDimension = Math.max(rows, columns);
-    // The extra checkpoint keeps the largest generated boards uniquely solvable.
-    const forcedCheckpointCount = Math.max(
-      0,
-      2 * (maxDimension - 3) + (maxDimension === 9 ? 1 : 0),
-    );
 
     return {
       id: `campaign-${String(index + 1).padStart(2, '0')}`,
@@ -37,8 +34,7 @@ export const CAMPAIGN_LEVELS: readonly CampaignLevel[] = Array.from(
       columns,
       difficulty:
         maxDimension <= 4 ? 'Facile' : maxDimension <= 6 ? 'Moyen' : 'Difficile',
-      forcedCheckpointCount,
-      seed: 0x54520000 + index,
+      seed: CAMPAIGN_SEED_BASE + index,
     };
   },
 );

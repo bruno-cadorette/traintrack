@@ -1,8 +1,10 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Modal,
   Pressable,
+  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -13,6 +15,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { RootStackParamList } from '../app/navigation';
+import {
+  AppLanguage,
+  DEFAULT_LANGUAGE,
+  TranslationKey,
+  t,
+  translateStorageError,
+} from '../app/locale';
 import { theme } from '../app/theme';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
 import { getMostObviousHint } from '../content/hints';
@@ -21,16 +30,17 @@ import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { RailArtwork } from '../game/components/RailArtwork';
 import { GameAction, RailShape } from '../game/types';
 import { useGame } from '../game/useGame';
+import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
 
-const SHAPE_LABELS: Record<RailShape, string> = {
-  horizontal: 'Horizontal',
-  vertical: 'Vertical',
-  'north-east': 'Virage nord-est',
-  'east-south': 'Virage est-sud',
-  'south-west': 'Virage sud-ouest',
-  'west-north': 'Virage ouest-nord',
+const SHAPE_LABEL_KEYS: Record<RailShape, TranslationKey> = {
+  horizontal: 'horizontal',
+  vertical: 'vertical',
+  'north-east': 'northEast',
+  'east-south': 'eastSouth',
+  'south-west': 'southWest',
+  'west-north': 'westNorth',
 };
 
 function formatTimer(durationMs: number): string {
@@ -46,11 +56,21 @@ function formatTimer(durationMs: number): string {
     : `${paddedMinutes}:${paddedSeconds}`;
 }
 
-function formatDuration(durationMs: number): string {
+function formatDuration(
+  durationMs: number,
+  language: AppLanguage = DEFAULT_LANGUAGE,
+): string {
   const totalSeconds = Math.floor(Math.max(0, durationMs) / 1000);
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
+
+  if (language === 'en') {
+    if (hours > 0) {
+      return `${hours} hr ${minutes} min ${seconds} sec`;
+    }
+    return minutes > 0 ? `${minutes} min ${seconds} sec` : `${seconds} sec`;
+  }
 
   if (hours > 0) {
     return `${hours} h ${minutes} min ${seconds} s`;
@@ -235,21 +255,25 @@ function ActionButton({
   );
 }
 
-function UnknownPuzzle({ navigation, puzzleId }: Props & { puzzleId: string }) {
+function UnknownPuzzle({
+  navigation,
+  puzzleId,
+  language,
+}: Props & { puzzleId: string; language: AppLanguage }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.recoverableState}>
-        <Text style={styles.eyebrow}>PARTIE INDISPONIBLE</Text>
-        <Text style={styles.title}>Ce puzzle n’existe plus.</Text>
+        <Text style={styles.eyebrow}>{t(language, 'unknownPuzzleEyebrow')}</Text>
+        <Text style={styles.title}>{t(language, 'unknownPuzzleTitle')}</Text>
         <Text style={styles.subtitle}>
-          L’identifiant « {puzzleId} » est inconnu. Votre progression locale n’a pas été modifiée.
+          {t(language, 'unknownPuzzleMessage', { id: puzzleId })}
         </Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => navigation.navigate('Home')}
           style={styles.primaryButton}
         >
-          <Text style={styles.primaryButtonText}>Retour au menu</Text>
+          <Text style={styles.primaryButtonText}>{t(language, 'backToMenu')}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -263,11 +287,17 @@ function GameContent({
 }: Props & { puzzle: NonNullable<ReturnType<typeof getPuzzleById>> }) {
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
+  const preferences = useProgress();
+  const language = preferences.progress.settings.language;
+  const vibrationEnabled = preferences.progress.settings.vibrationEnabled;
+  const [showHelp, setShowHelp] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [activeHint, setActiveHint] = useState<ReturnType<typeof getMostObviousHint> | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [solvedElapsedMs, setSolvedElapsedMs] = useState<number | null>(null);
-  const { width } = useWindowDimensions();
+  const dailySummaryNavigationRequestedRef = useRef(false);
+  const { height, width } = useWindowDimensions();
   const headerButtonSize = width < 380 ? 40 : 48;
   const headerGap = headerButtonSize === 48 ? 8 : 6;
   const headerSlotWidth = headerButtonSize * 2 + headerGap;
@@ -288,29 +318,75 @@ function GameContent({
   }, [game.analysis.isSolved, game.dailyStartedAtMs, game.isReady, mode]);
 
   useEffect(() => {
-    if (game.analysis.isSolved) {
-      if (mode === 'daily') {
-        const finishedAtMs = Date.now();
-        const startedAtMs = game.dailyStartedAtMs ?? finishedAtMs;
-        const durationMs = Math.max(0, finishedAtMs - startedAtMs);
-        setElapsedMs(durationMs);
-        setSolvedElapsedMs(durationMs);
-      }
-      setShowResult(true);
+    if (!game.analysis.isSolved) {
+      dailySummaryNavigationRequestedRef.current = false;
+      return;
     }
-  }, [game.analysis.isSolved, game.dailyStartedAtMs, mode]);
+
+    if (mode === 'daily' && date) {
+      if (
+        game.dailyCompletionDurationMs === null ||
+        dailySummaryNavigationRequestedRef.current
+      ) {
+        return;
+      }
+      dailySummaryNavigationRequestedRef.current = true;
+      navigation.replace('DailySummary', {
+        date,
+        puzzleId: puzzle.id,
+        durationMs: game.dailyCompletionDurationMs,
+      });
+      return;
+    }
+
+    if (mode === 'daily') {
+      const finishedAtMs = Date.now();
+      const startedAtMs = game.dailyStartedAtMs ?? finishedAtMs;
+      const durationMs =
+        game.dailyCompletionDurationMs ??
+        Math.max(0, finishedAtMs - startedAtMs);
+      setElapsedMs(durationMs);
+      setSolvedElapsedMs(durationMs);
+    }
+    setShowResult(true);
+  }, [
+    date,
+    game.analysis.isSolved,
+    game.dailyCompletionDurationMs,
+    game.dailyStartedAtMs,
+    mode,
+    navigation,
+    puzzle.id,
+  ]);
 
   const send = (action: GameAction) => game.dispatch(action);
   const resultElapsedMs = solvedElapsedMs ?? elapsedMs;
-  const formattedResultDuration = formatDuration(resultElapsedMs);
+  const formattedResultDuration = formatDuration(resultElapsedMs, language);
   const nextPuzzleId = mode === 'campaign' ? getNextCampaignPuzzleId(puzzle.id) : undefined;
   const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id as (typeof CAMPAIGN_PUZZLE_IDS)[number]) + 1;
+
+  const confirmRestart = () => {
+    Alert.alert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
+      { text: t(language, 'cancel'), style: 'cancel' },
+      {
+        text: t(language, 'reset'),
+        style: 'destructive',
+        onPress: () => {
+          setShowSettings(false);
+          setShowResult(false);
+          setSolvedElapsedMs(null);
+          setElapsedMs(0);
+          send({ type: 'restart' });
+        },
+      },
+    ]);
+  };
 
   if (!game.isReady) {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.loadingState}>
-          <Text style={styles.subtitle}>Chargement de la partie…</Text>
+          <Text style={styles.subtitle}>{t(language, 'loadingGame')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -322,7 +398,7 @@ function GameContent({
         <View style={styles.gameHeader}>
           <View style={[styles.headerSide, { width: headerSlotWidth }]}>
             <IconButton
-              accessibilityLabel="Retour à l’écran précédent"
+              accessibilityLabel={t(language, 'previousScreen')}
               icon="back"
               onPress={() => navigation.goBack()}
               size={headerButtonSize}
@@ -333,7 +409,9 @@ function GameContent({
             style={[styles.headerTitle, { left: headerSlotWidth, right: headerSlotWidth }]}
           >
             <Text numberOfLines={1} style={styles.gameTitle}>
-              {mode === 'daily' ? date : `NIVEAU ${campaignLevel}`}
+              {mode === 'daily'
+                ? date
+                : t(language, 'levelTitle', { level: campaignLevel })}
             </Text>
             <Text style={styles.metadataText}>
               {puzzle.rows}×{puzzle.columns}
@@ -347,15 +425,15 @@ function GameContent({
             ]}
           >
             <IconButton
-              accessibilityLabel="Aide"
+              accessibilityLabel={t(language, 'help')}
               icon="help"
-              onPress={() => {}}
+              onPress={() => setShowHelp(true)}
               size={headerButtonSize}
             />
             <IconButton
-              accessibilityLabel="Configuration"
+              accessibilityLabel={t(language, 'settings')}
               icon="settings"
-              onPress={() => {}}
+              onPress={() => setShowSettings(true)}
               size={headerButtonSize}
             />
           </View>
@@ -364,10 +442,12 @@ function GameContent({
         {mode === 'daily' ? (
           <View
             accessible
-            accessibilityLabel={`Temps écoulé : ${formatTimer(elapsedMs)}`}
+            accessibilityLabel={t(language, 'elapsedTimeAccessibility', {
+              time: formatTimer(elapsedMs),
+            })}
             style={styles.dailyTimer}
           >
-            <Text style={styles.dailyTimerLabel}>TEMPS</Text>
+            <Text style={styles.dailyTimerLabel}>{t(language, 'time')}</Text>
             <Text style={styles.dailyTimerValue}>{formatTimer(elapsedMs)}</Text>
           </View>
         ) : null}
@@ -376,19 +456,23 @@ function GameContent({
           <PuzzleBoard
             analysis={game.analysis}
             grid={game.state.grid}
+            language={language}
             onDragPath={(indices) => send({ type: 'drawPath', indices })}
             onCellPress={(index) => send({ type: 'paintCell', index })}
             onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
             puzzle={puzzle}
             selectedTool={game.state.selectedTool}
+            vibrationEnabled={vibrationEnabled}
           />
         </View>
 
         <View style={styles.toolbox}>
           <View style={styles.toolRow}>
             <ToolButton
-              accessibilityLabel={`Rail ${SHAPE_LABELS[game.state.railShape]}. Appuyer pour changer de rail`}
-              caption="Rail"
+              accessibilityLabel={t(language, 'railToolAccessibility', {
+                shape: t(language, SHAPE_LABEL_KEYS[game.state.railShape]),
+              })}
+              caption={t(language, 'railCaption')}
               icon={
                 <RailShapeIcon
                   selected={game.state.selectedTool === 'rail'}
@@ -399,22 +483,22 @@ function GameContent({
               selected={game.state.selectedTool === 'rail'}
             />
             <ToolButton
-              accessibilityLabel="Marquer la case à définir"
-              caption="À définir"
+              accessibilityLabel={t(language, 'uncertainToolAccessibility')}
+              caption={t(language, 'uncertainCaption')}
               icon={<UtilityGlyph kind="uncertain" />}
               onPress={() => send({ type: 'selectTool', tool: 'uncertain' })}
               selected={game.state.selectedTool === 'uncertain'}
             />
             <ToolButton
-              accessibilityLabel="Marquer la case comme vide"
-              caption="Vide"
+              accessibilityLabel={t(language, 'emptyToolAccessibility')}
+              caption={t(language, 'emptyCaption')}
               icon={<UtilityGlyph kind="empty" />}
               onPress={() => send({ type: 'selectTool', tool: 'empty' })}
               selected={game.state.selectedTool === 'empty'}
             />
             <ToolButton
-              accessibilityLabel="Effacer la case sélectionnée"
-              caption="Effacer"
+              accessibilityLabel={t(language, 'eraseToolAccessibility')}
+              caption={t(language, 'eraseCaption')}
               icon={<UtilityGlyph kind="erase" />}
               onPress={() => send({ type: 'selectTool', tool: 'erase' })}
               selected={game.state.selectedTool === 'erase'}
@@ -425,27 +509,210 @@ function GameContent({
             <ActionButton
               disabled={!game.canUndo}
               icon="undo"
-              label="Annuler"
+              label={t(language, 'undo')}
               onPress={() => send({ type: 'undo' })}
             />
             <ActionButton
               disabled={!game.canRedo}
               icon="redo"
-              label="Rétablir"
+              label={t(language, 'redo')}
               onPress={() => send({ type: 'redo' })}
             />
             <ActionButton
               icon="hint"
-              label="Indice"
-              onPress={() => setActiveHint(getMostObviousHint(puzzle, game.state.grid))}
+              label={t(language, 'hint')}
+              onPress={() =>
+                setActiveHint(getMostObviousHint(puzzle, game.state.grid, language))
+              }
             />
           </View>
         </View>
 
         {game.hasStorageError ? (
-          <Text style={styles.storageWarning}>{game.hasStorageError}</Text>
+          <Text style={styles.storageWarning}>
+            {translateStorageError(game.hasStorageError, language)}
+          </Text>
         ) : null}
       </View>
+
+      <Modal
+        accessibilityViewIsModal
+        animationType="fade"
+        onRequestClose={() => setShowHelp(false)}
+        transparent
+        visible={showHelp}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.helpCard, { maxHeight: height * 0.86 }]}>
+            <ScrollView
+              contentContainerStyle={styles.helpContent}
+              showsVerticalScrollIndicator={false}
+              style={styles.helpScrollView}
+            >
+              <View style={styles.helpHeader}>
+                <View style={styles.helpBadge}>
+                  <HudIcon color={theme.gameHud.tealDark} name="help" size={24} />
+                </View>
+                <Text style={styles.helpEyebrow}>{t(language, 'guideEyebrow')}</Text>
+                <Text style={styles.helpTitle}>{t(language, 'rulesTitle')}</Text>
+              </View>
+
+              <View style={styles.helpSection}>
+                <Text style={styles.helpSectionTitle}>{t(language, 'objectiveTitle')}</Text>
+                <Text style={styles.helpText}>{t(language, 'objectiveBody')}</Text>
+              </View>
+
+              <View style={styles.helpSection}>
+                <Text style={styles.helpSectionTitle}>{t(language, 'readCluesTitle')}</Text>
+                <Text style={styles.helpText}>{t(language, 'readCluesBody')}</Text>
+              </View>
+
+              <View style={styles.helpSection}>
+                <Text style={styles.helpSectionTitle}>{t(language, 'placeRailsTitle')}</Text>
+                <Text style={styles.helpText}>{t(language, 'placeRailsBody')}</Text>
+              </View>
+
+              <View style={styles.helpSection}>
+                <Text style={styles.helpSectionTitle}>{t(language, 'dragTitle')}</Text>
+                <Text style={styles.helpText}>{t(language, 'dragBody')}</Text>
+              </View>
+
+              <View style={styles.helpSection}>
+                <Text style={styles.helpSectionTitle}>{t(language, 'otherToolsTitle')}</Text>
+                <Text style={styles.helpText}>{t(language, 'otherToolsBody')}</Text>
+              </View>
+            </ScrollView>
+            <Pressable
+              accessibilityLabel={t(language, 'closeHelp')}
+              accessibilityRole="button"
+              onPress={() => setShowHelp(false)}
+              style={styles.primaryButton}
+            >
+              <Text style={styles.primaryButtonText}>{t(language, 'continue')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        accessibilityViewIsModal
+        animationType="fade"
+        onRequestClose={() => setShowSettings(false)}
+        transparent
+        visible={showSettings}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.settingsCard, { maxHeight: height * 0.86 }]}>
+            <ScrollView
+              contentContainerStyle={styles.settingsContent}
+              showsVerticalScrollIndicator={false}
+              style={styles.settingsScrollView}
+            >
+              <View style={styles.settingsHeader}>
+                <View style={styles.settingsBadge}>
+                  <HudIcon color={theme.gameHud.tealDark} name="settings" size={24} />
+                </View>
+                <Text style={styles.settingsEyebrow}>{t(language, 'settingsTitle')}</Text>
+              </View>
+
+              <View style={[styles.settingsSection, styles.languageSection]}>
+                <Text style={styles.settingsLabel}>{t(language, 'language')}</Text>
+                <View style={styles.languageOptions}>
+                  {(['fr', 'en'] as const).map((option) => {
+                    const label = t(
+                      language,
+                      option === 'fr' ? 'languageFrench' : 'languageEnglish',
+                    );
+                    const selected = language === option;
+                    return (
+                      <Pressable
+                        accessibilityLabel={label}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        key={option}
+                        onPress={() => void preferences.setLanguage(option)}
+                        style={({ pressed }) => [
+                          styles.languageOption,
+                          selected ? styles.languageOptionSelected : undefined,
+                          pressed ? styles.pressed : undefined,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.languageOptionText,
+                            selected ? styles.languageOptionTextSelected : undefined,
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.settingsSection}>
+                <View style={styles.settingsCopy}>
+                  <Text style={styles.settingsLabel}>{t(language, 'vibration')}</Text>
+                  <Text style={styles.settingsDescription}>
+                    {t(language, 'vibrationDescription')}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityLabel={t(language, 'vibration')}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: vibrationEnabled }}
+                  onPress={() =>
+                    void preferences.setVibrationEnabled(!vibrationEnabled)
+                  }
+                  style={styles.vibrationToggle}
+                >
+                  <View
+                    style={[
+                      styles.switchTrack,
+                      vibrationEnabled ? styles.switchTrackEnabled : undefined,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.switchThumb,
+                        vibrationEnabled ? styles.switchThumbEnabled : undefined,
+                      ]}
+                    />
+                  </View>
+                  <Text style={styles.vibrationValue}>
+                    {t(language, vibrationEnabled ? 'enabled' : 'disabled')}
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={[styles.settingsSection, styles.resetSection]}>
+                <Text style={styles.settingsDescription}>
+                  {t(language, 'resetLevelDescription')}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={confirmRestart}
+                  style={({ pressed }) => [
+                    styles.resetButton,
+                    pressed ? styles.pressed : undefined,
+                  ]}
+                >
+                  <Text style={styles.resetButtonText}>{t(language, 'resetLevel')}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+            <Pressable
+              accessibilityLabel={t(language, 'closeSettings')}
+              accessibilityRole="button"
+              onPress={() => setShowSettings(false)}
+              style={styles.primaryButton}
+            >
+              <Text style={styles.primaryButtonText}>{t(language, 'continue')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         accessibilityViewIsModal
@@ -459,24 +726,27 @@ function GameContent({
             <View style={styles.hintBadge}>
               <HudIcon color={theme.gameHud.tealDark} name="hint" size={24} />
             </View>
-            <Text style={styles.hintEyebrow}>INDICE DE RAISONNEMENT</Text>
+            <Text style={styles.hintEyebrow}>{t(language, 'hintHeading')}</Text>
             <Text style={styles.hintTitle}>{activeHint?.title}</Text>
             <Text style={styles.hintText}>{activeHint?.explanation}</Text>
             {activeHint?.position ? (
               <View style={styles.hintTarget}>
-                <Text style={styles.hintTargetLabel}>CASE À EXAMINER</Text>
+                <Text style={styles.hintTargetLabel}>{t(language, 'hintTarget')}</Text>
                 <Text style={styles.hintTargetValue}>
-                  L{activeHint.position.row + 1} · C{activeHint.position.column + 1}
+                  {t(language, 'hintPosition', {
+                    row: activeHint.position.row + 1,
+                    column: activeHint.position.column + 1,
+                  })}
                 </Text>
               </View>
             ) : null}
             <Pressable
-              accessibilityLabel="Fermer l’indice"
+              accessibilityLabel={t(language, 'closeHint')}
               accessibilityRole="button"
               onPress={() => setActiveHint(null)}
               style={styles.primaryButton}
             >
-              <Text style={styles.primaryButtonText}>Continuer</Text>
+              <Text style={styles.primaryButtonText}>{t(language, 'continue')}</Text>
             </Pressable>
           </View>
         </View>
@@ -494,18 +764,18 @@ function GameContent({
             <View style={styles.resultBadge}>
               <Text style={styles.resultBadgeCheck}>✓</Text>
             </View>
-            <Text style={styles.resultEyebrow}>ARRIVÉE EN GARE</Text>
-            <Text style={styles.resultTitle}>Chemin terminé</Text>
+            <Text style={styles.resultEyebrow}>{t(language, 'resultEyebrow')}</Text>
+            <Text style={styles.resultTitle}>{t(language, 'resultTitle')}</Text>
             <Text style={styles.resultText}>
               {mode === 'daily'
-                ? 'Votre réussite est conservée pour cette date.'
+                ? t(language, 'dailyResult')
                 : nextPuzzleId
-                  ? 'Le prochain niveau vous attend.'
-                  : 'Vous avez terminé la campagne.'}
+                  ? t(language, 'nextCampaignResult')
+                  : t(language, 'campaignFinishedResult')}
             </Text>
             {mode === 'daily' ? (
               <Text style={styles.resultTime}>
-                Temps : {formattedResultDuration}
+                {t(language, 'timePrefix', { duration: formattedResultDuration })}
               </Text>
             ) : null}
             {mode === 'campaign' && nextPuzzleId ? (
@@ -517,7 +787,7 @@ function GameContent({
                 }}
                 style={styles.primaryButton}
               >
-                <Text style={styles.primaryButtonText}>Niveau suivant</Text>
+                <Text style={styles.primaryButtonText}>{t(language, 'nextLevel')}</Text>
               </Pressable>
             ) : null}
             {mode === 'daily' ? (
@@ -525,16 +795,16 @@ function GameContent({
                 accessibilityRole="button"
                 onPress={() =>
                   void Share.share({
-                    title: 'Puzzle du jour TrainTrack',
-                    message: [
-                      `TrainTrack : puzzle du jour${date ? ` (${date})` : ''}`,
-                      `Résolu en ${formattedResultDuration}.`,
-                    ].join('\n'),
+                    title: t(language, 'shareDailyTitle'),
+                    message: t(language, 'shareDailyMessage', {
+                      dateSuffix: date ? ` (${date})` : '',
+                      duration: formattedResultDuration,
+                    }),
                   })
                 }
                 style={styles.primaryButton}
               >
-                <Text style={styles.primaryButtonText}>Partager mon temps</Text>
+                <Text style={styles.primaryButtonText}>{t(language, 'shareMyTime')}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -550,7 +820,9 @@ function GameContent({
               style={styles.secondaryModalButton}
             >
               <Text style={styles.secondaryModalText}>
-                {mode === 'daily' ? 'Retour au menu' : 'Retour à la campagne'}
+                {mode === 'daily'
+                  ? t(language, 'backToMenu')
+                  : t(language, 'returnToCampaign')}
               </Text>
             </Pressable>
             {mode === 'daily' ? (
@@ -564,7 +836,7 @@ function GameContent({
                 }}
                 style={styles.replayButton}
               >
-                <Text style={styles.replayText}>Rejouer</Text>
+                <Text style={styles.replayText}>{t(language, 'replay')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -575,9 +847,18 @@ function GameContent({
 }
 
 export function GameScreen({ navigation, route }: Props) {
+  const progress = useProgress();
+  const language = progress.progress.settings.language;
   const puzzle = getPuzzleById(route.params.puzzleId);
   if (!puzzle) {
-    return <UnknownPuzzle navigation={navigation} route={route} puzzleId={route.params.puzzleId} />;
+    return (
+      <UnknownPuzzle
+        navigation={navigation}
+        route={route}
+        language={language}
+        puzzleId={route.params.puzzleId}
+      />
+    );
   }
   return <GameContent navigation={navigation} puzzle={puzzle} route={route} />;
 }
@@ -829,6 +1110,229 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: theme.spacing.lg,
+  },
+  helpCard: {
+    alignItems: 'stretch',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 20,
+    borderWidth: 2,
+    elevation: 6,
+    gap: theme.spacing.md,
+    maxWidth: 420,
+    padding: theme.spacing.lg,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 0,
+    width: '100%',
+  },
+  helpScrollView: {
+    flexShrink: 1,
+  },
+  helpContent: {
+    gap: theme.spacing.md,
+    paddingBottom: theme.spacing.xs,
+  },
+  helpHeader: {
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+  },
+  helpBadge: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.activeSoft,
+    borderColor: theme.gameHud.tealDark,
+    borderRadius: 27,
+    borderWidth: 1.5,
+    height: 54,
+    justifyContent: 'center',
+    width: 54,
+  },
+  helpEyebrow: {
+    color: theme.gameHud.tealDark,
+    fontSize: theme.text.small,
+    fontWeight: '900',
+    letterSpacing: 1.1,
+    textAlign: 'center',
+  },
+  helpTitle: {
+    color: theme.gameHud.outline,
+    fontSize: theme.text.heading,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  helpSection: {
+    backgroundColor: theme.gameHud.canvas,
+    borderColor: theme.gameHud.gridLine,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    gap: theme.spacing.xs,
+    padding: theme.spacing.sm,
+  },
+  helpSectionTitle: {
+    color: theme.gameHud.tealDark,
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.8,
+  },
+  helpText: {
+    color: theme.gameHud.muted,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  settingsCard: {
+    alignItems: 'stretch',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.outline,
+    borderRadius: 20,
+    borderWidth: 2,
+    elevation: 6,
+    gap: theme.spacing.md,
+    maxWidth: 420,
+    padding: theme.spacing.lg,
+    shadowColor: theme.gameHud.outline,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 0,
+    width: '100%',
+  },
+  settingsScrollView: {
+    flexShrink: 1,
+  },
+  settingsContent: {
+    gap: theme.spacing.md,
+    paddingBottom: theme.spacing.xs,
+  },
+  settingsHeader: {
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+  },
+  settingsBadge: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.activeSoft,
+    borderColor: theme.gameHud.tealDark,
+    borderRadius: 27,
+    borderWidth: 1.5,
+    height: 54,
+    justifyContent: 'center',
+    width: 54,
+  },
+  settingsEyebrow: {
+    color: theme.gameHud.tealDark,
+    fontSize: theme.text.heading,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  settingsSection: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.canvas,
+    borderColor: theme.gameHud.gridLine,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    justifyContent: 'space-between',
+    padding: theme.spacing.md,
+  },
+  languageSection: {
+    alignItems: 'stretch',
+    flexDirection: 'column',
+  },
+  settingsLabel: {
+    color: theme.gameHud.outline,
+    fontSize: theme.text.body,
+    fontWeight: '900',
+  },
+  languageOptions: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  languageOption: {
+    alignItems: 'center',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.gridLine,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 46,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  languageOptionSelected: {
+    backgroundColor: theme.gameHud.activeSoft,
+    borderColor: theme.gameHud.tealDark,
+    borderWidth: 1.5,
+  },
+  languageOptionText: {
+    color: theme.gameHud.muted,
+    fontSize: theme.text.body,
+    fontWeight: '700',
+  },
+  languageOptionTextSelected: {
+    color: theme.gameHud.tealDark,
+    fontWeight: '900',
+  },
+  settingsCopy: {
+    flex: 1,
+    gap: theme.spacing.xs,
+  },
+  settingsDescription: {
+    color: theme.gameHud.muted,
+    flexShrink: 1,
+    fontSize: theme.text.small,
+    lineHeight: 19,
+  },
+  vibrationToggle: {
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+  },
+  switchTrack: {
+    alignItems: 'flex-start',
+    backgroundColor: theme.gameHud.gridLine,
+    borderRadius: 14,
+    height: 28,
+    justifyContent: 'center',
+    padding: 3,
+    width: 52,
+  },
+  switchTrackEnabled: {
+    backgroundColor: theme.gameHud.teal,
+  },
+  switchThumb: {
+    backgroundColor: theme.gameHud.panel,
+    borderRadius: 11,
+    height: 22,
+    width: 22,
+  },
+  switchThumbEnabled: {
+    alignSelf: 'flex-end',
+  },
+  vibrationValue: {
+    color: theme.gameHud.tealDark,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  resetSection: {
+    alignItems: 'stretch',
+    flexDirection: 'column',
+  },
+  resetButton: {
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    backgroundColor: theme.gameHud.panel,
+    borderColor: theme.gameHud.signalRed,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  resetButtonText: {
+    color: theme.gameHud.signalRed,
+    fontSize: theme.text.body,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   hintCard: {
     alignItems: 'center',

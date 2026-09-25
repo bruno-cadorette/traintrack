@@ -7,7 +7,9 @@ import {
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { AppLanguage, DEFAULT_LANGUAGE, t } from '../../app/locale';
 import { theme } from '../../app/theme';
+import { playLightHaptic } from '../haptics';
 import {
   GridAnalysis,
   cellKey,
@@ -33,6 +35,8 @@ type PuzzleBoardProps = {
   onCellPress: (index: number) => void;
   onFixedRailPress: () => void;
   onDragPath: (indices: number[]) => void;
+  language?: AppLanguage;
+  vibrationEnabled?: boolean;
 };
 
 function endpointForPosition(
@@ -62,6 +66,23 @@ function safeCell(cell: CellState | undefined): CellState {
   return cell ?? { kind: 'unknown' };
 }
 
+function cellsEqual(first: CellState | undefined, second: CellState | undefined) {
+  if (!first || !second || first.kind !== second.kind) {
+    return first === second;
+  }
+  if (first.kind === 'placeholder') {
+    return second.kind === 'placeholder' && first.incoming === second.incoming;
+  }
+  if (first.kind === 'rail') {
+    return (
+      second.kind === 'rail' &&
+      first.connections.length === second.connections.length &&
+      first.connections.every((direction) => second.connections.includes(direction))
+    );
+  }
+  return true;
+}
+
 export function PuzzleBoard({
   puzzle,
   grid,
@@ -70,6 +91,8 @@ export function PuzzleBoard({
   onCellPress,
   onFixedRailPress,
   onDragPath,
+  language = DEFAULT_LANGUAGE,
+  vibrationEnabled = true,
 }: PuzzleBoardProps) {
   const { height, width } = useWindowDimensions();
   const boardSize = Math.max(220, Math.min(430, width - 32, height - 260));
@@ -101,6 +124,8 @@ export function PuzzleBoard({
   const [dragPath, setDragPath] = useState<number[] | null>(null);
   const interactionRef = useRef({
     puzzle,
+    grid,
+    vibrationEnabled,
     cellSize,
     clueSize,
     onCellPress,
@@ -110,6 +135,8 @@ export function PuzzleBoard({
   });
   interactionRef.current = {
     puzzle,
+    grid,
+    vibrationEnabled,
     cellSize,
     clueSize,
     onCellPress,
@@ -137,6 +164,35 @@ export function PuzzleBoard({
           ? path.slice(0, existingPosition + 1)
           : [...path, index];
     if (nextPath !== path) {
+      if (existingPosition < 0) {
+        const {
+          grid: currentGrid,
+          puzzle: currentPuzzle,
+          vibrationEnabled: shouldVibrate,
+        } = interactionRef.current;
+        const previewGrid = drawPathGrid(currentPuzzle, currentGrid, nextPath);
+        const newlyPlacedIndices = path.length === 1 ? [path[0], index] : [index];
+        let playedHaptic = false;
+
+        newlyPlacedIndices.forEach((placedIndex) => {
+          if (
+            placedIndex !== undefined &&
+            !isFixedCell(currentPuzzle, placedIndex) &&
+            !cellsEqual(currentGrid[placedIndex], previewGrid[placedIndex])
+          ) {
+            playLightHaptic(shouldVibrate);
+            playedHaptic = true;
+          }
+        });
+
+        if (
+          !playedHaptic &&
+          isFixedCell(currentPuzzle, index) &&
+          previewGrid !== currentGrid
+        ) {
+          playLightHaptic(shouldVibrate);
+        }
+      }
       updateDragPath(nextPath);
     }
   };
@@ -479,7 +535,7 @@ export function PuzzleBoard({
           ]}
         >
           <View
-            accessibilityLabel="Train"
+            accessibilityLabel={t(language, 'train')}
             style={[styles.trainCorner, { height: clueSize, width: clueSize }]}
           >
             <Svg height={trainSize} viewBox="0 0 64 64" width={trainSize}>
@@ -514,7 +570,10 @@ export function PuzzleBoard({
                 style={[styles.columnClueCell, { height: clueSize, width: cellSize }]}
               >
                 <Text
-                  accessibilityLabel={`Indice colonne ${index + 1} : ${clue}`}
+                  accessibilityLabel={t(language, 'columnClueAccessibility', {
+                    column: index + 1,
+                    clue,
+                  })}
                   style={[
                     styles.clue,
                     {
@@ -545,7 +604,10 @@ export function PuzzleBoard({
             <View key={`row-${row}`} style={styles.boardRow}>
               <View style={[styles.rowClueCell, { height: cellSize, width: clueSize }]}>
                 <Text
-                  accessibilityLabel={`Indice ligne ${row + 1} : ${clue}`}
+                  accessibilityLabel={t(language, 'rowClueAccessibility', {
+                    row: row + 1,
+                    clue,
+                  })}
                   style={[
                     styles.clue,
                     {
@@ -570,6 +632,7 @@ export function PuzzleBoard({
                       endpoint={endpoint}
                       fixed={fixed}
                       invalid={!fixed && isRailPlacementInvalid(puzzle, displayGrid, index)}
+                      language={language}
                       cancelable={selectedTool !== 'rail'}
                       onDragEnd={handleDragEnd}
                       onDragMove={handleDragMove}

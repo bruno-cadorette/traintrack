@@ -54,6 +54,34 @@ describe('game reducer', () => {
     expect(undone.grid[5]?.kind).toBe('unknown');
   });
 
+  it('completes a placeholder with a curve when a path enters from another side', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    let state = createGameState(puzzle);
+    state = gameReducer(
+      state,
+      {
+        type: 'setCell',
+        index: 4,
+        cell: { kind: 'placeholder', incoming: 'west' },
+      },
+      puzzle,
+    );
+    state = gameReducer(
+      state,
+      { type: 'drawPath', indices: [1, 4] },
+      puzzle,
+    );
+
+    expect(state.grid[4]).toEqual({
+      kind: 'rail',
+      connections: ['west', 'north'],
+    });
+  });
+
   it('keeps a restart compatible with the puzzle rules', () => {
     const puzzle = PUZZLES[0];
     if (!puzzle) {

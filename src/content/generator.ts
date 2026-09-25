@@ -1,8 +1,11 @@
+import seedrandom from 'seedrandom';
+
 import { isInside, move } from '../game/rules';
 import {
   DIRECTIONS,
   Direction,
   Endpoint,
+  ForcedCell,
   Position,
   PuzzleDefinition,
 } from '../game/types';
@@ -11,8 +14,7 @@ export type RandomPuzzleOptions = {
   id: string;
   rows: number;
   columns: number;
-  forcedCheckpointCount?: number;
-  random?: () => number;
+  seed: string | number;
 };
 
 const MAX_WALK_ATTEMPTS = 64;
@@ -165,8 +167,7 @@ export function generateRandomPuzzle({
   id,
   rows,
   columns,
-  forcedCheckpointCount = 0,
-  random = Math.random,
+  seed,
 }: RandomPuzzleOptions): PuzzleDefinition {
   if (!Number.isInteger(rows) || rows <= 0 || !Number.isInteger(columns) || columns <= 0) {
     throw new RangeError('Les dimensions de la grille doivent être des entiers positifs.');
@@ -177,10 +178,11 @@ export function generateRandomPuzzle({
   if (!id.trim()) {
     throw new Error('Le puzzle doit avoir un identifiant.');
   }
-  if (!Number.isInteger(forcedCheckpointCount) || forcedCheckpointCount < 0) {
-    throw new RangeError('Le nombre de points de contrôle doit être un entier positif ou nul.');
+  if (typeof seed === 'number' && !Number.isFinite(seed)) {
+    throw new RangeError('Le seed numérique doit être fini.');
   }
 
+  const random = seedrandom(String(seed));
   const ports = boundaryPorts(rows, columns);
   const minimumPathLength = Math.min(
     rows * columns,
@@ -233,33 +235,16 @@ export function generateRandomPuzzle({
     columnClues[position.column] += 1;
   }
 
-  const forcedCells = [
+  const forcedCells: ForcedCell[] = [
     {
       position: entry.position,
-      connections: [entry.side, directionTo(entry.position, firstStep)] as const,
+      connections: [entry.side, directionTo(entry.position, firstStep)],
     },
     {
       position: exitPosition,
-      connections: [directionTo(exitPosition, previousToExit), exit.side] as const,
+      connections: [directionTo(exitPosition, previousToExit), exit.side],
     },
   ];
-  const checkpointCount = Math.min(forcedCheckpointCount, path.length - 2);
-  for (let checkpoint = 1; checkpoint <= checkpointCount; checkpoint += 1) {
-    const pathIndex = Math.round(
-      (checkpoint * (path.length - 1)) / (checkpointCount + 1),
-    );
-    const position = path[pathIndex];
-    const previous = path[pathIndex - 1];
-    const next = path[pathIndex + 1];
-    if (!position || !previous || !next) {
-      continue;
-    }
-
-    forcedCells.push({
-      position,
-      connections: [directionTo(position, previous), directionTo(position, next)],
-    });
-  }
 
   return {
     id,

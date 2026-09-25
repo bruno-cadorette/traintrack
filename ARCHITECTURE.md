@@ -17,7 +17,7 @@ La premiere version permet de choisir un mode, de selectionner un niveau de camp
 - Backend, comptes, synchronisation et services distants.
 - Monetisation, publicite et boutique.
 - Carte ferroviaire evolutive et personnalisation du monde.
-- Coach pedagogique, generation de puzzles et editeur.
+- Coach pedagogique, outils de creation et generation libre de puzzles, editeur.
 - Classements, notifications, series quotidiennes et statistiques avancees.
 
 Les propositions precedentes de coach et de monde ferroviaire restent des evolutions possibles, mais ne compliquent pas cette premiere architecture.
@@ -33,11 +33,12 @@ Les propositions precedentes de coach et de monde ferroviaire restent des evolut
 | `useReducer` | Partie active | Centraliser les modifications de grille, l'annulation et le redemarrage. |
 | AsyncStorage | Stockage local | Suffisant pour de petits instantanes de parties et des indicateurs de progression. |
 | `react-native-svg` | Dessin des rails | Afficher proprement les lignes droites et les virages, quelle que soit la taille des cases. |
+| `seedrandom` | Aleatoire deterministe | Produire la meme suite pseudo-aleatoire a partir du meme seed sur les runtimes JavaScript. |
 | Jest avec `jest-expo` et React Native Testing Library | Tests | Tester les regles, les transitions de partie et les parcours des ecrans. |
 
 Choisir les versions compatibles avec le SDK Expo stable au moment de l'initialisation. Aucune installation n'est realisee dans le cadre de ce document.
 
-Pas de Redux, de client HTTP, de couche API ou de base de donnees pour cette version. Les images, polices eventuelles et puzzles sont livres avec l'application.
+Pas de Redux, de client HTTP, de couche API ou de base de donnees pour cette version. Les ressources et les regles de generation sont embarquees; aucun service distant n'est requis.
 
 ## 3. Organisation Cible
 
@@ -58,12 +59,12 @@ traintrack/
     content/
       puzzles.ts                  Definitions des puzzles par identifiant
       campaign.ts                 Ordre des niveaux de campagne
-      daily.ts                    Cycle quotidien et date de reference
+      daily.ts                    Generation quotidienne deterministe depuis la date
     game/
       types.ts                    Modele de puzzle et de partie
       rules.ts                    Compteurs, connexions et victoire
       reducer.ts                  Modifications de grille et historique
-      daily.ts                    Selection deterministe du puzzle du jour
+      daily.ts                    Dates ISO et calcul des jours calendaires
       useGame.ts                  Liaison entre moteur, ecran et sauvegarde
       components/
         PuzzleBoard.tsx           Grille, indices et points d'entree/sortie
@@ -159,7 +160,7 @@ Representer explicitement les connexions est important : deux cases voisines con
 
 Le moteur distingue une grille incomplete d'une grille terminee. Un rail provisoirement non connecte ne signifie pas a lui seul que le joueur a perdu. Pendant la partie, les compteurs peuvent signaler un depassement certain sans reveler la solution.
 
-La victoire est verifiee selon les regles, pas uniquement en comparant la grille a une solution de reference. La validite et l'unicite des puzzles embarques sont controlees avant publication.
+La victoire est verifiee selon les regles, pas uniquement en comparant la grille a une solution de reference. La validite structurelle des puzzles et l'orientation exterieure de leurs extremites sont controlees avant publication. Les puzzles generes peuvent admettre plusieurs trajets valides.
 
 ## 6. Etat De Partie
 
@@ -186,20 +187,20 @@ Recommencer ou rejouer remet la grille dans son etat initial, mais ne supprime p
 
 ## 7. Puzzle Du Jour
 
-**Choix pour cette version : date locale de l'appareil et catalogue quotidien fixe.**
+**Choix pour cette version : date locale de l'appareil et generation quotidienne a seed stable.**
 
 1. Lire la date locale sous la forme `YYYY-MM-DD`.
-2. Calculer son ecart en jours calendaires avec une date de reference fixe.
-3. Utiliser cet ecart pour choisir un identifiant dans la liste quotidienne ordonnee, avec retour au debut apres le dernier puzzle.
+2. Construire l'identifiant `daily-YYYY-MM-DD` et utiliser la chaine ISO comme seed.
+3. `seedrandom` produit le meme flux pseudo-aleatoire pour ce seed sur les runtimes JavaScript. Le jour calendaire choisit un profil de grille 4 x 4, 5 x 5 ou 6 x 6; le generateur construit ensuite le puzzle.
 4. Fixer la date et l'identifiant dans la session lors de son ouverture.
 
-Le calcul utilise les composantes calendaires converties en numero de jour, pas une division de durees entre minuits locaux. Cela evite les erreurs dues aux changements d'heure. Le retour dans le cycle doit aussi fonctionner pour les dates anterieures a la reference.
+Les dates sont validees comme des cles ISO et converties en numero de jour gregorien pour choisir le profil; ce calcul ne depend pas des changements d'heure. Le seed reste la date ISO elle-meme.
 
 **Consequences assumees**
-- Meme date et meme catalogue donnent le meme puzzle, sans connexion.
+- Meme date ISO, meme version de `seedrandom` et memes regles de generation donnent le meme puzzle, sans connexion.
 - Deux joueurs dans des fuseaux horaires differents peuvent avoir un puzzle different au meme instant.
-- Avec N puzzles embarques dans le cycle, un puzzle revient tous les N jours. Le mode ne promet pas une infinite de puzzles inedits.
-- La liste quotidienne, son ordre et la date de reference restent fixes pour la V1. Les modifier changerait l'association entre dates et puzzles et demanderait une strategie explicite lors d'une evolution.
+- Les seeds numeriques de campagne et les seeds ISO du quotidien passent par la meme bibliotheque; aucun appel a `Math.random()` ne participe a la generation.
+- Changer la version de la bibliotheque ou les parametres du generateur peut changer un puzzle pour une date deja utilisee. Une evolution apres publication doit versionner les identifiants quotidiens ou conserver l'ancien generateur.
 - La date est reevaluee au retour au menu, au retour de l'application au premier plan et au passage de minuit si le menu reste ouvert.
 - Une partie commencee avant minuit conserve son puzzle et sa date jusqu'a sa sortie. Sa reussite est attribuee a la date de depart.
 - Changer l'horloge du telephone peut changer le defi disponible. C'est accepte pour une application hors ligne sans classement.
@@ -242,7 +243,8 @@ Les identifiants publies des puzzles doivent rester stables. Si la geometrie d'u
 **Regles et catalogue**
 - Verifier dimensions, longueurs des indices, sommes des indices, bornes, entree/sortie et references aux identifiants.
 - Verifier que les listes campagne et quotidienne sont non vides et referencent des puzzles existants.
-- Verifier que chaque puzzle a une solution et qu'elle est unique, via un outil de test ou de validation du contenu, pas via un solveur execute a chaque action du joueur.
+- Verifier la validite structurelle de chaque puzzle et que seules l'entree et la sortie sont des rails imposes.
+- Verifier que l'entree et la sortie ouvrent vers l'exterieur de la grille.
 - Tester victoire, chemin interrompu, rail supplementaire, boucle, mauvaise sortie et indices incorrects.
 - Tester pose, rotation, effacement, cases imposees et Annuler/Retablir.
 

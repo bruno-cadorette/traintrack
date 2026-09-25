@@ -6,10 +6,17 @@ import {
 } from '../game/types';
 import { validatePuzzleDefinition } from '../game/rules';
 import { CAMPAIGN_LEVELS } from './campaignLevels';
+import { getGeneratedDailyPuzzleById } from './daily';
 import { generateRandomPuzzle } from './generator';
 
 const rail = (...connections: [Direction, Direction]): RailConnections =>
   connections;
+
+export const LEGACY_DAILY_PUZZLE_IDS = [
+  'yard-01',
+  'switch-02',
+  'bridge-03',
+] as const;
 
 const DAILY_PUZZLES: readonly PuzzleDefinition[] = [
   {
@@ -54,23 +61,14 @@ const DAILY_PUZZLES: readonly PuzzleDefinition[] = [
   },
 ];
 
-function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (1664525 * state + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
-}
-
 // Fixed seeds keep generated campaign boards stable across launches.
 const GENERATED_CAMPAIGN_PUZZLES = CAMPAIGN_LEVELS.map(
-  ({ id, rows, columns, difficulty, forcedCheckpointCount, seed }) => ({
+  ({ id, rows, columns, difficulty, seed }) => ({
     ...generateRandomPuzzle({
       id,
       rows,
       columns,
-      forcedCheckpointCount,
-      random: seededRandom(seed),
+      seed,
     }),
     difficulty,
   }),
@@ -84,7 +82,7 @@ export const PUZZLES: readonly PuzzleDefinition[] = [
 const puzzleById = new Map(PUZZLES.map((puzzle) => [puzzle.id, puzzle]));
 
 export function getPuzzleById(id: string): PuzzleDefinition | undefined {
-  return puzzleById.get(id);
+  return puzzleById.get(id) ?? getGeneratedDailyPuzzleById(id);
 }
 
 export function validatePuzzleCatalog(

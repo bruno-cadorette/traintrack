@@ -1,0 +1,47 @@
+import {
+  getDailyPuzzle,
+  getDailyPuzzleId,
+  getDailySelectionForDate,
+} from '../../src/content/daily';
+import { getPuzzleById } from '../../src/content/puzzles';
+import { shiftDateKey } from '../../src/game/dailyProgress';
+import { validatePuzzleDefinition } from '../../src/game/rules';
+
+describe('date-seeded daily puzzles', () => {
+  it('uses the ISO date as the stable puzzle id and seed', () => {
+    const date = '2026-09-24';
+    const selection = getDailySelectionForDate(date);
+
+    expect(selection).toEqual({ date, puzzleId: `daily-${date}` });
+    expect(getDailyPuzzleId(date)).toBe(selection.puzzleId);
+    expect(getPuzzleById(selection.puzzleId)).toEqual(getDailyPuzzle(date));
+    expect(getDailySelectionForDate(new Date(2026, 8, 24))).toEqual(selection);
+  });
+
+  it('fixes only the outward-facing endpoint rails across consecutive dates', () => {
+    const startDate = '2026-09-24';
+
+    for (let offset = 0; offset < 14; offset += 1) {
+      const date = shiftDateKey(startDate, offset);
+      const puzzle = getDailyPuzzle(date);
+      const forcedCells = puzzle.forcedCells ?? [];
+      const forcedCellKeys = forcedCells.map(
+        ({ position }) => `${position.row}:${position.column}`,
+      );
+
+      expect(validatePuzzleDefinition(puzzle).valid).toBe(true);
+      expect(forcedCellKeys).toHaveLength(2);
+      expect(forcedCellKeys).toEqual(
+        expect.arrayContaining([
+          `${puzzle.entry.position.row}:${puzzle.entry.position.column}`,
+          `${puzzle.exit.position.row}:${puzzle.exit.position.column}`,
+        ]),
+      );
+    }
+  });
+
+  it('rejects invalid daily date seeds', () => {
+    expect(() => getDailyPuzzleId('2025-02-29')).toThrow('Date quotidienne invalide');
+    expect(getPuzzleById('daily-2025-02-29')).toBeUndefined();
+  });
+});

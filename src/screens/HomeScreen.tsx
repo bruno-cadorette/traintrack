@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RootStackParamList } from '../app/navigation';
+import { t, translateStorageError } from '../app/locale';
 import { theme } from '../app/theme';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
 import { getDailySelectionForDate } from '../content/daily';
@@ -94,6 +95,7 @@ function PrimaryButton({
 
 export function HomeScreen({ navigation }: Props) {
   const progress = useProgress();
+  const language = progress.progress.settings.language;
   const daily = useCurrentDailySelection();
   const dailyDone = progress.isDailyCompleted(daily.date);
   const dailyDraft = progress.getDailyDraft(daily.date, daily.puzzleId);
@@ -106,10 +108,8 @@ export function HomeScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Text style={styles.eyebrow}>TRAIN TRACK</Text>
-          <Text style={styles.title}>Reliez les rails.</Text>
-          <Text style={styles.subtitle}>
-            Un chemin unique, des indices précis, et aucun besoin de connexion.
-          </Text>
+          <Text style={styles.title}>{t(language, 'homeTitle')}</Text>
+          <Text style={styles.subtitle}>{t(language, 'homeSubtitle')}</Text>
         </View>
 
         <View style={styles.actionStack}>
@@ -117,44 +117,60 @@ export function HomeScreen({ navigation }: Props) {
             disabled={progress.isLoading}
             onPress={() => navigation.navigate('Campaign')}
           >
-            Jouer la campagne
+            {t(language, 'playCampaign')}
           </PrimaryButton>
           <PrimaryButton
             disabled={progress.isLoading}
-            onPress={() =>
+            onPress={() => {
+              if (dailyDone) {
+                const durationMs = progress.progress.dailyBestTimes[daily.date];
+                navigation.navigate('DailySummary', {
+                  date: daily.date,
+                  puzzleId: daily.puzzleId,
+                  ...(durationMs === undefined ? {} : { durationMs }),
+                });
+                return;
+              }
+
               navigation.navigate('Game', {
                 mode: 'daily',
                 puzzleId: daily.puzzleId,
                 date: daily.date,
-              })
-            }
+              });
+            }}
             secondary
           >
-            Puzzle du jour
+            {t(language, 'dailyPuzzle')}
           </PrimaryButton>
         </View>
 
         <View style={styles.cards}>
           <View style={styles.infoCard}>
-            <Text style={styles.cardLabel}>CAMPAGNE</Text>
+            <Text style={styles.cardLabel}>{t(language, 'campaign')}</Text>
             <Text style={styles.cardValue}>
               {completedCampaignCount} / {CAMPAIGN_PUZZLE_IDS.length}
             </Text>
-            <Text style={styles.cardText}>niveaux terminés</Text>
+            <Text style={styles.cardText}>{t(language, 'levelsCompleted')}</Text>
           </View>
           <View style={styles.infoCard}>
-            <Text style={styles.cardLabel}>AUJOURD’HUI</Text>
+            <Text style={styles.cardLabel}>{t(language, 'today')}</Text>
             <Text style={styles.cardValue}>{daily.date}</Text>
             <Text style={styles.cardText}>
-              {dailyDone ? 'Terminé' : dailyDraft ? 'En cours' : 'À jouer'}
+              {dailyDone
+                ? t(language, 'completed')
+                : dailyDraft
+                  ? t(language, 'inProgress')
+                  : t(language, 'toPlay')}
             </Text>
           </View>
         </View>
 
         {progress.storageError ? (
-          <Text style={styles.storageWarning}>{progress.storageError}</Text>
+          <Text style={styles.storageWarning}>
+            {translateStorageError(progress.storageError, language)}
+          </Text>
         ) : null}
-        <Text style={styles.offlineNote}>Tout le contenu est embarqué sur le téléphone.</Text>
+        <Text style={styles.offlineNote}>{t(language, 'offlineNote')}</Text>
       </ScrollView>
     </SafeAreaView>
   );

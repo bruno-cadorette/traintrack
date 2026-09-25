@@ -5,6 +5,7 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { CampaignScreen } from '../screens/CampaignScreen';
+import { DailySummaryScreen } from '../screens/DailySummaryScreen';
 import { GameScreen } from '../screens/GameScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 
@@ -15,6 +16,11 @@ export type RootStackParamList = {
     mode: 'campaign' | 'daily';
     puzzleId: string;
     date?: string;
+  };
+  DailySummary: {
+    date: string;
+    puzzleId: string;
+    durationMs?: number;
   };
 };
 
@@ -33,6 +39,7 @@ export function AppNavigation() {
         <Stack.Screen name="Home" component={HomeScreen} />
         <Stack.Screen name="Campaign" component={CampaignScreen} />
         <Stack.Screen name="Game" component={GameScreen} />
+        <Stack.Screen name="DailySummary" component={DailySummaryScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

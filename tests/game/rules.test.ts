@@ -4,6 +4,7 @@ import {
   createInitialGrid,
   isRailPlacementInvalid,
   normalizeGrid,
+  validatePuzzleDefinition,
 } from '../../src/game/rules';
 import { railCell } from '../../src/game/types';
 
@@ -85,5 +86,22 @@ describe('puzzle rules', () => {
 
   it('validates the embedded catalog structure', () => {
     expect(validatePuzzleCatalog().valid).toBe(true);
+  });
+
+  it('rejects an endpoint that points into the grid', () => {
+    const puzzle = PUZZLES[0];
+    if (!puzzle) {
+      throw new Error('Puzzle de test absent');
+    }
+
+    const validation = validatePuzzleDefinition({
+      ...puzzle,
+      entry: { ...puzzle.entry, side: 'east' },
+    });
+
+    expect(validation.valid).toBe(false);
+    expect(validation.errors).toContain(
+      'Une entrée ou une sortie doit ouvrir vers l’extérieur.',
+    );
   });
 });

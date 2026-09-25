@@ -1,0 +1,95 @@
+import React from 'react';
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { getDailySelectionForDate } from '../src/content/daily';
+import { getLocalDateKey } from '../src/game/daily';
+import { HomeScreen } from '../src/screens/HomeScreen';
+import { createEmptyProgress } from '../src/storage/progressStorage';
+import { useProgress } from '../src/state/ProgressProvider';
+
+jest.mock('../src/state/ProgressProvider', () => ({
+  useProgress: jest.fn(),
+}));
+
+const mockedUseProgress = jest.mocked(useProgress);
+
+function createProgressContext(
+  dailyCompleted: boolean,
+): ReturnType<typeof useProgress> {
+  const progress = createEmptyProgress();
+  const today = getLocalDateKey(new Date());
+  if (dailyCompleted) {
+    progress.completedDaily[today] = 'yard-01';
+    progress.dailyBestTimes[today] = 87000;
+  }
+
+  return {
+    progress,
+    isLoading: false,
+    storageError: null,
+    saveCampaignDraft: jest.fn(async () => true),
+    completeCampaign: jest.fn(async () => true),
+    prepareDailySession: jest.fn(async () => true),
+    saveDailyDraft: jest.fn(async () => true),
+    completeDaily: jest.fn(async () => true),
+    getCampaignDraft: () => undefined,
+    getDailyDraft: () => undefined,
+    isCampaignCompleted: () => false,
+    isDailyCompleted: (date) => Boolean(progress.completedDaily[date]),
+    setLanguage: jest.fn(async () => true),
+    setVibrationEnabled: jest.fn(async () => true),
+  };
+}
+
+function createNavigation() {
+  return { navigate: jest.fn() };
+}
+
+function renderHome(navigation = createNavigation()) {
+  const screen = render(
+    <HomeScreen
+      navigation={navigation as never}
+      route={{ key: 'Home', name: 'Home', params: undefined } as never}
+    />,
+  );
+  return { screen, navigation };
+}
+
+beforeEach(() => {
+  mockedUseProgress.mockReturnValue(createProgressContext(true));
+});
+
+it('keeps the daily progress summary off the home screen after completion', () => {
+  const { screen } = renderHome();
+
+  expect(screen.queryByText('7 DERNIERS JOURS')).toBeNull();
+  expect(screen.queryByText('SÉRIE ACTUELLE')).toBeNull();
+  expect(screen.queryByText('MEILLEUR TEMPS')).toBeNull();
+});
+
+it('opens the daily summary directly when today’s puzzle is already complete', () => {
+  const { screen, navigation } = renderHome();
+  const daily = getDailySelectionForDate(new Date());
+
+  fireEvent.press(screen.getByRole('button', { name: 'Puzzle du jour' }));
+
+  expect(navigation.navigate).toHaveBeenCalledWith('DailySummary', {
+    date: daily.date,
+    puzzleId: daily.puzzleId,
+    durationMs: 87000,
+  });
+});
+
+it('opens the daily game when today’s puzzle is not complete', () => {
+  mockedUseProgress.mockReturnValue(createProgressContext(false));
+  const { screen, navigation } = renderHome();
+  const daily = getDailySelectionForDate(new Date());
+
+  fireEvent.press(screen.getByRole('button', { name: 'Puzzle du jour' }));
+
+  expect(navigation.navigate).toHaveBeenCalledWith('Game', {
+    mode: 'daily',
+    puzzleId: daily.puzzleId,
+    date: daily.date,
+  });
+});

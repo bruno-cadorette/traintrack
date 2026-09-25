@@ -3,10 +3,15 @@ import {
   CAMPAIGN_PUZZLE_IDS,
   getNextCampaignPuzzleId,
 } from '../../src/content/campaign';
+import {
+  DAILY_PUZZLE_VALIDATION_DATES,
+  getDailyPuzzle,
+} from '../../src/content/daily';
 import { getPuzzleById } from '../../src/content/puzzles';
+import { countPuzzleSolutions } from '../../src/content/solutionValidator';
 
 describe('embedded content', () => {
-  it('contains referenced puzzles with one valid solution each', () => {
+  it('validates all referenced puzzle definitions', () => {
     expect(CONTENT_VALIDATION).toEqual({ valid: true, errors: [] });
   });
 
@@ -33,7 +38,7 @@ describe('embedded content', () => {
       [...largestDimensions].sort((first, second) => first - second),
     );
     definedPuzzles.forEach((puzzle) => {
-      expect(puzzle.forcedCells?.length).toBeGreaterThanOrEqual(2);
+      expect(puzzle.forcedCells).toHaveLength(2);
       const forcedCellKeys = (puzzle.forcedCells ?? []).map(
         ({ position }) => `${position.row}:${position.column}`,
       );
@@ -64,5 +69,19 @@ describe('embedded content', () => {
       expect(puzzle.rowClues.every((clue) => clue > 0)).toBe(true);
       expect(puzzle.columnClues.every((clue) => clue > 0)).toBe(true);
     });
+  });
+
+  it('generates the same unique daily puzzle from the same date on every device', () => {
+    for (const date of DAILY_PUZZLE_VALIDATION_DATES) {
+      const puzzle = getDailyPuzzle(date);
+
+      expect(puzzle).toEqual(getDailyPuzzle(date));
+      expect(getPuzzleById(puzzle.id)).toEqual(puzzle);
+      expect(countPuzzleSolutions(puzzle)).toBe(1);
+    }
+
+    const firstDate = DAILY_PUZZLE_VALIDATION_DATES[0];
+    const secondDate = DAILY_PUZZLE_VALIDATION_DATES[1];
+    expect(getDailyPuzzle(firstDate)).not.toEqual(getDailyPuzzle(secondDate));
   });
 });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useProgress } from '../state/ProgressProvider';
+import { playLightHaptic } from './haptics';
 import { analyzeGrid } from './rules';
 import { createGameState, gameReducer } from './reducer';
 import { GameAction, GameState, PuzzleDefinition } from './types';
@@ -24,11 +25,18 @@ function changesGrid(action: GameAction): boolean {
   );
 }
 
+function getCompletionDurationMs(startedAtMs: number | null): number {
+  const completedAtMs = Date.now();
+  return Math.max(0, completedAtMs - (startedAtMs ?? completedAtMs));
+}
+
 export function useGame({ mode, puzzle, date }: UseGameOptions) {
   const progress = useProgress();
   const sessionKey = `${mode}:${mode === 'daily' ? date ?? '' : puzzle.id}`;
   const [state, setState] = useState<GameState>(() => createGameState(puzzle));
   const [dailyStartedAtMs, setDailyStartedAtMs] = useState<number | null>(null);
+  const [dailyCompletionDurationMs, setDailyCompletionDurationMs] =
+    useState<number | null>(null);
   const stateRef = useRef(state);
   const dailyStartedAtRef = useRef<number | null>(null);
   const analysisCacheRef = useRef<{
@@ -68,6 +76,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
     setState(hydrated);
     dailyStartedAtRef.current = startedAtMs;
     setDailyStartedAtMs(startedAtMs);
+    setDailyCompletionDurationMs(null);
     initializedSessionRef.current = sessionKey;
     completionRequestedRef.current = false;
 
@@ -111,12 +120,17 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
         return;
       }
 
+      if (action.type === 'paintCell') {
+        playLightHaptic(progress.progress.settings.vibrationEnabled);
+      }
+
       if (action.type === 'restart') {
         completionRequestedRef.current = false;
         if (mode === 'daily') {
           const restartedAtMs = Date.now();
           dailyStartedAtRef.current = restartedAtMs;
           setDailyStartedAtMs(restartedAtMs);
+          setDailyCompletionDurationMs(null);
         }
       }
 
@@ -136,7 +150,15 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
           if (mode === 'campaign') {
             void progress.completeCampaign(puzzle.id);
           } else if (date) {
-            void progress.completeDaily(date, puzzle.id);
+            const durationMs = getCompletionDurationMs(
+              dailyStartedAtRef.current,
+            );
+            setDailyCompletionDurationMs(durationMs);
+            void progress.completeDaily(
+              date,
+              puzzle.id,
+              durationMs,
+            );
           }
         }
       } else if (mode === 'campaign') {
@@ -157,6 +179,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       progress,
       puzzle,
       sessionKey,
+      setDailyCompletionDurationMs,
       setDailyStartedAtMs,
       setState,
     ],
@@ -185,15 +208,30 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
     if (mode === 'campaign') {
       void progress.completeCampaign(puzzle.id);
     } else if (date) {
-      void progress.completeDaily(date, puzzle.id);
+      const durationMs = getCompletionDurationMs(dailyStartedAtRef.current);
+      setDailyCompletionDurationMs(durationMs);
+      void progress.completeDaily(
+        date,
+        puzzle.id,
+        durationMs,
+      );
     }
-  }, [analysis, date, mode, progress, puzzle, sessionKey]);
+  }, [
+    analysis,
+    date,
+    mode,
+    progress,
+    puzzle,
+    sessionKey,
+    setDailyCompletionDurationMs,
+  ]);
 
   return {
     state,
     analysis,
     dispatch,
     dailyStartedAtMs,
+    dailyCompletionDurationMs,
     isReady: !progress.isLoading && initializedSessionRef.current === sessionKey,
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,

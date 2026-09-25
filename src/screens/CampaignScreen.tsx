@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RootStackParamList } from '../app/navigation';
+import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { theme } from '../app/theme';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
 import { getPuzzleById } from '../content/puzzles';
@@ -20,36 +21,49 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Campaign'>;
 function statusLabel(
   completed: boolean,
   inProgress: boolean,
+  language: AppLanguage,
 ): { label: string; color: string } {
   if (completed) {
-    return { label: 'Terminé', color: theme.colors.success };
+    return { label: t(language, 'completed'), color: theme.colors.success };
   }
   if (inProgress) {
-    return { label: 'En cours', color: theme.colors.accent };
+    return { label: t(language, 'inProgress'), color: theme.colors.accent };
   }
-  return { label: 'À commencer', color: theme.colors.muted };
+  return { label: t(language, 'toStart'), color: theme.colors.muted };
+}
+
+function localizedDifficulty(difficulty: string, language: AppLanguage): string {
+  if (difficulty === 'Facile') {
+    return t(language, 'easy');
+  }
+  if (difficulty === 'Moyen') {
+    return t(language, 'medium');
+  }
+  if (difficulty === 'Difficile') {
+    return t(language, 'hard');
+  }
+  return difficulty;
 }
 
 export function CampaignScreen({ navigation }: Props) {
   const progress = useProgress();
+  const language = progress.progress.settings.language;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Pressable
-            accessibilityLabel="Retour au menu"
+            accessibilityLabel={t(language, 'backToMenu')}
             accessibilityRole="button"
             onPress={() => navigation.goBack()}
             style={styles.backButton}
           >
-            <Text style={styles.backText}>Retour</Text>
+            <Text style={styles.backText}>{t(language, 'back')}</Text>
           </Pressable>
-          <Text style={styles.eyebrow}>CAMPAGNE</Text>
-          <Text style={styles.title}>Choisissez un niveau</Text>
-          <Text style={styles.subtitle}>
-            Tous les niveaux sont accessibles. Vous pouvez reprendre ou rejouer n’importe lequel.
-          </Text>
+          <Text style={styles.eyebrow}>{t(language, 'campaign')}</Text>
+          <Text style={styles.title}>{t(language, 'chooseLevel')}</Text>
+          <Text style={styles.subtitle}>{t(language, 'campaignIntro')}</Text>
         </View>
 
         <View style={styles.list}>
@@ -60,10 +74,15 @@ export function CampaignScreen({ navigation }: Props) {
             }
             const completed = progress.isCampaignCompleted(id);
             const inProgress = Boolean(progress.getCampaignDraft(id));
-            const status = statusLabel(completed, inProgress);
+            const status = statusLabel(completed, inProgress, language);
             return (
               <Pressable
-                accessibilityLabel={`Niveau ${index + 1}, grille ${puzzle.rows} par ${puzzle.columns}, ${status.label}`}
+                accessibilityLabel={t(language, 'levelAccessibility', {
+                  level: index + 1,
+                  rows: puzzle.rows,
+                  columns: puzzle.columns,
+                  status: status.label,
+                })}
                 accessibilityRole="button"
                 key={id}
                 onPress={() =>
@@ -75,10 +94,14 @@ export function CampaignScreen({ navigation }: Props) {
                   <Text style={styles.number}>{index + 1}</Text>
                 </View>
                 <View style={styles.levelCopy}>
-                  <Text style={styles.levelTitle}>Niveau {index + 1}</Text>
+                  <Text style={styles.levelTitle}>
+                    {t(language, 'campaignLevelTitle', { level: index + 1 })}
+                  </Text>
                   <Text style={styles.levelMeta}>
                     {puzzle.rows} x {puzzle.columns}
-                    {puzzle.difficulty ? `  ·  ${puzzle.difficulty}` : ''}
+                     {puzzle.difficulty
+                       ? `  ·  ${localizedDifficulty(puzzle.difficulty, language)}`
+                       : ''}
                   </Text>
                 </View>
                 <Text style={[styles.status, { color: status.color }]}>{status.label}</Text>
@@ -87,7 +110,9 @@ export function CampaignScreen({ navigation }: Props) {
           })}
         </View>
         {progress.storageError ? (
-          <Text style={styles.storageWarning}>{progress.storageError}</Text>
+          <Text style={styles.storageWarning}>
+            {translateStorageError(progress.storageError, language)}
+          </Text>
         ) : null}
       </ScrollView>
     </SafeAreaView>

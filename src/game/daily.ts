@@ -1,5 +1,3 @@
-import type { DailySelection } from '../content/daily';
-
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export function formatDateKey(year: number, month: number, day: number): string {
@@ -60,37 +58,6 @@ export function calendarDayNumber(dateKey: string): number {
   return era * 146097 + dayOfEra;
 }
 
-export function daysBetween(referenceDate: string, date: string): number {
-  return calendarDayNumber(date) - calendarDayNumber(referenceDate);
-}
-
 export function positiveModulo(value: number, divisor: number): number {
   return ((value % divisor) + divisor) % divisor;
-}
-
-export function selectDailyPuzzleId(
-  date: string,
-  puzzleIds: readonly string[],
-  referenceDate: string,
-): string {
-  if (puzzleIds.length === 0) {
-    throw new Error('Le catalogue quotidien est vide.');
-  }
-  const index = positiveModulo(
-    daysBetween(referenceDate, date),
-    puzzleIds.length,
-  );
-  return puzzleIds[index] as string;
-}
-
-export function getDailySelection(
-  date: Date | string,
-  puzzleIds: readonly string[],
-  referenceDate: string,
-): DailySelection {
-  const dateKey = typeof date === 'string' ? date : getLocalDateKey(date);
-  return {
-    date: dateKey,
-    puzzleId: selectDailyPuzzleId(dateKey, puzzleIds, referenceDate),
-  };
 }
