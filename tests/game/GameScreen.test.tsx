@@ -10,8 +10,14 @@ import { createEmptyProgress } from '../../src/storage/progressStorage';
 import { useProgress } from '../../src/state/ProgressProvider';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
 
+const mockBoardProps: { current: { onTrainArrived?: () => void; trainRunning?: boolean } } = {
+  current: {},
+};
 jest.mock('../../src/game/components/PuzzleBoard', () => ({
-  PuzzleBoard: () => null,
+  PuzzleBoard: (props: { onTrainArrived?: () => void; trainRunning?: boolean }) => {
+    mockBoardProps.current = props;
+    return null;
+  },
 }));
 jest.mock('../../src/game/useGame', () => ({ useGame: jest.fn() }));
 jest.mock('../../src/state/ProgressProvider', () => ({
@@ -111,6 +117,12 @@ it('ouvre la page de bilan après la victoire au défi quotidien', () => {
   });
   screen.rerender(<GameScreen {...props} />);
 
+  // The summary waits for the train to run the whole track.
+  expect(mockBoardProps.current.trainRunning).toBe(true);
+  expect(navigation.replace).not.toHaveBeenCalled();
+  act(() => mockBoardProps.current.onTrainArrived?.());
+
+  expect(mockBoardProps.current.trainRunning).toBe(false);
   expect(navigation.replace).toHaveBeenCalledWith('DailySummary', {
     date: '2025-01-01',
     puzzleId: puzzle.id,

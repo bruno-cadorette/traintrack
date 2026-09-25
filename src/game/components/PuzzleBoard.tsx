@@ -29,6 +29,7 @@ import {
   PuzzleDefinition,
 } from '../types';
 import { TrackCell } from './TrackCell';
+import { TrainRun } from './TrainRun';
 
 type PuzzleBoardProps = {
   puzzle: PuzzleDefinition;
@@ -43,6 +44,9 @@ type PuzzleBoardProps = {
   soundEnabled?: boolean;
   /** Colours of the chunky frame around the board (defaults to the meadow red). */
   frame?: { face: string; edge: string };
+  /** Runs the train along the finished track, then calls `onTrainArrived`. */
+  trainRunning?: boolean;
+  onTrainArrived?: () => void;
 };
 
 const c = theme.menu;
@@ -107,6 +111,8 @@ export function PuzzleBoard({
   vibrationEnabled = true,
   soundEnabled = true,
   frame = { face: c.ribbon, edge: c.ribbonDark },
+  trainRunning = false,
+  onTrainArrived = () => undefined,
 }: PuzzleBoardProps) {
   const { height, width } = useWindowDimensions();
   const { boardInset, cellSize, clueSize } = getBoardMetrics(
@@ -716,6 +722,21 @@ export function PuzzleBoard({
                 </View>
               ))}
             </View>
+            {trainRunning ? (
+              <View
+                style={[
+                  styles.trainLayer,
+                  { left: clueSize + boardInset, top: clueSize + boardInset },
+                ]}
+              >
+                <TrainRun
+                  cellSize={cellSize}
+                  grid={grid}
+                  onArrived={onTrainArrived}
+                  puzzle={puzzle}
+                />
+              </View>
+            ) : null}
           </View>
         </View>
       </View>
@@ -785,6 +806,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   rowsTouchArea: {
+    position: 'absolute',
+  },
+  trainLayer: {
     position: 'absolute',
   },
   cellsRow: {

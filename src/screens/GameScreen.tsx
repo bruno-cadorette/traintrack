@@ -381,6 +381,8 @@ function GameContent({
   const [showHelp, setShowHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showResult, setShowResult] = useState(false);
+  // The level only counts as finished once the train has run the whole track.
+  const [trainArrived, setTrainArrived] = useState(false);
   const [activeHint, setActiveHint] = useState<ReturnType<typeof getMostObviousHint> | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [solvedElapsedMs, setSolvedElapsedMs] = useState<number | null>(null);
@@ -408,6 +410,10 @@ function GameContent({
   useEffect(() => {
     if (!game.analysis.isSolved) {
       dailySummaryNavigationRequestedRef.current = false;
+      setTrainArrived(false);
+      return;
+    }
+    if (!trainArrived) {
       return;
     }
 
@@ -445,6 +451,7 @@ function GameContent({
     mode,
     navigation,
     puzzle.id,
+    trainArrived,
   ]);
 
   const send = (action: GameAction) => game.dispatch(action);
@@ -588,7 +595,9 @@ function GameContent({
               onDragPath={(indices) => send({ type: 'drawPath', indices })}
               onCellPress={(index) => send({ type: 'paintCell', index })}
               onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
+              onTrainArrived={() => setTrainArrived(true)}
               puzzle={puzzle}
+              trainRunning={game.analysis.isSolved && !trainArrived}
               selectedTool={game.state.selectedTool}
               soundEnabled={soundEnabled}
               vibrationEnabled={vibrationEnabled}
