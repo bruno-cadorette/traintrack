@@ -18,6 +18,7 @@ import {
   normalizeGrid,
   oppositeDirection,
   positionForIndex,
+  sameCell,
   sameConnections,
 } from './rules';
 
@@ -50,19 +51,7 @@ function gridsEqual(first: Grid, second: Grid): boolean {
     return false;
   }
 
-  return first.every((cell, index) => {
-    const other = second[index];
-    if (!other || cell.kind !== other.kind) {
-      return false;
-    }
-    if (cell.kind === 'placeholder') {
-      return other.kind === 'placeholder' && cell.incoming === other.incoming;
-    }
-    return cell.kind !== 'rail' ||
-      (other.kind === 'rail' &&
-        cell.connections.length === other.connections.length &&
-        cell.connections.every((direction) => other.connections.includes(direction)));
-  });
+  return first.every((cell, index) => sameCell(cell, second[index]));
 }
 
 function applyGrid(state: GameState, nextGrid: Grid): GameState {

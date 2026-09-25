@@ -37,6 +37,7 @@ function createProgressContext(
     isDailyCompleted: (date) => Boolean(progress.completedDaily[date]),
     setLanguage: jest.fn(async () => true),
     setVibrationEnabled: jest.fn(async () => true),
+    setSoundEnabled: jest.fn(async () => true),
   };
 }
 
@@ -101,7 +102,7 @@ it('opens the campaign from its home option', () => {
   expect(navigation.navigate).toHaveBeenCalledWith('Campaign');
 });
 
-it('opens configuration and saves language and vibration preferences', () => {
+it('opens configuration and saves language, vibration and sound preferences', () => {
   const progress = createProgressContext(true);
   mockedUseProgress.mockReturnValue(progress);
   const { screen } = renderHome();
@@ -115,5 +116,10 @@ it('opens configuration and saves language and vibration preferences', () => {
   fireEvent.press(screen.getByRole('switch', { name: 'Vibration' }));
   expect(progress.setVibrationEnabled).toHaveBeenCalledWith(
     !progress.progress.settings.vibrationEnabled,
+  );
+
+  fireEvent.press(screen.getByRole('switch', { name: 'Effets sonores' }));
+  expect(progress.setSoundEnabled).toHaveBeenCalledWith(
+    !progress.progress.settings.soundEnabled,
   );
 });

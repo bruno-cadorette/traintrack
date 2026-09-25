@@ -34,6 +34,7 @@ import { getPuzzleById } from '../content/puzzles';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { RailArtwork } from '../game/components/RailArtwork';
 import { CELL_COLORS } from '../game/components/TrackCell';
+import { playSound } from '../game/sounds';
 import { GameAction, RailShape } from '../game/types';
 import { useGame } from '../game/useGame';
 import { useProgress } from '../state/ProgressProvider';
@@ -291,6 +292,53 @@ function ActionButton({
   );
 }
 
+function SettingSwitch({
+  description,
+  enabled,
+  label,
+  language,
+  onToggle,
+}: {
+  description: string;
+  enabled: boolean;
+  label: string;
+  language: AppLanguage;
+  onToggle: () => void;
+}) {
+  return (
+    <View style={[styles.dialogSection, styles.vibrationRow]}>
+      <View style={styles.settingsCopy}>
+        <Text style={styles.settingsLabel}>{label}</Text>
+        <Text style={styles.sectionText}>{description}</Text>
+      </View>
+      <Pressable
+        accessibilityLabel={label}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: enabled }}
+        onPress={onToggle}
+        style={styles.vibrationToggle}
+      >
+        <View
+          style={[
+            styles.switchTrack,
+            enabled ? styles.switchTrackEnabled : undefined,
+          ]}
+        >
+          <View
+            style={[
+              styles.switchThumb,
+              enabled ? styles.switchThumbEnabled : undefined,
+            ]}
+          />
+        </View>
+        <Text style={styles.vibrationValue}>
+          {t(language, enabled ? 'enabled' : 'disabled')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function UnknownPuzzle({
   navigation,
   puzzleId,
@@ -329,6 +377,7 @@ function GameContent({
   const preferences = useProgress();
   const language = preferences.progress.settings.language;
   const vibrationEnabled = preferences.progress.settings.vibrationEnabled;
+  const soundEnabled = preferences.progress.settings.soundEnabled;
   const [showHelp, setShowHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -541,6 +590,7 @@ function GameContent({
               onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
               puzzle={puzzle}
               selectedTool={game.state.selectedTool}
+              soundEnabled={soundEnabled}
               vibrationEnabled={vibrationEnabled}
             />
           </View>
@@ -621,9 +671,10 @@ function GameContent({
               <ActionButton
                 icon="hint"
                 label={t(language, 'hint')}
-                onPress={() =>
-                  setActiveHint(getMostObviousHint(puzzle, game.state.grid, language))
-                }
+                onPress={() => {
+                  playSound('hint', soundEnabled);
+                  setActiveHint(getMostObviousHint(puzzle, game.state.grid, language));
+                }}
               />
             </View>
           </ChunkyFrame>
@@ -755,40 +806,27 @@ function GameContent({
                   </View>
                 </View>
 
-                <View style={[styles.dialogSection, styles.vibrationRow]}>
-                  <View style={styles.settingsCopy}>
-                    <Text style={styles.settingsLabel}>{t(language, 'vibration')}</Text>
-                    <Text style={styles.sectionText}>
-                      {t(language, 'vibrationDescription')}
-                    </Text>
-                  </View>
-                  <Pressable
-                    accessibilityLabel={t(language, 'vibration')}
-                    accessibilityRole="switch"
-                    accessibilityState={{ checked: vibrationEnabled }}
-                    onPress={() =>
-                      void preferences.setVibrationEnabled(!vibrationEnabled)
-                    }
-                    style={styles.vibrationToggle}
-                  >
-                    <View
-                      style={[
-                        styles.switchTrack,
-                        vibrationEnabled ? styles.switchTrackEnabled : undefined,
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.switchThumb,
-                          vibrationEnabled ? styles.switchThumbEnabled : undefined,
-                        ]}
-                      />
-                    </View>
-                    <Text style={styles.vibrationValue}>
-                      {t(language, vibrationEnabled ? 'enabled' : 'disabled')}
-                    </Text>
-                  </Pressable>
-                </View>
+                <SettingSwitch
+                  description={t(language, 'soundDescription')}
+                  enabled={soundEnabled}
+                  label={t(language, 'sound')}
+                  language={language}
+                  onToggle={() => {
+                    void preferences.setSoundEnabled(!soundEnabled);
+                    // Enabling plays a click so the player hears what they turned on.
+                    playSound('tap', !soundEnabled);
+                  }}
+                />
+
+                <SettingSwitch
+                  description={t(language, 'vibrationDescription')}
+                  enabled={vibrationEnabled}
+                  label={t(language, 'vibration')}
+                  language={language}
+                  onToggle={() =>
+                    void preferences.setVibrationEnabled(!vibrationEnabled)
+                  }
+                />
 
                 <View style={styles.dialogSection}>
                   <Text style={styles.sectionText}>

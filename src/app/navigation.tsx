@@ -34,6 +34,9 @@ export function AppNavigation() {
         screenOptions={{
           headerShown: false,
           animation: 'slide_from_right',
+          // Screens left underneath (home, campaign map) otherwise redraw on
+          // every saved move while the player is in a puzzle.
+          freezeOnBlur: true,
         }}
       >
         <Stack.Screen name="Home" component={HomeScreen} />

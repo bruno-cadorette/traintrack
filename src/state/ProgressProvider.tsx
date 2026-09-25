@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -45,6 +46,7 @@ type ProgressContextValue = {
   isDailyCompleted: (date: string) => boolean;
   setLanguage: (language: AppLanguage) => Promise<boolean>;
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
+  setSoundEnabled: (enabled: boolean) => Promise<boolean>;
 };
 
 const ProgressContext = createContext<ProgressContextValue | undefined>(undefined);
@@ -212,26 +214,59 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
-  const value: ProgressContextValue = {
-    progress,
-    isLoading,
-    storageError,
-    saveCampaignDraft,
-    completeCampaign,
-    prepareDailySession,
-    saveDailyDraft,
-    completeDaily,
-    getCampaignDraft: (puzzleId) => progress.campaignDrafts[puzzleId],
-    getDailyDraft: (date, puzzleId) =>
-      progress.dailyDraft?.date === date && progress.dailyDraft.puzzleId === puzzleId
-        ? progress.dailyDraft
-        : undefined,
-    isCampaignCompleted: (puzzleId) =>
-      progress.completedCampaignIds.includes(puzzleId),
-    isDailyCompleted: (date) => Boolean(progress.completedDaily[date]),
-    setLanguage,
-    setVibrationEnabled,
-  };
+  const setSoundEnabled = useCallback(
+    async (enabled: boolean) => {
+      const current = progressRef.current;
+      if (current.settings.soundEnabled === enabled) {
+        return true;
+      }
+      const settings: AppSettings = {
+        ...current.settings,
+        soundEnabled: enabled,
+      };
+      return await commit({ ...current, settings });
+    },
+    [commit],
+  );
+
+  // A fresh object on every provider render would redraw every consumer,
+  // including screens kept mounted underneath the game in the stack.
+  const value = useMemo<ProgressContextValue>(
+    () => ({
+      progress,
+      isLoading,
+      storageError,
+      saveCampaignDraft,
+      completeCampaign,
+      prepareDailySession,
+      saveDailyDraft,
+      completeDaily,
+      getCampaignDraft: (puzzleId) => progress.campaignDrafts[puzzleId],
+      getDailyDraft: (date, puzzleId) =>
+        progress.dailyDraft?.date === date && progress.dailyDraft.puzzleId === puzzleId
+          ? progress.dailyDraft
+          : undefined,
+      isCampaignCompleted: (puzzleId) =>
+        progress.completedCampaignIds.includes(puzzleId),
+      isDailyCompleted: (date) => Boolean(progress.completedDaily[date]),
+      setLanguage,
+      setVibrationEnabled,
+      setSoundEnabled,
+    }),
+    [
+      completeCampaign,
+      completeDaily,
+      isLoading,
+      prepareDailySession,
+      progress,
+      saveCampaignDraft,
+      saveDailyDraft,
+      setLanguage,
+      setSoundEnabled,
+      setVibrationEnabled,
+      storageError,
+    ],
+  );
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

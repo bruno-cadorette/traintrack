@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
+import * as RailArtworkModule from '../../src/game/components/RailArtwork';
 import { TrackCell } from '../../src/game/components/TrackCell';
 
 const cellProps = {
@@ -67,6 +68,7 @@ describe('TrackCell', () => {
         {...cellProps}
         cell={{ kind: 'rail', connections: ['west', 'east'] }}
         fixed
+        index={7}
         onDragStart={onDragStart}
         onPress={onPress}
       />,
@@ -77,7 +79,37 @@ describe('TrackCell', () => {
     });
     fireEvent.press(getByLabelText(/case imposée/));
 
-    expect(onDragStart).toHaveBeenCalledWith(12, 34, 5, 6);
+    expect(onDragStart).toHaveBeenCalledWith(7, 12, 34, 5, 6);
     expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onPress).toHaveBeenCalledWith(7);
+  });
+
+  it('skips redrawing when the board hands it an identical copy of its cell', () => {
+    const artwork = jest.spyOn(RailArtworkModule, 'RailArtwork');
+    const { rerender } = render(
+      <TrackCell
+        {...cellProps}
+        cell={{ kind: 'rail', connections: ['west', 'east'] }}
+      />,
+    );
+    const rendersBefore = artwork.mock.calls.length;
+
+    rerender(
+      <TrackCell
+        {...cellProps}
+        cell={{ kind: 'rail', connections: ['east', 'west'] }}
+        position={{ row: 0, column: 0 }}
+      />,
+    );
+    expect(artwork.mock.calls.length).toBe(rendersBefore);
+
+    rerender(
+      <TrackCell
+        {...cellProps}
+        cell={{ kind: 'rail', connections: ['north', 'south'] }}
+      />,
+    );
+    expect(artwork.mock.calls.length).toBeGreaterThan(rendersBefore);
+    artwork.mockRestore();
   });
 });

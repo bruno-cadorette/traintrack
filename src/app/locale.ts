@@ -5,7 +5,7 @@ export const DEFAULT_LANGUAGE: AppLanguage = 'fr';
 const messages = {
   fr: {
     homeTitle: 'Reliez les rails.',
-    homeSettingsDescription: 'Langue et retour vibratoire',
+    homeSettingsDescription: 'Langue, son et vibration',
     playCampaign: 'Jouer la campagne',
     dailyPuzzle: 'Puzzle du jour',
     campaign: 'CAMPAGNE',
@@ -79,6 +79,8 @@ const messages = {
     language: 'Langue',
     languageFrench: 'Français',
     languageEnglish: 'English',
+    sound: 'Effets sonores',
+    soundDescription: 'Sons lors de la pose des rails et des actions de jeu.',
     vibration: 'Vibration',
     vibrationDescription: 'Retour haptique lors de la pose des rails.',
     enabled: 'Activée',
@@ -143,7 +145,7 @@ const messages = {
   },
   en: {
     homeTitle: 'Connect the tracks.',
-    homeSettingsDescription: 'Language and haptic feedback',
+    homeSettingsDescription: 'Language, sound and haptics',
     playCampaign: 'Play campaign',
     dailyPuzzle: 'Daily puzzle',
     campaign: 'CAMPAIGN',
@@ -217,6 +219,8 @@ const messages = {
     language: 'Language',
     languageFrench: 'Français',
     languageEnglish: 'English',
+    sound: 'Sound effects',
+    soundDescription: 'Sounds when placing track and during game actions.',
     vibration: 'Vibration',
     vibrationDescription: 'Haptic feedback when placing track pieces.',
     enabled: 'On',

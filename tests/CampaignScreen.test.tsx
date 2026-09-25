@@ -32,6 +32,7 @@ beforeEach(() => {
     isDailyCompleted: () => false,
     setLanguage: jest.fn(async () => true),
     setVibrationEnabled: jest.fn(async () => true),
+    setSoundEnabled: jest.fn(async () => true),
   });
   navigation.goBack.mockClear();
   navigation.navigate.mockClear();

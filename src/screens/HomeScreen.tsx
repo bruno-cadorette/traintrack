@@ -20,6 +20,7 @@ import { RailStage, SkyBackdrop } from '../components/HomeScene';
 import { useReduceMotion } from '../components/menuMotion';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
 import { getDailySelectionForDate } from '../content/daily';
+import { playSound } from '../game/sounds';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
@@ -91,18 +92,69 @@ function formatDailyDate(dateKey: string, language: AppLanguage): string {
   }
 }
 
+function SettingSwitch({
+  description,
+  enabled,
+  label,
+  language,
+  onToggle,
+}: {
+  description: string;
+  enabled: boolean;
+  label: string;
+  language: AppLanguage;
+  onToggle: () => void;
+}) {
+  return (
+    <View style={[styles.dialogSection, styles.vibrationRow]}>
+      <View style={styles.vibrationCopy}>
+        <Text style={styles.dialogLabel}>{label}</Text>
+        <Text style={styles.dialogDescription}>{description}</Text>
+      </View>
+      <Pressable
+        accessibilityLabel={label}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: enabled }}
+        onPress={onToggle}
+        style={styles.vibrationToggle}
+      >
+        <View
+          style={[
+            styles.switchTrack,
+            enabled ? styles.switchTrackEnabled : undefined,
+          ]}
+        >
+          <View
+            style={[
+              styles.switchThumb,
+              enabled ? styles.switchThumbEnabled : undefined,
+            ]}
+          />
+        </View>
+        <Text style={styles.vibrationValue}>
+          {t(language, enabled ? 'enabled' : 'disabled')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function HomeSettingsModal({
   language,
   onClose,
   setLanguage,
+  setSoundEnabled,
   setVibrationEnabled,
+  soundEnabled,
   vibrationEnabled,
   visible,
 }: {
   language: AppLanguage;
   onClose: () => void;
   setLanguage: (language: AppLanguage) => Promise<boolean>;
+  setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
+  soundEnabled: boolean;
   vibrationEnabled: boolean;
   visible: boolean;
 }) {
@@ -185,38 +237,25 @@ function HomeSettingsModal({
               </View>
             </View>
 
-            <View style={[styles.dialogSection, styles.vibrationRow]}>
-              <View style={styles.vibrationCopy}>
-                <Text style={styles.dialogLabel}>{t(language, 'vibration')}</Text>
-                <Text style={styles.dialogDescription}>
-                  {t(language, 'vibrationDescription')}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityLabel={t(language, 'vibration')}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: vibrationEnabled }}
-                onPress={() => void setVibrationEnabled(!vibrationEnabled)}
-                style={styles.vibrationToggle}
-              >
-                <View
-                  style={[
-                    styles.switchTrack,
-                    vibrationEnabled ? styles.switchTrackEnabled : undefined,
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.switchThumb,
-                      vibrationEnabled ? styles.switchThumbEnabled : undefined,
-                    ]}
-                  />
-                </View>
-                <Text style={styles.vibrationValue}>
-                  {t(language, vibrationEnabled ? 'enabled' : 'disabled')}
-                </Text>
-              </Pressable>
-            </View>
+            <SettingSwitch
+              description={t(language, 'soundDescription')}
+              enabled={soundEnabled}
+              label={t(language, 'sound')}
+              language={language}
+              onToggle={() => {
+                void setSoundEnabled(!soundEnabled);
+                // Enabling plays a click so the player hears what they turned on.
+                playSound('tap', !soundEnabled);
+              }}
+            />
+
+            <SettingSwitch
+              description={t(language, 'vibrationDescription')}
+              enabled={vibrationEnabled}
+              label={t(language, 'vibration')}
+              language={language}
+              onToggle={() => void setVibrationEnabled(!vibrationEnabled)}
+            />
 
             <Pressable
               accessibilityLabel={t(language, 'closeSettings')}
@@ -361,7 +400,9 @@ export function HomeScreen({ navigation }: Props) {
         language={language}
         onClose={() => setShowSettings(false)}
         setLanguage={progress.setLanguage}
+        setSoundEnabled={progress.setSoundEnabled}
         setVibrationEnabled={progress.setVibrationEnabled}
+        soundEnabled={progress.progress.settings.soundEnabled}
         vibrationEnabled={progress.progress.settings.vibrationEnabled}
         visible={showSettings}
       />

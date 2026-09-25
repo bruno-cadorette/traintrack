@@ -1,6 +1,7 @@
 import {
   createEmptyProgress,
   parseProgress,
+  saveProgress,
   serializeProgress,
 } from '../../src/storage/progressStorage';
 
@@ -90,16 +91,65 @@ describe('progress storage format', () => {
     expect(parsed.recovered).toBe(true);
   });
 
-  it('preserves valid language and vibration preferences', () => {
+  it('preserves valid language, vibration and sound preferences', () => {
     const document = createEmptyProgress();
-    document.settings = { language: 'en', vibrationEnabled: false };
+    document.settings = { language: 'en', vibrationEnabled: false, soundEnabled: false };
 
     const parsed = parseProgress(JSON.parse(serializeProgress(document)));
 
     expect(parsed.document.settings).toEqual({
       language: 'en',
       vibrationEnabled: false,
+      soundEnabled: false,
     });
     expect(parsed.recovered).toBe(false);
+  });
+
+  it('turns sound on for saves made before the sound setting existed', () => {
+    const document = createEmptyProgress();
+    const legacy = JSON.parse(serializeProgress(document));
+    delete legacy.settings.soundEnabled;
+
+    const parsed = parseProgress(legacy);
+
+    expect(parsed.document.settings.soundEnabled).toBe(true);
+    expect(parsed.recovered).toBe(false);
+  });
+});
+
+describe('saveProgress', () => {
+  it('collapses snapshots queued behind a write in flight into the newest one', async () => {
+    let finishFirstWrite = () => {};
+    const writes: string[] = [];
+    const storage = {
+      getItem: jest.fn(async () => null),
+      setItem: jest.fn((_key: string, value: string) => {
+        writes.push(value);
+        return writes.length === 1
+          ? new Promise<void>((resolve) => {
+              finishFirstWrite = resolve;
+            })
+          : Promise.resolve();
+      }),
+    };
+    const snapshot = (id: string) => ({
+      ...createEmptyProgress(),
+      completedCampaignIds: [id],
+    });
+
+    const first = saveProgress(snapshot('a'), storage);
+    for (let tick = 0; tick < 10 && writes.length === 0; tick += 1) {
+      await Promise.resolve();
+    }
+    expect(writes).toHaveLength(1);
+    const second = saveProgress(snapshot('b'), storage);
+    const third = saveProgress(snapshot('c'), storage);
+    finishFirstWrite();
+    await Promise.all([first, second, third]);
+
+    expect(writes.map((value) => JSON.parse(value).completedCampaignIds)).toEqual([
+      ['a'],
+      ['c'],
+    ]);
   });
 });

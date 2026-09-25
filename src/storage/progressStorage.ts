@@ -31,11 +31,13 @@ export type ProgressDocument = {
 export type AppSettings = {
   language: AppLanguage;
   vibrationEnabled: boolean;
+  soundEnabled: boolean;
 };
 
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
   language: DEFAULT_LANGUAGE,
   vibrationEnabled: true,
+  soundEnabled: true,
 };
 
 export type StorageLike = Pick<
@@ -154,6 +156,9 @@ function parseAppSettings(value: unknown): {
 
   const hasValidLanguage = value.language === 'fr' || value.language === 'en';
   const hasValidVibration = typeof value.vibrationEnabled === 'boolean';
+  // Saves made before sound effects existed simply get the default.
+  const hasValidSound =
+    value.soundEnabled === undefined || typeof value.soundEnabled === 'boolean';
   return {
     settings: {
       language:
@@ -165,8 +170,11 @@ function parseAppSettings(value: unknown): {
       vibrationEnabled: typeof value.vibrationEnabled === 'boolean'
         ? value.vibrationEnabled
         : DEFAULT_APP_SETTINGS.vibrationEnabled,
+      soundEnabled: typeof value.soundEnabled === 'boolean'
+        ? value.soundEnabled
+        : DEFAULT_APP_SETTINGS.soundEnabled,
     },
-    recovered: !hasValidLanguage || !hasValidVibration,
+    recovered: !hasValidLanguage || !hasValidVibration || !hasValidSound,
   };
 }
 
@@ -334,17 +342,31 @@ async function completedWriteQueue(): Promise<void> {}
 
 let writeQueue: Promise<void> = completedWriteQueue();
 
+type QueuedWrite = {
+  document: ProgressDocument;
+  storage: StorageLike;
+  operation: Promise<void>;
+};
+
+/** The write waiting for the one in flight; it always holds the newest snapshot. */
+let waitingWrite: QueuedWrite | null = null;
+
 async function writeAfter(
   previousWrite: Promise<void>,
-  document: ProgressDocument,
-  storage: StorageLike,
+  entry: QueuedWrite,
 ): Promise<void> {
   try {
     await previousWrite;
   } catch {
     // A failed write must not block later snapshots.
   }
-  await storage.setItem(PROGRESS_STORAGE_KEY, serializeProgress(document));
+  if (waitingWrite === entry) {
+    waitingWrite = null;
+  }
+  await entry.storage.setItem(
+    PROGRESS_STORAGE_KEY,
+    serializeProgress(entry.document),
+  );
 }
 
 async function keepQueueAlive(operation: Promise<void>): Promise<void> {
@@ -359,7 +381,21 @@ export async function saveProgress(
   document: ProgressDocument,
   storage: StorageLike = AsyncStorage,
 ): Promise<void> {
-  const operation = writeAfter(writeQueue, document, storage);
-  writeQueue = keepQueueAlive(operation);
-  await operation;
+  // Placing rails quickly saves on every move: snapshots that pile up behind a
+  // write in flight collapse into one, and their callers share its outcome.
+  if (waitingWrite?.storage === storage) {
+    waitingWrite.document = document;
+    await waitingWrite.operation;
+    return;
+  }
+
+  const entry: QueuedWrite = {
+    document,
+    storage,
+    operation: completedWriteQueue(),
+  };
+  entry.operation = writeAfter(writeQueue, entry);
+  waitingWrite = entry;
+  writeQueue = keepQueueAlive(entry.operation);
+  await entry.operation;
 }

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -8,6 +9,7 @@ import {
   t,
 } from '../../app/locale';
 import { theme } from '../../app/theme';
+import { sameCell } from '../rules';
 import { RailArtwork, railShapeFromConnections } from './RailArtwork';
 import { CellState, Direction, Position } from '../types';
 
@@ -32,8 +34,11 @@ type TrackCellProps = {
   cancelable?: boolean;
   endpoint?: 'entry' | 'exit';
   language?: AppLanguage;
-  onPress: () => void;
+  /** Handed back to the callbacks, so one stable handler can serve every cell. */
+  index?: number;
+  onPress: (index: number) => void;
   onDragStart?: (
+    index: number,
     pageX: number,
     pageY: number,
     locationX: number,
@@ -79,7 +84,7 @@ function cellDescription(cell: CellState, language: AppLanguage): string {
   });
 }
 
-export function TrackCell({
+function TrackCellView({
   cell,
   position,
   size,
@@ -88,6 +93,7 @@ export function TrackCell({
   cancelable = true,
   endpoint,
   language = DEFAULT_LANGUAGE,
+  index = 0,
   onPress,
   onDragStart,
   onDragMove,
@@ -118,13 +124,14 @@ export function TrackCell({
       hitSlop={2}
       onPressIn={(event) =>
         onDragStart?.(
+          index,
           event.nativeEvent.pageX,
           event.nativeEvent.pageY,
           event.nativeEvent.locationX,
           event.nativeEvent.locationY,
         )
       }
-      onPress={onPress}
+      onPress={() => onPress(index)}
       onTouchCancel={() => onDragEnd?.(true)}
       onTouchEnd={() => onDragEnd?.(false)}
       onTouchMove={(event) =>
@@ -183,6 +190,29 @@ export function TrackCell({
     </Pressable>
   );
 }
+
+/** The reducer clones every cell on each move, so cells and positions compare by value. */
+function samePropsAs(previous: TrackCellProps, next: TrackCellProps): boolean {
+  return (
+    sameCell(previous.cell, next.cell) &&
+    previous.position.row === next.position.row &&
+    previous.position.column === next.position.column &&
+    previous.size === next.size &&
+    previous.fixed === next.fixed &&
+    previous.invalid === next.invalid &&
+    previous.cancelable === next.cancelable &&
+    previous.endpoint === next.endpoint &&
+    previous.language === next.language &&
+    previous.index === next.index &&
+    previous.onPress === next.onPress &&
+    previous.onDragStart === next.onDragStart &&
+    previous.onDragMove === next.onDragMove &&
+    previous.onDragEnd === next.onDragEnd
+  );
+}
+
+/** Redraws only when its own cell changes, not on every board update. */
+export const TrackCell = memo(TrackCellView, samePropsAs);
 
 const styles = StyleSheet.create({
   cell: {

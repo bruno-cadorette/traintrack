@@ -171,6 +171,22 @@ export function sameConnections(
   );
 }
 
+export function sameCell(
+  first: CellState | undefined,
+  second: CellState | undefined,
+): boolean {
+  if (!first || !second || first.kind !== second.kind) {
+    return first === second;
+  }
+  if (first.kind === 'placeholder') {
+    return second.kind === 'placeholder' && first.incoming === second.incoming;
+  }
+  if (first.kind === 'rail') {
+    return second.kind === 'rail' && sameConnections(first.connections, second.connections);
+  }
+  return true;
+}
+
 export function getForcedCell(
   puzzle: PuzzleDefinition,
   position: Position,

@@ -27,6 +27,7 @@ const puzzle = FULL_LINE_TEST_PUZZLE;
 const mockedGetPuzzleById = jest.mocked(getPuzzleById);
 const setLanguage = jest.fn(async () => true);
 const setVibrationEnabled = jest.fn(async () => true);
+const setSoundEnabled = jest.fn(async () => true);
 
 function createProgressContext() {
   return {
@@ -44,6 +45,7 @@ function createProgressContext() {
     isDailyCompleted: () => false,
     setLanguage,
     setVibrationEnabled,
+    setSoundEnabled,
   };
 }
 
@@ -61,6 +63,7 @@ const route = {
 beforeEach(() => {
   setLanguage.mockClear();
   setVibrationEnabled.mockClear();
+  setSoundEnabled.mockClear();
   navigation.navigate.mockClear();
   navigation.replace.mockClear();
   mockedUseProgress.mockReturnValue(createProgressContext());
@@ -213,6 +216,8 @@ it('ouvre les paramètres, modifie les préférences et réinitialise le niveau'
   expect(setLanguage).toHaveBeenCalledWith('en');
   fireEvent.press(screen.getByRole('switch', { name: 'Vibration' }));
   expect(setVibrationEnabled).toHaveBeenCalledWith(false);
+  fireEvent.press(screen.getByRole('switch', { name: 'Effets sonores' }));
+  expect(setSoundEnabled).toHaveBeenCalledWith(false);
 
   fireEvent.press(screen.getByRole('button', { name: 'Réinitialiser le niveau' }));
 

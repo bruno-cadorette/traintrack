@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -9,13 +9,16 @@ import Svg, { Circle, G, Rect } from 'react-native-svg';
 
 import { AppLanguage, DEFAULT_LANGUAGE, t } from '../../app/locale';
 import { theme } from '../../app/theme';
+import { DEBUG_DRAG } from '../debug';
 import { playLightHaptic } from '../haptics';
+import { playSound } from '../sounds';
 import {
   GridAnalysis,
   cellKey,
   isFixedCell,
   isRailPlacementInvalid,
   positionForIndex,
+  sameCell,
 } from '../rules';
 import { drawPathGrid } from '../reducer';
 import {
@@ -37,6 +40,7 @@ type PuzzleBoardProps = {
   onDragPath: (indices: number[]) => void;
   language?: AppLanguage;
   vibrationEnabled?: boolean;
+  soundEnabled?: boolean;
   /** Colours of the chunky frame around the board (defaults to the meadow red). */
   frame?: { face: string; edge: string };
 };
@@ -91,23 +95,6 @@ function safeCell(cell: CellState | undefined): CellState {
   return cell ?? { kind: 'unknown' };
 }
 
-function cellsEqual(first: CellState | undefined, second: CellState | undefined) {
-  if (!first || !second || first.kind !== second.kind) {
-    return first === second;
-  }
-  if (first.kind === 'placeholder') {
-    return second.kind === 'placeholder' && first.incoming === second.incoming;
-  }
-  if (first.kind === 'rail') {
-    return (
-      second.kind === 'rail' &&
-      first.connections.length === second.connections.length &&
-      first.connections.every((direction) => second.connections.includes(direction))
-    );
-  }
-  return true;
-}
-
 export function PuzzleBoard({
   puzzle,
   grid,
@@ -118,6 +105,7 @@ export function PuzzleBoard({
   onDragPath,
   language = DEFAULT_LANGUAGE,
   vibrationEnabled = true,
+  soundEnabled = true,
   frame = { face: c.ribbon, edge: c.ribbonDark },
 }: PuzzleBoardProps) {
   const { height, width } = useWindowDimensions();
@@ -151,6 +139,7 @@ export function PuzzleBoard({
     puzzle,
     grid,
     vibrationEnabled,
+    soundEnabled,
     cellSize,
     clueSize,
     onCellPress,
@@ -162,6 +151,7 @@ export function PuzzleBoard({
     puzzle,
     grid,
     vibrationEnabled,
+    soundEnabled,
     cellSize,
     clueSize,
     onCellPress,
@@ -194,6 +184,7 @@ export function PuzzleBoard({
           grid: currentGrid,
           puzzle: currentPuzzle,
           vibrationEnabled: shouldVibrate,
+          soundEnabled: shouldPlaySound,
         } = interactionRef.current;
         const previewGrid = drawPathGrid(currentPuzzle, currentGrid, nextPath);
         const newlyPlacedIndices = path.length === 1 ? [path[0], index] : [index];
@@ -203,9 +194,10 @@ export function PuzzleBoard({
           if (
             placedIndex !== undefined &&
             !isFixedCell(currentPuzzle, placedIndex) &&
-            !cellsEqual(currentGrid[placedIndex], previewGrid[placedIndex])
+            !sameCell(currentGrid[placedIndex], previewGrid[placedIndex])
           ) {
             playLightHaptic(shouldVibrate);
+            playSound('place', shouldPlaySound);
             playedHaptic = true;
           }
         });
@@ -216,6 +208,7 @@ export function PuzzleBoard({
           previewGrid !== currentGrid
         ) {
           playLightHaptic(shouldVibrate);
+          playSound('place', shouldPlaySound);
         }
       }
       updateDragPath(nextPath);
@@ -278,7 +271,7 @@ export function PuzzleBoard({
     }
     const previousIndex = lastIndexRef.current;
     lastIndexRef.current = index;
-    if (__DEV__) {
+    if (DEBUG_DRAG) {
       console.log(
         `[${new Date().toISOString()}] [TrainTrack drag] cellule atteinte`,
         {
@@ -298,7 +291,7 @@ export function PuzzleBoard({
       if (previousIndex !== null) {
         extendPathToIndex(index, horizontalFirst);
       }
-      if (__DEV__) {
+      if (DEBUG_DRAG) {
         console.log(
           `[${new Date().toISOString()}] [TrainTrack drag] chemin courant`,
           dragPathRef.current,
@@ -356,7 +349,7 @@ export function PuzzleBoard({
 
     draggingRef.current = true;
     ignoreNextPressRef.current = true;
-    if (__DEV__) {
+    if (DEBUG_DRAG) {
       console.log(
         `[${new Date().toISOString()}] [TrainTrack drag] activé`,
         {
@@ -385,7 +378,7 @@ export function PuzzleBoard({
 
     const gestureVersion = gestureVersionRef.current;
     originMeasuringRef.current = true;
-    if (__DEV__) {
+    if (DEBUG_DRAG) {
       console.log(
         `[${new Date().toISOString()}] [TrainTrack drag] mesure de repli demandée`,
       );
@@ -404,7 +397,7 @@ export function PuzzleBoard({
         y,
       };
       originReadyRef.current = true;
-      if (__DEV__) {
+      if (DEBUG_DRAG) {
         console.log(
           `[${new Date().toISOString()}] [TrainTrack drag] origine mesurée`,
           originRef.current,
@@ -451,7 +444,7 @@ export function PuzzleBoard({
       originReadyRef.current = true;
     }
 
-    if (__DEV__) {
+    if (DEBUG_DRAG) {
       console.log(
         `[${new Date().toISOString()}] [TrainTrack drag] départ`,
         {
@@ -470,7 +463,7 @@ export function PuzzleBoard({
 
   const handleDragEnd = (cancelled: boolean) => {
     const path = dragPathRef.current;
-    if (__DEV__) {
+    if (DEBUG_DRAG) {
       console.log(
         `[${new Date().toISOString()}] [TrainTrack drag] fin`,
         {
@@ -501,7 +494,7 @@ export function PuzzleBoard({
       interactionRef.current.onFixedRailPress();
       return;
     }
-    onCellPress(index);
+    interactionRef.current.onCellPress(index);
   };
 
   const handleDragMove = (pageX: number, pageY: number) => {
@@ -532,10 +525,69 @@ export function PuzzleBoard({
     paintBetweenPoints(pageX, pageY);
   };
 
-  const displayGrid =
-    dragPath && dragToolRef.current === 'rail'
-      ? drawPathGrid(puzzle, grid, dragPath)
-      : grid;
+  // The handlers above only read refs, but a memoized cell must receive the
+  // same function on every render or it would redraw anyway.
+  const latestHandlersRef = useRef({
+    handleCellPress,
+    handleDragEnd,
+    handleDragMove,
+    handleDragStart,
+  });
+  latestHandlersRef.current = {
+    handleCellPress,
+    handleDragEnd,
+    handleDragMove,
+    handleDragStart,
+  };
+  const [cellHandlers] = useState(() => ({
+    onPress: (index: number) => latestHandlersRef.current.handleCellPress(index),
+    onDragEnd: (cancelled: boolean) =>
+      latestHandlersRef.current.handleDragEnd(cancelled),
+    onDragMove: (pageX: number, pageY: number) =>
+      latestHandlersRef.current.handleDragMove(pageX, pageY),
+    onDragStart: (
+      index: number,
+      pageX: number,
+      pageY: number,
+      locationX: number,
+      locationY: number,
+    ) =>
+      latestHandlersRef.current.handleDragStart(
+        index,
+        pageX,
+        pageY,
+        locationX,
+        locationY,
+      ),
+  }));
+
+  const cellLayout = useMemo(
+    () =>
+      Array.from({ length: puzzle.rows * puzzle.columns }, (_, index) => {
+        const position = positionForIndex(puzzle, index);
+        return {
+          position,
+          endpoint: endpointForPosition(position, puzzle),
+          fixed: isFixedCell(puzzle, index),
+        };
+      }),
+    [puzzle],
+  );
+  const displayGrid = useMemo(
+    () =>
+      dragPath && dragToolRef.current === 'rail'
+        ? drawPathGrid(puzzle, grid, dragPath)
+        : grid,
+    [dragPath, grid, puzzle],
+  );
+  const invalidCells = useMemo(
+    () =>
+      cellLayout.map(
+        ({ fixed }, index) =>
+          !fixed && isRailPlacementInvalid(puzzle, displayGrid, index),
+      ),
+    [cellLayout, displayGrid, puzzle],
+  );
 
   return (
     <View style={styles.boardContainer}>
@@ -639,25 +691,22 @@ export function PuzzleBoard({
                   </View>
                   <View style={styles.cellsRow}>
                     {Array.from({ length: puzzle.columns }, (_, column) => {
-                      const position = { row, column };
                       const index = row * puzzle.columns + column;
-                      const endpoint = endpointForPosition(position, puzzle);
-                      const fixed = isFixedCell(puzzle, index);
+                      const { endpoint, fixed, position } = cellLayout[index]!;
                       return (
                         <TrackCell
                           key={`${row}-${column}`}
                           cell={safeCell(displayGrid[index])}
                           endpoint={endpoint}
                           fixed={fixed}
-                          invalid={!fixed && isRailPlacementInvalid(puzzle, displayGrid, index)}
+                          index={index}
+                          invalid={invalidCells[index]}
                           language={language}
                           cancelable={selectedTool !== 'rail'}
-                          onDragEnd={handleDragEnd}
-                          onDragMove={handleDragMove}
-                          onDragStart={(pageX, pageY, locationX, locationY) =>
-                            handleDragStart(index, pageX, pageY, locationX, locationY)
-                          }
-                          onPress={() => handleCellPress(index)}
+                          onDragEnd={cellHandlers.onDragEnd}
+                          onDragMove={cellHandlers.onDragMove}
+                          onDragStart={cellHandlers.onDragStart}
+                          onPress={cellHandlers.onPress}
                           position={position}
                           size={cellSize}
                         />

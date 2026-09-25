@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 
 import { createGameState } from '../../src/game/reducer';
+import { playSound } from '../../src/game/sounds';
 import * as rules from '../../src/game/rules';
 import { useGame } from '../../src/game/useGame';
 import { createEmptyProgress } from '../../src/storage/progressStorage';
@@ -13,6 +14,10 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => undefined),
 }));
 
+jest.mock('../../src/game/sounds', () => ({
+  playSound: jest.fn(),
+}));
+
 jest.mock('../../src/state/ProgressProvider', () => ({
   useProgress: jest.fn(),
 }));
@@ -22,6 +27,7 @@ const puzzle = FULL_LINE_TEST_PUZZLE;
 
 beforeEach(() => {
   jest.mocked(Haptics.impactAsync).mockClear();
+  jest.mocked(playSound).mockClear();
   mockedUseProgress.mockReturnValue({
     progress: createEmptyProgress(),
     isLoading: false,
@@ -37,6 +43,7 @@ beforeEach(() => {
     isDailyCompleted: () => false,
     setLanguage: jest.fn(async () => true),
     setVibrationEnabled: jest.fn(async () => true),
+    setSoundEnabled: jest.fn(async () => true),
   });
 });
 
@@ -82,6 +89,46 @@ describe('useGame', () => {
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
   });
 
+  it('joue un son adapté à chaque action qui modifie la partie', async () => {
+    const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(playSound).toHaveBeenLastCalledWith('place', true);
+
+    act(() => result.current.dispatch({ type: 'undo' }));
+    expect(playSound).toHaveBeenLastCalledWith('tap', true);
+
+    act(() => result.current.dispatch({ type: 'selectTool', tool: 'empty' }));
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(playSound).toHaveBeenLastCalledWith('mark', true);
+
+    act(() => result.current.dispatch({ type: 'selectTool', tool: 'erase' }));
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(playSound).toHaveBeenLastCalledWith('erase', true);
+
+    const callCount = jest.mocked(playSound).mock.calls.length;
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(playSound).toHaveBeenCalledTimes(callCount);
+  });
+
+  it('transmet le réglage qui coupe le son', async () => {
+    const progress = createEmptyProgress();
+    progress.settings.soundEnabled = false;
+    mockedUseProgress.mockReturnValue({
+      ...mockedUseProgress(),
+      progress,
+    });
+
+    const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+
+    expect(playSound).toHaveBeenCalledWith('place', false);
+  });
+
   it('respecte le réglage qui désactive la vibration', async () => {
     const progress = createEmptyProgress();
     progress.settings.vibrationEnabled = false;
@@ -100,6 +147,7 @@ describe('useGame', () => {
       isDailyCompleted: () => false,
       setLanguage: jest.fn(async () => true),
       setVibrationEnabled: jest.fn(async () => true),
+      setSoundEnabled: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
@@ -134,6 +182,7 @@ describe('useGame', () => {
       isDailyCompleted: () => false,
       setLanguage: jest.fn(async () => true),
       setVibrationEnabled: jest.fn(async () => true),
+      setSoundEnabled: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
@@ -170,6 +219,7 @@ describe('useGame', () => {
       isDailyCompleted: () => false,
       setLanguage: jest.fn(async () => true),
       setVibrationEnabled: jest.fn(async () => true),
+      setSoundEnabled: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));

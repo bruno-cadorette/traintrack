@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useProgress } from '../state/ProgressProvider';
+import { DEBUG_DRAG } from './debug';
 import { playLightHaptic } from './haptics';
 import { analyzeGrid } from './rules';
 import { createGameState, gameReducer } from './reducer';
-import { GameAction, GameState, PuzzleDefinition } from './types';
+import { SoundEffect, playSound } from './sounds';
+import { CellState, GameAction, GameState, PuzzleDefinition } from './types';
 
 export type GameMode = 'campaign' | 'daily';
 
@@ -23,6 +25,33 @@ function changesGrid(action: GameAction): boolean {
     action.type === 'redo' ||
     action.type === 'restart'
   );
+}
+
+function soundForCell(cell: CellState | undefined): SoundEffect {
+  if (cell?.kind === 'rail' || cell?.kind === 'placeholder') {
+    return 'place';
+  }
+  if (cell?.kind === 'empty' || cell?.kind === 'uncertain') {
+    return 'mark';
+  }
+  return 'erase';
+}
+
+/** Rail drags already click cell by cell on the board, so they stay silent here. */
+function soundForAction(action: GameAction, next: GameState): SoundEffect | null {
+  switch (action.type) {
+    case 'paintCell':
+      return soundForCell(next.grid[action.index]);
+    case 'selectTool':
+    case 'cycleRailShape':
+    case 'undo':
+    case 'redo':
+      return 'tap';
+    case 'restart':
+      return 'erase';
+    default:
+      return null;
+  }
 }
 
 function getCompletionDurationMs(startedAtMs: number | null): number {
@@ -87,7 +116,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
 
   const dispatch = useCallback(
     (action: GameAction) => {
-      if (action.type === 'drawPath' && __DEV__) {
+      if (action.type === 'drawPath' && DEBUG_DRAG) {
         console.log(
           `[${new Date().toISOString()}] [TrainTrack drag] action reçue`,
           {
@@ -103,7 +132,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
 
       const current = stateRef.current;
       const next = gameReducer(current, action, puzzle);
-      if (action.type === 'drawPath' && __DEV__) {
+      if (action.type === 'drawPath' && DEBUG_DRAG) {
         console.log(
           `[${new Date().toISOString()}] [TrainTrack drag] résultat reducer`,
           {
@@ -124,6 +153,19 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
         playLightHaptic(progress.progress.settings.vibrationEnabled);
       }
 
+      const { soundEnabled } = progress.progress.settings;
+      const analysis = changesGrid(action)
+        ? analyzeAndCache(next.grid)
+        : undefined;
+      if (analysis?.isSolved && !completionRequestedRef.current) {
+        playSound('win', soundEnabled);
+      } else {
+        const effect = soundForAction(action, next);
+        if (effect) {
+          playSound(effect, soundEnabled);
+        }
+      }
+
       if (action.type === 'restart') {
         completionRequestedRef.current = false;
         if (mode === 'daily') {
@@ -134,9 +176,6 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
         }
       }
 
-      const analysis = changesGrid(action)
-        ? analyzeAndCache(next.grid)
-        : undefined;
       stateRef.current = next;
       setState(next);
 
