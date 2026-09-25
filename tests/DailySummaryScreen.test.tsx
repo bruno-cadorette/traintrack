@@ -1,4 +1,3 @@
-import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 import { Share } from 'react-native';
 
@@ -21,16 +20,17 @@ const route = {
   name: 'DailySummary',
   params: {
     date: '2025-01-04',
-    puzzleId: 'yard-01',
+    puzzleId: 'daily-2025-01-04',
     durationMs: 65000,
   },
 };
 
 beforeEach(() => {
   const progress = createEmptyProgress();
-  progress.completedDaily['2025-01-02'] = 'switch-02';
-  progress.completedDaily['2025-01-03'] = 'bridge-03';
+  progress.completedDaily['2025-01-02'] = 'daily-2025-01-02';
+  progress.completedDaily['2025-01-03'] = 'daily-2025-01-03';
   progress.dailyBestTimes['2025-01-02'] = 90000;
+  progress.dailyBestTimes['2025-01-03'] = 70000;
 
   mockedUseProgress.mockReturnValue({
     progress,
@@ -89,45 +89,10 @@ it('shares the result and offers replay or return to the home screen', () => {
   fireEvent.press(screen.getByRole('button', { name: 'Rejouer' }));
   expect(navigation.replace).toHaveBeenCalledWith('Game', {
     mode: 'daily',
-    puzzleId: 'yard-01',
+    puzzleId: 'daily-2025-01-04',
     date: '2025-01-04',
   });
 
   fireEvent.press(screen.getAllByRole('button', { name: 'Retour au menu' })[1]!);
   expect(navigation.navigate).toHaveBeenCalledWith('Home');
-});
-
-it('shows the summary for an older completion without a saved time', () => {
-  const progress = createEmptyProgress();
-  progress.completedDaily['2025-01-04'] = 'yard-01';
-  mockedUseProgress.mockReturnValue({
-    progress,
-    isLoading: false,
-    storageError: null,
-    saveCampaignDraft: jest.fn(async () => true),
-    completeCampaign: jest.fn(async () => true),
-    prepareDailySession: jest.fn(async () => true),
-    saveDailyDraft: jest.fn(async () => true),
-    completeDaily: jest.fn(async () => true),
-    getCampaignDraft: () => undefined,
-    getDailyDraft: () => undefined,
-    isCampaignCompleted: () => false,
-    isDailyCompleted: () => true,
-    setLanguage: jest.fn(async () => true),
-    setVibrationEnabled: jest.fn(async () => true),
-  });
-
-  const screen = render(
-    <DailySummaryScreen
-      navigation={navigation as never}
-      route={{
-        ...route,
-        params: { date: '2025-01-04', puzzleId: 'yard-01' },
-      } as never}
-    />,
-  );
-
-  expect(screen.getByText('7 DERNIERS JOURS')).toBeTruthy();
-  expect(screen.getAllByText('Aucun pour l’instant')).toHaveLength(2);
-  expect(screen.queryByRole('button', { name: 'Partager mon temps' })).toBeNull();
 });

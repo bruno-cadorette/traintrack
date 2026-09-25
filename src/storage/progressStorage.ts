@@ -5,7 +5,7 @@ import { isDateKey } from '../game/daily';
 import { CellState, Grid, RailConnections } from '../game/types';
 import { isDirection, isValidConnections } from '../game/rules';
 
-export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v1';
+export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v2';
 export const PROGRESS_VERSION = 2 as const;
 
 export type SavedDraft = {
@@ -15,7 +15,7 @@ export type SavedDraft = {
 
 export type DailyDraft = SavedDraft & {
   date: string;
-  startedAtMs?: number;
+  startedAtMs: number;
 };
 
 export type ProgressDocument = {
@@ -121,12 +121,17 @@ function parseDailyDraft(value: unknown): DailyDraft | null {
     return null;
   }
   const startedAtMs = value.startedAtMs;
+  if (
+    typeof startedAtMs !== 'number' ||
+    !Number.isFinite(startedAtMs) ||
+    startedAtMs < 0
+  ) {
+    return null;
+  }
   return {
     ...draft,
     date: value.date,
-    ...(typeof startedAtMs === 'number' && Number.isFinite(startedAtMs) && startedAtMs >= 0
-      ? { startedAtMs }
-      : {}),
+    startedAtMs,
   };
 }
 
@@ -143,10 +148,6 @@ function parseAppSettings(value: unknown): {
   settings: AppSettings;
   recovered: boolean;
 } {
-  if (value === undefined) {
-    return { settings: { ...DEFAULT_APP_SETTINGS }, recovered: false };
-  }
-
   if (!isRecord(value)) {
     return { settings: { ...DEFAULT_APP_SETTINGS }, recovered: true };
   }
@@ -185,11 +186,7 @@ function parseCompletedDaily(value: unknown): Record<string, string> {
 function parseDailyBestTimes(
   value: unknown,
   completedDaily: Record<string, string>,
-  isLegacyDocument: boolean,
 ): { dailyBestTimes: Record<string, number>; recovered: boolean } {
-  if (value === undefined && isLegacyDocument) {
-    return { dailyBestTimes: {}, recovered: false };
-  }
   if (!isRecord(value)) {
     return { dailyBestTimes: {}, recovered: true };
   }
@@ -219,7 +216,7 @@ export function parseProgress(value: unknown): {
 } {
   if (
     !isRecord(value) ||
-    (value.version !== 1 && value.version !== PROGRESS_VERSION)
+    value.version !== PROGRESS_VERSION
   ) {
     return {
       document: createEmptyProgress(),
@@ -262,9 +259,14 @@ export function parseProgress(value: unknown): {
   const parsedDailyBestTimes = parseDailyBestTimes(
     value.dailyBestTimes,
     completedDaily,
-    value.version === 1,
   );
   recovered ||= parsedDailyBestTimes.recovered;
+  for (const date of Object.keys(completedDaily)) {
+    if (parsedDailyBestTimes.dailyBestTimes[date] === undefined) {
+      delete completedDaily[date];
+      recovered = true;
+    }
+  }
 
   return {
     document: {
@@ -360,8 +362,4 @@ export async function saveProgress(
   const operation = writeAfter(writeQueue, document, storage);
   writeQueue = keepQueueAlive(operation);
   await operation;
-}
-
-export function resetStorageWriteQueueForTests(): void {
-  writeQueue = completedWriteQueue();
 }

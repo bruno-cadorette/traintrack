@@ -1,4 +1,4 @@
-import { PUZZLES, validatePuzzleCatalog } from '../../src/content/puzzles';
+import { validatePuzzleCatalog } from '../../src/content/puzzles';
 import {
   analyzeGrid,
   createInitialGrid,
@@ -7,13 +7,12 @@ import {
   validatePuzzleDefinition,
 } from '../../src/game/rules';
 import { railCell } from '../../src/game/types';
+import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
+
+const puzzle = FULL_LINE_TEST_PUZZLE;
 
 describe('puzzle rules', () => {
   it('accepts a complete path without requiring empty annotations', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
     const grid = createInitialGrid(puzzle);
     grid[1] = railCell(['west', 'east']);
     grid[2] = railCell(['west', 'east']);
@@ -25,10 +24,6 @@ describe('puzzle rules', () => {
   });
 
   it('distinguishes an unfinished grid from a definite clue error', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
     const unfinished = analyzeGrid(puzzle, createInitialGrid(puzzle));
     const tooManyRails = createInitialGrid(puzzle);
     tooManyRails[1] = railCell(['west', 'east']);
@@ -40,10 +35,6 @@ describe('puzzle rules', () => {
   });
 
   it('detects a rail that does not connect to an adjacent rail', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
     const compatibleGrid = createInitialGrid(puzzle);
     compatibleGrid[1] = railCell(['west', 'east']);
     const grid = createInitialGrid(puzzle);
@@ -54,11 +45,6 @@ describe('puzzle rules', () => {
   });
 
   it('counts a directed placeholder as a provisional rail without completing the path', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     const grid = createInitialGrid(puzzle);
     grid[1] = { kind: 'placeholder', incoming: 'west' };
     const analysis = analyzeGrid(puzzle, grid);
@@ -70,11 +56,6 @@ describe('puzzle rules', () => {
   });
 
   it('restores a placeholder with its incoming side from a saved grid', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     const grid = createInitialGrid(puzzle);
     grid[1] = { kind: 'placeholder', incoming: 'west' };
 
@@ -89,11 +70,6 @@ describe('puzzle rules', () => {
   });
 
   it('rejects an endpoint that points into the grid', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     const validation = validatePuzzleDefinition({
       ...puzzle,
       entry: { ...puzzle.entry, side: 'east' },

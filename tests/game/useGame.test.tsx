@@ -1,12 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 
-import { PUZZLES } from '../../src/content/puzzles';
 import { createGameState } from '../../src/game/reducer';
 import * as rules from '../../src/game/rules';
 import { useGame } from '../../src/game/useGame';
 import { createEmptyProgress } from '../../src/storage/progressStorage';
 import { useProgress } from '../../src/state/ProgressProvider';
+import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
 
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
@@ -18,6 +18,7 @@ jest.mock('../../src/state/ProgressProvider', () => ({
 }));
 
 const mockedUseProgress = jest.mocked(useProgress);
+const puzzle = FULL_LINE_TEST_PUZZLE;
 
 beforeEach(() => {
   jest.mocked(Haptics.impactAsync).mockClear();
@@ -45,11 +46,6 @@ afterEach(() => {
 
 describe('useGame', () => {
   it('updates a cell while reusing the analysis computed for that grid', async () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     const analyzeGrid = jest.spyOn(rules, 'analyzeGrid');
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
 
@@ -67,11 +63,6 @@ describe('useGame', () => {
   });
 
   it('vibre uniquement quand la pose ou l’effacement modifie la case', async () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
@@ -92,11 +83,6 @@ describe('useGame', () => {
   });
 
   it('respecte le réglage qui désactive la vibration', async () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     const progress = createEmptyProgress();
     progress.settings.vibrationEnabled = false;
     mockedUseProgress.mockReturnValue({
@@ -125,10 +111,6 @@ describe('useGame', () => {
   });
 
   it('restores and saves the daily timer start with the draft', async () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
     const date = '2025-01-01';
     const startedAtMs = 1735689600000;
     const saveDailyDraft = jest.fn(async () => true);
@@ -170,11 +152,6 @@ describe('useGame', () => {
   });
 
   it('records the daily completion time from the saved session start', async () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     const date = '2025-01-01';
     const now = jest.spyOn(Date, 'now').mockReturnValue(10000);
     const completeDaily = jest.fn(async () => true);

@@ -1,14 +1,14 @@
-import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { PUZZLES } from '../../src/content/puzzles';
+import { getPuzzleById } from '../../src/content/puzzles';
 import { createGameState } from '../../src/game/reducer';
 import { analyzeGrid } from '../../src/game/rules';
 import { GameScreen } from '../../src/screens/GameScreen';
 import { useGame } from '../../src/game/useGame';
 import { createEmptyProgress } from '../../src/storage/progressStorage';
 import { useProgress } from '../../src/state/ProgressProvider';
+import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
 
 jest.mock('../../src/game/components/PuzzleBoard', () => ({
   PuzzleBoard: () => null,
@@ -17,10 +17,14 @@ jest.mock('../../src/game/useGame', () => ({ useGame: jest.fn() }));
 jest.mock('../../src/state/ProgressProvider', () => ({
   useProgress: jest.fn(),
 }));
+jest.mock('../../src/content/puzzles', () => ({
+  getPuzzleById: jest.fn(),
+}));
 
 const mockedUseGame = jest.mocked(useGame);
 const mockedUseProgress = jest.mocked(useProgress);
-const puzzle = PUZZLES[0];
+const puzzle = FULL_LINE_TEST_PUZZLE;
+const mockedGetPuzzleById = jest.mocked(getPuzzleById);
 const setLanguage = jest.fn(async () => true);
 const setVibrationEnabled = jest.fn(async () => true);
 
@@ -43,10 +47,6 @@ function createProgressContext() {
   };
 }
 
-if (!puzzle) {
-  throw new Error('Puzzle de test absent');
-}
-
 const navigation = {
   goBack: jest.fn(),
   navigate: jest.fn(),
@@ -64,6 +64,7 @@ beforeEach(() => {
   navigation.navigate.mockClear();
   navigation.replace.mockClear();
   mockedUseProgress.mockReturnValue(createProgressContext());
+  mockedGetPuzzleById.mockReturnValue(puzzle);
 });
 
 afterEach(() => {

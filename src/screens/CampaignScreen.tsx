@@ -1,5 +1,4 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
 import {
   Pressable,
   ScrollView,

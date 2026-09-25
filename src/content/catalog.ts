@@ -5,7 +5,6 @@ import {
 } from './daily';
 import {
   getPuzzleById,
-  LEGACY_DAILY_PUZZLE_IDS,
   validatePuzzleCatalog,
 } from './puzzles';
 import { countPuzzleSolutions } from './solutionValidator';
@@ -36,20 +35,6 @@ export function validateContentCatalog(): { valid: boolean; errors: string[] } {
           `Le puzzle de campagne ${id} doit imposer uniquement son entrée et sa sortie.`,
         );
       }
-    }
-  }
-
-  const dailyIds = new Set<string>();
-  for (const id of LEGACY_DAILY_PUZZLE_IDS) {
-    if (dailyIds.has(id)) {
-      errors.push(`Identifiant quotidien dupliqué : ${id}`);
-    }
-    dailyIds.add(id);
-    const puzzle = getPuzzleById(id);
-    if (!puzzle) {
-      errors.push(`Puzzle quotidien inconnu : ${id}`);
-    } else if (countPuzzleSolutions(puzzle) !== 1) {
-      errors.push(`Le puzzle ${id} n’a pas une solution unique.`);
     }
   }
 

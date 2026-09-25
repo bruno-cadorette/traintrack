@@ -20,7 +20,7 @@ export type RootStackParamList = {
   DailySummary: {
     date: string;
     puzzleId: string;
-    durationMs?: number;
+    durationMs: number;
   };
 };
 

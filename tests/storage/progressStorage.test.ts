@@ -7,16 +7,16 @@ import {
 describe('progress storage format', () => {
   it('round-trips a versioned document', () => {
     const document = createEmptyProgress();
-    document.completedCampaignIds.push('yard-01');
-    document.campaignDrafts['yard-01'] = {
-      puzzleId: 'yard-01',
+    document.completedCampaignIds.push('campaign-01');
+    document.campaignDrafts['campaign-01'] = {
+      puzzleId: 'campaign-01',
       grid: [{ kind: 'placeholder', incoming: 'west' }],
     };
-    document.completedDaily['2025-01-01'] = 'yard-01';
+    document.completedDaily['2025-01-01'] = 'daily-2025-01-01';
     document.dailyBestTimes['2025-01-01'] = 45200;
     document.dailyDraft = {
       date: '2025-01-01',
-      puzzleId: 'yard-01',
+      puzzleId: 'daily-2025-01-01',
       grid: [{ kind: 'unknown' }],
       startedAtMs: 1735689600000,
     };
@@ -29,43 +29,56 @@ describe('progress storage format', () => {
 
   it('keeps valid progression while dropping an invalid draft', () => {
     const parsed = parseProgress({
-      version: 1,
-      completedCampaignIds: ['yard-01'],
+      ...createEmptyProgress(),
+      completedCampaignIds: ['campaign-01'],
       campaignDrafts: {
-        'switch-02': { puzzleId: 'switch-02', grid: 'broken' },
+        'campaign-02': { puzzleId: 'campaign-02', grid: 'broken' },
       },
-      dailyDraft: null,
-      completedDaily: {},
     });
 
-    expect(parsed.document.completedCampaignIds).toEqual(['yard-01']);
+    expect(parsed.document.completedCampaignIds).toEqual(['campaign-01']);
     expect(parsed.document.campaignDrafts).toEqual({});
     expect(parsed.recovered).toBe(true);
   });
 
-  it('loads older progress documents with the default settings', () => {
+  it('rejects progress documents from unsupported versions', () => {
+    const parsed = parseProgress({ ...createEmptyProgress(), version: 1 });
+
+    expect(parsed.document).toEqual(createEmptyProgress());
+    expect(parsed.recovered).toBe(false);
+    expect(parsed.warning).toBe(
+      'Les données locales ne sont pas compatibles avec cette version.',
+    );
+  });
+
+  it('drops daily drafts without a start timestamp', () => {
     const parsed = parseProgress({
-      version: 1,
-      completedCampaignIds: [],
-      campaignDrafts: {},
-      dailyDraft: null,
-      completedDaily: { '2025-01-01': 'yard-01' },
+      ...createEmptyProgress(),
+      dailyDraft: {
+        date: '2025-01-01',
+        puzzleId: 'daily-2025-01-01',
+        grid: [{ kind: 'unknown' }],
+      },
     });
 
-    expect(parsed.document.version).toBe(2);
-    expect(parsed.document.settings).toEqual({
-      language: 'fr',
-      vibrationEnabled: true,
+    expect(parsed.document.dailyDraft).toBeNull();
+    expect(parsed.recovered).toBe(true);
+  });
+
+  it('drops completed daily entries without a saved time', () => {
+    const parsed = parseProgress({
+      ...createEmptyProgress(),
+      completedDaily: { '2025-01-01': 'daily-2025-01-01' },
     });
-    expect(parsed.document.completedDaily).toEqual({ '2025-01-01': 'yard-01' });
-    expect(parsed.document.dailyBestTimes).toEqual({});
-    expect(parsed.recovered).toBe(false);
+
+    expect(parsed.document.completedDaily).toEqual({});
+    expect(parsed.recovered).toBe(true);
   });
 
   it('keeps only daily best times that match a completed date', () => {
     const parsed = parseProgress({
       ...createEmptyProgress(),
-      completedDaily: { '2025-01-01': 'yard-01' },
+      completedDaily: { '2025-01-01': 'daily-2025-01-01' },
       dailyBestTimes: {
         '2025-01-01': 45200,
         '2025-01-02': 50000,

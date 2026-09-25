@@ -1,4 +1,3 @@
-import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { getDailySelectionForDate } from '../src/content/daily';
@@ -19,7 +18,7 @@ function createProgressContext(
   const progress = createEmptyProgress();
   const today = getLocalDateKey(new Date());
   if (dailyCompleted) {
-    progress.completedDaily[today] = 'yard-01';
+    progress.completedDaily[today] = getDailySelectionForDate(today).puzzleId;
     progress.dailyBestTimes[today] = 87000;
   }
 

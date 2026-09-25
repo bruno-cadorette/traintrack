@@ -1,4 +1,3 @@
-import React from 'react';
 import { G, Path, Rect } from 'react-native-svg';
 
 import { Direction, RailConnections, RailShape } from '../types';

@@ -207,7 +207,7 @@ export function findPuzzleSolutions(
       }
       return;
     }
-    if (path.length >= targetLength || limit <= 0) {
+    if (path.length >= targetLength) {
       return;
     }
 

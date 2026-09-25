@@ -3,9 +3,42 @@ import { railCell } from '../../src/game/types';
 import { getMostObviousHint } from '../../src/content/hints';
 import { PUZZLES } from '../../src/content/puzzles';
 import { findPuzzleSolutions } from '../../src/content/solutionValidator';
+import type { PuzzleDefinition } from '../../src/game/types';
+import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
+
+const HINT_TEST_PUZZLES: readonly PuzzleDefinition[] = [
+  {
+    id: 'zero-column',
+    difficulty: 'Facile',
+    rows: 3,
+    columns: 4,
+    rowClues: [1, 3, 1],
+    columnClues: [2, 1, 2, 0],
+    entry: { position: { row: 0, column: 0 }, side: 'north' },
+    exit: { position: { row: 2, column: 2 }, side: 'south' },
+    forcedCells: [
+      { position: { row: 0, column: 0 }, connections: ['north', 'south'] },
+      { position: { row: 2, column: 2 }, connections: ['north', 'south'] },
+    ],
+  },
+  {
+    id: 'unique-route',
+    difficulty: 'Moyen',
+    rows: 4,
+    columns: 4,
+    rowClues: [2, 2, 2, 1],
+    columnClues: [1, 2, 2, 2],
+    entry: { position: { row: 0, column: 0 }, side: 'west' },
+    exit: { position: { row: 3, column: 3 }, side: 'south' },
+    forcedCells: [
+      { position: { row: 0, column: 0 }, connections: ['west', 'east'] },
+    ],
+  },
+];
+const ALL_HINT_TEST_PUZZLES = [FULL_LINE_TEST_PUZZLE, ...HINT_TEST_PUZZLES];
 
 function getPuzzle(id: string) {
-  const puzzle = PUZZLES.find((candidate) => candidate.id === id);
+  const puzzle = ALL_HINT_TEST_PUZZLES.find((candidate) => candidate.id === id);
   if (!puzzle) {
     throw new Error(`Puzzle de test absent : ${id}`);
   }
@@ -14,7 +47,7 @@ function getPuzzle(id: string) {
 
 describe('puzzle hints', () => {
   it('explains a full line and points to one of its required rails', () => {
-    const puzzle = getPuzzle('yard-01');
+    const puzzle = getPuzzle('full-line');
     const hint = getMostObviousHint(puzzle, createInitialGrid(puzzle));
 
     expect(hint.position).toEqual({ row: 0, column: 1 });
@@ -23,7 +56,7 @@ describe('puzzle hints', () => {
   });
 
   it('returns an English hint when English is selected', () => {
-    const puzzle = getPuzzle('yard-01');
+    const puzzle = getPuzzle('full-line');
     const hint = getMostObviousHint(puzzle, createInitialGrid(puzzle), 'en');
 
     expect(hint.title).toBe('A track piece is required here');
@@ -31,7 +64,7 @@ describe('puzzle hints', () => {
   });
 
   it('uses a zero column clue to explain where no rail can go', () => {
-    const puzzle = getPuzzle('switch-02');
+    const puzzle = getPuzzle('zero-column');
     const hint = getMostObviousHint(puzzle, createInitialGrid(puzzle));
 
     expect(hint.position).toEqual({ row: 0, column: 3 });
@@ -40,7 +73,7 @@ describe('puzzle hints', () => {
   });
 
   it('follows the open connection from an endpoint when no clue is more direct', () => {
-    const puzzle = getPuzzle('bridge-03');
+    const puzzle = getPuzzle('unique-route');
     const grid = createInitialGrid(puzzle);
     const hint = getMostObviousHint(puzzle, grid);
 
@@ -50,7 +83,7 @@ describe('puzzle hints', () => {
   });
 
   it('updates the next connection hint as the player extends the path', () => {
-    const puzzle = getPuzzle('bridge-03');
+    const puzzle = getPuzzle('unique-route');
     const grid = createInitialGrid(puzzle);
     const solution = findPuzzleSolutions(puzzle)[0];
     const firstDrawnStep = solution?.[1];
@@ -73,7 +106,7 @@ describe('puzzle hints', () => {
   });
 
   it('explains when a line has already reached its quota', () => {
-    const puzzle = getPuzzle('switch-02');
+    const puzzle = getPuzzle('zero-column');
     const grid = createInitialGrid(puzzle);
     grid[1] = { kind: 'empty' };
     grid[3] = { kind: 'empty' };
@@ -87,7 +120,7 @@ describe('puzzle hints', () => {
   });
 
   it('finds a route that respects the player’s current marks', () => {
-    const puzzle = getPuzzle('yard-01');
+    const puzzle = getPuzzle('full-line');
     const grid = createInitialGrid(puzzle);
 
     expect(findPuzzleSolutions(puzzle, grid)).toHaveLength(1);
@@ -97,7 +130,7 @@ describe('puzzle hints', () => {
   });
 
   it('warns when a drawn rail makes the clues impossible to satisfy', () => {
-    const puzzle = getPuzzle('bridge-03');
+    const puzzle = getPuzzle('unique-route');
     const grid = createInitialGrid(puzzle);
     grid[1] = railCell(['west', 'east']);
 
@@ -108,7 +141,7 @@ describe('puzzle hints', () => {
   });
 
   it('explains how to finish a provisional rail using the unique route', () => {
-    const puzzle = getPuzzle('bridge-03');
+    const puzzle = getPuzzle('unique-route');
     const solution = findPuzzleSolutions(puzzle)[0];
     if (!solution || solution.length < 3) {
       throw new Error('Chemin de test incomplet');

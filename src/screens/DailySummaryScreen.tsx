@@ -1,5 +1,4 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
 import {
   Pressable,
   ScrollView,
@@ -67,30 +66,23 @@ export function DailySummaryScreen({ navigation, route }: Props) {
     [date]: puzzleId,
   };
   const currentDateBest = progress.progress.dailyBestTimes[date];
-  const resultTimeMs = durationMs ?? currentDateBest;
-  const dailyBestTimes =
-    durationMs === undefined
-      ? progress.progress.dailyBestTimes
-      : {
-          ...progress.progress.dailyBestTimes,
-          [date]: Math.min(currentDateBest ?? durationMs, durationMs),
-        };
+  const dailyBestTimes = {
+    ...progress.progress.dailyBestTimes,
+    [date]: Math.min(currentDateBest ?? durationMs, durationMs),
+  };
   const summary = getDailyProgressSummary(
     completedDaily,
     dailyBestTimes,
     date,
   );
-  const bestTimeMs = summary.bestTimeMs;
+  const bestTimeMs = summary.bestTimeMs ?? durationMs;
 
   const shareResult = () => {
-    if (resultTimeMs === undefined) {
-      return;
-    }
     return Share.share({
       title: t(language, 'shareDailyTitle'),
       message: t(language, 'shareDailyMessage', {
         dateSuffix: ` (${date})`,
-        duration: formatDailyTime(resultTimeMs),
+        duration: formatDailyTime(durationMs),
       }),
     });
   };
@@ -117,15 +109,8 @@ export function DailySummaryScreen({ navigation, route }: Props) {
           <Text style={styles.subtitle}>{t(language, 'dailyResult')}</Text>
           <View style={styles.timePanel}>
             <Text style={styles.metricLabel}>{t(language, 'time')}</Text>
-            <Text
-              style={[
-                styles.timeValue,
-                resultTimeMs === undefined ? styles.noTimeValue : undefined,
-              ]}
-            >
-              {resultTimeMs === undefined
-                ? t(language, 'noRecordYet')
-                : formatDailyTime(resultTimeMs)}
+            <Text style={styles.timeValue}>
+              {formatDailyTime(durationMs)}
             </Text>
           </View>
         </View>
@@ -198,15 +183,8 @@ export function DailySummaryScreen({ navigation, route }: Props) {
             </View>
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>{t(language, 'bestTime')}</Text>
-              <Text
-                style={[
-                  styles.metricValue,
-                  bestTimeMs === null ? styles.noTimeValue : undefined,
-                ]}
-              >
-                {bestTimeMs === null
-                  ? t(language, 'noRecordYet')
-                  : formatDailyTime(bestTimeMs)}
+              <Text style={styles.metricValue}>
+                {formatDailyTime(bestTimeMs)}
               </Text>
             </View>
           </View>
@@ -219,11 +197,9 @@ export function DailySummaryScreen({ navigation, route }: Props) {
         ) : null}
 
         <View style={styles.actions}>
-          {resultTimeMs !== undefined ? (
-            <SummaryButton onPress={() => void shareResult()}>
-              {t(language, 'shareMyTime')}
-            </SummaryButton>
-          ) : null}
+          <SummaryButton onPress={() => void shareResult()}>
+            {t(language, 'shareMyTime')}
+          </SummaryButton>
           <SummaryButton
             onPress={() =>
               navigation.replace('Game', { mode: 'daily', puzzleId, date })
@@ -322,10 +298,6 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: '900',
     fontVariant: ['tabular-nums'],
-  },
-  noTimeValue: {
-    color: theme.colors.muted,
-    fontSize: theme.text.small,
   },
   summaryCard: {
     backgroundColor: theme.colors.panel,

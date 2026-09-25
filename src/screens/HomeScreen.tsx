@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AppState,
   AppStateStatus,
@@ -97,7 +97,9 @@ export function HomeScreen({ navigation }: Props) {
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const daily = useCurrentDailySelection();
-  const dailyDone = progress.isDailyCompleted(daily.date);
+  const currentDailyBestTime = progress.progress.dailyBestTimes[daily.date];
+  const dailyDone =
+    progress.isDailyCompleted(daily.date) && currentDailyBestTime !== undefined;
   const dailyDraft = progress.getDailyDraft(daily.date, daily.puzzleId);
   const completedCampaignCount = CAMPAIGN_PUZZLE_IDS.filter((id) =>
     progress.isCampaignCompleted(id),
@@ -123,11 +125,10 @@ export function HomeScreen({ navigation }: Props) {
             disabled={progress.isLoading}
             onPress={() => {
               if (dailyDone) {
-                const durationMs = progress.progress.dailyBestTimes[daily.date];
                 navigation.navigate('DailySummary', {
                   date: daily.date,
                   puzzleId: daily.puzzleId,
-                  ...(durationMs === undefined ? {} : { durationMs }),
+                  durationMs: currentDailyBestTime,
                 });
                 return;
               }

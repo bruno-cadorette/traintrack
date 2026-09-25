@@ -1,13 +1,11 @@
-import { PUZZLES } from '../../src/content/puzzles';
 import { analyzeGrid } from '../../src/game/rules';
 import { createGameState, gameReducer } from '../../src/game/reducer';
+import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
+
+const puzzle = FULL_LINE_TEST_PUZZLE;
 
 describe('game reducer', () => {
   it('supports painting, undo, redo and immutable forced cells', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
     const initial = createGameState(puzzle);
     const painted = gameReducer(initial, { type: 'paintCell', index: 1 }, puzzle);
     const unchanged = gameReducer(painted, { type: 'paintCell', index: 0 }, puzzle);
@@ -21,11 +19,6 @@ describe('game reducer', () => {
   });
 
   it('turns a path into rails and a directed placeholder at its end', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     let state = createGameState(puzzle);
     state = gameReducer(
       state,
@@ -55,11 +48,6 @@ describe('game reducer', () => {
   });
 
   it('completes a placeholder with a curve when a path enters from another side', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     let state = createGameState(puzzle);
     state = gameReducer(
       state,
@@ -83,10 +71,6 @@ describe('game reducer', () => {
   });
 
   it('keeps a restart compatible with the puzzle rules', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
     let state = createGameState(puzzle);
     state = gameReducer(state, { type: 'paintCell', index: 1 }, puzzle);
     state = gameReducer(state, { type: 'restart' }, puzzle);
@@ -95,10 +79,6 @@ describe('game reducer', () => {
   });
 
   it('supports an uncertain annotation without counting it as a rail', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
     let state = createGameState(puzzle);
     state = gameReducer(state, { type: 'selectTool', tool: 'uncertain' }, puzzle);
     state = gameReducer(state, { type: 'paintCell', index: 1 }, puzzle);
@@ -108,11 +88,6 @@ describe('game reducer', () => {
   });
 
   it('cycles through all six rail shapes and selects the rail tool', () => {
-    const puzzle = PUZZLES[0];
-    if (!puzzle) {
-      throw new Error('Puzzle de test absent');
-    }
-
     let state = createGameState(puzzle);
     state = gameReducer(state, { type: 'selectTool', tool: 'empty' }, puzzle);
 
