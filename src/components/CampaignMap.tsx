@@ -4,14 +4,14 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { TranslationKey } from '../app/locale';
+import { Palette } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../content/cosmetics';
 import { ChunkyFrame } from './GameMenu';
 import { StarRow } from './Stars';
 import { shiftPhase, useLoopProgress } from './menuMotion';
-
-const c = theme.menu;
 
 export const STATION_SIZE = 66;
 /** The map is drawn in horizontal slices so only what is near the screen gets rendered. */
@@ -413,6 +413,7 @@ function scatterDecor(zone: MapZone, layout: CampaignMapLayout): Decor[] {
 
 /** One scenery prop (tree, cactus, building…) standing on the ground at (x, y). */
 export function DecorShape({ item, speck }: { item: Decor; speck: string }) {
+  const c = useColors();
   const { x, y, size: s } = item;
   const o = c.outline;
   switch (item.kind) {
@@ -610,6 +611,7 @@ function SleeperLines({
   halfLength: number;
   sleepers: Sleeper[];
 }) {
+  const c = useColors();
   return (
     <Path
       d={sleepers
@@ -630,6 +632,8 @@ function SleeperLines({
  * seamlessly, so the screen only mounts those near the viewport.
  */
 function MapTileArt({ index, layout }: { index: number; layout: CampaignMapLayout }) {
+  const c = useColors();
+  const styles = useStyles();
   const top = index * MAP_TILE_HEIGHT;
   const bottom = top + MAP_TILE_HEIGHT;
   const zones = layout.zones.filter(
@@ -735,6 +739,8 @@ export function ZoneBanner({
   title: string;
   top: number;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <View pointerEvents="none" style={[styles.bannerWrap, { top }]}>
       <View style={styles.banner}>
@@ -768,6 +774,7 @@ export function ZoneBanner({
 }
 
 function CheckMark({ size }: { size: number }) {
+  const c = useColors();
   return (
     <Svg height={size} viewBox="0 0 16 16" width={size}>
       <Path
@@ -782,36 +789,44 @@ function CheckMark({ size }: { size: number }) {
   );
 }
 
-export function Padlock({ size, color = c.outline }: { size: number; color?: string }) {
+export function Padlock({ size, color }: { size: number; color?: string }) {
+  const c = useColors();
+  const ink = color ?? c.text;
   return (
     <Svg height={size} viewBox="0 0 16 16" width={size}>
       <Path
         d="M5 7 V5 A3 3 0 0 1 11 5 V7"
         fill="none"
-        stroke={color}
+        stroke={ink}
         strokeLinecap="round"
         strokeWidth={2}
       />
-      <Rect fill={color} height={7.5} rx={1.5} width={10} x={3} y={7} />
+      <Rect fill={ink} height={7.5} rx={1.5} width={10} x={3} y={7} />
     </Svg>
   );
 }
 
 export type StationState = 'completed' | 'inProgress' | 'ready' | 'locked';
 
-const STATION_COLORS: Record<StationState | 'next', { edge: string; face: string; text: string }> = {
-  completed: { edge: '#1E7A37', face: c.statusDone, text: c.white },
-  locked: { edge: '#8C97A4', face: '#C5CED8', text: '#6F7B88' },
-  inProgress: { edge: c.campaignEdge, face: c.campaignFace, text: c.white },
-  next: { edge: c.dailyEdge, face: c.dailyFace, text: c.white },
-  ready: { edge: c.settingsEdge, face: c.white, text: c.outline },
-};
+function stationColors(
+  c: Palette,
+): Record<StationState | 'next', { edge: string; face: string; text: string }> {
+  return {
+    completed: { edge: c.statusDoneEdge, face: c.statusDone, text: c.white },
+    locked: { edge: c.settingsEdge, face: c.switchOff, text: '#6F7B88' },
+    inProgress: { edge: c.campaignEdge, face: c.campaignFace, text: c.white },
+    next: { edge: c.dailyEdge, face: c.dailyFace, text: c.white },
+    ready: { edge: c.settingsEdge, face: c.surface, text: c.text },
+  };
+}
 
-const DIFFICULTY_PIPS: Record<string, { count: number; color: string }> = {
-  Facile: { count: 1, color: c.statusDone },
-  Moyen: { count: 2, color: c.campaignFace },
-  Difficile: { count: 3, color: c.trainRed },
-};
+function difficultyPips(c: Palette): Record<string, { count: number; color: string }> {
+  return {
+    Facile: { count: 1, color: c.statusDone },
+    Moyen: { count: 2, color: c.campaignFace },
+    Difficile: { count: 3, color: c.trainRed },
+  };
+}
 
 const STATION_BOX_WIDTH = 96;
 
@@ -843,9 +858,12 @@ export function StationButton({
   stars?: number;
   state: StationState;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const beat = useLoopProgress(1400, animated && isNext);
-  const colors = STATION_COLORS[isNext && state === 'ready' ? 'next' : state];
-  const pips = DIFFICULTY_PIPS[difficulty] ?? DIFFICULTY_PIPS.Difficile!;
+  const colors = stationColors(c)[isNext && state === 'ready' ? 'next' : state];
+  const pipsByDifficulty = difficultyPips(c);
+  const pips = pipsByDifficulty[difficulty] ?? pipsByDifficulty.Difficile!;
 
   return (
     <Pressable
@@ -931,6 +949,7 @@ export function StationButton({
 }
 
 function Trophy({ finished, size }: { finished: boolean; size: number }) {
+  const c = useColors();
   const gold = finished ? c.trainGold : '#D5DCE4';
   const shade = finished ? '#E09A00' : '#AEB8C4';
   return (
@@ -958,6 +977,7 @@ export function TerminusMarker({
   label: string;
   point: MapPoint;
 }) {
+  const styles = useStyles();
   return (
     <View pointerEvents="none" style={[styles.terminus, { left: point.x - 90, top: point.y - 134 }]}>
       <Trophy finished={finished} size={76} />
@@ -973,6 +993,7 @@ const MAP_TRAIN_WIDTH = 30;
 const MAP_SMOKE_PUFFS = 3;
 
 function MapTrainSmoke({ clock, index }: { clock: Animated.Value; index: number }) {
+  const styles = useStyles();
   const phase = shiftPhase(clock, index / MAP_SMOKE_PUFFS);
   return (
     <Animated.View
@@ -1011,6 +1032,8 @@ export function MapTrain({
   livery?: TrainLivery;
   pose: TrackPose;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const chug = useLoopProgress(520, animated);
   const smoke = useLoopProgress(2200, animated);
 
@@ -1069,7 +1092,7 @@ export function MapTrain({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   mapTrain: {
     height: MAP_TRAIN_WIDTH,
     position: 'absolute',
@@ -1115,7 +1138,7 @@ const styles = StyleSheet.create({
   },
   bannerPill: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 12,
     borderWidth: 2.5,
@@ -1129,10 +1152,10 @@ const styles = StyleSheet.create({
     backgroundColor: c.statusDone,
   },
   bannerPillLocked: {
-    backgroundColor: '#E4E9EE',
+    backgroundColor: c.surfaceSunken,
   },
   bannerPillText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.5,
@@ -1179,7 +1202,7 @@ const styles = StyleSheet.create({
   },
   stationTag: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 9,
     borderWidth: 2,
@@ -1190,7 +1213,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   stationTagText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 10,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
@@ -1208,7 +1231,7 @@ const styles = StyleSheet.create({
   },
   callout: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 12,
     borderWidth: 2.5,
@@ -1218,13 +1241,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   calloutText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.5,
   },
   calloutPointer: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderBottomWidth: 2.5,
     borderColor: c.outline,
     borderRightWidth: 2.5,
@@ -1260,4 +1283,4 @@ const styles = StyleSheet.create({
     textShadowOffset: { height: 2, width: 0 },
     textShadowRadius: 0,
   },
-});
+}));

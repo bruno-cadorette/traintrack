@@ -1,16 +1,14 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AppLanguage, t, TranslationKey } from '../../app/locale';
-import { theme } from '../../app/theme';
+import { makeStyles, useColors } from '../../app/ThemeProvider';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../../components/CampaignMap';
-import { dialogStyles } from '../../components/dialogStyles';
+import { useDialogStyles } from '../../components/dialogStyles';
 import { ChunkyCard, GameButton, Medallion } from '../../components/GameMenu';
 import { StarRow } from '../../components/Stars';
 import { formatDailyTime, formatDuration } from '../dailyProgress';
 import { CampaignStarResult } from '../stars';
 import { HudIcon } from './GameControls';
-
-const c = theme.menu;
 
 const RULE_SECTIONS: readonly [TranslationKey, TranslationKey][] = [
   ['objectiveTitle', 'objectiveBody'],
@@ -31,6 +29,8 @@ export function HelpDialog({
   onReplayTutorial: () => void;
   visible: boolean;
 }) {
+  const c = useColors();
+  const dialogStyles = useDialogStyles();
   const { height } = useWindowDimensions();
   return (
     <Modal
@@ -88,6 +88,7 @@ function StarCriteria({
   language: AppLanguage;
   result: CampaignStarResult;
 }) {
+  const styles = useStyles();
   const criteria = [
     { met: true, label: t(language, 'starFinished') },
     { met: result.noHint, label: t(language, 'starNoHint') },
@@ -144,6 +145,9 @@ export function ResultDialog({
   unlockedZone: number | null;
   visible: boolean;
 }) {
+  const c = useColors();
+  const styles = useStyles();
+  const dialogStyles = useDialogStyles();
   return (
     <Modal
       accessibilityViewIsModal
@@ -211,9 +215,9 @@ export function ResultDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   criteria: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.settingsEdge,
     borderRadius: 16,
     borderWidth: 2,
@@ -236,7 +240,7 @@ const styles = StyleSheet.create({
     color: c.statusDone,
   },
   criterionText: {
-    color: c.outline,
+    color: c.text,
     flex: 1,
     fontSize: 14,
     fontWeight: '700',
@@ -245,7 +249,7 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   criteriaTime: {
-    color: c.dailyEdge,
+    color: c.accentText,
     fontSize: 13,
     fontWeight: '900',
     marginTop: 2,
@@ -268,7 +272,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 0,
   },
   time: {
-    color: c.dailyEdge,
+    color: c.accentText,
     fontSize: 22,
     fontWeight: '900',
     textAlign: 'center',
@@ -280,10 +284,10 @@ const styles = StyleSheet.create({
     minHeight: 40,
   },
   replayText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 14,
     fontWeight: '900',
     opacity: 0.7,
     textDecorationLine: 'underline',
   },
-});
+}));

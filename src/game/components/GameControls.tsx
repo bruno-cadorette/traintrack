@@ -3,15 +3,12 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { AppLanguage, TranslationKey, t } from '../../app/locale';
-import { theme } from '../../app/theme';
-import { dialogStyles } from '../../components/dialogStyles';
+import { makeStyles, useColors } from '../../app/ThemeProvider';
+import { useDialogStyles } from '../../components/dialogStyles';
 import { ChunkyCard, ChunkyFrame, GameButton, Medallion } from '../../components/GameMenu';
 import { PuzzleHint } from '../../content/hints';
 import { GameAction, GameTool, RailShape } from '../types';
 import { RailArtwork } from './RailArtwork';
-import { CELL_COLORS } from './TrackCell';
-
-const c = theme.menu;
 
 const SHAPE_LABEL_KEYS: Record<RailShape, TranslationKey> = {
   horizontal: 'horizontal',
@@ -35,15 +32,18 @@ const HUD_ICON_PATHS: Record<Exclude<HudIconName, 'help'>, string> = {
 
 export function HudIcon({
   name,
-  color = c.outline,
+  color,
   size = 20,
 }: {
   name: HudIconName;
   color?: string;
   size?: number;
 }) {
+  const c = useColors();
+  const ink = color ?? c.text;
+  const styles = useStyles();
   if (name === 'help') {
-    return <Text style={[styles.helpGlyph, { color, fontSize: size }]}>{'?'}</Text>;
+    return <Text style={[styles.helpGlyph, { color: ink, fontSize: size }]}>{'?'}</Text>;
   }
 
   return (
@@ -51,7 +51,7 @@ export function HudIcon({
       <Path
         d={HUD_ICON_PATHS[name]}
         fill="none"
-        stroke={color}
+        stroke={ink}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth={2.8}
@@ -72,6 +72,8 @@ export function IconButton({
   onPress: () => void;
   size?: number;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
@@ -84,7 +86,7 @@ export function IconButton({
         <ChunkyFrame
           depth={5}
           edge={c.settingsEdge}
-          face={c.white}
+          face={c.surface}
           pressed={pressed}
           radius={size / 2}
           style={[styles.iconButtonFace, { height: size - 11 }]}
@@ -103,11 +105,12 @@ function RailShapeIcon({
   shape: RailShape;
   selected: boolean;
 }) {
+  const c = useColors();
   return (
     <Svg height={26} viewBox="-8 -8 116 116" width={26}>
       <RailArtwork
-        highlightColor={selected ? c.dailyFace : CELL_COLORS.railShine}
-        railColor={selected ? c.white : CELL_COLORS.rail}
+        highlightColor={selected ? c.dailyFace : undefined}
+        railColor={selected ? c.white : undefined}
         shape={shape}
       />
     </Svg>
@@ -121,6 +124,7 @@ function UtilityGlyph({
   color: string;
   kind: 'uncertain' | 'empty' | 'erase';
 }) {
+  const styles = useStyles();
   if (kind === 'uncertain') {
     return <Text style={[styles.utilityMark, { color }]}>?</Text>;
   }
@@ -157,6 +161,8 @@ function ToolButton({
   accessibilityLabel?: string;
   caption: string;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -169,7 +175,7 @@ function ToolButton({
         <ChunkyFrame
           depth={5}
           edge={selected ? c.dailyEdge : c.settingsEdge}
-          face={selected ? c.dailyFace : c.white}
+          face={selected ? c.dailyFace : c.surface}
           pressed={pressed}
           radius={14}
           style={styles.toolFace}
@@ -198,6 +204,8 @@ function ActionButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const isHint = icon === 'hint';
   return (
     <Pressable
@@ -212,7 +220,7 @@ function ActionButton({
         <ChunkyFrame
           depth={5}
           edge={isHint ? '#C98A00' : c.settingsEdge}
-          face={isHint ? c.trainGold : c.white}
+          face={isHint ? c.trainGold : c.surface}
           pressed={pressed}
           radius={14}
           style={styles.actionFace}
@@ -245,6 +253,8 @@ export function GameToolbox({
   railShape: RailShape;
   selectedTool: GameTool;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <ChunkyFrame
       depth={7}
@@ -281,7 +291,7 @@ export function GameToolbox({
           caption={t(language, 'emptyCaption')}
           icon={
             <UtilityGlyph
-              color={selectedTool === 'empty' ? c.white : c.outline}
+              color={selectedTool === 'empty' ? c.white : c.text}
               kind="empty"
             />
           }
@@ -293,7 +303,7 @@ export function GameToolbox({
           caption={t(language, 'eraseCaption')}
           icon={
             <UtilityGlyph
-              color={selectedTool === 'erase' ? c.white : c.outline}
+              color={selectedTool === 'erase' ? c.white : c.text}
               kind="erase"
             />
           }
@@ -332,6 +342,8 @@ export function HintDialog({
   note?: string;
   onClose: () => void;
 }) {
+  const styles = useStyles();
+  const dialogStyles = useDialogStyles();
   return (
     <Modal
       accessibilityViewIsModal
@@ -373,7 +385,7 @@ export function HintDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   iconButtonFace: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -412,7 +424,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   toolCaption: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '900',
     textAlign: 'center',
@@ -434,7 +446,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   actionText: {
-    color: c.outline,
+    color: c.text,
     flexShrink: 1,
     fontSize: 12,
     fontWeight: '900',
@@ -451,7 +463,7 @@ const styles = StyleSheet.create({
   },
   hintTarget: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.settingsEdge,
     borderRadius: 16,
     borderWidth: 2,
@@ -460,15 +472,15 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   hintTargetLabel: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.7,
     opacity: 0.7,
   },
   hintTargetValue: {
-    color: c.dailyEdge,
+    color: c.accentText,
     fontSize: 17,
     fontWeight: '900',
   },
-});
+}));

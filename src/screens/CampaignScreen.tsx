@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
 import {
   buildCampaignMapLayout,
@@ -40,8 +41,6 @@ import { getEquippedLiveries } from '../content/cosmetics';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Campaign'>;
-
-const c = theme.menu;
 
 function statusLabel(state: StationState, language: AppLanguage): string {
   if (state === 'completed') {
@@ -106,6 +105,8 @@ function tileRangeAround(offset: number, viewport: number, tileCount: number): T
 }
 
 export function CampaignScreen({ navigation }: Props) {
+  const c = useColors();
+  const styles = useStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const reduceMotion = useReduceMotion();
@@ -251,6 +252,10 @@ export function CampaignScreen({ navigation }: Props) {
             {Array.from({ length: tiles.last - tiles.first + 1 }, (_, offset) => (
               <MapTile index={tiles.first + offset} key={tiles.first + offset} layout={layout} />
             ))}
+            <View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { backgroundColor: c.sceneryShade }]}
+            />
 
             {layout.zones.map((zone) => {
               const bannerTop = zone.top + zone.height - 104;
@@ -352,7 +357,7 @@ export function CampaignScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     backgroundColor: c.skyTop,
     flex: 1,
@@ -384,7 +389,7 @@ const styles = StyleSheet.create({
   },
   counter: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 16,
     borderWidth: 2.5,
@@ -394,7 +399,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   counterText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 16,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
@@ -406,7 +411,7 @@ const styles = StyleSheet.create({
   },
   starCounter: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 12,
     borderWidth: 2.5,
@@ -416,7 +421,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   starCounterText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 14,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
@@ -446,7 +451,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   storageWarning: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 10,
     borderWidth: 2,
@@ -472,4 +477,4 @@ const styles = StyleSheet.create({
     right: 0,
     top: -1000,
   },
-});
+}));

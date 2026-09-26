@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppLanguage, t } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
-import { theme } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { Padlock, ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
 import { BackButton, ChunkyFrame, MenuIcon } from '../components/GameMenu';
 import { StarIcon } from '../components/Stars';
@@ -16,13 +16,12 @@ import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Stats'>;
 
-const c = theme.menu;
-
 function daysLabel(count: number, language: AppLanguage): string {
   return `${count} ${t(language, count === 1 ? 'day' : 'days')}`;
 }
 
 function Tile({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View accessibilityLabel={`${label} : ${value}`} accessible style={styles.tile}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={styles.tileValue}>
@@ -42,6 +41,8 @@ function Section({
   children: React.ReactNode;
   title: string;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <ChunkyFrame
       depth={7}
@@ -60,6 +61,7 @@ function Section({
 }
 
 export function StatsScreen({ navigation }: Props) {
+  const styles = useStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const { width } = useWindowDimensions();
@@ -176,7 +178,7 @@ export function StatsScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     backgroundColor: c.skyMid,
     flex: 1,
@@ -216,7 +218,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   sectionTitle: {
-    color: c.dailyEdge,
+    color: c.accentText,
     fontSize: 13,
     fontWeight: '900',
     letterSpacing: 1,
@@ -227,7 +229,7 @@ const styles = StyleSheet.create({
   },
   tile: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.settingsEdge,
     borderRadius: 14,
     borderWidth: 2,
@@ -237,13 +239,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   tileValue: {
-    color: c.outline,
+    color: c.text,
     fontSize: 20,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
   },
   tileLabel: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '700',
     opacity: 0.7,
@@ -253,7 +255,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   zoneRow: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.settingsEdge,
     borderRadius: 12,
     borderWidth: 2,
@@ -270,7 +272,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   zoneName: {
-    color: c.outline,
+    color: c.text,
     fontSize: 14,
     fontWeight: '900',
   },
@@ -280,13 +282,13 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   zoneMeta: {
-    color: c.outline,
+    color: c.text,
     fontSize: 12,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
   },
   bar: {
-    backgroundColor: '#E4E9EE',
+    backgroundColor: c.surfaceSunken,
     borderColor: c.outline,
     borderRadius: 6,
     borderWidth: 1.5,
@@ -296,4 +298,4 @@ const styles = StyleSheet.create({
   barFill: {
     height: '100%',
   },
-});
+}));

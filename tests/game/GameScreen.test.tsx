@@ -60,6 +60,7 @@ function createProgressContext() {
     setReminder: jest.fn(async () => true),
     buyCosmetic: jest.fn(async () => true),
     equipCosmetic: jest.fn(async () => true),
+    setThemeMode: jest.fn(async () => true),
   };
 }
 

@@ -11,17 +11,15 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
-import { theme } from '../app/theme';
 import {
   CartoonTrain,
   TRAIN_RAIL_Y,
   TRAIN_VIEW_HEIGHT,
   TRAIN_VIEW_WIDTH,
 } from './CartoonTrain';
+import { useColors, useIsDark } from '../app/ThemeProvider';
 import { TrainLivery } from '../content/cosmetics';
 import { shiftPhase, useLoopProgress } from './menuMotion';
-
-const c = theme.menu;
 
 /** Scenery speed in px/s; parallax layers move at a fraction of it. */
 const GROUND_SPEED = 110;
@@ -39,6 +37,7 @@ const CLOUDS = [
 ] as const;
 
 function Cloud({ width }: { width: number }) {
+  const c = useColors();
   return (
     <Svg height={width / 2} viewBox="0 0 120 60" width={width}>
       <G fill={c.cloudShade}>
@@ -102,7 +101,9 @@ function DriftingCloud({
 }
 
 function Sun({ animated }: { animated: boolean }) {
-  const turn = useLoopProgress(40000, animated);
+  const c = useColors();
+  const night = useIsDark();
+  const turn = useLoopProgress(40000, animated && !night);
   const rays = Array.from({ length: 12 }, (_, i) => (i * 360) / 12);
 
   return (
@@ -122,18 +123,28 @@ function Sun({ animated }: { animated: boolean }) {
           },
         ]}
       >
-        <Svg height="100%" viewBox="-80 -80 160 160" width="100%">
-          <G fill={c.sunGlow} opacity={0.8}>
-            {rays.map((angle) => (
-              <Path d="M-9 -44 L0 -78 L9 -44 Z" key={angle} rotation={angle} />
-            ))}
-          </G>
-        </Svg>
+        {night ? null : (
+          <Svg height="100%" viewBox="-80 -80 160 160" width="100%">
+            <G fill={c.sunGlow} opacity={0.8}>
+              {rays.map((angle) => (
+                <Path d="M-9 -44 L0 -78 L9 -44 Z" key={angle} rotation={angle} />
+              ))}
+            </G>
+          </Svg>
+        )}
       </Animated.View>
       <Svg height="100%" style={StyleSheet.absoluteFill} viewBox="-80 -80 160 160" width="100%">
         <Circle fill={c.sunGlow} opacity={0.6} r={46} />
-        <Circle fill={c.sun} r={36} stroke="#F4B400" strokeWidth={4} />
-        <Circle cx={-12} cy={-12} fill={c.white} opacity={0.5} r={9} />
+        <Circle fill={c.sun} r={36} stroke={night ? '#C9C4A0' : '#F4B400'} strokeWidth={4} />
+        {night ? (
+          <>
+            <Circle cx={10} cy={-8} fill="#D9D4B2" r={7} />
+            <Circle cx={-10} cy={12} fill="#D9D4B2" r={5} />
+            <Circle cx={14} cy={16} fill="#D9D4B2" r={3.5} />
+          </>
+        ) : (
+          <Circle cx={-12} cy={-12} fill={c.white} opacity={0.5} r={9} />
+        )}
       </Svg>
     </View>
   );
@@ -149,6 +160,7 @@ export function SkyBackdrop({
   height: number;
   width: number;
 }) {
+  const c = useColors();
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg height="100%" preserveAspectRatio="none" viewBox="0 0 10 10" width="100%">
@@ -229,6 +241,7 @@ function ScrollingLayer({
 }
 
 function Tree({ x, y, size }: { x: number; y: number; size: number }) {
+  const c = useColors();
   return (
     <G stroke={c.outline} strokeWidth={2.5}>
       <Rect fill={c.treeTrunk} height={size * 0.9} rx={2} width={size * 0.22} x={x - size * 0.11} y={y - size * 0.7} />
@@ -239,6 +252,7 @@ function Tree({ x, y, size }: { x: number; y: number; size: number }) {
 }
 
 function TrackTile({ x }: { x: number }) {
+  const c = useColors();
   const stones = [12, 47, 83, 121, 158, 196, 231, 268];
   return (
     <G>
@@ -299,6 +313,7 @@ export function RailStage({
   livery?: TrainLivery;
   width: number;
 }) {
+  const c = useColors();
   const availableHeight = Math.max(90, height - TRACK_STRIP_HEIGHT - 12);
   const trainWidth = Math.min(
     width * 0.92,

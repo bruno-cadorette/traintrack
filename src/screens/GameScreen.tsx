@@ -7,9 +7,10 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { RootStackParamList } from '../app/navigation';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
-import { dialogStyles } from '../components/dialogStyles';
+import { useDialogStyles } from '../components/dialogStyles';
 import { dailySceneryIndex, GameBackdrop } from '../components/GameBackdrop';
 import { ChunkyCard, GameButton } from '../components/GameMenu';
 import { SettingsDialog } from '../components/SettingsDialog';
@@ -36,7 +37,6 @@ import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
 
-const c = theme.menu;
 const NIGHT_ZONE = 4;
 
 function UnknownPuzzle({
@@ -44,6 +44,8 @@ function UnknownPuzzle({
   puzzleId,
   language,
 }: Props & { puzzleId: string; language: AppLanguage }) {
+  const styles = useStyles();
+  const dialogStyles = useDialogStyles();
   const { height, width } = useWindowDimensions();
   return (
     <View style={styles.root}>
@@ -77,6 +79,8 @@ function GameTimer({
   language: AppLanguage;
   targetMs: number | null;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <View
       accessible
@@ -116,6 +120,8 @@ function GameContent({
   route,
   puzzle,
 }: Props & { puzzle: PuzzleDefinition }) {
+  const styles = useStyles();
+  const dialogStyles = useDialogStyles();
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
   const preferences = useProgress();
@@ -475,7 +481,7 @@ export function GameScreen({ navigation, route }: Props) {
   return <GameContent navigation={navigation} puzzle={puzzle} route={route} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     backgroundColor: c.skyMid,
     flex: 1,
@@ -532,7 +538,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 0,
   },
   metadataPill: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 10,
     borderWidth: 2,
@@ -542,7 +548,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   metadataText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '900',
   },
@@ -553,11 +559,11 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg,
   },
   loadingText: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 14,
     borderWidth: 2.5,
-    color: c.outline,
+    color: c.text,
     fontSize: 16,
     fontWeight: '900',
     overflow: 'hidden',
@@ -575,7 +581,7 @@ const styles = StyleSheet.create({
   timer: {
     alignItems: 'center',
     alignSelf: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 16,
     borderWidth: 2.5,
@@ -586,21 +592,21 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   timerLabel: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '900',
     letterSpacing: 1,
     opacity: 0.7,
   },
   timerValue: {
-    color: c.outline,
+    color: c.text,
     fontSize: 19,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
     letterSpacing: 1,
   },
   timerTarget: {
-    color: c.outline,
+    color: c.text,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
@@ -612,7 +618,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   storageWarning: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 10,
     borderWidth: 2,
@@ -624,4 +630,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     padding: theme.spacing.sm,
   },
-});
+}));

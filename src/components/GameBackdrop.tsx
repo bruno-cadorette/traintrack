@@ -2,11 +2,9 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import { theme } from '../app/theme';
+import { useColors } from '../app/ThemeProvider';
 import { calendarDayNumber, isDateKey, positiveModulo } from '../game/daily';
 import { Decor, DecorKind, DecorShape, ZONE_THEMES } from './CampaignMap';
-
-const c = theme.menu;
 
 export type Scenery = {
   skyTop: string;
@@ -95,6 +93,7 @@ export function farLayer(shape: Scenery['farShape'], width: number, horizon: num
 }
 
 function Celestial({ kind, width }: { kind: Scenery['celestial']; width: number }) {
+  const c = useColors();
   const x = width - 64;
   if (kind === 'moon') {
     return (
@@ -154,6 +153,7 @@ function GameBackdropArt({
   width: number;
   zoneIndex: number;
 }) {
+  const c = useColors();
   const scenery = SCENERIES[zoneIndex % SCENERIES.length]!;
   const zone = ZONE_THEMES[zoneIndex % ZONE_THEMES.length]!;
   const horizon = Math.round(height * 0.42);
@@ -200,6 +200,7 @@ function GameBackdropArt({
         {props.map((item, index) => (
           <DecorShape item={item} key={index} speck={zone.speck} />
         ))}
+        <Rect fill={c.sceneryShade} height={height} width={width} />
       </Svg>
     </View>
   );

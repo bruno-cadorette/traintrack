@@ -1,14 +1,10 @@
-import { StyleSheet } from 'react-native';
-
-import { theme } from '../app/theme';
-
-const c = theme.menu;
+import { makeStyles } from '../app/ThemeProvider';
 
 /** Layout shared by every modal dialog: dimmed backdrop, centred header, white sections. */
-export const dialogStyles = StyleSheet.create({
+export const useDialogStyles = makeStyles((c) => ({
   modalBackdrop: {
     alignItems: 'center',
-    backgroundColor: 'rgba(12, 32, 58, 0.62)',
+    backgroundColor: c.scrim,
     flex: 1,
     justifyContent: 'center',
     padding: 20,
@@ -28,7 +24,7 @@ export const dialogStyles = StyleSheet.create({
     gap: 6,
   },
   eyebrow: {
-    color: c.outline,
+    color: c.text,
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 1.1,
@@ -36,20 +32,20 @@ export const dialogStyles = StyleSheet.create({
     textAlign: 'center',
   },
   title: {
-    color: c.outline,
+    color: c.text,
     fontSize: 24,
     fontWeight: '900',
     textAlign: 'center',
   },
   text: {
-    color: c.outline,
+    color: c.text,
     fontSize: 15,
     lineHeight: 22,
     opacity: 0.85,
     textAlign: 'center',
   },
   section: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.settingsEdge,
     borderRadius: 16,
     borderWidth: 2,
@@ -57,13 +53,13 @@ export const dialogStyles = StyleSheet.create({
     padding: 12,
   },
   sectionTitle: {
-    color: c.dailyEdge,
+    color: c.accentText,
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.8,
   },
   sectionText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 13,
     lineHeight: 19,
     opacity: 0.8,
@@ -93,4 +89,4 @@ export const dialogStyles = StyleSheet.create({
     textShadowOffset: { height: 2, width: 0 },
     textShadowRadius: 0,
   },
-});
+}));

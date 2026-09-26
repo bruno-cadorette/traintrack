@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
-import { theme } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { GameLogo, MenuButton, MenuTile } from '../components/GameMenu';
 import { RailStage, SkyBackdrop } from '../components/HomeScene';
 import { useReduceMotion } from '../components/menuMotion';
@@ -23,8 +23,6 @@ import { getDailySelectionForDate } from '../content/daily';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
-
-const c = theme.menu;
 
 function useCurrentDailySelection() {
   const [selection, setSelection] = useState(() => getDailySelectionForDate(new Date()));
@@ -92,6 +90,8 @@ function formatDailyDate(dateKey: string, language: AppLanguage): string {
 }
 
 export function HomeScreen({ navigation }: Props) {
+  const c = useColors();
+  const styles = useStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const daily = useCurrentDailySelection();
@@ -208,7 +208,7 @@ export function HomeScreen({ navigation }: Props) {
             <MenuTile
               accessibilityHint={t(language, 'archiveSubtitle')}
               edge={c.dailyEdge}
-              face={c.white}
+              face={c.surface}
               icon="archive"
               label={t(language, 'archiveTitle')}
               onPress={() => navigation.navigate('DailyArchive')}
@@ -217,7 +217,7 @@ export function HomeScreen({ navigation }: Props) {
               accessibilityHint={t(language, 'shopSubtitle')}
               accessibilityLabel={t(language, 'shopTitle')}
               edge={c.campaignEdge}
-              face={c.white}
+              face={c.surface}
               icon="shop"
               label={t(language, 'shopTitle')}
               onPress={() => navigation.navigate('Shop')}
@@ -226,7 +226,7 @@ export function HomeScreen({ navigation }: Props) {
               accessibilityHint={t(language, 'statsSubtitle')}
               accessibilityLabel={t(language, 'statsTitle')}
               edge={c.statusDone}
-              face={c.white}
+              face={c.surface}
               icon="stats"
               label={t(language, 'statsTile')}
               onPress={() => navigation.navigate('Stats')}
@@ -235,7 +235,7 @@ export function HomeScreen({ navigation }: Props) {
               accessibilityHint={t(language, 'homeSettingsDescription')}
               accessibilityLabel={t(language, 'settings')}
               edge={c.settingsEdge}
-              face={c.white}
+              face={c.surface}
               icon="settings"
               label={t(language, 'settingsTile')}
               onPress={() => setShowSettings(true)}
@@ -262,7 +262,7 @@ export function HomeScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     backgroundColor: c.skyMid,
     flex: 1,
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   storageWarning: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 10,
     borderWidth: 2,
@@ -308,4 +308,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-});
+}));

@@ -13,7 +13,8 @@ import Svg, { Path } from 'react-native-svg';
 
 import { AppLanguage, t } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
-import { theme } from '../app/theme';
+import { Palette } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { BackButton, ChunkyFrame, MenuIcon } from '../components/GameMenu';
 import { getDailyPuzzleId } from '../content/daily';
 import {
@@ -28,7 +29,6 @@ import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DailyArchive'>;
 
-const c = theme.menu;
 const LATER_GREEN = '#A9DDB6';
 
 const MONTH_NAMES: Record<AppLanguage, readonly string[]> = {
@@ -41,14 +41,16 @@ const WEEKDAY_INITIALS: Record<AppLanguage, readonly string[]> = {
   en: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
 };
 
-const DAY_COLORS: Record<ArchiveDayStatus, { face: string; edge: string; text: string }> = {
-  solved: { face: c.statusDone, edge: '#1E7A37', text: c.white },
-  solvedLater: { face: LATER_GREEN, edge: '#5FAE76', text: c.outline },
-  inProgress: { face: c.campaignFace, edge: c.campaignEdge, text: c.white },
-  today: { face: c.dailyFace, edge: c.dailyEdge, text: c.white },
-  open: { face: c.white, edge: c.settingsEdge, text: c.outline },
-  unavailable: { face: 'transparent', edge: 'transparent', text: c.outline },
-};
+function dayColors(c: Palette): Record<ArchiveDayStatus, { face: string; edge: string; text: string }> {
+  return {
+    solved: { face: c.statusDone, edge: c.statusDoneEdge, text: c.white },
+    solvedLater: { face: LATER_GREEN, edge: '#5FAE76', text: c.outline },
+    inProgress: { face: c.campaignFace, edge: c.campaignEdge, text: c.white },
+    today: { face: c.dailyFace, edge: c.dailyEdge, text: c.white },
+    open: { face: c.surface, edge: c.settingsEdge, text: c.text },
+    unavailable: { face: 'transparent', edge: 'transparent', text: c.text },
+  };
+}
 
 function statusLabel(status: ArchiveDayStatus, language: AppLanguage): string {
   switch (status) {
@@ -66,6 +68,7 @@ function statusLabel(status: ArchiveDayStatus, language: AppLanguage): string {
 }
 
 function Chevron({ direction }: { direction: 'left' | 'right' }) {
+  const c = useColors();
   return (
     <Svg height={20} viewBox="0 0 20 20" width={20}>
       <Path
@@ -91,6 +94,8 @@ function MonthArrow({
   label: string;
   onPress: () => void;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityLabel={label}
@@ -105,7 +110,7 @@ function MonthArrow({
         <ChunkyFrame
           depth={4}
           edge={c.settingsEdge}
-          face={c.white}
+          face={c.surface}
           pressed={pressed}
           radius={18}
           style={styles.arrowFace}
@@ -128,7 +133,9 @@ function DayCell({
   onPress: () => void;
   size: number;
 }) {
-  const colors = DAY_COLORS[day.status];
+  const c = useColors();
+  const styles = useStyles();
+  const colors = dayColors(c)[day.status];
   if (day.status === 'unavailable') {
     return (
       <View style={[styles.dayCell, { height: size, width: size }]}>
@@ -167,6 +174,8 @@ function DayCell({
 }
 
 export function DailyArchiveScreen({ navigation }: Props) {
+  const c = useColors();
+  const styles = useStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const { width } = useWindowDimensions();
@@ -278,7 +287,7 @@ export function DailyArchiveScreen({ navigation }: Props) {
                 <View
                   style={[
                     styles.legendSwatch,
-                    { backgroundColor: DAY_COLORS[status].face },
+                    { backgroundColor: dayColors(c)[status].face },
                   ]}
                 />
                 <Text style={styles.legendText}>{statusLabel(status, language)}</Text>
@@ -292,7 +301,7 @@ export function DailyArchiveScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     backgroundColor: c.skyMid,
     flex: 1,
@@ -342,12 +351,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   monthTitle: {
-    color: c.outline,
+    color: c.text,
     fontSize: 20,
     fontWeight: '900',
   },
   monthProgress: {
-    color: c.outline,
+    color: c.text,
     fontSize: 12,
     fontWeight: '700',
     opacity: 0.7,
@@ -367,7 +376,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   weekday: {
-    color: c.outline,
+    color: c.text,
     fontSize: 12,
     fontWeight: '900',
     opacity: 0.6,
@@ -393,7 +402,7 @@ const styles = StyleSheet.create({
     marginTop: -1,
   },
   dayUnavailable: {
-    color: c.outline,
+    color: c.text,
     fontSize: 14,
     fontWeight: '700',
     opacity: 0.3,
@@ -406,7 +415,7 @@ const styles = StyleSheet.create({
   },
   legendItem: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 10,
     borderWidth: 2,
@@ -423,14 +432,14 @@ const styles = StyleSheet.create({
     width: 12,
   },
   legendText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '900',
   },
   note: {
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: c.surfaceGlass,
     borderRadius: 12,
-    color: c.outline,
+    color: c.text,
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 17,
@@ -439,4 +448,4 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     textAlign: 'center',
   },
-});
+}));

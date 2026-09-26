@@ -17,18 +17,19 @@ import Svg, { Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-nati
 
 import { RootStackParamList } from '../app/navigation';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
-import { theme } from '../app/theme';
+import { Palette } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
 import { CartoonTrain, TRAIN_RAIL_Y, TRAIN_VIEW_HEIGHT, TRAIN_VIEW_WIDTH } from '../components/CartoonTrain';
 import { dailySceneryIndex, farLayer, GameBackdrop, SCENERIES } from '../components/GameBackdrop';
 import { BackButton, ChunkyCard, GameButton } from '../components/GameMenu';
 import { shiftPhase, useLoopProgress, useReduceMotion } from '../components/menuMotion';
+import { getEquippedLiveries, TrainLivery } from '../content/cosmetics';
 import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DailySummary'>;
 
-const c = theme.menu;
 const NIGHT_ZONE = 4;
 const TICKET_CREAM = '#FFF6DE';
 
@@ -89,6 +90,8 @@ function Sparkle({
   size: number;
   style: object;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const phase = shiftPhase(clock, offset);
   return (
     <Animated.View
@@ -129,6 +132,8 @@ function TitleBanner({
   colorDark: string;
   label: string;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const twinkle = useLoopProgress(1800, animated);
   return (
     <View style={styles.banner}>
@@ -153,6 +158,7 @@ function TitleBanner({
 }
 
 function Bunting({ colors, width }: { colors: readonly string[]; width: number }) {
+  const c = useColors();
   const flags = Math.max(6, Math.round(width / 30));
   const step = width / flags;
   const sag = 16;
@@ -188,14 +194,18 @@ function Bunting({ colors, width }: { colors: readonly string[]; width: number }
 function StationScene({
   intro,
   language,
+  livery,
   moving,
   zoneIndex,
 }: {
   intro: Animated.Value;
   language: AppLanguage;
+  livery: TrainLivery;
   moving: boolean;
   zoneIndex: number;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const [width, onLayout] = useWidth();
   const zone = ZONE_THEMES[zoneIndex]!;
   const scenery = SCENERIES[zoneIndex]!;
@@ -270,7 +280,7 @@ function StationScene({
               },
             ]}
           >
-            <CartoonTrain animated={moving} groundSpeed={60} width={trainWidth} />
+            <CartoonTrain animated={moving} groundSpeed={60} livery={livery} width={trainWidth} />
           </Animated.View>
         </>
       ) : null}
@@ -308,6 +318,7 @@ function ticketPath(
 }
 
 function TrophyIcon({ size = 16 }: { size?: number }) {
+  const c = useColors();
   return (
     <Svg height={size} viewBox="0 0 32 32" width={size}>
       <G stroke={c.outline} strokeLinejoin="round" strokeWidth={2.8}>
@@ -321,6 +332,7 @@ function TrophyIcon({ size = 16 }: { size?: number }) {
 }
 
 function FlameIcon({ size = 22 }: { size?: number }) {
+  const c = useColors();
   return (
     <Svg height={size} viewBox="0 0 32 32" width={size}>
       <G stroke={c.outline} strokeLinejoin="round" strokeWidth={2.5}>
@@ -365,6 +377,8 @@ function WeekTickets({
   language: AppLanguage;
   todayStampColor: string;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const [width, onLayout] = useWidth();
   const strips = groupTicketStrips(days);
   const stubWidth = (width - STUB_GAP * (strips.length - 1)) / days.length;
@@ -511,6 +525,8 @@ function ArrivalTicket({
   language: AppLanguage;
   stampColor: string;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const [width, onLayout] = useWidth();
   const [, month, day] = date.split('-').map(Number);
   const stampScale = intro.interpolate({
@@ -593,6 +609,7 @@ function ArrivalTicket({
 }
 
 export function DailySummaryScreen({ navigation, route }: Props) {
+  const styles = useStyles();
   const { date, durationMs, puzzleId } = route.params;
   const progress = useProgress();
   const language = progress.progress.settings.language;
@@ -693,6 +710,7 @@ export function DailySummaryScreen({ navigation, route }: Props) {
                 <StationScene
                   intro={intro}
                   language={language}
+                  livery={getEquippedLiveries(progress.progress).train}
                   moving={trainMoving}
                   zoneIndex={zoneIndex}
                 />
@@ -772,13 +790,15 @@ export function DailySummaryScreen({ navigation, route }: Props) {
   );
 }
 
-const outlinedText = {
-  textShadowColor: c.outline,
-  textShadowOffset: { height: 2, width: 0 },
-  textShadowRadius: 0,
-} as const;
+function outlinedText(c: Palette) {
+  return {
+    textShadowColor: c.outline,
+    textShadowOffset: { height: 2, width: 0 },
+    textShadowRadius: 0,
+  } as const;
+}
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     backgroundColor: c.skyMid,
     flex: 1,
@@ -814,7 +834,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   titleText: {
-    ...outlinedText,
+    ...outlinedText(c),
     color: c.white,
     fontSize: 17,
     fontWeight: '900',
@@ -895,7 +915,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   stationBoardText: {
-    ...outlinedText,
+    ...outlinedText(c),
     color: c.white,
     fontSize: 12,
     fontWeight: '900',
@@ -1016,14 +1036,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   cardLabel: {
-    color: c.outline,
+    color: c.text,
     fontSize: 13,
     fontWeight: '900',
     letterSpacing: 1,
   },
   streakChip: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 12,
     borderWidth: 2.5,
@@ -1034,7 +1054,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   streakLabel: {
-    color: c.outline,
+    color: c.text,
     fontSize: 8,
     fontWeight: '900',
     letterSpacing: 0.6,
@@ -1046,14 +1066,14 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   streakValue: {
-    color: c.outline,
+    color: c.text,
     fontSize: 18,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
     lineHeight: 20,
   },
   streakUnit: {
-    color: c.outline,
+    color: c.text,
     fontSize: 12,
     fontWeight: '800',
     opacity: 0.7,
@@ -1109,7 +1129,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   storageWarning: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 10,
     borderWidth: 2,
@@ -1132,4 +1152,4 @@ const styles = StyleSheet.create({
   secondaryAction: {
     flex: 1,
   },
-});
+}));

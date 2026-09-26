@@ -12,10 +12,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RootStackParamList } from '../app/navigation';
 import { t } from '../app/locale';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
 import { ZONE_THEMES } from '../components/CampaignMap';
 import { GameBackdrop } from '../components/GameBackdrop';
-import { dialogStyles } from '../components/dialogStyles';
+import { useDialogStyles } from '../components/dialogStyles';
 import { ChunkyCard, GameButton, Medallion } from '../components/GameMenu';
 import { getEquippedLiveries } from '../content/cosmetics';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
@@ -28,7 +29,6 @@ import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Tutorial'>;
 
-const c = theme.menu;
 const zone = ZONE_THEMES[0]!;
 const accent = { face: zone.banner, edge: zone.bannerDark };
 /** Room left above the board for the lesson card. */
@@ -45,6 +45,9 @@ function TutorialStepBoard({
   stepIndex: number;
   onNext: () => void;
 }) {
+  const c = useColors();
+  const styles = useStyles();
+  const dialogStyles = useDialogStyles();
   const game = useGame({ mode: 'tutorial', puzzle: step.puzzle });
   const { progress } = useProgress();
   const { language, soundEnabled, vibrationEnabled } = progress.settings;
@@ -192,6 +195,7 @@ function TutorialStepBoard({
 }
 
 export function TutorialScreen({ navigation }: Props) {
+  const styles = useStyles();
   const { markTutorialSeen } = useProgress();
   const [stepIndex, setStepIndex] = useState(0);
   const { height, width } = useWindowDimensions();
@@ -218,7 +222,7 @@ export function TutorialScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     backgroundColor: c.skyMid,
     flex: 1,
@@ -266,7 +270,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 0,
   },
   stepPill: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 10,
     borderWidth: 2,
@@ -275,12 +279,12 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   stepText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '900',
   },
   skipButton: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 14,
     borderWidth: 2.5,
@@ -288,12 +292,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   skipText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 13,
     fontWeight: '900',
   },
   lesson: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 16,
     borderWidth: 2.5,
@@ -302,12 +306,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   lessonTitle: {
-    color: c.dailyEdge,
+    color: c.accentText,
     fontSize: 16,
     fontWeight: '900',
   },
   lessonBody: {
-    color: c.outline,
+    color: c.text,
     fontSize: 14,
     lineHeight: 19,
   },
@@ -317,11 +321,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadingText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 16,
     fontWeight: '900',
   },
   dialog: {
     maxWidth: 380,
   },
-});
+}));

@@ -8,23 +8,11 @@ import {
   TranslationKey,
   t,
 } from '../../app/locale';
-import { theme } from '../../app/theme';
+import { makeStyles, useColors } from '../../app/ThemeProvider';
 import { sameCell } from '../rules';
 import { RailLivery } from '../../content/cosmetics';
 import { RailArtwork, railShapeFromConnections } from './RailArtwork';
 import { CellState, Direction, Position } from '../types';
-
-export const CELL_COLORS = {
-  background: '#FFFDF6',
-  gridLine: '#E6DCC4',
-  pressed: '#E2EEFF',
-  fixed: '#FFE9A8',
-  invalid: '#FFC7C2',
-  rail: '#7D8A99',
-  railShine: '#EEF2F6',
-  cross: '#8A98A8',
-  mark: theme.menu.campaignEdge,
-} as const;
 
 type TrackCellProps = {
   cell: CellState;
@@ -102,6 +90,8 @@ function TrackCellView({
   onDragMove,
   onDragEnd,
 }: TrackCellProps) {
+  const c = useColors();
+  const styles = useStyles();
   const endpointLabel = endpoint
     ? endpoint === 'entry'
       ? t(language, 'entry')
@@ -164,12 +154,12 @@ function TrackCellView({
           <>
             <Path
               d="M 35 35 L 65 65"
-              stroke={CELL_COLORS.cross}
+              stroke={c.boardCross}
               strokeWidth={overlayStrokeWidth}
             />
             <Path
               d="M 65 35 L 35 65"
-              stroke={CELL_COLORS.cross}
+              stroke={c.boardCross}
               strokeWidth={overlayStrokeWidth}
             />
           </>
@@ -216,26 +206,26 @@ function samePropsAs(previous: TrackCellProps, next: TrackCellProps): boolean {
 /** Redraws only when its own cell changes, not on every board update. */
 export const TrackCell = memo(TrackCellView, samePropsAs);
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   cell: {
     alignItems: 'center',
-    backgroundColor: CELL_COLORS.background,
-    borderColor: CELL_COLORS.gridLine,
+    backgroundColor: c.boardCell,
+    borderColor: c.boardGrid,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
     overflow: 'visible',
   },
   pressed: {
-    backgroundColor: CELL_COLORS.pressed,
+    backgroundColor: c.boardPressed,
   },
   fixed: {
-    backgroundColor: CELL_COLORS.fixed,
+    backgroundColor: c.boardFixed,
   },
   invalid: {
-    backgroundColor: CELL_COLORS.invalid,
+    backgroundColor: c.boardInvalid,
   },
   fixedMark: {
-    color: CELL_COLORS.mark,
+    color: c.campaignEdge,
     fontSize: 20,
     lineHeight: 16,
     position: 'absolute',
@@ -243,7 +233,7 @@ const styles = StyleSheet.create({
     top: 0,
   },
   uncertainMark: {
-    color: CELL_COLORS.mark,
+    color: c.campaignEdge,
     fontSize: 26,
     fontWeight: '900',
   },
@@ -252,4 +242,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

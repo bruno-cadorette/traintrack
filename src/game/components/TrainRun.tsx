@@ -2,14 +2,12 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Rect } from 'react-native-svg';
 
-import { theme } from '../../app/theme';
+import { makeStyles, useColors } from '../../app/ThemeProvider';
 import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../../content/cosmetics';
 import { useReduceMotion } from '../../components/menuMotion';
 import { playSound } from '../sounds';
 import { pointAtDistance, RoutePoint, routePoints, traceRoute } from '../trainPath';
 import { Grid, PuzzleDefinition } from '../types';
-
-const c = theme.menu;
 
 /** Car sizes and spacing, in cells. */
 const CAR_LENGTH = 0.62;
@@ -81,6 +79,7 @@ function SmokePuff({
   progress: Animated.Value;
   cellSize: number;
 }) {
+  const styles = useStyles();
   const size = PUFF_SIZE * cellSize;
   const inputRange = [puff.born, puff.born + (puff.gone - puff.born) * 0.15, puff.gone];
   const along = (values: number[]) =>
@@ -112,6 +111,7 @@ function SmokePuff({
 
 /** Cars are drawn from above, heading east, on a 64×40 canvas. */
 function CarSprite({ kind, livery }: { kind: CarKind; livery: TrainLivery }) {
+  const c = useColors();
   return (
     <Svg height="100%" viewBox="0 0 64 40" width="100%">
       <G stroke={c.outline} strokeLinejoin="round" strokeWidth={3}>
@@ -203,6 +203,7 @@ export function TrainRun({
   soundEnabled?: boolean;
   livery?: TrainLivery;
 }) {
+  const styles = useStyles();
   const reduceMotion = useReduceMotion();
   const progress = useRef(new Animated.Value(0)).current;
   const onArrivedRef = useRef(onArrived);
@@ -315,7 +316,7 @@ export function TrainRun({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   overlay: {
     left: 0,
     overflow: 'hidden',
@@ -330,4 +331,4 @@ const styles = StyleSheet.create({
     borderColor: c.cloudShade,
     position: 'absolute',
   },
-});
+}));

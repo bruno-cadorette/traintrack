@@ -9,17 +9,21 @@ import {
   View,
 } from 'react-native';
 
-import { AppLanguage, t } from '../app/locale';
+import { AppLanguage, t, TranslationKey } from '../app/locale';
 import { FEATURES } from '../app/features';
 import { remindersSupported, requestReminderPermission } from '../app/reminders';
-import { theme } from '../app/theme';
+import { makeStyles, THEME_MODES, ThemeMode, useColors } from '../app/ThemeProvider';
 import { playSound } from '../game/sounds';
 import { useProgress } from '../state/ProgressProvider';
 import { REMINDER_HOURS } from '../storage/progressStorage';
-import { dialogStyles } from './dialogStyles';
+import { useDialogStyles } from './dialogStyles';
 import { ChunkyCard, ChunkyFrame, GameButton, Medallion, MenuIcon } from './GameMenu';
 
-const c = theme.menu;
+const THEME_LABEL_KEYS: Record<ThemeMode, TranslationKey> = {
+  system: 'themeSystem',
+  light: 'themeLight',
+  dark: 'themeDark',
+};
 
 function SettingSwitch({
   description,
@@ -34,6 +38,8 @@ function SettingSwitch({
   language: AppLanguage;
   onToggle: () => void;
 }) {
+  const styles = useStyles();
+  const dialogStyles = useDialogStyles();
   return (
     <View style={[dialogStyles.section, styles.switchRow]}>
       <View style={styles.switchCopy}>
@@ -66,6 +72,8 @@ function OptionRow<T extends string | number>({
   options: readonly { value: T; label: string }[];
   selected: T;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.options}>
       {options.map(({ label, value }) => {
@@ -83,7 +91,7 @@ function OptionRow<T extends string | number>({
               <ChunkyFrame
                 depth={5}
                 edge={isSelected ? c.dailyEdge : c.settingsEdge}
-                face={isSelected ? c.dailyFace : c.white}
+                face={isSelected ? c.dailyFace : c.surface}
                 pressed={pressed || isSelected}
                 radius={14}
                 style={styles.optionFace}
@@ -115,6 +123,8 @@ export function SettingsDialog({
   onReplayTutorial?: () => void;
   visible: boolean;
 }) {
+  const styles = useStyles();
+  const dialogStyles = useDialogStyles();
   const progress = useProgress();
   const { language, reminderEnabled, reminderHour, soundEnabled, vibrationEnabled } =
     progress.progress.settings;
@@ -177,6 +187,18 @@ export function SettingsDialog({
                   { value: 'en', label: t(language, 'languageEnglish') },
                 ]}
                 selected={language}
+              />
+            </View>
+
+            <View style={dialogStyles.section}>
+              <Text style={styles.label}>{t(language, 'theme')}</Text>
+              <OptionRow
+                onSelect={(mode: ThemeMode) => void progress.setThemeMode(mode)}
+                options={THEME_MODES.map((mode) => ({
+                  value: mode,
+                  label: t(language, THEME_LABEL_KEYS[mode]),
+                }))}
+                selected={progress.progress.settings.themeMode}
               />
             </View>
 
@@ -246,9 +268,9 @@ export function SettingsDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   label: {
-    color: c.outline,
+    color: c.text,
     fontSize: 15,
     fontWeight: '900',
   },
@@ -265,7 +287,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
   },
   optionText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 14,
     fontWeight: '900',
   },
@@ -287,7 +309,7 @@ const styles = StyleSheet.create({
     minWidth: 66,
   },
   switchTrack: {
-    backgroundColor: '#C5CED8',
+    backgroundColor: c.switchOff,
     borderColor: c.outline,
     borderRadius: 18,
     borderWidth: 3,
@@ -300,7 +322,7 @@ const styles = StyleSheet.create({
     backgroundColor: c.statusDone,
   },
   switchThumb: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 12,
     borderWidth: 2.5,
@@ -311,7 +333,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   switchValue: {
-    color: c.outline,
+    color: c.text,
     fontSize: 11,
     fontWeight: '900',
     textTransform: 'uppercase',
@@ -326,4 +348,4 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     textAlign: 'center',
   },
-});
+}));

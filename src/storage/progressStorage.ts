@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppLanguage, DEFAULT_LANGUAGE } from '../app/locale';
+import type { ThemeMode } from '../app/ThemeProvider';
 import { DEFAULT_RAIL_ID, DEFAULT_TRAIN_ID } from '../content/cosmetics';
 import { isDateKey } from '../game/daily';
 import { CellState, Grid, RailConnections } from '../game/types';
@@ -54,6 +55,8 @@ export type AppSettings = {
   reminderEnabled: boolean;
   /** Local hour of the daily reminder, one of REMINDER_HOURS. */
   reminderHour: number;
+  /** Day or night look, or follow the phone. */
+  themeMode: ThemeMode;
 };
 
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
@@ -62,6 +65,7 @@ export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
   soundEnabled: true,
   reminderEnabled: false,
   reminderHour: 18,
+  themeMode: 'system',
 };
 
 export type StorageLike = Pick<
@@ -189,6 +193,10 @@ function parseCompletedIds(value: unknown): string[] {
   );
 }
 
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'system' || value === 'light' || value === 'dark';
+}
+
 export function isReminderHour(value: unknown): value is number {
   return (REMINDER_HOURS as readonly unknown[]).includes(value);
 }
@@ -233,6 +241,7 @@ function parseAppSettings(value: unknown): {
   const hasValidSound =
     value.soundEnabled === undefined || typeof value.soundEnabled === 'boolean';
   // Saves made before reminders existed simply get the defaults.
+  const hasValidTheme = value.themeMode === undefined || isThemeMode(value.themeMode);
   const hasValidReminder =
     (value.reminderEnabled === undefined || typeof value.reminderEnabled === 'boolean') &&
     (value.reminderHour === undefined || isReminderHour(value.reminderHour));
@@ -256,9 +265,16 @@ function parseAppSettings(value: unknown): {
       reminderHour: isReminderHour(value.reminderHour)
         ? value.reminderHour
         : DEFAULT_APP_SETTINGS.reminderHour,
+      themeMode: isThemeMode(value.themeMode)
+        ? value.themeMode
+        : DEFAULT_APP_SETTINGS.themeMode,
     },
     recovered:
-      !hasValidLanguage || !hasValidVibration || !hasValidSound || !hasValidReminder,
+      !hasValidLanguage ||
+      !hasValidVibration ||
+      !hasValidSound ||
+      !hasValidReminder ||
+      !hasValidTheme,
   };
 }
 

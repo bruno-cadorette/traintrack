@@ -14,7 +14,7 @@ import Svg, { G } from 'react-native-svg';
 
 import { AppLanguage, t } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
-import { theme } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { CartoonTrain } from '../components/CartoonTrain';
 import { BackButton, ChunkyFrame } from '../components/GameMenu';
 import { TicketIcon } from '../components/Stars';
@@ -38,7 +38,6 @@ import { useProgress } from '../state/ProgressProvider';
 type Props = NativeStackScreenProps<RootStackParamList, 'Shop'>;
 type Tab = 'train' | 'rail';
 
-const c = theme.menu;
 const CARD_GAP = 12;
 /** Corners and straights closing into an oval, to show off a set of rails. */
 const RAIL_LOOP: readonly (readonly RailShape[])[] = [
@@ -75,6 +74,7 @@ function ItemStatus({
   owned: boolean;
   price: number;
 }) {
+  const styles = useStyles();
   if (equipped) {
     return (
       <View style={[styles.status, styles.statusEquipped]}>
@@ -118,6 +118,8 @@ function ShopCard({
   owned: boolean;
   width: number;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const name = t(language, item.nameKey);
   const affordable = balance >= item.price;
   const label = equipped
@@ -139,7 +141,7 @@ function ShopCard({
         <ChunkyFrame
           depth={6}
           edge={equipped ? '#1E7A37' : c.settingsEdge}
-          face={c.white}
+          face={c.surface}
           pressed={pressed}
           radius={18}
           style={styles.cardFace}
@@ -174,6 +176,7 @@ function ShopCard({
 }
 
 export function ShopScreen({ navigation }: Props) {
+  const styles = useStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const { width } = useWindowDimensions();
@@ -280,7 +283,7 @@ export function ShopScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     backgroundColor: c.skyMid,
     flex: 1,
@@ -311,7 +314,7 @@ const styles = StyleSheet.create({
   },
   wallet: {
     alignItems: 'center',
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
     borderColor: c.outline,
     borderRadius: 16,
     borderWidth: 2.5,
@@ -321,7 +324,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   walletText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 17,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
@@ -341,7 +344,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   tabSelected: {
-    backgroundColor: c.white,
+    backgroundColor: c.surface,
   },
   tabText: {
     color: c.white,
@@ -349,7 +352,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   tabTextSelected: {
-    color: c.outline,
+    color: c.text,
   },
   content: {
     alignItems: 'center',
@@ -371,13 +374,13 @@ const styles = StyleSheet.create({
   preview: {
     alignItems: 'center',
     alignSelf: 'stretch',
-    backgroundColor: '#EAF6FF',
+    backgroundColor: c.surfaceSoft,
     borderRadius: 12,
     justifyContent: 'center',
     overflow: 'hidden',
   },
   cardName: {
-    color: c.outline,
+    color: c.text,
     fontSize: 14,
     fontWeight: '900',
   },
@@ -399,14 +402,14 @@ const styles = StyleSheet.create({
     backgroundColor: c.dailyFace,
   },
   statusPrice: {
-    backgroundColor: '#FFF3C4',
+    backgroundColor: c.surfaceGold,
   },
   statusLocked: {
-    backgroundColor: '#E4E9EE',
+    backgroundColor: c.surfaceSunken,
     opacity: 0.8,
   },
   statusText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 14,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
@@ -415,7 +418,7 @@ const styles = StyleSheet.create({
     color: c.white,
   },
   earn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: c.surfaceGlass,
     borderColor: c.outline,
     borderRadius: 16,
     borderWidth: 2.5,
@@ -423,7 +426,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   earnTitle: {
-    color: c.dailyEdge,
+    color: c.accentText,
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 1,
@@ -434,8 +437,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   earnText: {
-    color: c.outline,
+    color: c.text,
     fontSize: 13,
     fontWeight: '700',
   },
-});
+}));

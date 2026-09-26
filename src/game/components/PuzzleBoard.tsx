@@ -8,6 +8,8 @@ import {
 import Svg, { Circle, G, Rect } from 'react-native-svg';
 
 import { AppLanguage, DEFAULT_LANGUAGE, t } from '../../app/locale';
+import { Palette } from '../../app/theme';
+import { makeStyles, useColors } from '../../app/ThemeProvider';
 import { theme } from '../../app/theme';
 import { DEBUG_DRAG } from '../debug';
 import { playLightHaptic } from '../haptics';
@@ -55,7 +57,6 @@ type PuzzleBoardProps = {
   reservedHeight?: number;
 };
 
-const c = theme.menu;
 /** Frame padding plus its border, on each side of the board. */
 const FRAME_THICKNESS = 10;
 const FRAME_DEPTH = 6;
@@ -98,14 +99,14 @@ function endpointForPosition(
   return undefined;
 }
 
-function countColor(status: 'under' | 'match' | 'over') {
+function countColor(c: Palette, status: 'under' | 'match' | 'over') {
   if (status === 'match') {
     return c.statusDone;
   }
   if (status === 'over') {
     return c.trainRed;
   }
-  return c.outline;
+  return c.text;
 }
 
 function safeCell(cell: CellState | undefined): CellState {
@@ -123,13 +124,15 @@ export function PuzzleBoard({
   language = DEFAULT_LANGUAGE,
   vibrationEnabled = true,
   soundEnabled = true,
-  frame = { face: c.ribbon, edge: c.ribbonDark },
+  frame,
   trainRunning = false,
   onTrainArrived = () => undefined,
   railLivery,
   trainLivery,
   reservedHeight = 0,
 }: PuzzleBoardProps) {
+  const c = useColors();
+  const styles = useStyles();
   const { height, width } = useWindowDimensions();
   const { boardInset, cellSize, clueSize } = getBoardMetrics(
     width,
@@ -615,8 +618,8 @@ export function PuzzleBoard({
 
   return (
     <View style={styles.boardContainer}>
-      <View style={[styles.frame, { backgroundColor: frame.edge }]}>
-        <View style={[styles.frameFace, { backgroundColor: frame.face }]}>
+      <View style={[styles.frame, { backgroundColor: frame?.edge ?? c.ribbonDark }]}>
+        <View style={[styles.frameFace, { backgroundColor: frame?.face ?? c.ribbon }]}>
           <View pointerEvents="none" style={styles.frameGloss} />
           <View
             style={[
@@ -671,7 +674,7 @@ export function PuzzleBoard({
                       style={[
                         styles.clue,
                         {
-                          color: countColor(analysis.columnCounts[index]?.status ?? 'under'),
+                          color: countColor(c, analysis.columnCounts[index]?.status ?? 'under'),
                           fontSize: clueFontSize,
                         },
                       ]}
@@ -705,7 +708,7 @@ export function PuzzleBoard({
                       style={[
                         styles.clue,
                         {
-                          color: countColor(analysis.rowCounts[row]?.status ?? 'under'),
+                          color: countColor(c, analysis.rowCounts[row]?.status ?? 'under'),
                           fontSize: clueFontSize,
                         },
                       ]}
@@ -765,7 +768,7 @@ export function PuzzleBoard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   boardContainer: {
     alignItems: 'center',
   },
@@ -791,7 +794,7 @@ const styles = StyleSheet.create({
   },
   boardShell: {
     alignSelf: 'center',
-    backgroundColor: '#FFFDF6',
+    backgroundColor: c.boardCell,
     borderColor: c.outline,
     borderRadius: 6,
     borderWidth: 2.5,
@@ -807,16 +810,16 @@ const styles = StyleSheet.create({
   },
   columnClueCell: {
     alignItems: 'center',
-    backgroundColor: '#FFEFC9',
+    backgroundColor: c.boardClue,
     borderBottomColor: c.outline,
     borderBottomWidth: 2.5,
-    borderColor: '#F3DDAA',
+    borderColor: c.boardClueLine,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },
   trainCorner: {
     alignItems: 'center',
-    backgroundColor: '#FFE08A',
+    backgroundColor: c.boardCorner,
     borderBottomColor: c.outline,
     borderBottomWidth: 2.5,
     borderRightColor: c.outline,
@@ -837,18 +840,18 @@ const styles = StyleSheet.create({
   },
   rowClueCell: {
     alignItems: 'center',
-    backgroundColor: '#FFEFC9',
+    backgroundColor: c.boardClue,
     borderRightColor: c.outline,
     borderRightWidth: 2.5,
-    borderColor: '#F3DDAA',
+    borderColor: c.boardClueLine,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },
   clue: {
-    color: c.outline,
+    color: c.text,
     fontSize: theme.text.clue,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
     textAlign: 'center',
   },
-});
+}));

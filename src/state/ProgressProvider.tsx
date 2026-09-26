@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { AppLanguage } from '../app/locale';
+import type { ThemeMode } from '../app/ThemeProvider';
 import {
   AppSettings,
   DailyDraft,
@@ -72,6 +73,7 @@ type ProgressContextValue = {
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
   setReminder: (enabled: boolean, hour?: number) => Promise<boolean>;
+  setThemeMode: (mode: ThemeMode) => Promise<boolean>;
   /** Buys a shop item with tickets and puts it on; false if it cannot be afforded. */
   buyCosmetic: (id: string) => Promise<boolean>;
   /** Puts on a train or rails the player already owns. */
@@ -306,6 +308,17 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const setThemeMode = useCallback(
+    async (themeMode: ThemeMode) => {
+      const current = progressRef.current;
+      if (current.settings.themeMode === themeMode) {
+        return true;
+      }
+      return await commit({ ...current, settings: { ...current.settings, themeMode } });
+    },
+    [commit],
+  );
+
   const setLanguage = useCallback(
     async (language: AppLanguage) => {
       const current = progressRef.current;
@@ -393,8 +406,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setReminder,
       buyCosmetic,
       equipCosmetic,
+      setThemeMode,
     }),
     [
+      setThemeMode,
       buyCosmetic,
       equipCosmetic,
       completeArchive,

@@ -22,10 +22,10 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 
-import { theme } from '../app/theme';
+import { lightPalette, Palette } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { useLoopProgress } from './menuMotion';
 
-const c = theme.menu;
 const floatEasing = Easing.inOut(Easing.sin);
 const LOGO_FONT = Platform.select({
   web: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -43,6 +43,7 @@ function LogoWord({
   text: string;
   y: number;
 }) {
+  const c = useColors();
   const shared = {
     fontFamily: LOGO_FONT,
     fontSize: size,
@@ -90,6 +91,8 @@ export function GameLogo({
   subtitle: string;
   width: number;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const entrance = useRef(new Animated.Value(animated ? 0 : 1)).current;
   const float = useLoopProgress(3200, animated, floatEasing);
 
@@ -194,6 +197,7 @@ function gearPath(teeth: number, outer: number, inner: number): string {
 const GEAR = gearPath(8, 14, 10.5);
 
 export function MenuIcon({ kind, size = 34 }: { kind: MenuIconKind; size?: number }) {
+  const c = useColors();
   return (
     <Svg height={size} viewBox="0 0 32 32" width={size}>
       <G stroke={c.outline} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5}>
@@ -248,7 +252,7 @@ export function MenuIcon({ kind, size = 34 }: { kind: MenuIconKind; size?: numbe
         ) : null}
         {kind === 'settings' ? (
           <>
-            <Path d={GEAR} fill={c.settingsEdge} />
+            <Path d={GEAR} fill={lightPalette.settingsEdge} />
             <Circle cx={16} cy={16} fill={c.white} r={4.5} />
           </>
         ) : null}
@@ -275,6 +279,7 @@ export function MenuTile({
   label: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityHint={accessibilityHint}
@@ -318,6 +323,7 @@ export function ChunkyFrame({
   /** Style of the outer edge slab, around the face. */
   frameStyle?: StyleProp<ViewStyle>;
 }) {
+  const styles = useStyles();
   const sunk = pressed ? depth - 2 : 0;
   return (
     <View
@@ -387,6 +393,8 @@ export function MenuButton({
   subtitle,
   title,
 }: MenuButtonProps) {
+  const c = useColors();
+  const styles = useStyles();
   const dims = SIZES[size];
   const beat = useLoopProgress(1700, pulse && !disabled, floatEasing);
   const textColor = darkText ? c.outline : c.white;
@@ -479,6 +487,8 @@ export function BackButton({
   onPress: () => void;
   size?: number;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
@@ -491,7 +501,7 @@ export function BackButton({
         <ChunkyFrame
           depth={5}
           edge={c.settingsEdge}
-          face={c.white}
+          face={c.surface}
           pressed={pressed}
           radius={size / 2}
           style={[styles.backFace, { height: size - 12 }]}
@@ -515,12 +525,16 @@ export function BackButton({
 /** Round outlined badge, used at the top of cards and dialogs. */
 export function Medallion({
   children,
-  color = c.trainGold,
+  color,
 }: {
   children: ReactNode;
   color?: string;
 }) {
-  return <View style={[styles.roundBadge, { backgroundColor: color }]}>{children}</View>;
+  const c = useColors();
+  const styles = useStyles();
+  return (
+    <View style={[styles.roundBadge, { backgroundColor: color ?? c.trainGold }]}>{children}</View>
+  );
 }
 
 /** Raised, non-interactive card (dialogs, result panels). */
@@ -531,6 +545,8 @@ export function ChunkyCard({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   return (
     <View style={[styles.card, style]}>
       <ChunkyFrame
@@ -548,11 +564,15 @@ export function ChunkyCard({
   );
 }
 
-const BUTTON_VARIANTS = {
-  primary: { edge: c.campaignEdge, face: c.campaignFace, text: c.white },
-  secondary: { edge: c.settingsEdge, face: c.white, text: c.outline },
-  danger: { edge: c.trainRedDark, face: c.trainRed, text: c.white },
-} as const;
+type ButtonVariant = 'primary' | 'secondary' | 'danger';
+
+function buttonColors(c: Palette, variant: ButtonVariant) {
+  return {
+    primary: { edge: c.campaignEdge, face: c.campaignFace, text: c.white },
+    secondary: { edge: c.settingsEdge, face: c.surface, text: c.text },
+    danger: { edge: c.trainRedDark, face: c.trainRed, text: c.white },
+  }[variant];
+}
 
 /** Big chunky text button (dialogs, result screens). */
 export function GameButton({
@@ -564,9 +584,11 @@ export function GameButton({
   accessibilityLabel?: string;
   label: string;
   onPress: () => void;
-  variant?: keyof typeof BUTTON_VARIANTS;
+  variant?: ButtonVariant;
 }) {
-  const colors = BUTTON_VARIANTS[variant];
+  const c = useColors();
+  const styles = useStyles();
+  const colors = buttonColors(c, variant);
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
@@ -597,7 +619,7 @@ export function GameButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   tile: {
     flex: 1,
   },
@@ -619,7 +641,7 @@ const styles = StyleSheet.create({
     width: 34,
   },
   tileLabel: {
-    color: c.outline,
+    color: c.text,
     fontSize: 13,
     fontWeight: '900',
     letterSpacing: 0.3,
@@ -697,7 +719,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   gloss: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: c.gloss,
     height: '45%',
     left: 0,
     position: 'absolute',
@@ -764,4 +786,4 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
-});
+}));

@@ -1,11 +1,9 @@
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
-import { theme } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../content/cosmetics';
 import { shiftPhase, useLoopProgress } from './menuMotion';
-
-const c = theme.menu;
 
 /** Drawing units: the train is authored on a 320×170 canvas, rail top at y = 164. */
 export const TRAIN_VIEW_WIDTH = 320;
@@ -26,6 +24,7 @@ const SMOKE_ORIGIN = { x: 268, y: 14 };
 const SMOKE_PUFFS = 4;
 
 function TrainBody({ livery }: { livery: TrainLivery }) {
+  const c = useColors();
   return (
     <Svg
       height="100%"
@@ -93,6 +92,7 @@ function Wheel({
   radius: number;
   withCrank: boolean;
 }) {
+  const c = useColors();
   const pad = OUTLINE / 2 + 1;
   const inner = radius - 6;
   const spokes = [0, 60, 120].map((angle) => {
@@ -156,6 +156,7 @@ function SmokePuff({
   index: number;
   scale: number;
 }) {
+  const styles = useStyles();
   const phase = shiftPhase(clock, index / SMOKE_PUFFS);
   const size = 30 * scale;
 
@@ -216,6 +217,7 @@ export function CartoonTrain({
   livery?: TrainLivery;
   width: number;
 }) {
+  const styles = useStyles();
   const scale = width / TRAIN_VIEW_WIDTH;
   const height = TRAIN_VIEW_HEIGHT * scale;
   const chug = useLoopProgress(460, animated);
@@ -299,7 +301,7 @@ export function CartoonTrain({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   puff: {
     backgroundColor: c.smoke,
     borderColor: c.cloudShade,
@@ -313,4 +315,4 @@ const styles = StyleSheet.create({
     borderColor: c.outline,
     position: 'absolute',
   },
-});
+}));
