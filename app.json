@@ -4,13 +4,22 @@
     "slug": "traintrack",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "scheme": "traintrack",
     "assetBundlePatterns": [
       "**/*"
     ],
     "android": {
-      "package": "com.traintrack.app"
+      "package": "com.traintrack.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundImage": "./assets/adaptive-icon-background.png",
+        "backgroundColor": "#6CC4FF"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-audio",
