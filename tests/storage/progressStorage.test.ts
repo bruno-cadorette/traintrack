@@ -94,6 +94,17 @@ describe('progress storage format', () => {
     expect(parsed.document.archiveBestTimes).toEqual({ '2025-02-02': 64000 });
   });
 
+  it('marks older saves so their earned achievements are not announced again', () => {
+    expect(createEmptyProgress().seenAchievements).toEqual([]);
+    const { seenAchievements: _seen, ...olderSave } = createEmptyProgress();
+
+    expect(parseProgress(olderSave).document.seenAchievements).toBeNull();
+    expect(
+      parseProgress({ ...olderSave, seenAchievements: ['first-trip', 4] }).document
+        .seenAchievements,
+    ).toEqual(['first-trip']);
+  });
+
   it('rejects progress documents from unsupported versions', () => {
     const parsed = parseProgress({ ...createEmptyProgress(), version: 1 });
 

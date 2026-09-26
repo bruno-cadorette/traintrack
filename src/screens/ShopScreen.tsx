@@ -270,6 +270,7 @@ export function ShopScreen({ navigation }: Props) {
               t(language, 'shopEarnStar', { count: TICKETS_PER_STAR }),
               t(language, 'shopEarnDaily', { count: TICKETS_PER_DAILY }),
               t(language, 'shopEarnArchive', { count: TICKETS_PER_ARCHIVE }),
+              t(language, 'shopEarnAchievements'),
             ].map((line) => (
               <View key={line} style={styles.earnRow}>
                 <TicketIcon size={16} />

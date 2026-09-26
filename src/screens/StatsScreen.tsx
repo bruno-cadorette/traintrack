@@ -1,5 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppLanguage, t } from '../app/locale';
@@ -7,10 +7,12 @@ import { RootStackParamList } from '../app/navigation';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { Padlock, ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
 import { BackButton, ChunkyFrame, MenuIcon } from '../components/GameMenu';
+import { Badge } from '../components/Badge';
 import { StarIcon } from '../components/Stars';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { getLocalDateKey } from '../game/daily';
 import { formatDailyTime } from '../game/dailyProgress';
+import { getAchievementStatuses } from '../game/achievements';
 import { getPlayerStats } from '../game/stats';
 import { useProgress } from '../state/ProgressProvider';
 
@@ -67,6 +69,13 @@ export function StatsScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
   const stats = getPlayerStats(progress.progress, getLocalDateKey(new Date()));
   const none = t(language, 'statsNone');
+  const achievementStatuses = getAchievementStatuses(progress.progress);
+  const unlockedAchievements = achievementStatuses.filter(({ unlocked }) => unlocked).length;
+  // The three most recently earned badges, or the first ones to aim for.
+  const achievementPreview = [
+    ...achievementStatuses.filter(({ unlocked }) => unlocked).slice(-3),
+    ...achievementStatuses.filter(({ unlocked }) => !unlocked),
+  ].slice(0, 3);
   const columnWidth = Math.min(430, width - 32);
 
   return (
@@ -86,6 +95,46 @@ export function StatsScreen({ navigation }: Props) {
 
       <ScrollView contentContainerStyle={styles.content}>
         <SafeAreaView edges={['bottom']} style={[styles.column, { width: columnWidth }]}>
+          <Pressable
+            accessibilityHint={t(language, 'achievementsSubtitle')}
+            accessibilityLabel={t(language, 'achievementsSeeAll')}
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Achievements')}
+          >
+            {({ pressed }) => (
+              <ChunkyFrame
+                depth={7}
+                edge="#6D3FD4"
+                face="#8B5CF6"
+                pressed={pressed}
+                radius={22}
+                style={styles.achievements}
+              >
+                <View style={styles.achievementBadges}>
+                  {achievementPreview.map(({ achievement, unlocked }) => (
+                    <Badge
+                      icon={achievement.icon}
+                      key={achievement.id}
+                      size={40}
+                      tier={achievement.tier}
+                      unlocked={unlocked}
+                    />
+                  ))}
+                </View>
+                <View style={styles.achievementCopy}>
+                  <Text style={styles.achievementTitle}>{t(language, 'achievementsTitle')}</Text>
+                  <Text style={styles.achievementCount}>
+                    {t(language, 'achievementsProgress', {
+                      count: unlockedAchievements,
+                      total: achievementStatuses.length,
+                    })}
+                  </Text>
+                </View>
+                <Text style={styles.achievementArrow}>›</Text>
+              </ChunkyFrame>
+            )}
+          </Pressable>
+
           <Section title={t(language, 'statsCampaign')}>
             <View style={styles.tiles}>
               <Tile
@@ -212,6 +261,37 @@ const useStyles = makeStyles((c) => ({
   },
   column: {
     gap: 16,
+  },
+  achievements: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    padding: 12,
+  },
+  achievementBadges: {
+    flexDirection: 'row',
+    gap: 2,
+  },
+  achievementCopy: {
+    flex: 1,
+  },
+  achievementTitle: {
+    color: c.white,
+    fontSize: 20,
+    fontWeight: '900',
+    textShadowColor: c.outline,
+    textShadowOffset: { height: 2, width: 0 },
+    textShadowRadius: 0,
+  },
+  achievementCount: {
+    color: c.white,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  achievementArrow: {
+    color: c.white,
+    fontSize: 34,
+    fontWeight: '900',
   },
   section: {
     gap: 10,

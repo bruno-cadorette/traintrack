@@ -1,5 +1,6 @@
 import { getCosmetic } from '../content/cosmetics';
 import type { ProgressDocument } from '../storage/progressStorage';
+import { getAchievementRewards } from './achievements';
 
 export const TICKETS_PER_STAR = 10;
 export const TICKETS_PER_DAILY = 25;
@@ -13,6 +14,7 @@ type WalletProgress = Pick<
   | 'dailyBestTimes'
   | 'archiveBestTimes'
   | 'ownedCosmetics'
+  | 'campaignDrafts'
 >;
 
 /**
@@ -31,7 +33,10 @@ export function getEarnedTickets(progress: WalletProgress): number {
   ).length;
   const archives = Object.keys(progress.archiveBestTimes).length;
   return (
-    stars * TICKETS_PER_STAR + dailies * TICKETS_PER_DAILY + archives * TICKETS_PER_ARCHIVE
+    stars * TICKETS_PER_STAR +
+    dailies * TICKETS_PER_DAILY +
+    archives * TICKETS_PER_ARCHIVE +
+    getAchievementRewards(progress)
   );
 }
 

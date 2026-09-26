@@ -46,6 +46,11 @@ export type ProgressDocument = {
   ownedCosmetics: string[];
   equippedTrain: string;
   equippedRail: string;
+  /**
+   * Achievements already announced to the player. Null until the feature
+   * first runs on an older save, which then records what it has silently.
+   */
+  seenAchievements: string[] | null;
 };
 
 export type AppSettings = {
@@ -96,6 +101,7 @@ export function createEmptyProgress(): ProgressDocument {
     ownedCosmetics: [],
     equippedTrain: DEFAULT_TRAIN_ID,
     equippedRail: DEFAULT_RAIL_ID,
+    seenAchievements: [],
   };
 }
 
@@ -397,6 +403,9 @@ export function parseProgress(value: unknown): {
         typeof value.equippedTrain === 'string' ? value.equippedTrain : DEFAULT_TRAIN_ID,
       equippedRail:
         typeof value.equippedRail === 'string' ? value.equippedRail : DEFAULT_RAIL_ID,
+      seenAchievements: Array.isArray(value.seenAchievements)
+        ? parseCompletedIds(value.seenAchievements)
+        : null,
     },
     recovered,
     ...(recovered

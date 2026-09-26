@@ -1,9 +1,11 @@
 import {
+  createNavigationContainerRef,
   NavigationContainer,
   NavigatorScreenParams,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { AchievementsScreen } from '../screens/AchievementsScreen';
 import { CampaignScreen } from '../screens/CampaignScreen';
 import { DailySummaryScreen } from '../screens/DailySummaryScreen';
 import { GameScreen } from '../screens/GameScreen';
@@ -30,13 +32,17 @@ export type RootStackParamList = {
   DailyArchive: undefined;
   Stats: undefined;
   Shop: undefined;
+  Achievements: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+/** Lets overlays drawn outside the navigator, like achievement banners, open a screen. */
+export const navigationRef = createNavigationContainerRef<RootStackParamList>();
+
 export function AppNavigation() {
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
         initialRouteName="Home"
         screenOptions={{
@@ -55,6 +61,7 @@ export function AppNavigation() {
         <Stack.Screen name="DailyArchive" component={DailyArchiveScreen} />
         <Stack.Screen name="Stats" component={StatsScreen} />
         <Stack.Screen name="Shop" component={ShopScreen} />
+        <Stack.Screen name="Achievements" component={AchievementsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

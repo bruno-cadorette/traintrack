@@ -74,6 +74,8 @@ type ProgressContextValue = {
   markTutorialSeen: () => Promise<boolean>;
   setReminder: (enabled: boolean, hour?: number) => Promise<boolean>;
   setThemeMode: (mode: ThemeMode) => Promise<boolean>;
+  /** Records achievements as announced so they are not announced again. */
+  markAchievementsSeen: (ids: readonly string[]) => Promise<boolean>;
   /** Buys a shop item with tickets and puts it on; false if it cannot be afforded. */
   buyCosmetic: (id: string) => Promise<boolean>;
   /** Puts on a train or rails the player already owns. */
@@ -308,6 +310,19 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const markAchievementsSeen = useCallback(
+    async (ids: readonly string[]) => {
+      const current = progressRef.current;
+      const seen = current.seenAchievements ?? [];
+      const fresh = ids.filter((id) => !seen.includes(id));
+      if (current.seenAchievements !== null && fresh.length === 0) {
+        return true;
+      }
+      return await commit({ ...current, seenAchievements: [...seen, ...fresh] });
+    },
+    [commit],
+  );
+
   const setThemeMode = useCallback(
     async (themeMode: ThemeMode) => {
       const current = progressRef.current;
@@ -407,8 +422,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       buyCosmetic,
       equipCosmetic,
       setThemeMode,
+      markAchievementsSeen,
     }),
     [
+      markAchievementsSeen,
       setThemeMode,
       buyCosmetic,
       equipCosmetic,

@@ -53,6 +53,7 @@ beforeEach(() => {
     buyCosmetic: jest.fn(async () => true),
     equipCosmetic: jest.fn(async () => true),
     setThemeMode: jest.fn(async () => true),
+    markAchievementsSeen: jest.fn(async () => true),
   });
 });
 
@@ -166,6 +167,7 @@ describe('useGame', () => {
       buyCosmetic: jest.fn(async () => true),
       equipCosmetic: jest.fn(async () => true),
       setThemeMode: jest.fn(async () => true),
+      markAchievementsSeen: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
@@ -210,6 +212,7 @@ describe('useGame', () => {
       buyCosmetic: jest.fn(async () => true),
       equipCosmetic: jest.fn(async () => true),
       setThemeMode: jest.fn(async () => true),
+      markAchievementsSeen: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
@@ -256,6 +259,7 @@ describe('useGame', () => {
       buyCosmetic: jest.fn(async () => true),
       equipCosmetic: jest.fn(async () => true),
       setThemeMode: jest.fn(async () => true),
+      markAchievementsSeen: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));

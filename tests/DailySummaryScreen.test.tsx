@@ -57,6 +57,7 @@ beforeEach(() => {
     buyCosmetic: jest.fn(async () => true),
     equipCosmetic: jest.fn(async () => true),
     setThemeMode: jest.fn(async () => true),
+    markAchievementsSeen: jest.fn(async () => true),
   });
   navigation.navigate.mockClear();
   navigation.replace.mockClear();

@@ -22,7 +22,7 @@ import {
 } from '../src/storage/progressStorage';
 import { ProgressProvider, useProgress } from '../src/state/ProgressProvider';
 
-/** 40 three-star levels: 1200 tickets. */
+/** 40 three-star levels: 1200 tickets from stars, plus the achievements they earn. */
 function richProgress() {
   const progress = createEmptyProgress();
   progress.tutorialSeen = true;
@@ -53,10 +53,12 @@ describe('catalog and wallet', () => {
     progress.dailyBestTimes = { '2026-09-25': 1000 };
     progress.archiveBestTimes = { '2026-09-01': 1000 };
 
-    // (3 + 1) stars × 10 + 25 + 10
-    expect(getEarnedTickets(progress)).toBe(75);
+    // (3 + 1) stars × 10 + 25 + 10, plus "First trip" and "Right on time" (20 each)
+    // and "Express" (60) for the one-second daily solve.
+    expect(getEarnedTickets(progress)).toBe(175);
+    // Buying also earns "New look" (20).
     progress.ownedCosmetics = ['rail-copper'];
-    expect(getTicketBalance(progress)).toBe(0);
+    expect(getTicketBalance(progress)).toBe(175 + 20 - 120);
   });
 
   it('only draws items the player owns', () => {
@@ -120,7 +122,10 @@ describe('buying from the progress provider', () => {
 
     expect(bought).toBe(true);
     expect(result.current.progress.equippedTrain).toBe('train-gold');
-    expect(getTicketBalance(result.current.progress)).toBe(200);
+    // The first purchase also earns the "New look" achievement.
+    expect(getTicketBalance(result.current.progress)).toBe(
+      getTicketBalance(richProgress()) - 1000 + 20,
+    );
   });
 
   it('refuses what the player cannot afford or already owns', async () => {
@@ -160,10 +165,11 @@ describe('ShopScreen', () => {
     const alert = jest.spyOn(Alert, 'alert');
     const screen = await renderShop();
 
+    const balance = getTicketBalance(richProgress());
     fireEvent.press(screen.getByRole('button', { name: 'Express de minuit, 500 billets' }));
     expect(alert).toHaveBeenCalledWith(
       'Acheter « Express de minuit » ?',
-      'Cet article coûte 500 billets. Il t’en restera 700.',
+      `Cet article coûte 500 billets. Il t’en restera ${balance - 500}.`,
       expect.any(Array),
     );
     const buttons = alert.mock.calls[0]![2] as AlertButton[];
@@ -171,7 +177,7 @@ describe('ShopScreen', () => {
       buttons.find(({ text }) => text === 'Acheter')!.onPress!();
     });
 
-    expect(await screen.findByLabelText('700 billets')).toBeTruthy();
+    expect(await screen.findByLabelText(`${balance - 500 + 20} billets`)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Express de minuit, équipé' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Vapeur classique, possédé' })).toBeTruthy();
     alert.mockRestore();
@@ -185,9 +191,11 @@ describe('ShopScreen', () => {
 
     fireEvent.press(screen.getByRole('tab', { name: 'Rails' }));
 
-    expect(screen.getByLabelText('600 billets')).toBeTruthy();
+    const balance = getTicketBalance(poorer);
+    expect(balance).toBeLessThan(800);
+    expect(screen.getByLabelText(`${balance} billets`)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Acier, équipé' })).toBeTruthy();
-    expect(screen.getByText('Encore 200')).toBeTruthy();
+    expect(screen.getByText(`Encore ${800 - balance}`)).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Rails d’or, 800 billets' }));
     expect(alert).not.toHaveBeenCalled();
     alert.mockRestore();
