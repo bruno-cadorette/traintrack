@@ -2,6 +2,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 import { theme } from '../app/theme';
+import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../content/cosmetics';
 import { shiftPhase, useLoopProgress } from './menuMotion';
 
 const c = theme.menu;
@@ -24,7 +25,7 @@ const WHEELS = [
 const SMOKE_ORIGIN = { x: 268, y: 14 };
 const SMOKE_PUFFS = 4;
 
-function TrainBody() {
+function TrainBody({ livery }: { livery: TrainLivery }) {
   return (
     <Svg
       height="100%"
@@ -33,41 +34,41 @@ function TrainBody() {
     >
       <G stroke={c.outline} strokeLinejoin="round" strokeWidth={OUTLINE}>
         {/* Tender */}
-        <Rect fill={c.trainIron} height={12} rx={4} width={92} x={6} y={122} />
-        <Rect fill={c.trainBlue} height={52} rx={8} width={84} x={10} y={74} />
+        <Rect fill={livery.iron} height={12} rx={4} width={92} x={6} y={122} />
+        <Rect fill={livery.tender} height={52} rx={8} width={84} x={10} y={74} />
         <Path
           d="M16 76 Q22 58 36 65 Q46 50 58 63 Q70 52 80 65 Q90 60 88 76 Z"
           fill={c.coal}
         />
-        <Rect fill={c.trainGold} height={7} rx={3} strokeWidth={3} width={76} x={14} y={98} />
-        <Rect fill={c.trainBlueDark} height={14} rx={4} strokeWidth={3} width={28} x={38} y={80} />
-        <Rect fill={c.trainIron} height={8} rx={3} strokeWidth={3} width={16} x={94} y={120} />
+        <Rect fill={livery.trim} height={7} rx={3} strokeWidth={3} width={76} x={14} y={98} />
+        <Rect fill={livery.tenderDark} height={14} rx={4} strokeWidth={3} width={28} x={38} y={80} />
+        <Rect fill={livery.iron} height={8} rx={3} strokeWidth={3} width={16} x={94} y={120} />
 
         {/* Locomotive chassis, cylinder and cowcatcher */}
-        <Rect fill={c.trainIron} height={16} rx={5} width={196} x={102} y={120} />
-        <Rect fill={c.trainIron} height={20} rx={6} width={30} x={222} y={118} />
-        <Rect fill={c.trainGold} height={5} rx={2} strokeWidth={2.5} width={22} x={226} y={125} />
-        <Path d="M286 122 L298 122 L318 156 L286 156 Z" fill={c.trainGold} />
+        <Rect fill={livery.iron} height={16} rx={5} width={196} x={102} y={120} />
+        <Rect fill={livery.iron} height={20} rx={6} width={30} x={222} y={118} />
+        <Rect fill={livery.trim} height={5} rx={2} strokeWidth={2.5} width={22} x={226} y={125} />
+        <Path d="M286 122 L298 122 L318 156 L286 156 Z" fill={livery.trim} />
         <Path d="M294 126 L294 156 M303 138 L303 156" fill="none" strokeWidth={3} />
 
         {/* Boiler */}
-        <Rect fill={c.trainRed} height={58} rx={14} width={120} x={170} y={64} />
-        <Rect fill={c.trainGold} height={58} strokeWidth={3} width={9} x={204} y={64} />
-        <Rect fill={c.trainGold} height={58} strokeWidth={3} width={9} x={246} y={64} />
-        <Rect fill={c.trainIron} height={52} rx={7} width={16} x={284} y={67} />
+        <Rect fill={livery.body} height={58} rx={14} width={120} x={170} y={64} />
+        <Rect fill={livery.trim} height={58} strokeWidth={3} width={9} x={204} y={64} />
+        <Rect fill={livery.trim} height={58} strokeWidth={3} width={9} x={246} y={64} />
+        <Rect fill={livery.iron} height={52} rx={7} width={16} x={284} y={67} />
 
         {/* Dome, smokestack, headlight */}
-        <Path d="M216 66 Q216 44 230 44 Q244 44 244 66 Z" fill={c.trainGold} />
-        <Path d="M256 66 L259 36 L250 24 L286 24 L277 36 L280 66 Z" fill={c.trainIron} />
-        <Rect fill={c.trainIron} height={11} rx={4} width={46} x={245} y={14} />
-        <Rect fill={c.trainIron} height={20} rx={4} width={18} x={283} y={44} />
+        <Path d="M216 66 Q216 44 230 44 Q244 44 244 66 Z" fill={livery.trim} />
+        <Path d="M256 66 L259 36 L250 24 L286 24 L277 36 L280 66 Z" fill={livery.iron} />
+        <Rect fill={livery.iron} height={11} rx={4} width={46} x={245} y={14} />
+        <Rect fill={livery.iron} height={20} rx={4} width={18} x={283} y={44} />
         <Circle cx={301} cy={54} fill="#FFF6C2" r={8} />
 
         {/* Cab */}
-        <Rect fill={c.trainRed} height={88} rx={7} width={72} x={106} y={36} />
-        <Rect fill={c.trainWindow} height={36} rx={9} strokeWidth={3.5} width={46} x={119} y={50} />
-        <Rect fill={c.trainGold} height={7} rx={3} strokeWidth={3} width={64} x={110} y={100} />
-        <Rect fill={c.trainRedDark} height={16} rx={8} width={88} x={98} y={24} />
+        <Rect fill={livery.body} height={88} rx={7} width={72} x={106} y={36} />
+        <Rect fill={livery.window} height={36} rx={9} strokeWidth={3.5} width={46} x={119} y={50} />
+        <Rect fill={livery.trim} height={7} rx={3} strokeWidth={3} width={64} x={110} y={100} />
+        <Rect fill={livery.bodyDark} height={16} rx={8} width={88} x={98} y={24} />
       </G>
 
       {/* Glossy highlights, no outline */}
@@ -83,7 +84,15 @@ function TrainBody() {
   );
 }
 
-function Wheel({ radius, withCrank }: { radius: number; withCrank: boolean }) {
+function Wheel({
+  livery,
+  radius,
+  withCrank,
+}: {
+  livery: TrainLivery;
+  radius: number;
+  withCrank: boolean;
+}) {
   const pad = OUTLINE / 2 + 1;
   const inner = radius - 6;
   const spokes = [0, 60, 120].map((angle) => {
@@ -101,16 +110,16 @@ function Wheel({ radius, withCrank }: { radius: number; withCrank: boolean }) {
       width="100%"
     >
       <Circle
-        fill={c.trainIron}
+        fill={livery.iron}
         r={radius}
         stroke={c.outline}
         strokeWidth={OUTLINE}
       />
-      <Circle fill={c.trainRed} r={inner} />
+      <Circle fill={livery.body} r={inner} />
       {spokes.map(({ x, y }, index) => (
         <Line
           key={index}
-          stroke={c.trainIron}
+          stroke={livery.iron}
           strokeLinecap="round"
           strokeWidth={radius > 20 ? 4 : 3}
           x1={-x}
@@ -120,7 +129,7 @@ function Wheel({ radius, withCrank }: { radius: number; withCrank: boolean }) {
         />
       ))}
       <Circle
-        fill={c.trainGold}
+        fill={livery.trim}
         r={radius * 0.3}
         stroke={c.outline}
         strokeWidth={2.5}
@@ -128,7 +137,7 @@ function Wheel({ radius, withCrank }: { radius: number; withCrank: boolean }) {
       {withCrank ? (
         <Circle
           cx={CRANK_RADIUS}
-          fill={c.trainGold}
+          fill={livery.trim}
           r={3.5}
           stroke={c.outline}
           strokeWidth={2}
@@ -199,10 +208,12 @@ function SmokePuff({
 export function CartoonTrain({
   animated,
   groundSpeed,
+  livery = DEFAULT_TRAIN_LIVERY,
   width,
 }: {
   animated: boolean;
   groundSpeed: number;
+  livery?: TrainLivery;
   width: number;
 }) {
   const scale = width / TRAIN_VIEW_WIDTH;
@@ -244,7 +255,7 @@ export function CartoonTrain({
       ))}
 
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateY: bob }] }]}>
-        <TrainBody />
+        <TrainBody livery={livery} />
       </Animated.View>
 
       {WHEELS.map(({ cx, r }) => {
@@ -265,7 +276,7 @@ export function CartoonTrain({
               },
             ]}
           >
-            <Wheel radius={r} withCrank={isDrive} />
+            <Wheel livery={livery} radius={r} withCrank={isDrive} />
           </Animated.View>
         );
       })}

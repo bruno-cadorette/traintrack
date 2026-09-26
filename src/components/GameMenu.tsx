@@ -171,7 +171,7 @@ export function GameLogo({
   );
 }
 
-export type MenuIconKind = 'campaign' | 'daily' | 'settings' | 'archive' | 'stats';
+export type MenuIconKind = 'campaign' | 'daily' | 'settings' | 'archive' | 'stats' | 'shop';
 
 function gearPath(teeth: number, outer: number, inner: number): string {
   const step = (Math.PI * 2) / teeth;
@@ -225,6 +225,17 @@ export function MenuIcon({ kind, size = 34 }: { kind: MenuIconKind; size?: numbe
             <Path d="M9 17.5 A5 5 0 1 1 9.8 23.5" fill="none" strokeWidth={2.2} />
             <Path d="M7 15.8 L9 17.8 L11.2 15.9" fill="none" strokeWidth={2.2} />
             <Path d="M13.5 19.5 V22 L15.5 23" fill="none" strokeWidth={2} />
+          </>
+        ) : null}
+        {kind === 'shop' ? (
+          <>
+            <Rect fill={c.white} height={15} rx={2} width={22} x={5} y={13} />
+            <Rect fill={c.trainBlue} height={9} rx={1.5} strokeWidth={2} width={7} x={12.5} y={19} />
+            <Path
+              d="M3 12 L6.5 4.5 H25.5 L29 12 Q25.8 15.5 22.5 12 Q19.2 15.5 16 12 Q12.8 15.5 9.5 12 Q6.2 15.5 3 12 Z"
+              fill={c.trainRed}
+            />
+            <Path d="M12 4.5 L10.8 12.5 M20 4.5 L21.2 12.5" stroke={c.white} strokeWidth={2.2} />
           </>
         ) : null}
         {kind === 'stats' ? (

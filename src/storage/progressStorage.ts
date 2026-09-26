@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppLanguage, DEFAULT_LANGUAGE } from '../app/locale';
+import { DEFAULT_RAIL_ID, DEFAULT_TRAIN_ID } from '../content/cosmetics';
 import { isDateKey } from '../game/daily';
 import { CellState, Grid, RailConnections } from '../game/types';
 import { isDirection, isValidConnections } from '../game/rules';
@@ -40,6 +41,10 @@ export type ProgressDocument = {
   /** Past daily puzzles replayed from the archive, kept apart so they never touch the streak. */
   archiveDraft: DailyDraft | null;
   archiveBestTimes: Record<string, number>;
+  /** Shop items bought with tickets, and the train and rails currently shown. */
+  ownedCosmetics: string[];
+  equippedTrain: string;
+  equippedRail: string;
 };
 
 export type AppSettings = {
@@ -84,6 +89,9 @@ export function createEmptyProgress(): ProgressDocument {
     campaignStars: {},
     archiveDraft: null,
     archiveBestTimes: {},
+    ownedCosmetics: [],
+    equippedTrain: DEFAULT_TRAIN_ID,
+    equippedRail: DEFAULT_RAIL_ID,
   };
 }
 
@@ -368,6 +376,11 @@ export function parseProgress(value: unknown): {
       campaignStars: parseCampaignStars(value.campaignStars),
       archiveDraft: value.archiveDraft ? parseDailyDraft(value.archiveDraft) : null,
       archiveBestTimes: parseArchiveBestTimes(value.archiveBestTimes),
+      ownedCosmetics: parseCompletedIds(value.ownedCosmetics),
+      equippedTrain:
+        typeof value.equippedTrain === 'string' ? value.equippedTrain : DEFAULT_TRAIN_ID,
+      equippedRail:
+        typeof value.equippedRail === 'string' ? value.equippedRail : DEFAULT_RAIL_ID,
     },
     recovered,
     ...(recovered

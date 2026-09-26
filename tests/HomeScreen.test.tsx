@@ -2,6 +2,8 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { FEATURES } from '../src/app/features';
+
 import { getDailySelectionForDate } from '../src/content/daily';
 import { getLocalDateKey } from '../src/game/daily';
 import { HomeScreen } from '../src/screens/HomeScreen';
@@ -47,6 +49,8 @@ function createProgressContext(
     getArchiveDraft: () => undefined,
     getCampaignStars: () => undefined,
     setReminder: jest.fn(async () => true),
+    buyCosmetic: jest.fn(async () => true),
+    equipCosmetic: jest.fn(async () => true),
   };
 }
 
@@ -168,11 +172,25 @@ it('opens the archive and the statistics from the menu tiles', () => {
   expect(navigation.navigate).toHaveBeenCalledWith('Stats');
 });
 
+it('hides the daily reminder while the feature is switched off', () => {
+  const { screen } = renderHome();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Configuration' }));
+
+  expect(FEATURES.dailyReminders).toBe(false);
+  expect(screen.queryByRole('switch', { name: 'Rappel quotidien' })).toBeNull();
+});
+
 describe('daily reminder setting', () => {
   const originalOs = Platform.OS;
 
+  beforeEach(() => {
+    FEATURES.dailyReminders = true;
+  });
+
   afterEach(() => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOs });
+    FEATURES.dailyReminders = false;
   });
 
   it('asks for permission before turning the reminder on', async () => {

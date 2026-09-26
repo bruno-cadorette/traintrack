@@ -40,6 +40,8 @@ beforeEach(() => {
     getArchiveDraft: () => undefined,
     getCampaignStars: () => undefined,
     setReminder: jest.fn(async () => true),
+    buyCosmetic: jest.fn(async () => true),
+    equipCosmetic: jest.fn(async () => true),
   });
   navigation.goBack.mockClear();
   navigation.navigate.mockClear();

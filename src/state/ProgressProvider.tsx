@@ -23,6 +23,8 @@ import {
 import { Grid } from '../game/types';
 import { updateDailyBestTime } from '../game/dailyProgress';
 import { bestStars } from '../game/stars';
+import { getTicketBalance } from '../game/wallet';
+import { getCosmetic, isCosmeticOwned } from '../content/cosmetics';
 
 export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
 
@@ -70,6 +72,10 @@ type ProgressContextValue = {
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
   setReminder: (enabled: boolean, hour?: number) => Promise<boolean>;
+  /** Buys a shop item with tickets and puts it on; false if it cannot be afforded. */
+  buyCosmetic: (id: string) => Promise<boolean>;
+  /** Puts on a train or rails the player already owns. */
+  equipCosmetic: (id: string) => Promise<boolean>;
 };
 
 const ProgressContext = createContext<ProgressContextValue | undefined>(undefined);
@@ -261,6 +267,45 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const equipIn = (document: ProgressDocument, id: string): ProgressDocument => {
+    const item = getCosmetic(id);
+    if (!item) {
+      return document;
+    }
+    return item.kind === 'train'
+      ? { ...document, equippedTrain: id }
+      : { ...document, equippedRail: id };
+  };
+
+  const buyCosmetic = useCallback(
+    async (id: string) => {
+      const current = progressRef.current;
+      const item = getCosmetic(id);
+      if (
+        !item ||
+        isCosmeticOwned(id, current.ownedCosmetics) ||
+        getTicketBalance(current) < item.price
+      ) {
+        return false;
+      }
+      return await commit(
+        equipIn({ ...current, ownedCosmetics: [...current.ownedCosmetics, id] }, id),
+      );
+    },
+    [commit],
+  );
+
+  const equipCosmetic = useCallback(
+    async (id: string) => {
+      const current = progressRef.current;
+      if (!isCosmeticOwned(id, current.ownedCosmetics)) {
+        return false;
+      }
+      return await commit(equipIn(current, id));
+    },
+    [commit],
+  );
+
   const setLanguage = useCallback(
     async (language: AppLanguage) => {
       const current = progressRef.current;
@@ -346,8 +391,12 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setSoundEnabled,
       markTutorialSeen,
       setReminder,
+      buyCosmetic,
+      equipCosmetic,
     }),
     [
+      buyCosmetic,
+      equipCosmetic,
       completeArchive,
       saveArchiveDraft,
       setReminder,

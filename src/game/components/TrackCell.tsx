@@ -10,6 +10,7 @@ import {
 } from '../../app/locale';
 import { theme } from '../../app/theme';
 import { sameCell } from '../rules';
+import { RailLivery } from '../../content/cosmetics';
 import { RailArtwork, railShapeFromConnections } from './RailArtwork';
 import { CellState, Direction, Position } from '../types';
 
@@ -36,6 +37,7 @@ type TrackCellProps = {
   language?: AppLanguage;
   /** Handed back to the callbacks, so one stable handler can serve every cell. */
   index?: number;
+  railLivery?: RailLivery;
   onPress: (index: number) => void;
   onDragStart?: (
     index: number,
@@ -94,6 +96,7 @@ function TrackCellView({
   endpoint,
   language = DEFAULT_LANGUAGE,
   index = 0,
+  railLivery,
   onPress,
   onDragStart,
   onDragMove,
@@ -149,22 +152,13 @@ function TrackCellView({
       <Svg height={size} viewBox="0 0 100 100" width={size}>
         {cell.kind === 'rail' ? (
           <RailArtwork
-            highlightColor={CELL_COLORS.railShine}
-            railColor={CELL_COLORS.rail}
+            livery={railLivery}
             shape={railShapeFromConnections(cell.connections)}
           />
         ) : cell.kind === 'placeholder' ? (
-          <RailArtwork
-            highlightColor={CELL_COLORS.railShine}
-            incoming={cell.incoming}
-            railColor={CELL_COLORS.rail}
-          />
+          <RailArtwork incoming={cell.incoming} livery={railLivery} />
         ) : cell.kind === 'uncertain' ? (
-          <RailArtwork
-            highlightColor={CELL_COLORS.railShine}
-            railColor={CELL_COLORS.rail}
-            unknown
-          />
+          <RailArtwork livery={railLivery} unknown />
         ) : null}
         {cell.kind === 'empty' ? (
           <>
@@ -211,6 +205,7 @@ function samePropsAs(previous: TrackCellProps, next: TrackCellProps): boolean {
     previous.endpoint === next.endpoint &&
     previous.language === next.language &&
     previous.index === next.index &&
+    previous.railLivery === next.railLivery &&
     previous.onPress === next.onPress &&
     previous.onDragStart === next.onDragStart &&
     previous.onDragMove === next.onDragMove &&

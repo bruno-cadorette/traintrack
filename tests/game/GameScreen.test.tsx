@@ -58,6 +58,8 @@ function createProgressContext() {
     getArchiveDraft: () => undefined,
     getCampaignStars: () => undefined,
     setReminder: jest.fn(async () => true),
+    buyCosmetic: jest.fn(async () => true),
+    equipCosmetic: jest.fn(async () => true),
   };
 }
 

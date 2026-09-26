@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { AppLanguage, TranslationKey, t } from '../../app/locale';
 import { theme } from '../../app/theme';
+import { dialogStyles } from '../../components/dialogStyles';
 import { ChunkyCard, ChunkyFrame, GameButton, Medallion } from '../../components/GameMenu';
 import { PuzzleHint } from '../../content/hints';
 import { GameAction, GameTool, RailShape } from '../types';
@@ -339,16 +340,16 @@ export function HintDialog({
       transparent
       visible={hint !== null}
     >
-      <View style={styles.modalBackdrop}>
-        <ChunkyCard style={styles.compactDialog}>
-          <View style={styles.dialogHeader}>
+      <View style={dialogStyles.modalBackdrop}>
+        <ChunkyCard style={dialogStyles.compactDialog}>
+          <View style={dialogStyles.header}>
             <Medallion>
               <HudIcon name="hint" size={28} />
             </Medallion>
-            <Text style={styles.dialogEyebrow}>{t(language, 'hintHeading')}</Text>
-            <Text style={styles.dialogTitle}>{hint?.title}</Text>
+            <Text style={dialogStyles.eyebrow}>{t(language, 'hintHeading')}</Text>
+            <Text style={dialogStyles.title}>{hint?.title}</Text>
           </View>
-          <Text style={styles.dialogText}>{hint?.explanation}</Text>
+          <Text style={dialogStyles.text}>{hint?.explanation}</Text>
           {note ? <Text style={styles.dialogNote}>{note}</Text> : null}
           {hint?.position ? (
             <View style={styles.hintTarget}>
@@ -440,41 +441,6 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.45,
-  },
-  modalBackdrop: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(12, 32, 58, 0.62)',
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  compactDialog: {
-    maxWidth: 380,
-  },
-  dialogHeader: {
-    alignItems: 'center',
-    gap: 6,
-  },
-  dialogEyebrow: {
-    color: c.outline,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-    opacity: 0.7,
-    textAlign: 'center',
-  },
-  dialogTitle: {
-    color: c.outline,
-    fontSize: 24,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  dialogText: {
-    color: c.outline,
-    fontSize: 15,
-    lineHeight: 22,
-    opacity: 0.85,
-    textAlign: 'center',
   },
   dialogNote: {
     color: c.campaignEdge,

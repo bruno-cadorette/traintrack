@@ -18,6 +18,7 @@ import {
   TRAIN_VIEW_HEIGHT,
   TRAIN_VIEW_WIDTH,
 } from './CartoonTrain';
+import { TrainLivery } from '../content/cosmetics';
 import { shiftPhase, useLoopProgress } from './menuMotion';
 
 const c = theme.menu;
@@ -290,10 +291,12 @@ function TrackTile({ x }: { x: number }) {
 export function RailStage({
   animated,
   height,
+  livery,
   width,
 }: {
   animated: boolean;
   height: number;
+  livery?: TrainLivery;
   width: number;
 }) {
   const availableHeight = Math.max(90, height - TRACK_STRIP_HEIGHT - 12);
@@ -359,7 +362,12 @@ export function RailStage({
       </ScrollingLayer>
 
       <View style={[styles.train, { bottom: trainBottom, left: (width - trainWidth) / 2 }]}>
-        <CartoonTrain animated={animated} groundSpeed={GROUND_SPEED} width={trainWidth} />
+        <CartoonTrain
+          animated={animated}
+          groundSpeed={GROUND_SPEED}
+          livery={livery}
+          width={trainWidth}
+        />
       </View>
 
       <Svg

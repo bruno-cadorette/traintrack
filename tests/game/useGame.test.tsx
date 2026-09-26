@@ -50,6 +50,8 @@ beforeEach(() => {
     getArchiveDraft: () => undefined,
     getCampaignStars: () => undefined,
     setReminder: jest.fn(async () => true),
+    buyCosmetic: jest.fn(async () => true),
+    equipCosmetic: jest.fn(async () => true),
   });
 });
 
@@ -160,6 +162,8 @@ describe('useGame', () => {
       getArchiveDraft: () => undefined,
       getCampaignStars: () => undefined,
       setReminder: jest.fn(async () => true),
+      buyCosmetic: jest.fn(async () => true),
+      equipCosmetic: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
@@ -201,6 +205,8 @@ describe('useGame', () => {
       getArchiveDraft: () => undefined,
       getCampaignStars: () => undefined,
       setReminder: jest.fn(async () => true),
+      buyCosmetic: jest.fn(async () => true),
+      equipCosmetic: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
@@ -244,6 +250,8 @@ describe('useGame', () => {
       getArchiveDraft: () => undefined,
       getCampaignStars: () => undefined,
       setReminder: jest.fn(async () => true),
+      buyCosmetic: jest.fn(async () => true),
+      equipCosmetic: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));

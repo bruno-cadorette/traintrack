@@ -1,52 +1,36 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { RootStackParamList } from '../app/navigation';
-import {
-  AppLanguage,
-  DEFAULT_LANGUAGE,
-  t,
-  translateStorageError,
-} from '../app/locale';
+import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { theme } from '../app/theme';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
+import { dialogStyles } from '../components/dialogStyles';
 import { dailySceneryIndex, GameBackdrop } from '../components/GameBackdrop';
-import { ChunkyCard, ChunkyFrame, GameButton, Medallion } from '../components/GameMenu';
+import { ChunkyCard, GameButton } from '../components/GameMenu';
+import { SettingsDialog } from '../components/SettingsDialog';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
+import { getEquippedLiveries } from '../content/cosmetics';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
-import {
-  GameToolbox,
-  HintDialog,
-  HudIcon,
-  IconButton,
-} from '../game/components/GameControls';
-import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import {
   getUnlockedZones,
   getZoneIndexForPuzzle,
   isCampaignPuzzleUnlocked,
   ZONE_UNLOCK_THRESHOLD,
 } from '../game/campaignProgress';
-import { getCampaignTargetMs } from '../game/stars';
-import { StarRow } from '../components/Stars';
+import { GameToolbox, HintDialog, IconButton } from '../game/components/GameControls';
+import { HelpDialog, ResultDialog } from '../game/components/GameDialogs';
+import { PuzzleBoard } from '../game/components/PuzzleBoard';
+import { formatDailyTime, formatDuration } from '../game/dailyProgress';
 import { playSound } from '../game/sounds';
-import { GameAction } from '../game/types';
+import { getCampaignTargetMs } from '../game/stars';
+import { GameAction, PuzzleDefinition } from '../game/types';
 import { useGame } from '../game/useGame';
 import { useProgress } from '../state/ProgressProvider';
 
@@ -54,88 +38,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
 
 const c = theme.menu;
 const NIGHT_ZONE = 4;
-
-function formatTimer(durationMs: number): string {
-  const totalSeconds = Math.floor(Math.max(0, durationMs) / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const paddedMinutes = String(minutes).padStart(2, '0');
-  const paddedSeconds = String(seconds).padStart(2, '0');
-
-  return hours > 0
-    ? `${hours}:${paddedMinutes}:${paddedSeconds}`
-    : `${paddedMinutes}:${paddedSeconds}`;
-}
-
-function formatDuration(
-  durationMs: number,
-  language: AppLanguage = DEFAULT_LANGUAGE,
-): string {
-  const totalSeconds = Math.floor(Math.max(0, durationMs) / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  if (language === 'en') {
-    if (hours > 0) {
-      return `${hours} hr ${minutes} min ${seconds} sec`;
-    }
-    return minutes > 0 ? `${minutes} min ${seconds} sec` : `${seconds} sec`;
-  }
-
-  if (hours > 0) {
-    return `${hours} h ${minutes} min ${seconds} s`;
-  }
-  return minutes > 0 ? `${minutes} min ${seconds} s` : `${seconds} s`;
-}
-
-function SettingSwitch({
-  description,
-  enabled,
-  label,
-  language,
-  onToggle,
-}: {
-  description: string;
-  enabled: boolean;
-  label: string;
-  language: AppLanguage;
-  onToggle: () => void;
-}) {
-  return (
-    <View style={[styles.dialogSection, styles.vibrationRow]}>
-      <View style={styles.settingsCopy}>
-        <Text style={styles.settingsLabel}>{label}</Text>
-        <Text style={styles.sectionText}>{description}</Text>
-      </View>
-      <Pressable
-        accessibilityLabel={label}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: enabled }}
-        onPress={onToggle}
-        style={styles.vibrationToggle}
-      >
-        <View
-          style={[
-            styles.switchTrack,
-            enabled ? styles.switchTrackEnabled : undefined,
-          ]}
-        >
-          <View
-            style={[
-              styles.switchThumb,
-              enabled ? styles.switchThumbEnabled : undefined,
-            ]}
-          />
-        </View>
-        <Text style={styles.vibrationValue}>
-          {t(language, enabled ? 'enabled' : 'disabled')}
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
 
 function UnknownPuzzle({
   navigation,
@@ -149,9 +51,9 @@ function UnknownPuzzle({
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.recoverableState}>
           <ChunkyCard>
-            <Text style={styles.dialogEyebrow}>{t(language, 'unknownPuzzleEyebrow')}</Text>
-            <Text style={styles.dialogTitle}>{t(language, 'unknownPuzzleTitle')}</Text>
-            <Text style={styles.dialogText}>
+            <Text style={dialogStyles.eyebrow}>{t(language, 'unknownPuzzleEyebrow')}</Text>
+            <Text style={dialogStyles.title}>{t(language, 'unknownPuzzleTitle')}</Text>
+            <Text style={dialogStyles.text}>
               {t(language, 'unknownPuzzleMessage', { id: puzzleId })}
             </Text>
             <GameButton
@@ -165,17 +67,60 @@ function UnknownPuzzle({
   );
 }
 
+/** Elapsed time, plus the third star's target time on campaign levels. */
+function GameTimer({
+  elapsedMs,
+  language,
+  targetMs,
+}: {
+  elapsedMs: number;
+  language: AppLanguage;
+  targetMs: number | null;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={t(language, 'elapsedTimeAccessibility', {
+        time: formatDailyTime(elapsedMs),
+      })}
+      style={styles.timer}
+    >
+      <Svg height={18} viewBox="0 0 24 24" width={18}>
+        <Circle cx={12} cy={13} fill={c.white} r={9} stroke={c.outline} strokeWidth={2.6} />
+        <Path
+          d="M12 8.5 V13 L15 15 M9.5 2.5 H14.5"
+          fill="none"
+          stroke={c.outline}
+          strokeLinecap="round"
+          strokeWidth={2.6}
+        />
+      </Svg>
+      <Text style={styles.timerLabel}>{t(language, 'time')}</Text>
+      <Text style={styles.timerValue}>{formatDailyTime(elapsedMs)}</Text>
+      {targetMs !== null ? (
+        <Text
+          accessibilityLabel={t(language, 'targetTimeAccessibility', {
+            time: formatDailyTime(targetMs),
+          })}
+          style={[styles.timerTarget, elapsedMs > targetMs ? styles.timerTargetMissed : undefined]}
+        >
+          {`/ ${formatDailyTime(targetMs)}`}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function GameContent({
   navigation,
   route,
   puzzle,
-}: Props & { puzzle: NonNullable<ReturnType<typeof getPuzzleById>> }) {
+}: Props & { puzzle: PuzzleDefinition }) {
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
   const preferences = useProgress();
-  const language = preferences.progress.settings.language;
-  const vibrationEnabled = preferences.progress.settings.vibrationEnabled;
-  const soundEnabled = preferences.progress.settings.soundEnabled;
+  const { language, soundEnabled, vibrationEnabled } = preferences.progress.settings;
+  const liveries = getEquippedLiveries(preferences.progress);
   const [showHelp, setShowHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -255,7 +200,6 @@ function GameContent({
 
   const send = (action: GameAction) => game.dispatch(action);
   const resultElapsedMs = solvedElapsedMs ?? elapsedMs;
-  const formattedResultDuration = formatDuration(resultElapsedMs, language);
   const nextPuzzleId = mode === 'campaign' ? getNextCampaignPuzzleId(puzzle.id) : undefined;
   const nextUnlocked =
     nextPuzzleId !== undefined && isCampaignPuzzleUnlocked(preferences.progress, nextPuzzleId);
@@ -268,37 +212,87 @@ function GameContent({
     initiallyUnlockedZones[levelZone + 1] !== true
       ? levelZone + 1
       : null;
-  const campaignResult = game.campaignResult;
-  const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id as (typeof CAMPAIGN_PUZZLE_IDS)[number]) + 1;
+  const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id) + 1;
   // Campaign levels take the look of their map zone; the daily puzzle's look follows the date.
-  const zoneIndex =
-    isDateMode
-      ? dailySceneryIndex(date ?? '')
-      : campaignLevel > 0
-        ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
-        : 0;
+  const zoneIndex = isDateMode
+    ? dailySceneryIndex(date ?? '')
+    : campaignLevel > 0
+      ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
+      : 0;
   const zone = ZONE_THEMES[zoneIndex]!;
   const accent = { face: zone.banner, edge: zone.bannerDark };
-  const subtitle =
-    isDateMode
-      ? `${puzzle.rows}×${puzzle.columns} · ${t(language, mode === 'archive' ? 'archiveTitle' : 'dailyPuzzle')}`
-      : `${puzzle.rows}×${puzzle.columns} · ${t(language, ZONE_NAME_KEYS[zoneIndex]!)}`;
+  const subtitle = `${puzzle.rows}×${puzzle.columns} · ${t(
+    language,
+    mode === 'archive'
+      ? 'archiveTitle'
+      : mode === 'daily'
+        ? 'dailyPuzzle'
+        : ZONE_NAME_KEYS[zoneIndex]!,
+  )}`;
+
+  const restartPuzzle = () => {
+    setShowSettings(false);
+    setShowResult(false);
+    setSolvedElapsedMs(null);
+    setElapsedMs(0);
+    send({ type: 'restart' });
+  };
 
   const confirmRestart = () => {
     Alert.alert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
       { text: t(language, 'cancel'), style: 'cancel' },
-      {
-        text: t(language, 'reset'),
-        style: 'destructive',
-        onPress: () => {
-          setShowSettings(false);
-          setShowResult(false);
-          setSolvedElapsedMs(null);
-          setElapsedMs(0);
-          send({ type: 'restart' });
-        },
-      },
+      { text: t(language, 'reset'), style: 'destructive', onPress: restartPuzzle },
     ]);
+  };
+
+  const resultMessage =
+    mode === 'daily'
+      ? t(language, 'dailyResult')
+      : mode === 'archive'
+        ? t(language, 'archiveResult')
+        : !nextPuzzleId
+          ? t(language, 'campaignFinishedResult')
+          : nextUnlocked
+            ? t(language, 'nextCampaignResult')
+            : t(language, 'zoneLockedHint', {
+                count: ZONE_UNLOCK_THRESHOLD,
+                zone: t(language, ZONE_NAME_KEYS[levelZone]!),
+              });
+
+  const resultPrimaryAction =
+    mode === 'campaign' && nextPuzzleId && nextUnlocked
+      ? {
+          label: t(language, 'nextLevel'),
+          onPress: () => {
+            setShowResult(false);
+            navigation.replace('Game', { mode: 'campaign', puzzleId: nextPuzzleId });
+          },
+        }
+      : mode === 'daily'
+        ? {
+            label: t(language, 'shareMyTime'),
+            onPress: () =>
+              void Share.share({
+                title: t(language, 'shareDailyTitle'),
+                message: t(language, 'shareDailyMessage', {
+                  dateSuffix: date ? ` (${date})` : '',
+                  duration: formatDuration(resultElapsedMs, language),
+                }),
+              }),
+          }
+        : undefined;
+
+  const resultBackAction = {
+    label: t(
+      language,
+      mode === 'daily' ? 'backToMenu' : mode === 'archive' ? 'backToArchive' : 'returnToCampaign',
+    ),
+    onPress: () => {
+      setShowResult(false);
+      navigation.navigate(
+        mode === 'daily' ? 'Home' : mode === 'archive' ? 'DailyArchive' : 'Campaign',
+      );
+    },
   };
 
   const backdrop = (
@@ -341,9 +335,7 @@ function GameContent({
             >
               <View style={[styles.titleRibbon, { backgroundColor: accent.face }]}>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={styles.gameTitle}>
-                  {isDateMode
-                    ? date
-                    : t(language, 'levelTitle', { level: campaignLevel })}
+                  {isDateMode ? date : t(language, 'levelTitle', { level: campaignLevel })}
                 </Text>
               </View>
               <View style={styles.metadataPill}>
@@ -375,39 +367,7 @@ function GameContent({
           </View>
 
           {game.startedAtMs !== null ? (
-            <View
-              accessible
-              accessibilityLabel={t(language, 'elapsedTimeAccessibility', {
-                time: formatTimer(elapsedMs),
-              })}
-              style={styles.dailyTimer}
-            >
-              <Svg height={18} viewBox="0 0 24 24" width={18}>
-                <Circle cx={12} cy={13} fill={c.white} r={9} stroke={c.outline} strokeWidth={2.6} />
-                <Path
-                  d="M12 8.5 V13 L15 15 M9.5 2.5 H14.5"
-                  fill="none"
-                  stroke={c.outline}
-                  strokeLinecap="round"
-                  strokeWidth={2.6}
-                />
-              </Svg>
-              <Text style={styles.dailyTimerLabel}>{t(language, 'time')}</Text>
-              <Text style={styles.dailyTimerValue}>{formatTimer(elapsedMs)}</Text>
-              {targetMs !== null ? (
-                <Text
-                  accessibilityLabel={t(language, 'targetTimeAccessibility', {
-                    time: formatTimer(targetMs),
-                  })}
-                  style={[
-                    styles.dailyTimerTarget,
-                    elapsedMs > targetMs ? styles.dailyTimerTargetMissed : undefined,
-                  ]}
-                >
-                  {`/ ${formatTimer(targetMs)}`}
-                </Text>
-              ) : null}
-            </View>
+            <GameTimer elapsedMs={elapsedMs} language={language} targetMs={targetMs} />
           ) : null}
 
           <View style={styles.boardSection}>
@@ -421,6 +381,8 @@ function GameContent({
               onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
               onTrainArrived={() => setTrainArrived(true)}
               puzzle={puzzle}
+              railLivery={liveries.rail}
+              trainLivery={liveries.train}
               trainRunning={game.analysis.isSolved && !trainArrived}
               selectedTool={game.state.selectedTool}
               soundEnabled={soundEnabled}
@@ -449,175 +411,26 @@ function GameContent({
           ) : null}
         </View>
 
-        <Modal
-          accessibilityViewIsModal
-          animationType="fade"
-          onRequestClose={() => setShowHelp(false)}
-          transparent
+        <HelpDialog
+          language={language}
+          onClose={() => setShowHelp(false)}
+          onReplayTutorial={() => {
+            setShowHelp(false);
+            navigation.navigate('Tutorial');
+          }}
           visible={showHelp}
-        >
-          <View style={styles.modalBackdrop}>
-            <ChunkyCard style={{ maxHeight: height * 0.86 }}>
-              <ScrollView
-                contentContainerStyle={styles.dialogScrollContent}
-                showsVerticalScrollIndicator={false}
-                style={styles.dialogScroll}
-              >
-                <View style={styles.dialogHeader}>
-                  <Medallion color={c.dailyFace}>
-                    <HudIcon color={c.white} name="help" size={28} />
-                  </Medallion>
-                  <Text style={styles.dialogEyebrow}>{t(language, 'guideEyebrow')}</Text>
-                  <Text style={styles.dialogTitle}>{t(language, 'rulesTitle')}</Text>
-                </View>
+        />
 
-                <View style={styles.dialogSection}>
-                  <Text style={styles.sectionTitle}>{t(language, 'objectiveTitle')}</Text>
-                  <Text style={styles.sectionText}>{t(language, 'objectiveBody')}</Text>
-                </View>
-
-                <View style={styles.dialogSection}>
-                  <Text style={styles.sectionTitle}>{t(language, 'readCluesTitle')}</Text>
-                  <Text style={styles.sectionText}>{t(language, 'readCluesBody')}</Text>
-                </View>
-
-                <View style={styles.dialogSection}>
-                  <Text style={styles.sectionTitle}>{t(language, 'placeRailsTitle')}</Text>
-                  <Text style={styles.sectionText}>{t(language, 'placeRailsBody')}</Text>
-                </View>
-
-                <View style={styles.dialogSection}>
-                  <Text style={styles.sectionTitle}>{t(language, 'dragTitle')}</Text>
-                  <Text style={styles.sectionText}>{t(language, 'dragBody')}</Text>
-                </View>
-
-                <View style={styles.dialogSection}>
-                  <Text style={styles.sectionTitle}>{t(language, 'otherToolsTitle')}</Text>
-                  <Text style={styles.sectionText}>{t(language, 'otherToolsBody')}</Text>
-                </View>
-              </ScrollView>
-              <GameButton
-                accessibilityLabel={t(language, 'closeHelp')}
-                label={t(language, 'continue')}
-                onPress={() => setShowHelp(false)}
-              />
-              <GameButton
-                label={t(language, 'tutorialReplay')}
-                onPress={() => {
-                  setShowHelp(false);
-                  navigation.navigate('Tutorial');
-                }}
-                variant="secondary"
-              />
-            </ChunkyCard>
+        <SettingsDialog onClose={() => setShowSettings(false)} visible={showSettings}>
+          <View style={dialogStyles.section}>
+            <Text style={dialogStyles.sectionText}>{t(language, 'resetLevelDescription')}</Text>
+            <GameButton
+              label={t(language, 'resetLevel')}
+              onPress={confirmRestart}
+              variant="danger"
+            />
           </View>
-        </Modal>
-
-        <Modal
-          accessibilityViewIsModal
-          animationType="fade"
-          onRequestClose={() => setShowSettings(false)}
-          transparent
-          visible={showSettings}
-        >
-          <View style={styles.modalBackdrop}>
-            <ChunkyCard style={{ maxHeight: height * 0.86 }}>
-              <ScrollView
-                contentContainerStyle={styles.dialogScrollContent}
-                showsVerticalScrollIndicator={false}
-                style={styles.dialogScroll}
-              >
-                <View style={styles.dialogHeader}>
-                  <Medallion>
-                    <HudIcon name="settings" size={28} />
-                  </Medallion>
-                  <Text style={styles.dialogTitle}>{t(language, 'settingsTitle')}</Text>
-                </View>
-
-                <View style={styles.dialogSection}>
-                  <Text style={styles.settingsLabel}>{t(language, 'language')}</Text>
-                  <View style={styles.languageOptions}>
-                    {(['fr', 'en'] as const).map((option) => {
-                      const label = t(
-                        language,
-                        option === 'fr' ? 'languageFrench' : 'languageEnglish',
-                      );
-                      const selected = language === option;
-                      return (
-                        <Pressable
-                          accessibilityLabel={label}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                          key={option}
-                          onPress={() => void preferences.setLanguage(option)}
-                          style={styles.languageOption}
-                        >
-                          {({ pressed }) => (
-                            <ChunkyFrame
-                              depth={5}
-                              edge={selected ? c.dailyEdge : c.settingsEdge}
-                              face={selected ? c.dailyFace : c.white}
-                              pressed={pressed || selected}
-                              radius={14}
-                              style={styles.languageOptionFace}
-                            >
-                              <Text
-                                style={[
-                                  styles.languageOptionText,
-                                  selected ? styles.languageOptionTextSelected : undefined,
-                                ]}
-                              >
-                                {label}
-                              </Text>
-                            </ChunkyFrame>
-                          )}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                <SettingSwitch
-                  description={t(language, 'soundDescription')}
-                  enabled={soundEnabled}
-                  label={t(language, 'sound')}
-                  language={language}
-                  onToggle={() => {
-                    void preferences.setSoundEnabled(!soundEnabled);
-                    // Enabling plays a click so the player hears what they turned on.
-                    playSound('tap', !soundEnabled);
-                  }}
-                />
-
-                <SettingSwitch
-                  description={t(language, 'vibrationDescription')}
-                  enabled={vibrationEnabled}
-                  label={t(language, 'vibration')}
-                  language={language}
-                  onToggle={() =>
-                    void preferences.setVibrationEnabled(!vibrationEnabled)
-                  }
-                />
-
-                <View style={styles.dialogSection}>
-                  <Text style={styles.sectionText}>
-                    {t(language, 'resetLevelDescription')}
-                  </Text>
-                  <GameButton
-                    label={t(language, 'resetLevel')}
-                    onPress={confirmRestart}
-                    variant="danger"
-                  />
-                </View>
-              </ScrollView>
-              <GameButton
-                accessibilityLabel={t(language, 'closeSettings')}
-                label={t(language, 'continue')}
-                onPress={() => setShowSettings(false)}
-              />
-            </ChunkyCard>
-          </View>
-        </Modal>
+        </SettingsDialog>
 
         <HintDialog
           hint={activeHint}
@@ -626,159 +439,20 @@ function GameContent({
           onClose={() => setActiveHint(null)}
         />
 
-        <Modal
-          accessibilityViewIsModal
-          animationType="fade"
-          onRequestClose={() => setShowResult(false)}
-          transparent
+        <ResultDialog
+          accentColor={accent.face}
+          campaignResult={game.campaignResult}
+          durationMs={resultElapsedMs}
+          language={language}
+          message={resultMessage}
+          onClose={() => setShowResult(false)}
+          onReplay={isDateMode ? restartPuzzle : undefined}
+          primaryAction={resultPrimaryAction}
+          secondaryAction={resultBackAction}
+          showTime={isDateMode}
+          unlockedZone={newlyUnlockedZone}
           visible={showResult}
-        >
-          <View style={styles.modalBackdrop}>
-            <ChunkyCard style={styles.compactDialog}>
-              <View style={styles.dialogHeader}>
-                {campaignResult ? (
-                  <View
-                    accessibilityLabel={t(language, 'starsEarned', {
-                      stars: campaignResult.stars,
-                    })}
-                    accessible
-                  >
-                    <StarRow arc count={campaignResult.stars} size={44} />
-                  </View>
-                ) : (
-                  <Medallion color={c.statusDone}>
-                    <Text style={styles.resultBadgeCheck}>✓</Text>
-                  </Medallion>
-                )}
-                <View style={[styles.resultRibbon, { backgroundColor: accent.face }]}>
-                  <Text style={styles.resultEyebrow}>{t(language, 'resultEyebrow')}</Text>
-                </View>
-                <Text style={styles.dialogTitle}>{t(language, 'resultTitle')}</Text>
-              </View>
-              {campaignResult && targetMs !== null ? (
-                <View style={styles.starCriteria}>
-                  {[
-                    { met: true, label: t(language, 'starFinished') },
-                    { met: campaignResult.noHint, label: t(language, 'starNoHint') },
-                    {
-                      met: campaignResult.underTarget,
-                      label: t(language, 'starUnderTarget', { time: formatTimer(targetMs) }),
-                    },
-                  ].map(({ label, met }) => (
-                    <View key={label} style={styles.starCriterion}>
-                      <Text
-                        style={[styles.starCriterionMark, met ? styles.starCriterionMet : undefined]}
-                      >
-                        {met ? '✓' : '✗'}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.starCriterionText,
-                          met ? undefined : styles.starCriterionMissed,
-                        ]}
-                      >
-                        {label}
-                      </Text>
-                    </View>
-                  ))}
-                  <Text style={styles.starCriterionTime}>
-                    {t(language, 'timePrefix', { duration: formattedResultDuration })}
-                  </Text>
-                </View>
-              ) : null}
-              {newlyUnlockedZone !== null ? (
-                <View
-                  style={[
-                    styles.unlockBanner,
-                    { backgroundColor: ZONE_THEMES[newlyUnlockedZone]!.banner },
-                  ]}
-                >
-                  <Text style={styles.unlockText}>
-                    {t(language, 'zoneUnlocked', {
-                      zone: t(language, ZONE_NAME_KEYS[newlyUnlockedZone]!),
-                    })}
-                  </Text>
-                </View>
-              ) : null}
-              <Text style={styles.dialogText}>
-                {mode === 'daily'
-                  ? t(language, 'dailyResult')
-                  : mode === 'archive'
-                    ? t(language, 'archiveResult')
-                    : !nextPuzzleId
-                      ? t(language, 'campaignFinishedResult')
-                      : nextUnlocked
-                        ? t(language, 'nextCampaignResult')
-                        : t(language, 'zoneLockedHint', {
-                            count: ZONE_UNLOCK_THRESHOLD,
-                            zone: t(language, ZONE_NAME_KEYS[levelZone]!),
-                          })}
-              </Text>
-              {isDateMode ? (
-                <Text style={styles.resultTime}>
-                  {t(language, 'timePrefix', { duration: formattedResultDuration })}
-                </Text>
-              ) : null}
-              {mode === 'campaign' && nextPuzzleId && nextUnlocked ? (
-                <GameButton
-                  label={t(language, 'nextLevel')}
-                  onPress={() => {
-                    setShowResult(false);
-                    navigation.replace('Game', { mode: 'campaign', puzzleId: nextPuzzleId });
-                  }}
-                />
-              ) : null}
-              {mode === 'daily' ? (
-                <GameButton
-                  label={t(language, 'shareMyTime')}
-                  onPress={() =>
-                    void Share.share({
-                      title: t(language, 'shareDailyTitle'),
-                      message: t(language, 'shareDailyMessage', {
-                        dateSuffix: date ? ` (${date})` : '',
-                        duration: formattedResultDuration,
-                      }),
-                    })
-                  }
-                />
-              ) : null}
-              <GameButton
-                label={
-                  mode === 'daily'
-                    ? t(language, 'backToMenu')
-                    : mode === 'archive'
-                      ? t(language, 'backToArchive')
-                      : t(language, 'returnToCampaign')
-                }
-                onPress={() => {
-                  setShowResult(false);
-                  if (mode === 'daily') {
-                    navigation.navigate('Home');
-                  } else if (mode === 'archive') {
-                    navigation.navigate('DailyArchive');
-                  } else {
-                    navigation.navigate('Campaign');
-                  }
-                }}
-                variant="secondary"
-              />
-              {isDateMode ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setShowResult(false);
-                    setSolvedElapsedMs(null);
-                    setElapsedMs(0);
-                    send({ type: 'restart' });
-                  }}
-                  style={styles.replayButton}
-                >
-                  <Text style={styles.replayText}>{t(language, 'replay')}</Text>
-                </Pressable>
-              ) : null}
-            </ChunkyCard>
-          </View>
-        </Modal>
+        />
       </SafeAreaView>
     </View>
   );
@@ -898,7 +572,7 @@ const styles = StyleSheet.create({
   boardSection: {
     marginTop: theme.spacing.sm,
   },
-  dailyTimer: {
+  timer: {
     alignItems: 'center',
     alignSelf: 'center',
     backgroundColor: c.white,
@@ -911,86 +585,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 3,
   },
-  dailyTimerLabel: {
+  timerLabel: {
     color: c.outline,
     fontSize: 11,
     fontWeight: '900',
     letterSpacing: 1,
     opacity: 0.7,
   },
-  dailyTimerTarget: {
-    color: c.outline,
-    fontSize: 13,
-    fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    opacity: 0.55,
-  },
-  dailyTimerTargetMissed: {
-    color: c.trainRed,
-    opacity: 1,
-    textDecorationLine: 'line-through',
-  },
-  starCriteria: {
-    backgroundColor: c.white,
-    borderColor: c.settingsEdge,
-    borderRadius: 16,
-    borderWidth: 2,
-    gap: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  starCriterion: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 8,
-  },
-  starCriterionMark: {
-    color: c.trainRed,
-    fontSize: 16,
-    fontWeight: '900',
-    width: 16,
-  },
-  starCriterionMet: {
-    color: c.statusDone,
-  },
-  starCriterionText: {
-    color: c.outline,
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  starCriterionMissed: {
-    opacity: 0.55,
-  },
-  starCriterionTime: {
-    color: c.dailyEdge,
-    fontSize: 13,
-    fontWeight: '900',
-    marginTop: 2,
-    textAlign: 'center',
-  },
-  unlockBanner: {
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2.5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  unlockText: {
-    color: c.white,
-    fontSize: 15,
-    fontWeight: '900',
-    textAlign: 'center',
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 1.5, width: 0 },
-    textShadowRadius: 0,
-  },
-  dailyTimerValue: {
+  timerValue: {
     color: c.outline,
     fontSize: 19,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
     letterSpacing: 1,
+  },
+  timerTarget: {
+    color: c.outline,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '900',
+    opacity: 0.55,
+  },
+  timerTargetMissed: {
+    color: c.trainRed,
+    opacity: 1,
+    textDecorationLine: 'line-through',
   },
   storageWarning: {
     backgroundColor: c.white,
@@ -1004,180 +623,5 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.sm,
     overflow: 'hidden',
     padding: theme.spacing.sm,
-  },
-  modalBackdrop: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(12, 32, 58, 0.62)',
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  compactDialog: {
-    maxWidth: 380,
-  },
-  dialogScroll: {
-    flexShrink: 1,
-  },
-  dialogScrollContent: {
-    gap: 12,
-    paddingBottom: 4,
-  },
-  dialogHeader: {
-    alignItems: 'center',
-    gap: 6,
-  },
-  dialogEyebrow: {
-    color: c.outline,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-    opacity: 0.7,
-    textAlign: 'center',
-  },
-  dialogTitle: {
-    color: c.outline,
-    fontSize: 24,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  dialogText: {
-    color: c.outline,
-    fontSize: 15,
-    lineHeight: 22,
-    opacity: 0.85,
-    textAlign: 'center',
-  },
-  dialogSection: {
-    backgroundColor: c.white,
-    borderColor: c.settingsEdge,
-    borderRadius: 16,
-    borderWidth: 2,
-    gap: 8,
-    padding: 12,
-  },
-  sectionTitle: {
-    color: c.dailyEdge,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-  },
-  sectionText: {
-    color: c.outline,
-    fontSize: 13,
-    lineHeight: 19,
-    opacity: 0.8,
-  },
-  settingsLabel: {
-    color: c.outline,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  languageOptions: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  languageOption: {
-    flex: 1,
-  },
-  languageOptionFace: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 42,
-  },
-  languageOptionText: {
-    color: c.outline,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  languageOptionTextSelected: {
-    color: c.white,
-  },
-  vibrationRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  settingsCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  vibrationToggle: {
-    alignItems: 'center',
-    gap: 5,
-    minWidth: 66,
-  },
-  switchTrack: {
-    backgroundColor: '#C5CED8',
-    borderColor: c.outline,
-    borderRadius: 18,
-    borderWidth: 3,
-    height: 36,
-    justifyContent: 'center',
-    padding: 3,
-    width: 64,
-  },
-  switchTrackEnabled: {
-    backgroundColor: c.statusDone,
-  },
-  switchThumb: {
-    backgroundColor: c.white,
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2.5,
-    height: 24,
-    width: 24,
-  },
-  switchThumbEnabled: {
-    alignSelf: 'flex-end',
-  },
-  vibrationValue: {
-    color: c.outline,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-  },
-  resultBadgeCheck: {
-    color: c.white,
-    fontSize: 32,
-    fontWeight: '900',
-    lineHeight: 36,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
-  },
-  resultRibbon: {
-    borderColor: c.outline,
-    borderRadius: 8,
-    borderWidth: 2.5,
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-  },
-  resultEyebrow: {
-    color: c.white,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 1.5, width: 0 },
-    textShadowRadius: 0,
-  },
-  resultTime: {
-    color: c.dailyEdge,
-    fontSize: 22,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  replayButton: {
-    alignItems: 'center',
-    alignSelf: 'stretch',
-    justifyContent: 'center',
-    minHeight: 40,
-  },
-  replayText: {
-    color: c.outline,
-    fontSize: 14,
-    fontWeight: '900',
-    opacity: 0.7,
-    textDecorationLine: 'underline',
   },
 });

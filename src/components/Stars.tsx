@@ -56,6 +56,26 @@ export function StarRow({
   );
 }
 
+/** Gold ticket, the shop currency. */
+export function TicketIcon({ size = 20 }: { size?: number }) {
+  return (
+    <Svg height={size * 0.7} viewBox="0 0 24 16" width={size}>
+      <Path
+        d="M2 2.5 H22 V6.2 A1.9 1.9 0 0 0 22 9.8 V13.5 H2 V9.8 A1.9 1.9 0 0 0 2 6.2 Z"
+        fill={c.trainGold}
+        stroke={c.outline}
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+      />
+      <Path d="M8 3.5 V12.5" stroke={c.outline} strokeDasharray="1.6 1.6" strokeWidth={1.2} />
+      <Path
+        d="M14.5 5.2 L15.3 7 L17.2 7.2 L15.8 8.4 L16.2 10.3 L14.5 9.3 L12.8 10.3 L13.2 8.4 L11.8 7.2 L13.7 7 Z"
+        fill={c.white}
+      />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
   row: {
     alignItems: 'flex-start',

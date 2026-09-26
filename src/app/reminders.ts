@@ -1,6 +1,7 @@
-import * as Notifications from 'expo-notifications';
+import type * as NotificationsModule from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { FEATURES } from './features';
 import { AppLanguage, t } from './locale';
 
 export const REMINDER_CHANNEL_ID = 'daily-reminder';
@@ -8,7 +9,16 @@ export const REMINDER_CHANNEL_ID = 'daily-reminder';
 const REMINDER_DAYS_AHEAD = 7;
 
 export function remindersSupported(): boolean {
-  return Platform.OS === 'android' || Platform.OS === 'ios';
+  return FEATURES.dailyReminders && (Platform.OS === 'android' || Platform.OS === 'ios');
+}
+
+/**
+ * Loaded on first use only: merely importing expo-notifications raises an
+ * error in Expo Go, so it must stay out of the bundle's startup path.
+ */
+function loadNotifications(): typeof NotificationsModule {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require('expo-notifications') as typeof NotificationsModule;
 }
 
 /**
@@ -38,6 +48,7 @@ export async function requestReminderPermission(): Promise<boolean> {
     return false;
   }
   try {
+    const Notifications = loadNotifications();
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) {
       return true;
@@ -66,6 +77,7 @@ export async function syncDailyReminders(plan: ReminderPlan, now = new Date()): 
     return;
   }
   try {
+    const Notifications = loadNotifications();
     await Notifications.cancelAllScheduledNotificationsAsync();
     if (!plan.enabled || !(await Notifications.getPermissionsAsync()).granted) {
       return;

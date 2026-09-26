@@ -15,7 +15,9 @@ import { t } from '../app/locale';
 import { theme } from '../app/theme';
 import { ZONE_THEMES } from '../components/CampaignMap';
 import { GameBackdrop } from '../components/GameBackdrop';
+import { dialogStyles } from '../components/dialogStyles';
 import { ChunkyCard, GameButton, Medallion } from '../components/GameMenu';
+import { getEquippedLiveries } from '../content/cosmetics';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
 import { TUTORIAL_STEPS, TutorialStep } from '../content/tutorial';
 import { GameToolbox, HintDialog, IconButton } from '../game/components/GameControls';
@@ -46,6 +48,7 @@ function TutorialStepBoard({
   const game = useGame({ mode: 'tutorial', puzzle: step.puzzle });
   const { progress } = useProgress();
   const { language, soundEnabled, vibrationEnabled } = progress.settings;
+  const liveries = getEquippedLiveries(progress);
   const [trainArrived, setTrainArrived] = useState(false);
   const [activeHint, setActiveHint] = useState<PuzzleHint | null>(null);
   const { width } = useWindowDimensions();
@@ -112,6 +115,8 @@ function TutorialStepBoard({
             onFixedRailPress={() => game.dispatch({ type: 'selectTool', tool: 'rail' })}
             onTrainArrived={() => setTrainArrived(true)}
             puzzle={step.puzzle}
+            railLivery={liveries.rail}
+            trainLivery={liveries.train}
             reservedHeight={LESSON_HEIGHT}
             selectedTool={game.state.selectedTool}
             soundEnabled={soundEnabled}
@@ -150,20 +155,20 @@ function TutorialStepBoard({
         transparent
         visible={solved && trainArrived}
       >
-        <View style={styles.modalBackdrop}>
+        <View style={dialogStyles.modalBackdrop}>
           <ChunkyCard style={styles.dialog}>
-            <View style={styles.dialogHeader}>
+            <View style={dialogStyles.header}>
               <Medallion color={c.statusDone}>
-                <Text style={styles.check}>✓</Text>
+                <Text style={dialogStyles.check}>✓</Text>
               </Medallion>
               {isLastStep ? (
-                <View style={[styles.resultRibbon, { backgroundColor: accent.face }]}>
-                  <Text style={styles.resultEyebrow}>{t(language, 'tutorialFinished')}</Text>
+                <View style={[dialogStyles.ribbon, { backgroundColor: accent.face }]}>
+                  <Text style={dialogStyles.ribbonText}>{t(language, 'tutorialFinished')}</Text>
                 </View>
               ) : null}
-              <Text style={styles.dialogTitle}>{t(language, 'tutorialStepDone')}</Text>
+              <Text style={dialogStyles.title}>{t(language, 'tutorialStepDone')}</Text>
             </View>
-            <Text style={styles.dialogText}>{t(language, step.successKey)}</Text>
+            <Text style={dialogStyles.text}>{t(language, step.successKey)}</Text>
             {isLastStep ? (
               <>
                 <GameButton
@@ -316,56 +321,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '900',
   },
-  modalBackdrop: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(12, 32, 58, 0.62)',
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
   dialog: {
     maxWidth: 380,
-  },
-  dialogHeader: {
-    alignItems: 'center',
-    gap: 6,
-  },
-  check: {
-    color: c.white,
-    fontSize: 32,
-    fontWeight: '900',
-    lineHeight: 36,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
-  },
-  resultRibbon: {
-    borderColor: c.outline,
-    borderRadius: 8,
-    borderWidth: 2.5,
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-  },
-  resultEyebrow: {
-    color: c.white,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 1.5, width: 0 },
-    textShadowRadius: 0,
-  },
-  dialogTitle: {
-    color: c.outline,
-    fontSize: 24,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  dialogText: {
-    color: c.outline,
-    fontSize: 15,
-    lineHeight: 22,
-    opacity: 0.85,
-    textAlign: 'center',
   },
 });

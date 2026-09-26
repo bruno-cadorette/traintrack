@@ -1,7 +1,13 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { getReminderDates, syncDailyReminders } from '../../src/app/reminders';
+import { FEATURES } from '../../src/app/features';
+import {
+  getReminderDates,
+  remindersSupported,
+  requestReminderPermission,
+  syncDailyReminders,
+} from '../../src/app/reminders';
 
 const schedule = jest.mocked(Notifications.scheduleNotificationAsync);
 const cancelAll = jest.mocked(Notifications.cancelAllScheduledNotificationsAsync);
@@ -30,13 +36,33 @@ describe('getReminderDates', () => {
 
 describe('syncDailyReminders', () => {
   const originalOs = Platform.OS;
+  const originalFlag = FEATURES.dailyReminders;
 
   beforeEach(() => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    FEATURES.dailyReminders = true;
   });
 
   afterAll(() => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOs });
+    FEATURES.dailyReminders = originalFlag;
+  });
+
+  it('stays silent while the feature is switched off', async () => {
+    FEATURES.dailyReminders = false;
+
+    expect(remindersSupported()).toBe(false);
+    expect(await requestReminderPermission()).toBe(false);
+    await syncDailyReminders({
+      enabled: true,
+      hour: 18,
+      language: 'fr',
+      streak: 0,
+      todayDone: false,
+    });
+
+    expect(cancelAll).not.toHaveBeenCalled();
+    expect(schedule).not.toHaveBeenCalled();
   });
 
   it('replaces the queue and mentions the streak in the next reminder', async () => {

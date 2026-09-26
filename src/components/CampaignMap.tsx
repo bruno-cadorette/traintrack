@@ -6,6 +6,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { TranslationKey } from '../app/locale';
 import { theme } from '../app/theme';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
+import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../content/cosmetics';
 import { ChunkyFrame } from './GameMenu';
 import { StarRow } from './Stars';
 import { shiftPhase, useLoopProgress } from './menuMotion';
@@ -1001,7 +1002,15 @@ function MapTrainSmoke({ clock, index }: { clock: Animated.Value; index: number 
 }
 
 /** The train seen from above, sitting on the rails and heading along them. */
-export function MapTrain({ animated, pose }: { animated: boolean; pose: TrackPose }) {
+export function MapTrain({
+  animated,
+  livery = DEFAULT_TRAIN_LIVERY,
+  pose,
+}: {
+  animated: boolean;
+  livery?: TrainLivery;
+  pose: TrackPose;
+}) {
   const chug = useLoopProgress(520, animated);
   const smoke = useLoopProgress(2200, animated);
 
@@ -1033,17 +1042,17 @@ export function MapTrain({ animated, pose }: { animated: boolean; pose: TrackPos
           <Rect fill="rgba(29, 43, 58, 0.25)" height={26} rx={8} width={84} x={3} y={5} />
           <G stroke={c.outline} strokeLinejoin="round" strokeWidth={2.5}>
             {[7, 21, 42, 56, 70].map((x) => (
-              <Rect fill={c.trainIron} height={29} key={x} rx={2} width={7} x={x} y={0.5} />
+              <Rect fill={livery.iron} height={29} key={x} rx={2} width={7} x={x} y={0.5} />
             ))}
-            <Rect fill={c.trainBlue} height={22} rx={5} width={28} x={2} y={4} />
+            <Rect fill={livery.tender} height={22} rx={5} width={28} x={2} y={4} />
             <Rect fill={c.coal} height={14} rx={4} strokeWidth={2} width={20} x={6} y={8} />
-            <Rect fill={c.trainIron} height={6} strokeWidth={2} width={7} x={29} y={12} />
-            <Rect fill={c.trainRed} height={24} rx={8} width={50} x={35} y={3} />
-            <Rect fill={c.trainRedDark} height={24} rx={6} width={17} x={35} y={3} />
-            <Rect fill={c.trainGold} height={23} strokeWidth={1.5} width={4} x={57} y={3.5} />
-            <Rect fill={c.trainGold} height={23} strokeWidth={1.5} width={4} x={69} y={3.5} />
-            <Circle cx={65} cy={15} fill={c.trainGold} r={4} strokeWidth={2} />
-            <Circle cx={78} cy={15} fill={c.trainIron} r={5} strokeWidth={2} />
+            <Rect fill={livery.iron} height={6} strokeWidth={2} width={7} x={29} y={12} />
+            <Rect fill={livery.body} height={24} rx={8} width={50} x={35} y={3} />
+            <Rect fill={livery.bodyDark} height={24} rx={6} width={17} x={35} y={3} />
+            <Rect fill={livery.trim} height={23} strokeWidth={1.5} width={4} x={57} y={3.5} />
+            <Rect fill={livery.trim} height={23} strokeWidth={1.5} width={4} x={69} y={3.5} />
+            <Circle cx={65} cy={15} fill={livery.trim} r={4} strokeWidth={2} />
+            <Circle cx={78} cy={15} fill={livery.iron} r={5} strokeWidth={2} />
             <Circle cx={85} cy={15} fill="#FFF6C2" r={2.6} strokeWidth={1.5} />
           </G>
           <Circle cx={78} cy={15} fill="#101018" r={2.4} />

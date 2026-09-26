@@ -1,3 +1,4 @@
+import type { AppLanguage } from '../app/locale';
 import { formatDateKey, isDateKey } from './daily';
 
 export type DailyProgressDayStatus = 'completed' | 'missed' | 'today';
@@ -114,4 +115,23 @@ export function formatDailyTime(durationMs: number): string {
   return hours > 0
     ? `${hours}:${paddedMinutes}:${paddedSeconds}`
     : `${paddedMinutes}:${paddedSeconds}`;
+}
+
+/** Spelled-out duration for result messages, such as "1 min 5 s". */
+export function formatDuration(durationMs: number, language: AppLanguage): string {
+  const totalSeconds = Math.floor(Math.max(0, durationMs) / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const units =
+    language === 'en'
+      ? { hours: 'hr', minutes: 'min', seconds: 'sec' }
+      : { hours: 'h', minutes: 'min', seconds: 's' };
+
+  if (hours > 0) {
+    return `${hours} ${units.hours} ${minutes} ${units.minutes} ${seconds} ${units.seconds}`;
+  }
+  return minutes > 0
+    ? `${minutes} ${units.minutes} ${seconds} ${units.seconds}`
+    : `${seconds} ${units.seconds}`;
 }

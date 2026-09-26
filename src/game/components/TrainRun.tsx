@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Rect } from 'react-native-svg';
 
 import { theme } from '../../app/theme';
+import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../../content/cosmetics';
 import { useReduceMotion } from '../../components/menuMotion';
 import { playSound } from '../sounds';
 import { pointAtDistance, RoutePoint, routePoints, traceRoute } from '../trainPath';
@@ -110,25 +111,25 @@ function SmokePuff({
 }
 
 /** Cars are drawn from above, heading east, on a 64×40 canvas. */
-function CarSprite({ kind }: { kind: CarKind }) {
+function CarSprite({ kind, livery }: { kind: CarKind; livery: TrainLivery }) {
   return (
     <Svg height="100%" viewBox="0 0 64 40" width="100%">
       <G stroke={c.outline} strokeLinejoin="round" strokeWidth={3}>
         {kind === 'locomotive' ? (
           <>
-            <Rect fill={c.trainIron} height={28} rx={8} width={60} x={2} y={6} />
-            <Rect fill={c.trainRed} height={22} rx={10} width={40} x={21} y={9} />
-            <Rect fill={c.trainGold} height={22} strokeWidth={2} width={4} x={32} y={9} />
-            <Rect fill={c.trainGold} height={22} strokeWidth={2} width={4} x={43} y={9} />
-            <Circle cx={53} cy={20} fill={c.trainIron} r={5.5} />
-            <Rect fill={c.trainRedDark} height={32} rx={6} width={22} x={3} y={4} />
-            <Rect fill={c.trainWindow} height={20} rx={3} strokeWidth={2} width={8} x={14} y={10} />
+            <Rect fill={livery.iron} height={28} rx={8} width={60} x={2} y={6} />
+            <Rect fill={livery.body} height={22} rx={10} width={40} x={21} y={9} />
+            <Rect fill={livery.trim} height={22} strokeWidth={2} width={4} x={32} y={9} />
+            <Rect fill={livery.trim} height={22} strokeWidth={2} width={4} x={43} y={9} />
+            <Circle cx={53} cy={20} fill={livery.iron} r={5.5} />
+            <Rect fill={livery.bodyDark} height={32} rx={6} width={22} x={3} y={4} />
+            <Rect fill={livery.window} height={20} rx={3} strokeWidth={2} width={8} x={14} y={10} />
           </>
         ) : (
           <>
-            <Rect fill={c.trainIron} height={8} rx={3} strokeWidth={2} width={10} x={52} y={16} />
+            <Rect fill={livery.iron} height={8} rx={3} strokeWidth={2} width={10} x={52} y={16} />
             <Rect
-              fill={kind === 'tender' ? c.trainBlue : c.trainGold}
+              fill={kind === 'tender' ? livery.tender : livery.trim}
               height={30}
               rx={7}
               width={54}
@@ -136,7 +137,7 @@ function CarSprite({ kind }: { kind: CarKind }) {
               y={5}
             />
             <Rect
-              fill={kind === 'tender' ? c.coal : c.trainRed}
+              fill={kind === 'tender' ? c.coal : livery.body}
               height={18}
               rx={4}
               strokeWidth={2}
@@ -193,12 +194,14 @@ export function TrainRun({
   cellSize,
   onArrived,
   soundEnabled = true,
+  livery = DEFAULT_TRAIN_LIVERY,
 }: {
   puzzle: PuzzleDefinition;
   grid: Grid;
   cellSize: number;
   onArrived: () => void;
   soundEnabled?: boolean;
+  livery?: TrainLivery;
 }) {
   const reduceMotion = useReduceMotion();
   const progress = useRef(new Animated.Value(0)).current;
@@ -301,7 +304,7 @@ export function TrainRun({
               },
             ]}
           >
-            <CarSprite kind={kind} />
+            <CarSprite kind={kind} livery={livery} />
           </Animated.View>
         );
       })}

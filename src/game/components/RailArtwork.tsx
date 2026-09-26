@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from 'react-native-svg';
 
+import { DEFAULT_RAIL_LIVERY, RailLivery } from '../../content/cosmetics';
 import { Direction, RailConnections, RailShape } from '../types';
 
 const STRAIGHT_RAIL_PATHS = ['M 0 28 H 100', 'M 0 72 H 100'];
@@ -69,12 +70,6 @@ const HUB_SLEEPERS: Sleeper[] = [
   { x: 50, y: HUB_MAX, rotation: 0 },
 ];
 
-const RAIL_OUTLINE = '#354650';
-const SLEEPER = '#BD7548';
-const SLEEPER_OUTLINE = '#71472F';
-const SLEEPER_SHADOW = '#7E4A30';
-const SLEEPER_HIGHLIGHT = '#E5AB78';
-const SLEEPER_GRAIN = '#925A3B';
 const PLATFORM = '#F1D6AA';
 
 /** Rounds so the path strings stay short. */
@@ -176,8 +171,11 @@ const PLACEHOLDER_TRACK = trackLayers(
 const UNKNOWN_TRACK = trackLayers(HUB_SLEEPERS, UNKNOWN_RAIL_PATHS);
 
 type RailArtworkProps = {
-  railColor: string;
-  highlightColor: string;
+  /** Rail and sleeper colours; defaults to the steel rails on oak sleepers. */
+  livery?: RailLivery;
+  /** Override the livery's rail colours, as the selected toolbar icon does. */
+  railColor?: string;
+  highlightColor?: string;
 } & ({ shape: RailShape } | { incoming: Direction } | { unknown: true });
 
 export function railShapeFromConnections(
@@ -204,6 +202,7 @@ export function railShapeFromConnections(
 }
 
 export function RailArtwork(props: RailArtworkProps) {
+  const livery = props.livery ?? DEFAULT_RAIL_LIVERY;
   let rotation = 0;
   let track: TrackLayers;
   // Each cell needs its own mask id; React's ids carry characters url(#…) can't take.
@@ -232,7 +231,7 @@ export function RailArtwork(props: RailArtworkProps) {
           height={HUB_MAX - HUB_MIN}
           opacity={0.75}
           rx={10}
-          stroke={SLEEPER_OUTLINE}
+          stroke={livery.sleeperOutline}
           strokeOpacity={0.25}
           strokeWidth={2}
           width={HUB_MAX - HUB_MIN}
@@ -272,17 +271,17 @@ export function RailArtwork(props: RailArtworkProps) {
         </Defs>
       ) : null}
       <G mask={fade ? `url(#${fadeId})` : undefined}>
-        <Path d={track.sleeperShadow} fill={SLEEPER_SHADOW} />
+        <Path d={track.sleeperShadow} fill={livery.sleeperShadow} />
         <Path
           d={track.sleeperBody}
-          fill={SLEEPER}
-          stroke={SLEEPER_OUTLINE}
+          fill={livery.sleeper}
+          stroke={livery.sleeperOutline}
           strokeWidth={2.5}
         />
         <Path
           d={track.sleeperHighlight}
           fill="none"
-          stroke={SLEEPER_HIGHLIGHT}
+          stroke={livery.sleeperHighlight}
           strokeLinecap="round"
           strokeWidth={1.8}
         />
@@ -290,7 +289,7 @@ export function RailArtwork(props: RailArtworkProps) {
           d={track.sleeperGrain}
           fill="none"
           opacity={0.7}
-          stroke={SLEEPER_GRAIN}
+          stroke={livery.sleeperGrain}
           strokeLinecap="round"
           strokeWidth={1.3}
         />
@@ -298,21 +297,21 @@ export function RailArtwork(props: RailArtworkProps) {
         <Path
           d={track.rails}
           fill="none"
-          stroke={RAIL_OUTLINE}
+          stroke={livery.railOutline}
           strokeLinecap="round"
           strokeWidth={15}
         />
         <Path
           d={track.rails}
           fill="none"
-          stroke={props.railColor}
+          stroke={props.railColor ?? livery.rail}
           strokeLinecap="round"
           strokeWidth={10.5}
         />
         <Path
           d={track.rails}
           fill="none"
-          stroke={props.highlightColor}
+          stroke={props.highlightColor ?? livery.railShine}
           strokeLinecap="round"
           strokeWidth={2.3}
         />
