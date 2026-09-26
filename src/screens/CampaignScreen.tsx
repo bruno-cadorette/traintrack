@@ -1,6 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -30,9 +31,11 @@ import {
   ZONE_THEMES,
   ZoneBanner,
 } from '../components/CampaignMap';
+import { StarIcon } from '../components/Stars';
+import { getUnlockedZones, ZONE_UNLOCK_THRESHOLD } from '../game/campaignProgress';
 import { BackButton, MenuIcon } from '../components/GameMenu';
 import { useReduceMotion } from '../components/menuMotion';
-import { CAMPAIGN_LEVELS } from '../content/campaignLevels';
+import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Campaign'>;
@@ -42,6 +45,9 @@ const c = theme.menu;
 function statusLabel(state: StationState, language: AppLanguage): string {
   if (state === 'completed') {
     return t(language, 'levelStatusCompleted');
+  }
+  if (state === 'locked') {
+    return t(language, 'zoneLockedTitle');
   }
   return t(language, state === 'inProgress' ? 'levelStatusInProgress' : 'levelStatusReady');
 }
@@ -108,15 +114,27 @@ export function CampaignScreen({ navigation }: Props) {
   const [viewportHeight, setViewportHeight] = useState(0);
   const layout = useMemo(() => getMapLayout(width), [width]);
 
-  const states = CAMPAIGN_LEVELS.map(({ id }): StationState =>
+  const unlockedZones = getUnlockedZones(progress.progress);
+  const states = CAMPAIGN_LEVELS.map(({ id }, index): StationState =>
     progress.isCampaignCompleted(id)
       ? 'completed'
-      : progress.getCampaignDraft(id)
-        ? 'inProgress'
-        : 'ready',
+      : !unlockedZones[Math.floor(index / CAMPAIGN_LEVELS_PER_ZONE)]
+        ? 'locked'
+        : progress.getCampaignDraft(id)
+          ? 'inProgress'
+          : 'ready',
   );
   const completedCount = states.filter((state) => state === 'completed').length;
-  const nextIndex = states.findIndex((state) => state !== 'completed');
+  const nextIndex = states.findIndex((state) => state === 'ready' || state === 'inProgress');
+  const starCount = CAMPAIGN_LEVELS.reduce(
+    (sum, { id }) => sum + (progress.getCampaignStars(id) ?? 0),
+    0,
+  );
+  const lockedMessage = (zoneIndex: number) =>
+    t(language, 'zoneLockedHint', {
+      count: ZONE_UNLOCK_THRESHOLD,
+      zone: t(language, ZONE_NAME_KEYS[(zoneIndex - 1) % ZONE_NAME_KEYS.length]!),
+    });
   const completion = CAMPAIGN_LEVELS.length
     ? (completedCount / CAMPAIGN_LEVELS.length) * 100
     : 0;
@@ -178,9 +196,22 @@ export function CampaignScreen({ navigation }: Props) {
             </Text>
           </View>
         </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${completion}%` }]}>
-            <View style={styles.progressShine} />
+        <View style={styles.progressRow}>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${completion}%` }]}>
+              <View style={styles.progressShine} />
+            </View>
+          </View>
+          <View
+            accessibilityLabel={t(language, 'campaignStarsProgress', {
+              stars: starCount,
+              total: CAMPAIGN_LEVELS.length * 3,
+            })}
+            accessible
+            style={styles.starCounter}
+          >
+            <StarIcon filled size={16} />
+            <Text style={styles.starCounterText}>{starCount}</Text>
           </View>
         </View>
         {progress.storageError ? (
@@ -228,16 +259,25 @@ export function CampaignScreen({ navigation }: Props) {
               const zoneCompleted = states
                 .slice(zone.firstLevelIndex, zone.firstLevelIndex + zone.levelCount)
                 .filter((state) => state === 'completed').length;
+              const zoneLocked = !unlockedZones[zone.index];
               return (
                 <ZoneBanner
                   done={zoneCompleted === zone.levelCount}
                   key={zone.index}
-                  subtitle={`${t(language, 'campaignSectorTitle', {
-                    sector: zone.index + 1,
-                  })} · ${t(language, 'campaignSectorProgress', {
-                    completed: zoneCompleted,
-                    total: zone.levelCount,
-                  })}`}
+                  locked={zoneLocked}
+                  subtitle={
+                    zoneLocked
+                      ? t(language, 'zoneLockedBanner', {
+                          count: ZONE_UNLOCK_THRESHOLD,
+                          zone: t(language, ZONE_NAME_KEYS[(zone.index - 1) % ZONE_NAME_KEYS.length]!),
+                        })
+                      : `${t(language, 'campaignSectorTitle', {
+                          sector: zone.index + 1,
+                        })} · ${t(language, 'campaignSectorProgress', {
+                          completed: zoneCompleted,
+                          total: zone.levelCount,
+                        })}`
+                  }
                   theme={zone.theme}
                   title={zoneName(zone, language)}
                   top={bannerTop}
@@ -266,12 +306,16 @@ export function CampaignScreen({ navigation }: Props) {
               return (
                 <StationButton
                   accessibilityHint={localizedDifficulty(difficulty, language)}
-                  accessibilityLabel={t(language, 'levelAccessibility', {
-                    level,
-                    rows,
-                    columns,
-                    status: statusLabel(state, language),
-                  })}
+                  accessibilityLabel={
+                    state === 'locked'
+                      ? t(language, 'levelLockedAccessibility', { level })
+                      : t(language, 'levelAccessibility', {
+                          level,
+                          rows,
+                          columns,
+                          status: statusLabel(state, language),
+                        })
+                  }
                   animated={animated}
                   callout={isNext ? statusLabel(state, language) : undefined}
                   difficulty={difficulty}
@@ -279,13 +323,19 @@ export function CampaignScreen({ navigation }: Props) {
                   isNext={isNext}
                   key={id}
                   level={level}
-                  onPress={() =>
+                  onPress={() => {
+                    if (state === 'locked') {
+                      const zoneIndex = Math.floor(index / CAMPAIGN_LEVELS_PER_ZONE);
+                      Alert.alert(t(language, 'zoneLockedTitle'), lockedMessage(zoneIndex));
+                      return;
+                    }
                     navigation.navigate('Game', {
                       mode: 'campaign',
                       puzzleId: id,
-                    })
-                  }
+                    });
+                  }}
                   point={point}
+                  stars={progress.getCampaignStars(id) ?? 0}
                   state={state}
                 />
               );
@@ -344,7 +394,30 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
   },
+  progressRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  starCounter: {
+    alignItems: 'center',
+    backgroundColor: c.white,
+    borderColor: c.outline,
+    borderRadius: 12,
+    borderWidth: 2.5,
+    flexDirection: 'row',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
+  starCounterText: {
+    color: c.outline,
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '900',
+  },
   progressTrack: {
+    flex: 1,
     backgroundColor: '#1F5F9E',
     borderColor: c.outline,
     borderRadius: 9,

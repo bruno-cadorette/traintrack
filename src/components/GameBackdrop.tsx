@@ -8,7 +8,7 @@ import { Decor, DecorKind, DecorShape, ZONE_THEMES } from './CampaignMap';
 
 const c = theme.menu;
 
-type Scenery = {
+export type Scenery = {
   skyTop: string;
   skyBottom: string;
   celestial: 'sun' | 'sunset' | 'moon';
@@ -18,7 +18,7 @@ type Scenery = {
 };
 
 /** One scenery per campaign zone, in the same order as ZONE_THEMES. */
-const SCENERIES: readonly Scenery[] = [
+export const SCENERIES: readonly Scenery[] = [
   {
     skyTop: '#2E8BE6',
     skyBottom: '#C9EEFF',
@@ -61,7 +61,7 @@ const SCENERIES: readonly Scenery[] = [
   },
 ];
 
-function farLayer(shape: Scenery['farShape'], width: number, horizon: number): string {
+export function farLayer(shape: Scenery['farShape'], width: number, horizon: number): string {
   const steps = Math.max(4, Math.round(width / 70));
   const step = width / steps;
   let d = `M0 ${horizon}`;

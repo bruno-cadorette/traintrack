@@ -52,6 +52,48 @@ describe('progress storage format', () => {
     expect(parsed.recovered).toBe(false);
   });
 
+  it('starts stars, archive and reminders empty for older saves', () => {
+    const {
+      campaignStars: _stars,
+      archiveDraft: _draft,
+      archiveBestTimes: _times,
+      ...olderSave
+    } = createEmptyProgress();
+    const { reminderEnabled: _enabled, reminderHour: _hour, ...olderSettings } =
+      olderSave.settings;
+
+    const parsed = parseProgress({ ...olderSave, settings: olderSettings });
+
+    expect(parsed.document.campaignStars).toEqual({});
+    expect(parsed.document.archiveDraft).toBeNull();
+    expect(parsed.document.archiveBestTimes).toEqual({});
+    expect(parsed.document.settings.reminderEnabled).toBe(false);
+    expect(parsed.document.settings.reminderHour).toBe(18);
+    expect(parsed.recovered).toBe(false);
+  });
+
+  it('keeps campaign stars, draft timers and archive results', () => {
+    const document = createEmptyProgress();
+    document.campaignStars = { 'campaign-001': 3, 'campaign-002': 1 };
+    document.campaignDrafts['campaign-003'] = {
+      puzzleId: 'campaign-003',
+      grid: [{ kind: 'unknown' }],
+      elapsedMs: 12000,
+      hintUsed: true,
+    };
+    document.archiveBestTimes = { '2025-02-02': 64000 };
+
+    const parsed = parseProgress(
+      JSON.parse(serializeProgress(document).replace('"campaign-002":1', '"campaign-002":7')),
+    );
+
+    expect(parsed.document.campaignStars).toEqual({ 'campaign-001': 3 });
+    expect(parsed.document.campaignDrafts['campaign-003']).toEqual(
+      document.campaignDrafts['campaign-003'],
+    );
+    expect(parsed.document.archiveBestTimes).toEqual({ '2025-02-02': 64000 });
+  });
+
   it('rejects progress documents from unsupported versions', () => {
     const parsed = parseProgress({ ...createEmptyProgress(), version: 1 });
 
@@ -101,9 +143,15 @@ describe('progress storage format', () => {
     expect(parsed.recovered).toBe(true);
   });
 
-  it('preserves valid language, vibration and sound preferences', () => {
+  it('preserves valid language, vibration, sound and reminder preferences', () => {
     const document = createEmptyProgress();
-    document.settings = { language: 'en', vibrationEnabled: false, soundEnabled: false };
+    document.settings = {
+      language: 'en',
+      vibrationEnabled: false,
+      soundEnabled: false,
+      reminderEnabled: true,
+      reminderHour: 9,
+    };
 
     const parsed = parseProgress(JSON.parse(serializeProgress(document)));
 
@@ -111,6 +159,8 @@ describe('progress storage format', () => {
       language: 'en',
       vibrationEnabled: false,
       soundEnabled: false,
+      reminderEnabled: true,
+      reminderHour: 9,
     });
     expect(parsed.recovered).toBe(false);
   });

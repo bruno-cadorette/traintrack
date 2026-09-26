@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { CAMPAIGN_PUZZLE_IDS } from '../src/content/campaign';
 import { CampaignScreen } from '../src/screens/CampaignScreen';
@@ -34,6 +35,11 @@ beforeEach(() => {
     setVibrationEnabled: jest.fn(async () => true),
     setSoundEnabled: jest.fn(async () => true),
     markTutorialSeen: jest.fn(async () => true),
+    saveArchiveDraft: jest.fn(async () => true),
+    completeArchive: jest.fn(async () => true),
+    getArchiveDraft: () => undefined,
+    getCampaignStars: () => undefined,
+    setReminder: jest.fn(async () => true),
   });
   navigation.goBack.mockClear();
   navigation.navigate.mockClear();
@@ -64,18 +70,45 @@ it('opens at the bottom of the map and starts the selected level', () => {
 });
 
 it('mounts the far end of the line once the map is scrolled to the top', () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  navigation.navigate.mockClear();
   const screen = renderCampaign();
 
   fireEvent.scroll(screen.getByTestId('campaign-map'), {
     nativeEvent: { contentOffset: { x: 0, y: 0 } },
   });
 
-  fireEvent.press(screen.getByRole('button', { name: /Niveau 250,/ }));
+  // The last zone is still locked for a new player.
+  fireEvent.press(screen.getByRole('button', { name: 'Niveau 250, verrouillé' }));
+  expect(navigation.navigate).not.toHaveBeenCalled();
+  expect(alert).toHaveBeenCalledWith(
+    'Zone verrouillée',
+    'Termine 40 niveaux de Les Glaciers pour ouvrir la zone suivante.',
+  );
+  expect(screen.queryByRole('button', { name: /Niveau 1,/ })).toBeNull();
+  alert.mockRestore();
+});
+
+it('opens the next zone once 40 levels of the previous one are done', () => {
+  const progress = createEmptyProgress();
+  progress.completedCampaignIds = CAMPAIGN_PUZZLE_IDS.slice(0, 40);
+  mockedUseProgress.mockReturnValue({
+    ...mockedUseProgress(),
+    progress,
+    isCampaignCompleted: (id: string) => progress.completedCampaignIds.includes(id),
+    getCampaignStars: (id: string) =>
+      progress.completedCampaignIds.includes(id) ? 2 : undefined,
+  } as ReturnType<typeof useProgress>);
+  navigation.navigate.mockClear();
+  const screen = renderCampaign();
+
+  fireEvent.press(screen.getByRole('button', { name: /Niveau 51,/ }));
+
   expect(navigation.navigate).toHaveBeenCalledWith('Game', {
     mode: 'campaign',
-    puzzleId: CAMPAIGN_PUZZLE_IDS[249],
+    puzzleId: CAMPAIGN_PUZZLE_IDS[50],
   });
-  expect(screen.queryByRole('button', { name: /Niveau 1,/ })).toBeNull();
+  expect(screen.getByLabelText('80 / 750 étoiles')).toBeTruthy();
 });
 
 it('goes back to the menu', () => {

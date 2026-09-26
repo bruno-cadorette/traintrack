@@ -6,10 +6,14 @@ import { playLightHaptic } from './haptics';
 import { analyzeGrid } from './rules';
 import { createGameState, gameReducer } from './reducer';
 import { SoundEffect, playSound } from './sounds';
+import { CampaignStarResult, computeCampaignStars } from './stars';
 import { CellState, GameAction, GameState, PuzzleDefinition } from './types';
 
-/** Tutorial boards are played like the others but never saved or recorded. */
-export type GameMode = 'campaign' | 'daily' | 'tutorial';
+/**
+ * Archive games replay a past daily puzzle without touching the streak.
+ * Tutorial boards are played like the others but never saved or recorded.
+ */
+export type GameMode = 'campaign' | 'daily' | 'archive' | 'tutorial';
 
 export type UseGameOptions = {
   mode: GameMode;
@@ -55,20 +59,20 @@ function soundForAction(action: GameAction, next: GameState): SoundEffect | null
   }
 }
 
-function getCompletionDurationMs(startedAtMs: number | null): number {
-  const completedAtMs = Date.now();
-  return Math.max(0, completedAtMs - (startedAtMs ?? completedAtMs));
-}
-
 export function useGame({ mode, puzzle, date }: UseGameOptions) {
   const progress = useProgress();
-  const sessionKey = `${mode}:${mode === 'daily' ? date ?? '' : puzzle.id}`;
+  const isDateMode = mode === 'daily' || mode === 'archive';
+  const isTimed = mode !== 'tutorial';
+  const sessionKey = `${mode}:${isDateMode ? date ?? '' : puzzle.id}`;
   const [state, setState] = useState<GameState>(() => createGameState(puzzle));
-  const [dailyStartedAtMs, setDailyStartedAtMs] = useState<number | null>(null);
-  const [dailyCompletionDurationMs, setDailyCompletionDurationMs] =
-    useState<number | null>(null);
+  const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
+  const [completionDurationMs, setCompletionDurationMs] = useState<number | null>(null);
+  const [hintUsed, setHintUsed] = useState(false);
+  const [campaignResult, setCampaignResult] = useState<CampaignStarResult | null>(null);
   const stateRef = useRef(state);
-  const dailyStartedAtRef = useRef<number | null>(null);
+  // For the campaign this is a virtual start: now minus the play time already saved.
+  const startedAtRef = useRef<number | null>(null);
+  const hintUsedRef = useRef(false);
   const analysisCacheRef = useRef<{
     puzzle: PuzzleDefinition;
     grid: GameState['grid'];
@@ -91,29 +95,81 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       return;
     }
 
-    const dailyDraft =
-      mode === 'daily' && date
-        ? progress.getDailyDraft(date, puzzle.id)
-        : undefined;
-    const savedDraft =
-      mode === 'campaign'
-        ? progress.getCampaignDraft(puzzle.id)
-        : dailyDraft;
-    const startedAtMs =
-      mode === 'daily' ? dailyDraft?.startedAtMs ?? Date.now() : null;
-    const hydrated = createGameState(puzzle, savedDraft?.grid);
+    const now = Date.now();
+    let savedGrid: GameState['grid'] | undefined;
+    let sessionStartedAtMs: number | null = null;
+    let savedHintUsed = false;
+    if (mode === 'campaign') {
+      const draft = progress.getCampaignDraft(puzzle.id);
+      savedGrid = draft?.grid;
+      sessionStartedAtMs = now - (draft?.elapsedMs ?? 0);
+      savedHintUsed = draft?.hintUsed === true;
+    } else if (isDateMode && date) {
+      const draft =
+        mode === 'daily'
+          ? progress.getDailyDraft(date, puzzle.id)
+          : progress.getArchiveDraft(date, puzzle.id);
+      savedGrid = draft?.grid;
+      sessionStartedAtMs = draft?.startedAtMs ?? now;
+    }
+    const hydrated = createGameState(puzzle, savedGrid);
     stateRef.current = hydrated;
     setState(hydrated);
-    dailyStartedAtRef.current = startedAtMs;
-    setDailyStartedAtMs(startedAtMs);
-    setDailyCompletionDurationMs(null);
+    startedAtRef.current = sessionStartedAtMs;
+    setStartedAtMs(sessionStartedAtMs);
+    setCompletionDurationMs(null);
+    hintUsedRef.current = savedHintUsed;
+    setHintUsed(savedHintUsed);
+    setCampaignResult(null);
     initializedSessionRef.current = sessionKey;
     completionRequestedRef.current = false;
 
     if (mode === 'daily' && date) {
       void progress.prepareDailySession(date, puzzle.id);
     }
-  }, [date, mode, progress, puzzle, sessionKey, setState]);
+  }, [date, isDateMode, mode, progress, puzzle, sessionKey, setState]);
+
+  const elapsedNow = useCallback(() => {
+    const now = Date.now();
+    return Math.max(0, now - (startedAtRef.current ?? now));
+  }, []);
+
+  const saveDraft = useCallback(
+    (grid: GameState['grid']) => {
+      if (mode === 'campaign') {
+        void progress.saveCampaignDraft(puzzle.id, grid, {
+          elapsedMs: elapsedNow(),
+          ...(hintUsedRef.current ? { hintUsed: true } : {}),
+        });
+      } else if (date && mode === 'daily') {
+        void progress.saveDailyDraft(date, puzzle.id, grid, startedAtRef.current ?? Date.now());
+      } else if (date && mode === 'archive') {
+        void progress.saveArchiveDraft(date, puzzle.id, grid, startedAtRef.current ?? Date.now());
+      }
+    },
+    [date, elapsedNow, mode, progress, puzzle.id],
+  );
+
+  const recordCompletion = useCallback(() => {
+    if (completionRequestedRef.current) {
+      return;
+    }
+    completionRequestedRef.current = true;
+    if (!isTimed) {
+      return;
+    }
+    const durationMs = elapsedNow();
+    setCompletionDurationMs(durationMs);
+    if (mode === 'campaign') {
+      const result = computeCampaignStars(puzzle, durationMs, hintUsedRef.current);
+      setCampaignResult(result);
+      void progress.completeCampaign(puzzle.id, result.stars);
+    } else if (date && mode === 'daily') {
+      void progress.completeDaily(date, puzzle.id, durationMs);
+    } else if (date && mode === 'archive') {
+      void progress.completeArchive(date, puzzle.id, durationMs);
+    }
+  }, [date, elapsedNow, isTimed, mode, progress, puzzle]);
 
   const dispatch = useCallback(
     (action: GameAction) => {
@@ -170,11 +226,12 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
 
       if (action.type === 'restart') {
         completionRequestedRef.current = false;
-        if (mode === 'daily') {
+        if (isTimed) {
           const restartedAtMs = Date.now();
-          dailyStartedAtRef.current = restartedAtMs;
-          setDailyStartedAtMs(restartedAtMs);
-          setDailyCompletionDurationMs(null);
+          startedAtRef.current = restartedAtMs;
+          setStartedAtMs(restartedAtMs);
+          setCompletionDurationMs(null);
+          setCampaignResult(null);
         }
       }
 
@@ -186,45 +243,37 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       }
 
       if (analysis.isSolved) {
-        if (!completionRequestedRef.current) {
-          completionRequestedRef.current = true;
-          if (mode === 'campaign') {
-            void progress.completeCampaign(puzzle.id);
-          } else if (date) {
-            const durationMs = getCompletionDurationMs(
-              dailyStartedAtRef.current,
-            );
-            setDailyCompletionDurationMs(durationMs);
-            void progress.completeDaily(
-              date,
-              puzzle.id,
-              durationMs,
-            );
-          }
-        }
-      } else if (mode === 'campaign') {
-        void progress.saveCampaignDraft(puzzle.id, next.grid);
-      } else if (date) {
-        void progress.saveDailyDraft(
-          date,
-          puzzle.id,
-          next.grid,
-          dailyStartedAtRef.current ?? Date.now(),
-        );
+        recordCompletion();
+      } else {
+        saveDraft(next.grid);
       }
     },
     [
       analyzeAndCache,
-      date,
-      mode,
+      isTimed,
       progress,
       puzzle,
+      recordCompletion,
+      saveDraft,
       sessionKey,
-      setDailyCompletionDurationMs,
-      setDailyStartedAtMs,
       setState,
     ],
   );
+
+  /** A hint costs the campaign's no-hint star, even if the level is restarted. */
+  const markHintUsed = useCallback(() => {
+    if (
+      mode !== 'campaign' ||
+      hintUsedRef.current ||
+      initializedSessionRef.current !== sessionKey ||
+      completionRequestedRef.current
+    ) {
+      return;
+    }
+    hintUsedRef.current = true;
+    setHintUsed(true);
+    saveDraft(stateRef.current.grid);
+  }, [mode, saveDraft, sessionKey]);
 
   const analysis = useMemo(() => {
     const cached = analysisCacheRef.current;
@@ -237,42 +286,23 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
   useEffect(() => {
     if (
       initializedSessionRef.current !== sessionKey ||
-      completionRequestedRef.current
+      completionRequestedRef.current ||
+      !analysis.isSolved
     ) {
       return;
     }
-    if (!analysis.isSolved) {
-      return;
-    }
-
-    completionRequestedRef.current = true;
-    if (mode === 'campaign') {
-      void progress.completeCampaign(puzzle.id);
-    } else if (date) {
-      const durationMs = getCompletionDurationMs(dailyStartedAtRef.current);
-      setDailyCompletionDurationMs(durationMs);
-      void progress.completeDaily(
-        date,
-        puzzle.id,
-        durationMs,
-      );
-    }
-  }, [
-    analysis,
-    date,
-    mode,
-    progress,
-    puzzle,
-    sessionKey,
-    setDailyCompletionDurationMs,
-  ]);
+    recordCompletion();
+  }, [analysis, recordCompletion, sessionKey]);
 
   return {
     state,
     analysis,
     dispatch,
-    dailyStartedAtMs,
-    dailyCompletionDurationMs,
+    startedAtMs,
+    completionDurationMs,
+    hintUsed,
+    markHintUsed,
+    campaignResult,
     isReady: !progress.isLoading && initializedSessionRef.current === sessionKey,
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,

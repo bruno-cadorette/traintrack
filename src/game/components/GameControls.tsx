@@ -322,10 +322,13 @@ export function GameToolbox({
 export function HintDialog({
   hint,
   language,
+  note,
   onClose,
 }: {
   hint: PuzzleHint | null;
   language: AppLanguage;
+  /** Extra line under the explanation, such as what the hint costs. */
+  note?: string;
   onClose: () => void;
 }) {
   return (
@@ -346,6 +349,7 @@ export function HintDialog({
             <Text style={styles.dialogTitle}>{hint?.title}</Text>
           </View>
           <Text style={styles.dialogText}>{hint?.explanation}</Text>
+          {note ? <Text style={styles.dialogNote}>{note}</Text> : null}
           {hint?.position ? (
             <View style={styles.hintTarget}>
               <Text style={styles.hintTargetLabel}>{t(language, 'hintTarget')}</Text>
@@ -470,6 +474,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     opacity: 0.85,
+    textAlign: 'center',
+  },
+  dialogNote: {
+    color: c.campaignEdge,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
     textAlign: 'center',
   },
   hintTarget: {

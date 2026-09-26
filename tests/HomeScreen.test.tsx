@@ -1,4 +1,6 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
 import { getDailySelectionForDate } from '../src/content/daily';
 import { getLocalDateKey } from '../src/game/daily';
@@ -40,6 +42,11 @@ function createProgressContext(
     setVibrationEnabled: jest.fn(async () => true),
     setSoundEnabled: jest.fn(async () => true),
     markTutorialSeen: jest.fn(async () => true),
+    saveArchiveDraft: jest.fn(async () => true),
+    completeArchive: jest.fn(async () => true),
+    getArchiveDraft: () => undefined,
+    getCampaignStars: () => undefined,
+    setReminder: jest.fn(async () => true),
   };
 }
 
@@ -149,4 +156,63 @@ it('replays the tutorial from the configuration', () => {
   fireEvent.press(screen.getByRole('button', { name: 'Revoir le tutoriel' }));
 
   expect(navigation.navigate).toHaveBeenCalledWith('Tutorial');
+});
+
+it('opens the archive and the statistics from the menu tiles', () => {
+  const { screen, navigation } = renderHome();
+
+  fireEvent.press(screen.getByRole('button', { name: 'Archives' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Statistiques' }));
+
+  expect(navigation.navigate).toHaveBeenCalledWith('DailyArchive');
+  expect(navigation.navigate).toHaveBeenCalledWith('Stats');
+});
+
+describe('daily reminder setting', () => {
+  const originalOs = Platform.OS;
+
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOs });
+  });
+
+  it('asks for permission before turning the reminder on', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    const progress = createProgressContext(true);
+    mockedUseProgress.mockReturnValue(progress);
+    const { screen } = renderHome();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Configuration' }));
+    fireEvent.press(screen.getByRole('switch', { name: 'Rappel quotidien' }));
+
+    await waitFor(() => expect(progress.setReminder).toHaveBeenCalledWith(true));
+  });
+
+  it('explains when notifications are blocked', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValueOnce({
+      granted: false,
+      canAskAgain: false,
+    } as never);
+    const progress = createProgressContext(true);
+    mockedUseProgress.mockReturnValue(progress);
+    const { screen } = renderHome();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Configuration' }));
+    fireEvent.press(screen.getByRole('switch', { name: 'Rappel quotidien' }));
+
+    expect(await screen.findByText(/Les notifications sont bloquées/)).toBeTruthy();
+    expect(progress.setReminder).not.toHaveBeenCalled();
+  });
+
+  it('offers the reminder hours once it is on', () => {
+    const progress = createProgressContext(true);
+    progress.progress.settings.reminderEnabled = true;
+    mockedUseProgress.mockReturnValue(progress);
+    const { screen } = renderHome();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Configuration' }));
+    fireEvent.press(screen.getByRole('button', { name: '9 h' }));
+
+    expect(progress.setReminder).toHaveBeenCalledWith(true, 9);
+  });
 });

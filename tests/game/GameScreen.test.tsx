@@ -53,6 +53,11 @@ function createProgressContext() {
     setVibrationEnabled,
     setSoundEnabled,
     markTutorialSeen: jest.fn(async () => true),
+    saveArchiveDraft: jest.fn(async () => true),
+    completeArchive: jest.fn(async () => true),
+    getArchiveDraft: () => undefined,
+    getCampaignStars: () => undefined,
+    setReminder: jest.fn(async () => true),
   };
 }
 
@@ -92,8 +97,11 @@ it('ouvre la page de bilan après la victoire au défi quotidien', () => {
     state,
     analysis,
     dispatch: jest.fn(),
-    dailyStartedAtMs: Date.now(),
-    dailyCompletionDurationMs: null,
+    startedAtMs: Date.now(),
+    completionDurationMs: null,
+    hintUsed: false,
+    markHintUsed: jest.fn(),
+    campaignResult: null,
     isReady: true,
     canUndo: false,
     canRedo: false,
@@ -114,7 +122,7 @@ it('ouvre la page de bilan après la victoire au défi quotidien', () => {
   mockedUseGame.mockReturnValue({
     ...game,
     analysis: { ...analysis, isSolved: true },
-    dailyCompletionDurationMs: 2900,
+    completionDurationMs: 2900,
   });
   screen.rerender(<GameScreen {...props} />);
 
@@ -139,8 +147,11 @@ it('affiche le raisonnement de l’indice le plus évident', () => {
     state,
     analysis,
     dispatch: jest.fn(),
-    dailyStartedAtMs: Date.now(),
-    dailyCompletionDurationMs: null,
+    startedAtMs: Date.now(),
+    completionDurationMs: null,
+    hintUsed: false,
+    markHintUsed: jest.fn(),
+    campaignResult: null,
     isReady: true,
     canUndo: false,
     canRedo: false,
@@ -171,8 +182,11 @@ it('ouvre les règles et les mouvements depuis le bouton d’aide', () => {
     state,
     analysis,
     dispatch: jest.fn(),
-    dailyStartedAtMs: Date.now(),
-    dailyCompletionDurationMs: null,
+    startedAtMs: Date.now(),
+    completionDurationMs: null,
+    hintUsed: false,
+    markHintUsed: jest.fn(),
+    campaignResult: null,
     isReady: true,
     canUndo: false,
     canRedo: false,
@@ -205,8 +219,11 @@ it('ouvre les paramètres, modifie les préférences et réinitialise le niveau'
     state,
     analysis,
     dispatch,
-    dailyStartedAtMs: Date.now(),
-    dailyCompletionDurationMs: null,
+    startedAtMs: Date.now(),
+    completionDurationMs: null,
+    hintUsed: false,
+    markHintUsed: jest.fn(),
+    campaignResult: null,
     isReady: true,
     canUndo: false,
     canRedo: false,
@@ -240,4 +257,87 @@ it('ouvre les paramètres, modifie les préférences et réinitialise le niveau'
     expect.any(Array),
   );
   expect(dispatch).toHaveBeenCalledWith({ type: 'restart' });
+});
+
+it('shows the stars earned on a campaign level and what each one needs', () => {
+  const state = createGameState(puzzle);
+  const analysis = analyzeGrid(puzzle, state.grid);
+  const markHintUsed = jest.fn();
+  const game = {
+    state,
+    analysis,
+    dispatch: jest.fn(),
+    startedAtMs: Date.now(),
+    completionDurationMs: null,
+    hintUsed: false,
+    markHintUsed,
+    campaignResult: null,
+    isReady: true,
+    canUndo: false,
+    canRedo: false,
+    hasStorageError: null,
+  };
+  mockedUseGame.mockReturnValue(game);
+  const campaignRoute = {
+    key: 'Game',
+    name: 'Game',
+    params: { mode: 'campaign' as const, puzzleId: puzzle.id },
+  };
+  const props = { navigation: navigation as never, route: campaignRoute as never };
+  const screen = render(<GameScreen {...props} />);
+
+  // The campaign timer shows the target time of the third star (47 s on 3×3).
+  expect(screen.getByText('/ 00:47')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Indice' }));
+  expect(markHintUsed).toHaveBeenCalled();
+  expect(screen.getByText(/retire l’étoile « sans indice »/)).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Fermer l’indice' }));
+
+  mockedUseGame.mockReturnValue({
+    ...game,
+    analysis: { ...analysis, isSolved: true },
+    completionDurationMs: 30000,
+    campaignResult: { stars: 2, noHint: false, underTarget: true, targetMs: 47000 },
+  });
+  screen.rerender(<GameScreen {...props} />);
+  act(() => mockBoardProps.current.onTrainArrived?.());
+
+  expect(screen.getByLabelText('2 étoiles sur 3')).toBeTruthy();
+  expect(screen.getByText('Sans indice')).toBeTruthy();
+  expect(screen.getByText('En moins de 00:47')).toBeTruthy();
+  expect(screen.getByText('✗')).toBeTruthy();
+});
+
+it('returns archive wins to the archive instead of the daily summary', () => {
+  const state = createGameState(puzzle);
+  const analysis = analyzeGrid(puzzle, state.grid);
+  const game = {
+    state,
+    analysis: { ...analysis, isSolved: true },
+    dispatch: jest.fn(),
+    startedAtMs: Date.now(),
+    completionDurationMs: 65000,
+    hintUsed: false,
+    markHintUsed: jest.fn(),
+    campaignResult: null,
+    isReady: true,
+    canUndo: false,
+    canRedo: false,
+    hasStorageError: null,
+  };
+  mockedUseGame.mockReturnValue(game);
+  const archiveRoute = {
+    key: 'Game',
+    name: 'Game',
+    params: { mode: 'archive' as const, puzzleId: puzzle.id, date: '2025-02-02' },
+  };
+  const screen = render(
+    <GameScreen navigation={navigation as never} route={archiveRoute as never} />,
+  );
+  act(() => mockBoardProps.current.onTrainArrived?.());
+
+  expect(navigation.replace).not.toHaveBeenCalled();
+  expect(screen.getByText('Temps : 1 min 5 s')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Retour aux archives' }));
+  expect(navigation.navigate).toHaveBeenCalledWith('DailyArchive');
 });

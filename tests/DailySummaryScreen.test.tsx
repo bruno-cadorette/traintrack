@@ -49,12 +49,17 @@ beforeEach(() => {
     setVibrationEnabled: jest.fn(async () => true),
     setSoundEnabled: jest.fn(async () => true),
     markTutorialSeen: jest.fn(async () => true),
+    saveArchiveDraft: jest.fn(async () => true),
+    completeArchive: jest.fn(async () => true),
+    getArchiveDraft: () => undefined,
+    getCampaignStars: () => undefined,
+    setReminder: jest.fn(async () => true),
   });
   navigation.navigate.mockClear();
   navigation.replace.mockClear();
 });
 
-it('shows the daily result with the seven-day history, streak, and best time', () => {
+it('shows the daily result with the seven-day history, streak, and a new record', () => {
   const screen = render(
     <DailySummaryScreen
       navigation={navigation as never}
@@ -64,11 +69,29 @@ it('shows the daily result with the seven-day history, streak, and best time', (
 
   expect(screen.getByText('Chemin terminé')).toBeTruthy();
   expect(screen.getByText('7 DERNIERS JOURS')).toBeTruthy();
+  fireEvent(screen.getByTestId('week-tickets'), 'layout', {
+    nativeEvent: { layout: { height: 110, width: 330, x: 0, y: 0 } },
+  });
   expect(screen.getByText('SÉRIE ACTUELLE')).toBeTruthy();
   expect(screen.getByText('3')).toBeTruthy();
   expect(screen.getByText('jours')).toBeTruthy();
-  expect(screen.getAllByText('01:05')).toHaveLength(2);
-  expect(screen.getAllByText('✓')).toHaveLength(4);
+  expect(screen.getByText('01:05')).toBeTruthy();
+  expect(screen.getByText('NOUVEAU RECORD !')).toBeTruthy();
+  expect(screen.getAllByLabelText(/: Terminé$/)).toHaveLength(3);
+  expect(screen.getAllByLabelText(/: Non terminé$/)).toHaveLength(4);
+});
+
+it('shows the previous best when the run is not a record', () => {
+  const screen = render(
+    <DailySummaryScreen
+      navigation={navigation as never}
+      route={{ ...route, params: { ...route.params, durationMs: 80000 } } as never}
+    />,
+  );
+
+  expect(screen.getByText('01:20')).toBeTruthy();
+  expect(screen.getByText('Record : 01:10')).toBeTruthy();
+  expect(screen.queryByText('NOUVEAU RECORD !')).toBeNull();
 });
 
 it('shares the result and offers replay or return to the home screen', () => {

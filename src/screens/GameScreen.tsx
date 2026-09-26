@@ -37,6 +37,14 @@ import {
   IconButton,
 } from '../game/components/GameControls';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
+import {
+  getUnlockedZones,
+  getZoneIndexForPuzzle,
+  isCampaignPuzzleUnlocked,
+  ZONE_UNLOCK_THRESHOLD,
+} from '../game/campaignProgress';
+import { getCampaignTargetMs } from '../game/stars';
+import { StarRow } from '../components/Stars';
 import { playSound } from '../game/sounds';
 import { GameAction } from '../game/types';
 import { useGame } from '../game/useGame';
@@ -177,6 +185,10 @@ function GameContent({
   const [elapsedMs, setElapsedMs] = useState(0);
   const [solvedElapsedMs, setSolvedElapsedMs] = useState<number | null>(null);
   const dailySummaryNavigationRequestedRef = useRef(false);
+  // Zones open when the level loads, to celebrate the one this win unlocks.
+  const [initiallyUnlockedZones] = useState(() => getUnlockedZones(preferences.progress));
+  const isDateMode = mode === 'daily' || mode === 'archive';
+  const targetMs = mode === 'campaign' ? getCampaignTargetMs(puzzle) : null;
   const { height, width } = useWindowDimensions();
   const headerButtonSize = width < 380 ? 42 : 48;
   const headerGap = 6;
@@ -184,18 +196,18 @@ function GameContent({
   const gameContentWidth = Math.min(430, width - 32);
 
   useEffect(() => {
-    if (mode !== 'daily' || !game.isReady || game.analysis.isSolved) {
+    if (!game.isReady || game.analysis.isSolved) {
       return;
     }
 
-    const startedAtMs = game.dailyStartedAtMs ?? Date.now();
+    const startedAtMs = game.startedAtMs ?? Date.now();
     const updateElapsed = () => {
       setElapsedMs(Math.max(0, Date.now() - startedAtMs));
     };
     updateElapsed();
     const interval = setInterval(updateElapsed, 1000);
     return () => clearInterval(interval);
-  }, [game.analysis.isSolved, game.dailyStartedAtMs, game.isReady, mode]);
+  }, [game.analysis.isSolved, game.startedAtMs, game.isReady, mode]);
 
   useEffect(() => {
     if (!game.analysis.isSolved) {
@@ -209,7 +221,7 @@ function GameContent({
 
     if (mode === 'daily' && date) {
       if (
-        game.dailyCompletionDurationMs === null ||
+        game.completionDurationMs === null ||
         dailySummaryNavigationRequestedRef.current
       ) {
         return;
@@ -218,26 +230,23 @@ function GameContent({
       navigation.replace('DailySummary', {
         date,
         puzzleId: puzzle.id,
-        durationMs: game.dailyCompletionDurationMs,
+        durationMs: game.completionDurationMs,
       });
       return;
     }
 
-    if (mode === 'daily') {
-      const finishedAtMs = Date.now();
-      const startedAtMs = game.dailyStartedAtMs ?? finishedAtMs;
-      const durationMs =
-        game.dailyCompletionDurationMs ??
-        Math.max(0, finishedAtMs - startedAtMs);
-      setElapsedMs(durationMs);
-      setSolvedElapsedMs(durationMs);
-    }
+    const finishedAtMs = Date.now();
+    const durationMs =
+      game.completionDurationMs ??
+      Math.max(0, finishedAtMs - (game.startedAtMs ?? finishedAtMs));
+    setElapsedMs(durationMs);
+    setSolvedElapsedMs(durationMs);
     setShowResult(true);
   }, [
     date,
     game.analysis.isSolved,
-    game.dailyCompletionDurationMs,
-    game.dailyStartedAtMs,
+    game.completionDurationMs,
+    game.startedAtMs,
     mode,
     navigation,
     puzzle.id,
@@ -248,10 +257,22 @@ function GameContent({
   const resultElapsedMs = solvedElapsedMs ?? elapsedMs;
   const formattedResultDuration = formatDuration(resultElapsedMs, language);
   const nextPuzzleId = mode === 'campaign' ? getNextCampaignPuzzleId(puzzle.id) : undefined;
+  const nextUnlocked =
+    nextPuzzleId !== undefined && isCampaignPuzzleUnlocked(preferences.progress, nextPuzzleId);
+  const levelZone = getZoneIndexForPuzzle(puzzle.id);
+  const unlockedZones = getUnlockedZones(preferences.progress);
+  const newlyUnlockedZone =
+    mode === 'campaign' &&
+    levelZone >= 0 &&
+    unlockedZones[levelZone + 1] === true &&
+    initiallyUnlockedZones[levelZone + 1] !== true
+      ? levelZone + 1
+      : null;
+  const campaignResult = game.campaignResult;
   const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id as (typeof CAMPAIGN_PUZZLE_IDS)[number]) + 1;
   // Campaign levels take the look of their map zone; the daily puzzle's look follows the date.
   const zoneIndex =
-    mode === 'daily'
+    isDateMode
       ? dailySceneryIndex(date ?? '')
       : campaignLevel > 0
         ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
@@ -259,8 +280,8 @@ function GameContent({
   const zone = ZONE_THEMES[zoneIndex]!;
   const accent = { face: zone.banner, edge: zone.bannerDark };
   const subtitle =
-    mode === 'daily'
-      ? `${puzzle.rows}×${puzzle.columns} · ${t(language, 'dailyPuzzle')}`
+    isDateMode
+      ? `${puzzle.rows}×${puzzle.columns} · ${t(language, mode === 'archive' ? 'archiveTitle' : 'dailyPuzzle')}`
       : `${puzzle.rows}×${puzzle.columns} · ${t(language, ZONE_NAME_KEYS[zoneIndex]!)}`;
 
   const confirmRestart = () => {
@@ -320,7 +341,7 @@ function GameContent({
             >
               <View style={[styles.titleRibbon, { backgroundColor: accent.face }]}>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={styles.gameTitle}>
-                  {mode === 'daily'
+                  {isDateMode
                     ? date
                     : t(language, 'levelTitle', { level: campaignLevel })}
                 </Text>
@@ -353,7 +374,7 @@ function GameContent({
             </View>
           </View>
 
-          {mode === 'daily' ? (
+          {game.startedAtMs !== null ? (
             <View
               accessible
               accessibilityLabel={t(language, 'elapsedTimeAccessibility', {
@@ -373,6 +394,19 @@ function GameContent({
               </Svg>
               <Text style={styles.dailyTimerLabel}>{t(language, 'time')}</Text>
               <Text style={styles.dailyTimerValue}>{formatTimer(elapsedMs)}</Text>
+              {targetMs !== null ? (
+                <Text
+                  accessibilityLabel={t(language, 'targetTimeAccessibility', {
+                    time: formatTimer(targetMs),
+                  })}
+                  style={[
+                    styles.dailyTimerTarget,
+                    elapsedMs > targetMs ? styles.dailyTimerTargetMissed : undefined,
+                  ]}
+                >
+                  {`/ ${formatTimer(targetMs)}`}
+                </Text>
+              ) : null}
             </View>
           ) : null}
 
@@ -401,6 +435,7 @@ function GameContent({
             onAction={send}
             onHint={() => {
               playSound('hint', soundEnabled);
+              game.markHintUsed();
               setActiveHint(getMostObviousHint(puzzle, game.state.grid, language));
             }}
             railShape={game.state.railShape}
@@ -587,6 +622,7 @@ function GameContent({
         <HintDialog
           hint={activeHint}
           language={language}
+          note={mode === 'campaign' ? t(language, 'hintStarNote') : undefined}
           onClose={() => setActiveHint(null)}
         />
 
@@ -600,27 +636,90 @@ function GameContent({
           <View style={styles.modalBackdrop}>
             <ChunkyCard style={styles.compactDialog}>
               <View style={styles.dialogHeader}>
-                <Medallion color={c.statusDone}>
-                  <Text style={styles.resultBadgeCheck}>✓</Text>
-                </Medallion>
+                {campaignResult ? (
+                  <View
+                    accessibilityLabel={t(language, 'starsEarned', {
+                      stars: campaignResult.stars,
+                    })}
+                    accessible
+                  >
+                    <StarRow arc count={campaignResult.stars} size={44} />
+                  </View>
+                ) : (
+                  <Medallion color={c.statusDone}>
+                    <Text style={styles.resultBadgeCheck}>✓</Text>
+                  </Medallion>
+                )}
                 <View style={[styles.resultRibbon, { backgroundColor: accent.face }]}>
                   <Text style={styles.resultEyebrow}>{t(language, 'resultEyebrow')}</Text>
                 </View>
                 <Text style={styles.dialogTitle}>{t(language, 'resultTitle')}</Text>
               </View>
+              {campaignResult && targetMs !== null ? (
+                <View style={styles.starCriteria}>
+                  {[
+                    { met: true, label: t(language, 'starFinished') },
+                    { met: campaignResult.noHint, label: t(language, 'starNoHint') },
+                    {
+                      met: campaignResult.underTarget,
+                      label: t(language, 'starUnderTarget', { time: formatTimer(targetMs) }),
+                    },
+                  ].map(({ label, met }) => (
+                    <View key={label} style={styles.starCriterion}>
+                      <Text
+                        style={[styles.starCriterionMark, met ? styles.starCriterionMet : undefined]}
+                      >
+                        {met ? '✓' : '✗'}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.starCriterionText,
+                          met ? undefined : styles.starCriterionMissed,
+                        ]}
+                      >
+                        {label}
+                      </Text>
+                    </View>
+                  ))}
+                  <Text style={styles.starCriterionTime}>
+                    {t(language, 'timePrefix', { duration: formattedResultDuration })}
+                  </Text>
+                </View>
+              ) : null}
+              {newlyUnlockedZone !== null ? (
+                <View
+                  style={[
+                    styles.unlockBanner,
+                    { backgroundColor: ZONE_THEMES[newlyUnlockedZone]!.banner },
+                  ]}
+                >
+                  <Text style={styles.unlockText}>
+                    {t(language, 'zoneUnlocked', {
+                      zone: t(language, ZONE_NAME_KEYS[newlyUnlockedZone]!),
+                    })}
+                  </Text>
+                </View>
+              ) : null}
               <Text style={styles.dialogText}>
                 {mode === 'daily'
                   ? t(language, 'dailyResult')
-                  : nextPuzzleId
-                    ? t(language, 'nextCampaignResult')
-                    : t(language, 'campaignFinishedResult')}
+                  : mode === 'archive'
+                    ? t(language, 'archiveResult')
+                    : !nextPuzzleId
+                      ? t(language, 'campaignFinishedResult')
+                      : nextUnlocked
+                        ? t(language, 'nextCampaignResult')
+                        : t(language, 'zoneLockedHint', {
+                            count: ZONE_UNLOCK_THRESHOLD,
+                            zone: t(language, ZONE_NAME_KEYS[levelZone]!),
+                          })}
               </Text>
-              {mode === 'daily' ? (
+              {isDateMode ? (
                 <Text style={styles.resultTime}>
                   {t(language, 'timePrefix', { duration: formattedResultDuration })}
                 </Text>
               ) : null}
-              {mode === 'campaign' && nextPuzzleId ? (
+              {mode === 'campaign' && nextPuzzleId && nextUnlocked ? (
                 <GameButton
                   label={t(language, 'nextLevel')}
                   onPress={() => {
@@ -647,19 +746,23 @@ function GameContent({
                 label={
                   mode === 'daily'
                     ? t(language, 'backToMenu')
-                    : t(language, 'returnToCampaign')
+                    : mode === 'archive'
+                      ? t(language, 'backToArchive')
+                      : t(language, 'returnToCampaign')
                 }
                 onPress={() => {
                   setShowResult(false);
                   if (mode === 'daily') {
                     navigation.navigate('Home');
+                  } else if (mode === 'archive') {
+                    navigation.navigate('DailyArchive');
                   } else {
                     navigation.navigate('Campaign');
                   }
                 }}
                 variant="secondary"
               />
-              {mode === 'daily' ? (
+              {isDateMode ? (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
@@ -814,6 +917,73 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 1,
     opacity: 0.7,
+  },
+  dailyTimerTarget: {
+    color: c.outline,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '900',
+    opacity: 0.55,
+  },
+  dailyTimerTargetMissed: {
+    color: c.trainRed,
+    opacity: 1,
+    textDecorationLine: 'line-through',
+  },
+  starCriteria: {
+    backgroundColor: c.white,
+    borderColor: c.settingsEdge,
+    borderRadius: 16,
+    borderWidth: 2,
+    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  starCriterion: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  starCriterionMark: {
+    color: c.trainRed,
+    fontSize: 16,
+    fontWeight: '900',
+    width: 16,
+  },
+  starCriterionMet: {
+    color: c.statusDone,
+  },
+  starCriterionText: {
+    color: c.outline,
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  starCriterionMissed: {
+    opacity: 0.55,
+  },
+  starCriterionTime: {
+    color: c.dailyEdge,
+    fontSize: 13,
+    fontWeight: '900',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  unlockBanner: {
+    borderColor: c.outline,
+    borderRadius: 12,
+    borderWidth: 2.5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  unlockText: {
+    color: c.white,
+    fontSize: 15,
+    fontWeight: '900',
+    textAlign: 'center',
+    textShadowColor: c.outline,
+    textShadowOffset: { height: 1.5, width: 0 },
+    textShadowRadius: 0,
   },
   dailyTimerValue: {
     color: c.outline,

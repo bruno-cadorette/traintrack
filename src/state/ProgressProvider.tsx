@@ -15,19 +15,27 @@ import {
   DailyDraft,
   ProgressDocument,
   SavedDraft,
+  StarCount,
   createEmptyProgress,
   loadProgress,
   saveProgress,
 } from '../storage/progressStorage';
 import { Grid } from '../game/types';
 import { updateDailyBestTime } from '../game/dailyProgress';
+import { bestStars } from '../game/stars';
+
+export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
 
 type ProgressContextValue = {
   progress: ProgressDocument;
   isLoading: boolean;
   storageError: string | null;
-  saveCampaignDraft: (puzzleId: string, grid: Grid) => Promise<boolean>;
-  completeCampaign: (puzzleId: string) => Promise<boolean>;
+  saveCampaignDraft: (
+    puzzleId: string,
+    grid: Grid,
+    meta?: CampaignDraftMeta,
+  ) => Promise<boolean>;
+  completeCampaign: (puzzleId: string, stars?: StarCount) => Promise<boolean>;
   prepareDailySession: (date: string, puzzleId: string) => Promise<boolean>;
   saveDailyDraft: (
     date: string,
@@ -40,6 +48,19 @@ type ProgressContextValue = {
     puzzleId: string,
     durationMs: number,
   ) => Promise<boolean>;
+  saveArchiveDraft: (
+    date: string,
+    puzzleId: string,
+    grid: Grid,
+    startedAtMs: number,
+  ) => Promise<boolean>;
+  completeArchive: (
+    date: string,
+    puzzleId: string,
+    durationMs: number,
+  ) => Promise<boolean>;
+  getArchiveDraft: (date: string, puzzleId: string) => DailyDraft | undefined;
+  getCampaignStars: (puzzleId: string) => StarCount | undefined;
   getCampaignDraft: (puzzleId: string) => SavedDraft | undefined;
   getDailyDraft: (date: string, puzzleId: string) => DailyDraft | undefined;
   isCampaignCompleted: (puzzleId: string) => boolean;
@@ -48,6 +69,7 @@ type ProgressContextValue = {
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
+  setReminder: (enabled: boolean, hour?: number) => Promise<boolean>;
 };
 
 const ProgressContext = createContext<ProgressContextValue | undefined>(undefined);
@@ -112,13 +134,13 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   );
 
   const saveCampaignDraft = useCallback(
-    async (puzzleId: string, grid: Grid) => {
+    async (puzzleId: string, grid: Grid, meta: CampaignDraftMeta = {}) => {
       const current = progressRef.current;
       const next: ProgressDocument = {
         ...current,
         campaignDrafts: {
           ...current.campaignDrafts,
-          [puzzleId]: { puzzleId, grid },
+          [puzzleId]: { puzzleId, grid, ...meta },
         },
       };
       return await commit(next);
@@ -127,7 +149,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   );
 
   const completeCampaign = useCallback(
-    async (puzzleId: string) => {
+    async (puzzleId: string, stars: StarCount = 1) => {
       const current = progressRef.current;
       const campaignDrafts = { ...current.campaignDrafts };
       delete campaignDrafts[puzzleId];
@@ -135,6 +157,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
         ...current,
         completedCampaignIds: addUnique(current.completedCampaignIds, puzzleId),
         campaignDrafts,
+        campaignStars: {
+          ...current.campaignStars,
+          [puzzleId]: bestStars(current.campaignStars[puzzleId], stars),
+        },
       };
       return await commit(next);
     },
@@ -184,6 +210,53 @@ export function ProgressProvider({ children }: PropsWithChildren) {
         ),
       };
       return await commit(next);
+    },
+    [commit],
+  );
+
+  const saveArchiveDraft = useCallback(
+    async (date: string, puzzleId: string, grid: Grid, startedAtMs: number) => {
+      const current = progressRef.current;
+      return await commit({
+        ...current,
+        archiveDraft: { date, puzzleId, grid, startedAtMs },
+      });
+    },
+    [commit],
+  );
+
+  const completeArchive = useCallback(
+    async (date: string, puzzleId: string, durationMs: number) => {
+      const current = progressRef.current;
+      const archiveDraft =
+        current.archiveDraft?.date === date && current.archiveDraft.puzzleId === puzzleId
+          ? null
+          : current.archiveDraft;
+      return await commit({
+        ...current,
+        archiveDraft,
+        archiveBestTimes: updateDailyBestTime(current.archiveBestTimes, date, durationMs),
+      });
+    },
+    [commit],
+  );
+
+  const setReminder = useCallback(
+    async (enabled: boolean, hour?: number) => {
+      const current = progressRef.current;
+      const reminderHour = hour ?? current.settings.reminderHour;
+      if (
+        current.settings.reminderEnabled === enabled &&
+        current.settings.reminderHour === reminderHour
+      ) {
+        return true;
+      }
+      const settings: AppSettings = {
+        ...current.settings,
+        reminderEnabled: enabled,
+        reminderHour,
+      };
+      return await commit({ ...current, settings });
     },
     [commit],
   );
@@ -250,6 +323,16 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       prepareDailySession,
       saveDailyDraft,
       completeDaily,
+      saveArchiveDraft,
+      completeArchive,
+      getArchiveDraft: (date, puzzleId) =>
+        progress.archiveDraft?.date === date && progress.archiveDraft.puzzleId === puzzleId
+          ? progress.archiveDraft
+          : undefined,
+      getCampaignStars: (puzzleId) =>
+        progress.completedCampaignIds.includes(puzzleId)
+          ? progress.campaignStars[puzzleId] ?? 1
+          : undefined,
       getCampaignDraft: (puzzleId) => progress.campaignDrafts[puzzleId],
       getDailyDraft: (date, puzzleId) =>
         progress.dailyDraft?.date === date && progress.dailyDraft.puzzleId === puzzleId
@@ -262,8 +345,12 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setVibrationEnabled,
       setSoundEnabled,
       markTutorialSeen,
+      setReminder,
     }),
     [
+      completeArchive,
+      saveArchiveDraft,
+      setReminder,
       completeCampaign,
       completeDaily,
       isLoading,

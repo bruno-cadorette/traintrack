@@ -5,6 +5,7 @@ import {
   AppStateStatus,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -21,7 +22,10 @@ import {
   GameLogo,
   MenuButton,
   MenuIcon,
+  MenuTile,
 } from '../components/GameMenu';
+import { remindersSupported, requestReminderPermission } from '../app/reminders';
+import { REMINDER_HOURS } from '../storage/progressStorage';
 import { RailStage, SkyBackdrop } from '../components/HomeScene';
 import { useReduceMotion } from '../components/menuMotion';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
@@ -149,6 +153,11 @@ function HomeSettingsModal({
   language,
   onClose,
   onReplayTutorial,
+  onSelectReminderHour,
+  onToggleReminder,
+  reminderEnabled,
+  reminderHour,
+  reminderMessage,
   setLanguage,
   setSoundEnabled,
   setVibrationEnabled,
@@ -159,6 +168,11 @@ function HomeSettingsModal({
   language: AppLanguage;
   onClose: () => void;
   onReplayTutorial: () => void;
+  onSelectReminderHour: (hour: number) => void;
+  onToggleReminder: () => void;
+  reminderEnabled: boolean;
+  reminderHour: number;
+  reminderMessage: string | null;
   setLanguage: (language: AppLanguage) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
@@ -166,6 +180,7 @@ function HomeSettingsModal({
   vibrationEnabled: boolean;
   visible: boolean;
 }) {
+  const { height } = useWindowDimensions();
   return (
     <Modal
       accessibilityViewIsModal
@@ -180,96 +195,154 @@ function HomeSettingsModal({
           onPress={onClose}
           style={StyleSheet.absoluteFill}
         />
-        <View style={styles.dialog}>
+        <View style={[styles.dialog, { maxHeight: height * 0.9 }]}>
           <ChunkyFrame
             depth={8}
             edge={c.settingsEdge}
             face={c.settingsFace}
+            frameStyle={styles.shrink}
             pressed={false}
             radius={26}
-            style={styles.dialogFace}
+            style={[styles.dialogFace, styles.shrink]}
           >
-            <View style={styles.dialogHeader}>
-              <View style={styles.dialogMedallion}>
-                <MenuIcon kind="settings" size={34} />
+            <ScrollView
+              contentContainerStyle={styles.dialogScrollContent}
+              showsVerticalScrollIndicator={false}
+              style={styles.shrink}
+            >
+              <View style={styles.dialogHeader}>
+                <View style={styles.dialogMedallion}>
+                  <MenuIcon kind="settings" size={34} />
+                </View>
+                <View style={styles.dialogHeaderCopy}>
+                  <Text style={styles.dialogTitle}>{t(language, 'settingsTitle')}</Text>
+                  <Text style={styles.dialogSubtitle}>
+                    {t(language, 'homeSettingsDescription')}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.dialogHeaderCopy}>
-                <Text style={styles.dialogTitle}>{t(language, 'settingsTitle')}</Text>
-                <Text style={styles.dialogSubtitle}>
-                  {t(language, 'homeSettingsDescription')}
-                </Text>
-              </View>
-            </View>
 
-            <View style={styles.dialogSection}>
-              <Text style={styles.dialogLabel}>{t(language, 'language')}</Text>
-              <View style={styles.languageOptions}>
-                {(['fr', 'en'] as const).map((option) => {
-                  const label = t(
-                    language,
-                    option === 'fr' ? 'languageFrench' : 'languageEnglish',
-                  );
-                  const selected = language === option;
+              <View style={styles.dialogSection}>
+                <Text style={styles.dialogLabel}>{t(language, 'language')}</Text>
+                <View style={styles.languageOptions}>
+                  {(['fr', 'en'] as const).map((option) => {
+                    const label = t(
+                      language,
+                      option === 'fr' ? 'languageFrench' : 'languageEnglish',
+                    );
+                    const selected = language === option;
 
-                  return (
-                    <Pressable
-                      accessibilityLabel={label}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      key={option}
-                      onPress={() => void setLanguage(option)}
-                      style={styles.languageOption}
-                    >
-                      {({ pressed }) => (
-                        <ChunkyFrame
-                          depth={5}
-                          edge={selected ? c.dailyEdge : c.settingsEdge}
-                          face={selected ? c.dailyFace : c.white}
-                          pressed={pressed || selected}
-                          radius={14}
-                          style={styles.languageOptionFace}
-                        >
-                          <Text
-                            style={[
-                              styles.languageOptionText,
-                              selected ? styles.languageOptionTextSelected : undefined,
-                            ]}
+                    return (
+                      <Pressable
+                        accessibilityLabel={label}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        key={option}
+                        onPress={() => void setLanguage(option)}
+                        style={styles.languageOption}
+                      >
+                        {({ pressed }) => (
+                          <ChunkyFrame
+                            depth={5}
+                            edge={selected ? c.dailyEdge : c.settingsEdge}
+                            face={selected ? c.dailyFace : c.white}
+                            pressed={pressed || selected}
+                            radius={14}
+                            style={styles.languageOptionFace}
                           >
-                            {label}
-                          </Text>
-                        </ChunkyFrame>
-                      )}
-                    </Pressable>
-                  );
-                })}
+                            <Text
+                              style={[
+                                styles.languageOptionText,
+                                selected ? styles.languageOptionTextSelected : undefined,
+                              ]}
+                            >
+                              {label}
+                            </Text>
+                          </ChunkyFrame>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
 
-            <SettingSwitch
-              description={t(language, 'soundDescription')}
-              enabled={soundEnabled}
-              label={t(language, 'sound')}
-              language={language}
-              onToggle={() => {
-                void setSoundEnabled(!soundEnabled);
-                // Enabling plays a click so the player hears what they turned on.
-                playSound('tap', !soundEnabled);
-              }}
-            />
+              <SettingSwitch
+                description={t(language, 'soundDescription')}
+                enabled={soundEnabled}
+                label={t(language, 'sound')}
+                language={language}
+                onToggle={() => {
+                  void setSoundEnabled(!soundEnabled);
+                  // Enabling plays a click so the player hears what they turned on.
+                  playSound('tap', !soundEnabled);
+                }}
+              />
 
-            <SettingSwitch
-              description={t(language, 'vibrationDescription')}
-              enabled={vibrationEnabled}
-              label={t(language, 'vibration')}
-              language={language}
-              onToggle={() => void setVibrationEnabled(!vibrationEnabled)}
-            />
+              <SettingSwitch
+                description={t(language, 'vibrationDescription')}
+                enabled={vibrationEnabled}
+                label={t(language, 'vibration')}
+                language={language}
+                onToggle={() => void setVibrationEnabled(!vibrationEnabled)}
+              />
 
-            <GameButton
-              label={t(language, 'tutorialReplay')}
-              onPress={onReplayTutorial}
-              variant="secondary"
-            />
+              <View style={styles.reminderGroup}>
+                <SettingSwitch
+                  description={t(language, 'reminderDescription')}
+                  enabled={reminderEnabled}
+                  label={t(language, 'reminder')}
+                  language={language}
+                  onToggle={onToggleReminder}
+                />
+                {reminderEnabled ? (
+                  <View style={styles.languageOptions}>
+                    {REMINDER_HOURS.map((hour) => {
+                      const selected = hour === reminderHour;
+                      const label = t(language, 'reminderHour', { hour });
+                      return (
+                        <Pressable
+                          accessibilityLabel={label}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          key={hour}
+                          onPress={() => onSelectReminderHour(hour)}
+                          style={styles.languageOption}
+                        >
+                          {({ pressed }) => (
+                            <ChunkyFrame
+                              depth={4}
+                              edge={selected ? c.dailyEdge : c.settingsEdge}
+                              face={selected ? c.dailyFace : c.white}
+                              pressed={pressed || selected}
+                              radius={12}
+                              style={styles.hourOptionFace}
+                            >
+                              <Text
+                                style={[
+                                  styles.languageOptionText,
+                                  selected ? styles.languageOptionTextSelected : undefined,
+                                ]}
+                              >
+                                {label}
+                              </Text>
+                            </ChunkyFrame>
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+                {reminderMessage ? (
+                  <Text style={styles.reminderMessage}>{reminderMessage}</Text>
+                ) : null}
+              </View>
+
+              <GameButton
+                label={t(language, 'tutorialReplay')}
+                onPress={onReplayTutorial}
+                variant="secondary"
+              />
+            </ScrollView>
 
             <Pressable
               accessibilityLabel={t(language, 'closeSettings')}
@@ -304,6 +377,24 @@ export function HomeScreen({ navigation }: Props) {
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const [stageHeight, setStageHeight] = useState(220);
   const [showSettings, setShowSettings] = useState(false);
+  const [reminderMessage, setReminderMessage] = useState<string | null>(null);
+  const toggleReminder = async () => {
+    if (progress.progress.settings.reminderEnabled) {
+      setReminderMessage(null);
+      await progress.setReminder(false);
+      return;
+    }
+    if (!remindersSupported()) {
+      setReminderMessage(t(language, 'reminderUnavailable'));
+      return;
+    }
+    if (!(await requestReminderPermission())) {
+      setReminderMessage(t(language, 'reminderDenied'));
+      return;
+    }
+    setReminderMessage(null);
+    await progress.setReminder(true);
+  };
   const currentDailyBestTime = progress.progress.dailyBestTimes[daily.date];
   const dailyDone =
     progress.isDailyCompleted(daily.date) && currentDailyBestTime !== undefined;
@@ -403,18 +494,36 @@ export function HomeScreen({ navigation }: Props) {
             title={t(language, 'dailyPuzzle')}
           />
 
-          <MenuButton
-            accessibilityHint={t(language, 'homeSettingsDescription')}
-            accessibilityLabel={t(language, 'settings')}
-            darkText
-            edge={c.settingsEdge}
-            face={c.settingsFace}
-            icon="settings"
-            onPress={() => setShowSettings(true)}
-            size="small"
-            subtitle={t(language, 'homeSettingsDescription')}
-            title={t(language, 'settings')}
-          />
+          <View style={styles.tiles}>
+            <MenuTile
+              accessibilityHint={t(language, 'archiveSubtitle')}
+              edge={c.dailyEdge}
+              face={c.white}
+              icon="archive"
+              label={t(language, 'archiveTitle')}
+              onPress={() => navigation.navigate('DailyArchive')}
+            />
+            <MenuTile
+              accessibilityHint={t(language, 'statsSubtitle')}
+              edge={c.statusDone}
+              face={c.white}
+              icon="stats"
+              label={t(language, 'statsTitle')}
+              onPress={() => navigation.navigate('Stats')}
+            />
+            <MenuTile
+              accessibilityHint={t(language, 'homeSettingsDescription')}
+              accessibilityLabel={t(language, 'settings')}
+              edge={c.settingsEdge}
+              face={c.white}
+              icon="settings"
+              label={t(language, 'settingsTitle')}
+              onPress={() => {
+                setReminderMessage(null);
+                setShowSettings(true);
+              }}
+            />
+          </View>
 
           {progress.storageError ? (
             <Text style={styles.storageWarning}>
@@ -427,6 +536,11 @@ export function HomeScreen({ navigation }: Props) {
       <HomeSettingsModal
         language={language}
         onClose={() => setShowSettings(false)}
+        onSelectReminderHour={(hour) => void progress.setReminder(true, hour)}
+        onToggleReminder={() => void toggleReminder()}
+        reminderEnabled={progress.progress.settings.reminderEnabled}
+        reminderHour={progress.progress.settings.reminderHour}
+        reminderMessage={reminderMessage}
         onReplayTutorial={() => {
           setShowSettings(false);
           navigation.navigate('Tutorial');
@@ -470,6 +584,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     width: '100%',
+  },
+  tiles: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  shrink: {
+    flexShrink: 1,
+    minHeight: 0,
+  },
+  dialogScrollContent: {
+    gap: 14,
+  },
+  reminderGroup: {
+    gap: 8,
+  },
+  hourOptionFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 36,
+  },
+  reminderMessage: {
+    color: c.trainRedDark,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 17,
+    textAlign: 'center',
   },
   storageWarning: {
     backgroundColor: c.white,

@@ -11,7 +11,14 @@ export const PROGRESS_VERSION = 2 as const;
 export type SavedDraft = {
   puzzleId: string;
   grid: Grid;
+  /** Campaign only: play time so far and whether a hint was shown, for the stars. */
+  elapsedMs?: number;
+  hintUsed?: boolean;
 };
+
+export type StarCount = 1 | 2 | 3;
+
+export const REMINDER_HOURS = [9, 12, 18, 20] as const;
 
 export type DailyDraft = SavedDraft & {
   date: string;
@@ -28,18 +35,28 @@ export type ProgressDocument = {
   dailyBestTimes: Record<string, number>;
   /** Set once the tutorial has been opened, so it only starts by itself on first launch. */
   tutorialSeen: boolean;
+  /** Best star count per completed campaign level. */
+  campaignStars: Record<string, StarCount>;
+  /** Past daily puzzles replayed from the archive, kept apart so they never touch the streak. */
+  archiveDraft: DailyDraft | null;
+  archiveBestTimes: Record<string, number>;
 };
 
 export type AppSettings = {
   language: AppLanguage;
   vibrationEnabled: boolean;
   soundEnabled: boolean;
+  reminderEnabled: boolean;
+  /** Local hour of the daily reminder, one of REMINDER_HOURS. */
+  reminderHour: number;
 };
 
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
   language: DEFAULT_LANGUAGE,
   vibrationEnabled: true,
   soundEnabled: true,
+  reminderEnabled: false,
+  reminderHour: 18,
 };
 
 export type StorageLike = Pick<
@@ -64,6 +81,9 @@ export function createEmptyProgress(): ProgressDocument {
     completedDaily: {},
     dailyBestTimes: {},
     tutorialSeen: false,
+    campaignStars: {},
+    archiveDraft: null,
+    archiveBestTimes: {},
   };
 }
 
@@ -109,12 +129,24 @@ function parseGrid(value: unknown): Grid | null {
   });
 }
 
+function isDuration(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
 function parseDraft(value: unknown): SavedDraft | null {
   if (!isRecord(value) || typeof value.puzzleId !== 'string') {
     return null;
   }
   const grid = parseGrid(value.grid);
-  return grid ? { puzzleId: value.puzzleId, grid } : null;
+  if (!grid) {
+    return null;
+  }
+  return {
+    puzzleId: value.puzzleId,
+    grid,
+    ...(isDuration(value.elapsedMs) ? { elapsedMs: value.elapsedMs } : {}),
+    ...(value.hintUsed === true ? { hintUsed: true } : {}),
+  };
 }
 
 function parseDailyDraft(value: unknown): DailyDraft | null {
@@ -149,6 +181,36 @@ function parseCompletedIds(value: unknown): string[] {
   );
 }
 
+export function isReminderHour(value: unknown): value is number {
+  return (REMINDER_HOURS as readonly unknown[]).includes(value);
+}
+
+function parseCampaignStars(value: unknown): Record<string, StarCount> {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const result: Record<string, StarCount> = {};
+  for (const [puzzleId, stars] of Object.entries(value)) {
+    if (stars === 1 || stars === 2 || stars === 3) {
+      result[puzzleId] = stars;
+    }
+  }
+  return result;
+}
+
+function parseArchiveBestTimes(value: unknown): Record<string, number> {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const result: Record<string, number> = {};
+  for (const [date, durationMs] of Object.entries(value)) {
+    if (isDateKey(date) && isDuration(durationMs)) {
+      result[date] = durationMs;
+    }
+  }
+  return result;
+}
+
 function parseAppSettings(value: unknown): {
   settings: AppSettings;
   recovered: boolean;
@@ -162,6 +224,10 @@ function parseAppSettings(value: unknown): {
   // Saves made before sound effects existed simply get the default.
   const hasValidSound =
     value.soundEnabled === undefined || typeof value.soundEnabled === 'boolean';
+  // Saves made before reminders existed simply get the defaults.
+  const hasValidReminder =
+    (value.reminderEnabled === undefined || typeof value.reminderEnabled === 'boolean') &&
+    (value.reminderHour === undefined || isReminderHour(value.reminderHour));
   return {
     settings: {
       language:
@@ -176,8 +242,15 @@ function parseAppSettings(value: unknown): {
       soundEnabled: typeof value.soundEnabled === 'boolean'
         ? value.soundEnabled
         : DEFAULT_APP_SETTINGS.soundEnabled,
+      reminderEnabled: typeof value.reminderEnabled === 'boolean'
+        ? value.reminderEnabled
+        : DEFAULT_APP_SETTINGS.reminderEnabled,
+      reminderHour: isReminderHour(value.reminderHour)
+        ? value.reminderHour
+        : DEFAULT_APP_SETTINGS.reminderHour,
     },
-    recovered: !hasValidLanguage || !hasValidVibration || !hasValidSound,
+    recovered:
+      !hasValidLanguage || !hasValidVibration || !hasValidSound || !hasValidReminder,
   };
 }
 
@@ -291,6 +364,10 @@ export function parseProgress(value: unknown): {
       // Saves from before the tutorial existed belong to players who already know the game.
       tutorialSeen:
         typeof value.tutorialSeen === 'boolean' ? value.tutorialSeen : true,
+      // Fields added after version 2 shipped: older saves start them empty.
+      campaignStars: parseCampaignStars(value.campaignStars),
+      archiveDraft: value.archiveDraft ? parseDailyDraft(value.archiveDraft) : null,
+      archiveBestTimes: parseArchiveBestTimes(value.archiveBestTimes),
     },
     recovered,
     ...(recovered

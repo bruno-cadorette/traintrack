@@ -45,6 +45,11 @@ beforeEach(() => {
     setVibrationEnabled: jest.fn(async () => true),
     setSoundEnabled: jest.fn(async () => true),
     markTutorialSeen: jest.fn(async () => true),
+    saveArchiveDraft: jest.fn(async () => true),
+    completeArchive: jest.fn(async () => true),
+    getArchiveDraft: () => undefined,
+    getCampaignStars: () => undefined,
+    setReminder: jest.fn(async () => true),
   });
 });
 
@@ -150,6 +155,11 @@ describe('useGame', () => {
       setVibrationEnabled: jest.fn(async () => true),
       setSoundEnabled: jest.fn(async () => true),
       markTutorialSeen: jest.fn(async () => true),
+      saveArchiveDraft: jest.fn(async () => true),
+      completeArchive: jest.fn(async () => true),
+      getArchiveDraft: () => undefined,
+      getCampaignStars: () => undefined,
+      setReminder: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
@@ -186,12 +196,17 @@ describe('useGame', () => {
       setVibrationEnabled: jest.fn(async () => true),
       setSoundEnabled: jest.fn(async () => true),
       markTutorialSeen: jest.fn(async () => true),
+      saveArchiveDraft: jest.fn(async () => true),
+      completeArchive: jest.fn(async () => true),
+      getArchiveDraft: () => undefined,
+      getCampaignStars: () => undefined,
+      setReminder: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
-    expect(result.current.dailyStartedAtMs).toBe(startedAtMs);
+    expect(result.current.startedAtMs).toBe(startedAtMs);
 
     act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
 
@@ -224,6 +239,11 @@ describe('useGame', () => {
       setVibrationEnabled: jest.fn(async () => true),
       setSoundEnabled: jest.fn(async () => true),
       markTutorialSeen: jest.fn(async () => true),
+      saveArchiveDraft: jest.fn(async () => true),
+      completeArchive: jest.fn(async () => true),
+      getArchiveDraft: () => undefined,
+      getCampaignStars: () => undefined,
+      setReminder: jest.fn(async () => true),
     });
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
@@ -235,6 +255,77 @@ describe('useGame', () => {
 
     expect(completeDaily).toHaveBeenCalledTimes(1);
     expect(completeDaily).toHaveBeenCalledWith(date, puzzle.id, 5000);
-    expect(result.current.dailyCompletionDurationMs).toBe(5000);
+    expect(result.current.completionDurationMs).toBe(5000);
+  });
+
+  it('awards campaign stars from the play time and hint use', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(100000);
+    const base = mockedUseProgress();
+    const completeCampaign = jest.fn(async () => true);
+    const saveCampaignDraft = jest.fn(async () => true);
+    // 30 seconds already played in an earlier session, no hint yet.
+    mockedUseProgress.mockReturnValue({
+      ...base,
+      completeCampaign,
+      saveCampaignDraft,
+      getCampaignDraft: () => ({
+        puzzleId: puzzle.id,
+        grid: createGameState(puzzle).grid,
+        elapsedMs: 30000,
+      }),
+    });
+
+    const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    now.mockReturnValue(105000);
+    act(() => result.current.markHintUsed());
+    expect(result.current.hintUsed).toBe(true);
+    expect(saveCampaignDraft).toHaveBeenLastCalledWith(puzzle.id, expect.any(Array), {
+      elapsedMs: 35000,
+      hintUsed: true,
+    });
+
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    now.mockReturnValue(110000);
+    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+
+    // 40 s is under the 47 s target of a 3×3 board, but the hint costs a star.
+    expect(completeCampaign).toHaveBeenCalledWith(puzzle.id, 2);
+    expect(result.current.campaignResult).toMatchObject({
+      stars: 2,
+      noHint: false,
+      underTarget: true,
+    });
+    expect(result.current.completionDurationMs).toBe(40000);
+  });
+
+  it('keeps archive games apart from the daily puzzle', async () => {
+    const date = '2025-03-04';
+    jest.spyOn(Date, 'now').mockReturnValue(20000);
+    const base = mockedUseProgress();
+    const saveArchiveDraft = jest.fn(async () => true);
+    const completeArchive = jest.fn(async () => true);
+    const saveDailyDraft = jest.fn(async () => true);
+    const prepareDailySession = jest.fn(async () => true);
+    mockedUseProgress.mockReturnValue({
+      ...base,
+      completeArchive,
+      prepareDailySession,
+      saveArchiveDraft,
+      saveDailyDraft,
+    });
+
+    const { result } = renderHook(() => useGame({ mode: 'archive', puzzle, date }));
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(saveArchiveDraft).toHaveBeenCalledWith(date, puzzle.id, expect.any(Array), 20000);
+    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+
+    expect(completeArchive).toHaveBeenCalledWith(date, puzzle.id, 0);
+    expect(saveDailyDraft).not.toHaveBeenCalled();
+    expect(prepareDailySession).not.toHaveBeenCalled();
+    expect(result.current.campaignResult).toBeNull();
   });
 });

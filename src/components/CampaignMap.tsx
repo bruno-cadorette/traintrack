@@ -7,6 +7,7 @@ import { TranslationKey } from '../app/locale';
 import { theme } from '../app/theme';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { ChunkyFrame } from './GameMenu';
+import { StarRow } from './Stars';
 import { shiftPhase, useLoopProgress } from './menuMotion';
 
 const c = theme.menu;
@@ -720,12 +721,14 @@ export const MapTile = memo(MapTileArt);
 
 export function ZoneBanner({
   done,
+  locked = false,
   subtitle,
   theme: zoneTheme,
   title,
   top,
 }: {
   done: boolean;
+  locked?: boolean;
   subtitle: string;
   theme: ZoneTheme;
   title: string;
@@ -746,8 +749,15 @@ export function ZoneBanner({
           {title}
         </Text>
       </View>
-      <View style={[styles.bannerPill, done ? styles.bannerPillDone : undefined]}>
+      <View
+        style={[
+          styles.bannerPill,
+          done ? styles.bannerPillDone : undefined,
+          locked ? styles.bannerPillLocked : undefined,
+        ]}
+      >
         {done ? <CheckMark size={14} /> : null}
+        {locked ? <Padlock size={14} /> : null}
         <Text style={[styles.bannerPillText, done ? styles.bannerPillTextDone : undefined]}>
           {subtitle}
         </Text>
@@ -771,10 +781,26 @@ function CheckMark({ size }: { size: number }) {
   );
 }
 
-export type StationState = 'completed' | 'inProgress' | 'ready';
+export function Padlock({ size, color = c.outline }: { size: number; color?: string }) {
+  return (
+    <Svg height={size} viewBox="0 0 16 16" width={size}>
+      <Path
+        d="M5 7 V5 A3 3 0 0 1 11 5 V7"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={2}
+      />
+      <Rect fill={color} height={7.5} rx={1.5} width={10} x={3} y={7} />
+    </Svg>
+  );
+}
+
+export type StationState = 'completed' | 'inProgress' | 'ready' | 'locked';
 
 const STATION_COLORS: Record<StationState | 'next', { edge: string; face: string; text: string }> = {
   completed: { edge: '#1E7A37', face: c.statusDone, text: c.white },
+  locked: { edge: '#8C97A4', face: '#C5CED8', text: '#6F7B88' },
   inProgress: { edge: c.campaignEdge, face: c.campaignFace, text: c.white },
   next: { edge: c.dailyEdge, face: c.dailyFace, text: c.white },
   ready: { edge: c.settingsEdge, face: c.white, text: c.outline },
@@ -799,6 +825,7 @@ export function StationButton({
   level,
   onPress,
   point,
+  stars = 0,
   state,
 }: {
   accessibilityHint: string;
@@ -811,6 +838,8 @@ export function StationButton({
   level: number;
   onPress: () => void;
   point: MapPoint;
+  /** Best star count, shown above completed stations. */
+  stars?: number;
   state: StationState;
 }) {
   const beat = useLoopProgress(1400, animated && isNext);
@@ -862,13 +891,18 @@ export function StationButton({
                   {level}
                 </Text>
               </ChunkyFrame>
-              {state === 'completed' ? (
-                <View style={styles.stationCheck}>
-                  <CheckMark size={14} />
+              {state === 'locked' ? (
+                <View style={styles.stationLock}>
+                  <Padlock color={c.white} size={13} />
                 </View>
               ) : null}
             </View>
           </Animated.View>
+          {state === 'completed' ? (
+            <View pointerEvents="none" style={styles.stationStars}>
+              <StarRow arc count={stars} size={17} />
+            </View>
+          ) : null}
           <View style={styles.stationTag}>
             <Text style={styles.stationTagText}>{gridLabel}</Text>
             <View style={styles.pips}>
@@ -1085,6 +1119,9 @@ const styles = StyleSheet.create({
   bannerPillDone: {
     backgroundColor: c.statusDone,
   },
+  bannerPillLocked: {
+    backgroundColor: '#E4E9EE',
+  },
   bannerPillText: {
     color: c.outline,
     fontSize: 11,
@@ -1114,9 +1151,9 @@ const styles = StyleSheet.create({
     textShadowOffset: { height: 2, width: 0 },
     textShadowRadius: 0,
   },
-  stationCheck: {
+  stationLock: {
     alignItems: 'center',
-    backgroundColor: c.trainGold,
+    backgroundColor: '#6F7B88',
     borderColor: c.outline,
     borderRadius: 12,
     borderWidth: 2.5,
@@ -1126,6 +1163,10 @@ const styles = StyleSheet.create({
     right: -6,
     top: -4,
     width: 24,
+  },
+  stationStars: {
+    position: 'absolute',
+    top: -16,
   },
   stationTag: {
     alignItems: 'center',

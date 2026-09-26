@@ -171,7 +171,7 @@ export function GameLogo({
   );
 }
 
-export type MenuIconKind = 'campaign' | 'daily' | 'settings';
+export type MenuIconKind = 'campaign' | 'daily' | 'settings' | 'archive' | 'stats';
 
 function gearPath(teeth: number, outer: number, inner: number): string {
   const step = (Math.PI * 2) / teeth;
@@ -217,6 +217,24 @@ export function MenuIcon({ kind, size = 34 }: { kind: MenuIconKind; size?: numbe
             />
           </>
         ) : null}
+        {kind === 'archive' ? (
+          <>
+            <Rect fill={c.cloudShade} height={19} rx={3.5} width={21} x={8.5} y={4.5} />
+            <Rect fill={c.white} height={20} rx={4} width={22} x={2.5} y={9} />
+            <Path d="M2.5 15 V13 A4 4 0 0 1 6.5 9 H20.5 A4 4 0 0 1 24.5 13 V15 Z" fill={c.dailyFace} />
+            <Path d="M9 17.5 A5 5 0 1 1 9.8 23.5" fill="none" strokeWidth={2.2} />
+            <Path d="M7 15.8 L9 17.8 L11.2 15.9" fill="none" strokeWidth={2.2} />
+            <Path d="M13.5 19.5 V22 L15.5 23" fill="none" strokeWidth={2} />
+          </>
+        ) : null}
+        {kind === 'stats' ? (
+          <>
+            <Path d="M3.5 28.5 H28.5" strokeWidth={3} />
+            <Rect fill={c.statusDone} height={10} rx={2} width={6} x={5} y={17} />
+            <Rect fill={c.trainGold} height={16} rx={2} width={6} x={13} y={11} />
+            <Rect fill={c.trainRed} height={22} rx={2} width={6} x={21} y={5} />
+          </>
+        ) : null}
         {kind === 'settings' ? (
           <>
             <Path d={GEAR} fill={c.settingsEdge} />
@@ -225,6 +243,46 @@ export function MenuIcon({ kind, size = 34 }: { kind: MenuIconKind; size?: numbe
         ) : null}
       </G>
     </Svg>
+  );
+}
+
+/** Compact square-ish menu button: an icon over a short label, laid out in rows. */
+export function MenuTile({
+  accessibilityHint,
+  accessibilityLabel,
+  edge,
+  face,
+  icon,
+  label,
+  onPress,
+}: {
+  accessibilityHint?: string;
+  accessibilityLabel?: string;
+  edge: string;
+  face: string;
+  icon: MenuIconKind;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityHint={accessibilityHint}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.tile}
+    >
+      {({ pressed }) => (
+        <ChunkyFrame edge={edge} face={face} pressed={pressed} radius={18} style={styles.tileFace}>
+          <View style={[styles.tileMedallion, { backgroundColor: edge }]}>
+            <MenuIcon kind={icon} size={24} />
+          </View>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={styles.tileLabel}>
+            {label}
+          </Text>
+        </ChunkyFrame>
+      )}
+    </Pressable>
   );
 }
 
@@ -529,6 +587,32 @@ export function GameButton({
 }
 
 const styles = StyleSheet.create({
+  tile: {
+    flex: 1,
+  },
+  tileFace: {
+    alignItems: 'center',
+    gap: 4,
+    justifyContent: 'center',
+    minHeight: 64,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
+  },
+  tileMedallion: {
+    alignItems: 'center',
+    borderColor: c.outline,
+    borderRadius: 17,
+    borderWidth: 2.5,
+    height: 34,
+    justifyContent: 'center',
+    width: 34,
+  },
+  tileLabel: {
+    color: c.outline,
+    fontSize: 13,
+    fontWeight: '900',
+    letterSpacing: 0.3,
+  },
   backFace: {
     alignItems: 'center',
     justifyContent: 'center',
