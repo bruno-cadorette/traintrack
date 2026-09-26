@@ -276,9 +276,16 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     if (!item) {
       return document;
     }
-    return item.kind === 'train'
-      ? { ...document, equippedTrain: id }
-      : { ...document, equippedRail: id };
+    switch (item.kind) {
+      case 'train':
+        return { ...document, equippedTrain: id };
+      case 'rail':
+        return { ...document, equippedRail: id };
+      case 'model':
+        return { ...document, equippedModel: id };
+      case 'smoke':
+        return { ...document, equippedSmoke: id };
+    }
   };
 
   const buyCosmetic = useCallback(

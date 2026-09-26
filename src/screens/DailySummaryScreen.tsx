@@ -24,7 +24,7 @@ import { CartoonTrain, TRAIN_RAIL_Y, TRAIN_VIEW_HEIGHT, TRAIN_VIEW_WIDTH } from 
 import { dailySceneryIndex, farLayer, GameBackdrop, SCENERIES } from '../components/GameBackdrop';
 import { BackButton, ChunkyCard, GameButton } from '../components/GameMenu';
 import { shiftPhase, useLoopProgress, useReduceMotion } from '../components/menuMotion';
-import { getEquippedLiveries, TrainLivery } from '../content/cosmetics';
+import { EquippedLook, getEquippedLook } from '../content/cosmetics';
 import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
 import { useProgress } from '../state/ProgressProvider';
 
@@ -194,13 +194,13 @@ function Bunting({ colors, width }: { colors: readonly string[]; width: number }
 function StationScene({
   intro,
   language,
-  livery,
+  look,
   moving,
   zoneIndex,
 }: {
   intro: Animated.Value;
   language: AppLanguage;
-  livery: TrainLivery;
+  look: EquippedLook;
   moving: boolean;
   zoneIndex: number;
 }) {
@@ -280,7 +280,14 @@ function StationScene({
               },
             ]}
           >
-            <CartoonTrain animated={moving} groundSpeed={60} livery={livery} width={trainWidth} />
+            <CartoonTrain
+              animated={moving}
+              groundSpeed={60}
+              livery={look.train}
+              model={look.model}
+              smoke={look.smoke}
+              width={trainWidth}
+            />
           </Animated.View>
         </>
       ) : null}
@@ -710,7 +717,7 @@ export function DailySummaryScreen({ navigation, route }: Props) {
                 <StationScene
                   intro={intro}
                   language={language}
-                  livery={getEquippedLiveries(progress.progress).train}
+                  look={getEquippedLook(progress.progress)}
                   moving={trainMoving}
                   zoneIndex={zoneIndex}
                 />

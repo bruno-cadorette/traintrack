@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, G, Rect } from 'react-native-svg';
 
-import { makeStyles, useColors } from '../../app/ThemeProvider';
-import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../../content/cosmetics';
+import { makeStyles } from '../../app/ThemeProvider';
+import {
+  DEFAULT_TRAIN_LIVERY,
+  SmokeStyle,
+  TrainLivery,
+  TrainModel,
+} from '../../content/cosmetics';
 import { useReduceMotion } from '../../components/menuMotion';
+import {
+  SmokeParticle,
+  TopViewCar,
+  TopViewCarKind,
+  trailingCars,
+} from '../../components/trainArt';
 import { playSound } from '../sounds';
 import { pointAtDistance, RoutePoint, routePoints, traceRoute } from '../trainPath';
 import { Grid, PuzzleDefinition } from '../types';
@@ -15,8 +25,8 @@ const CAR_WIDTH = 0.4;
 const CAR_GAP = 0.7;
 /** How far outside the grid the train starts and ends, hidden behind its edge. */
 const LEAD_CELLS = CAR_LENGTH / 2 + 0.1;
-const CARS = ['locomotive', 'tender', 'wagon'] as const;
-type CarKind = (typeof CARS)[number];
+/** The engine and the two cars it pulls. */
+const CAR_COUNT = 3;
 
 const MS_PER_CELL = 240;
 const MIN_DURATION_MS = 1800;
@@ -71,13 +81,17 @@ function smokePuffs(
 }
 
 function SmokePuff({
+  index,
   puff,
   progress,
   cellSize,
+  smoke,
 }: {
+  index: number;
   puff: Puff;
   progress: Animated.Value;
   cellSize: number;
+  smoke: SmokeStyle;
 }) {
   const styles = useStyles();
   const size = PUFF_SIZE * cellSize;
@@ -91,8 +105,6 @@ function SmokePuff({
       style={[
         styles.puff,
         {
-          borderRadius: size / 2,
-          borderWidth: Math.max(1, cellSize * 0.025),
           height: size,
           left: puff.x * cellSize - size / 2,
           top: puff.y * cellSize - size / 2,
@@ -105,58 +117,9 @@ function SmokePuff({
           ],
         },
       ]}
-    />
-  );
-}
-
-/** Cars are drawn from above, heading east, on a 64×40 canvas. */
-function CarSprite({ kind, livery }: { kind: CarKind; livery: TrainLivery }) {
-  const c = useColors();
-  return (
-    <Svg height="100%" viewBox="0 0 64 40" width="100%">
-      <G stroke={c.outline} strokeLinejoin="round" strokeWidth={3}>
-        {kind === 'locomotive' ? (
-          <>
-            <Rect fill={livery.iron} height={28} rx={8} width={60} x={2} y={6} />
-            <Rect fill={livery.body} height={22} rx={10} width={40} x={21} y={9} />
-            <Rect fill={livery.trim} height={22} strokeWidth={2} width={4} x={32} y={9} />
-            <Rect fill={livery.trim} height={22} strokeWidth={2} width={4} x={43} y={9} />
-            <Circle cx={53} cy={20} fill={livery.iron} r={5.5} />
-            <Rect fill={livery.bodyDark} height={32} rx={6} width={22} x={3} y={4} />
-            <Rect fill={livery.window} height={20} rx={3} strokeWidth={2} width={8} x={14} y={10} />
-          </>
-        ) : (
-          <>
-            <Rect fill={livery.iron} height={8} rx={3} strokeWidth={2} width={10} x={52} y={16} />
-            <Rect
-              fill={kind === 'tender' ? livery.tender : livery.trim}
-              height={30}
-              rx={7}
-              width={54}
-              x={3}
-              y={5}
-            />
-            <Rect
-              fill={kind === 'tender' ? c.coal : livery.body}
-              height={18}
-              rx={4}
-              strokeWidth={2}
-              width={40}
-              x={10}
-              y={11}
-            />
-          </>
-        )}
-      </G>
-      {kind === 'locomotive' ? (
-        <>
-          <Circle cx={60} cy={20} fill="#FFF6C2" r={3} stroke={c.outline} strokeWidth={1.5} />
-          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={10} x={48} y={12} />
-        </>
-      ) : (
-        <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={34} x={8} y={8} />
-      )}
-    </Svg>
+    >
+      <SmokeParticle index={index} size={size} style={smoke} />
+    </Animated.View>
   );
 }
 
@@ -195,6 +158,8 @@ export function TrainRun({
   onArrived,
   soundEnabled = true,
   livery = DEFAULT_TRAIN_LIVERY,
+  model = 'steam',
+  smoke = 'classic',
 }: {
   puzzle: PuzzleDefinition;
   grid: Grid;
@@ -202,6 +167,8 @@ export function TrainRun({
   onArrived: () => void;
   soundEnabled?: boolean;
   livery?: TrainLivery;
+  model?: TrainModel;
+  smoke?: SmokeStyle;
 }) {
   const styles = useStyles();
   const reduceMotion = useReduceMotion();
@@ -216,7 +183,8 @@ export function TrainRun({
     return route ? routePoints(puzzle, route, LEAD_CELLS) : null;
   }, [grid, puzzle]);
   const length = points?.[points.length - 1]?.distance ?? 0;
-  const travel = length + CAR_GAP * (CARS.length - 1);
+  const travel = length + CAR_GAP * (CAR_COUNT - 1);
+  const cars: TopViewCarKind[] = ['engine', ...trailingCars(model)];
   const durationMs = Math.min(MAX_DURATION_MS, Math.max(MIN_DURATION_MS, travel * MS_PER_CELL));
   const puffs = useMemo(
     () => (points ? smokePuffs(points, travel, durationMs) : []),
@@ -269,7 +237,7 @@ export function TrainRun({
       ]}
       testID="train-run"
     >
-      {CARS.map((kind, carIndex) => {
+      {cars.map((kind, carIndex) => {
         const { inputRange, track } = carTrack(points, carIndex * CAR_GAP, travel);
         return (
           <Animated.View
@@ -305,18 +273,25 @@ export function TrainRun({
               },
             ]}
           >
-            <CarSprite kind={kind} livery={livery} />
+            <TopViewCar kind={kind} livery={livery} model={model} />
           </Animated.View>
         );
       })}
       {puffs.map((puff, index) => (
-        <SmokePuff cellSize={cellSize} key={`puff-${index}`} progress={progress} puff={puff} />
+        <SmokePuff
+          cellSize={cellSize}
+          index={index}
+          key={`puff-${index}`}
+          progress={progress}
+          puff={puff}
+          smoke={smoke}
+        />
       ))}
     </View>
   );
 }
 
-const useStyles = makeStyles((c) => ({
+const useStyles = makeStyles(() => ({
   overlay: {
     left: 0,
     overflow: 'hidden',
@@ -327,8 +302,8 @@ const useStyles = makeStyles((c) => ({
     position: 'absolute',
   },
   puff: {
-    backgroundColor: c.smoke,
-    borderColor: c.cloudShade,
+    alignItems: 'center',
+    justifyContent: 'center',
     position: 'absolute',
   },
 }));

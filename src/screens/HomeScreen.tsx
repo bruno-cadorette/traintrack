@@ -18,7 +18,7 @@ import { RailStage, SkyBackdrop } from '../components/HomeScene';
 import { useReduceMotion } from '../components/menuMotion';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
-import { getEquippedLiveries } from '../content/cosmetics';
+import { getEquippedLook } from '../content/cosmetics';
 import { getDailySelectionForDate } from '../content/daily';
 import { useProgress } from '../state/ProgressProvider';
 
@@ -148,7 +148,7 @@ export function HomeScreen({ navigation }: Props) {
         <RailStage
           animated={animated}
           height={stageHeight}
-          livery={getEquippedLiveries(progress.progress).train}
+          look={getEquippedLook(progress.progress)}
           width={windowWidth}
         />
       </View>

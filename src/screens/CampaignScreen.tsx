@@ -37,7 +37,7 @@ import { getUnlockedZones, ZONE_UNLOCK_THRESHOLD } from '../game/campaignProgres
 import { BackButton, MenuIcon } from '../components/GameMenu';
 import { useReduceMotion } from '../components/menuMotion';
 import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
-import { getEquippedLiveries } from '../content/cosmetics';
+import { getEquippedLook } from '../content/cosmetics';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Campaign'>;
@@ -115,6 +115,7 @@ export function CampaignScreen({ navigation }: Props) {
   const hasScrolled = useRef(false);
   const [viewportHeight, setViewportHeight] = useState(0);
   const layout = useMemo(() => getMapLayout(width), [width]);
+  const look = getEquippedLook(progress.progress);
 
   const unlockedZones = getUnlockedZones(progress.progress);
   const states = CAMPAIGN_LEVELS.map(({ id }, index): StationState =>
@@ -301,7 +302,9 @@ export function CampaignScreen({ navigation }: Props) {
 
             {isMounted(train.y) ? <MapTrain
                 animated={animated}
-                livery={getEquippedLiveries(progress.progress).train}
+                livery={look.train}
+                model={look.model}
+                smoke={look.smoke}
                 pose={train}
               /> : null}
 

@@ -16,7 +16,7 @@ import { ChunkyCard, GameButton } from '../components/GameMenu';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
-import { getEquippedLiveries } from '../content/cosmetics';
+import { getEquippedLook } from '../content/cosmetics';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import {
@@ -126,7 +126,7 @@ function GameContent({
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
   const preferences = useProgress();
   const { language, soundEnabled, vibrationEnabled } = preferences.progress.settings;
-  const liveries = getEquippedLiveries(preferences.progress);
+  const look = getEquippedLook(preferences.progress);
   const [showHelp, setShowHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -387,8 +387,7 @@ function GameContent({
               onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
               onTrainArrived={() => setTrainArrived(true)}
               puzzle={puzzle}
-              railLivery={liveries.rail}
-              trainLivery={liveries.train}
+              look={look}
               trainRunning={game.analysis.isSolved && !trainArrived}
               selectedTool={game.state.selectedTool}
               soundEnabled={soundEnabled}

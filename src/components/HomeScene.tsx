@@ -18,7 +18,7 @@ import {
   TRAIN_VIEW_WIDTH,
 } from './CartoonTrain';
 import { useColors, useIsDark } from '../app/ThemeProvider';
-import { TrainLivery } from '../content/cosmetics';
+import { DEFAULT_LOOK, EquippedLook } from '../content/cosmetics';
 import { shiftPhase, useLoopProgress } from './menuMotion';
 
 /** Scenery speed in px/s; parallax layers move at a fraction of it. */
@@ -305,12 +305,12 @@ function TrackTile({ x }: { x: number }) {
 export function RailStage({
   animated,
   height,
-  livery,
+  look = DEFAULT_LOOK,
   width,
 }: {
   animated: boolean;
   height: number;
-  livery?: TrainLivery;
+  look?: EquippedLook;
   width: number;
 }) {
   const c = useColors();
@@ -380,7 +380,9 @@ export function RailStage({
         <CartoonTrain
           animated={animated}
           groundSpeed={GROUND_SPEED}
-          livery={livery}
+          livery={look.train}
+          model={look.model}
+          smoke={look.smoke}
           width={trainWidth}
         />
       </View>

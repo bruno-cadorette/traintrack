@@ -18,7 +18,7 @@ import { ZONE_THEMES } from '../components/CampaignMap';
 import { GameBackdrop } from '../components/GameBackdrop';
 import { useDialogStyles } from '../components/dialogStyles';
 import { ChunkyCard, GameButton, Medallion } from '../components/GameMenu';
-import { getEquippedLiveries } from '../content/cosmetics';
+import { getEquippedLook } from '../content/cosmetics';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
 import { TUTORIAL_STEPS, TutorialStep } from '../content/tutorial';
 import { GameToolbox, HintDialog, IconButton } from '../game/components/GameControls';
@@ -51,7 +51,7 @@ function TutorialStepBoard({
   const game = useGame({ mode: 'tutorial', puzzle: step.puzzle });
   const { progress } = useProgress();
   const { language, soundEnabled, vibrationEnabled } = progress.settings;
-  const liveries = getEquippedLiveries(progress);
+  const look = getEquippedLook(progress);
   const [trainArrived, setTrainArrived] = useState(false);
   const [activeHint, setActiveHint] = useState<PuzzleHint | null>(null);
   const { width } = useWindowDimensions();
@@ -118,8 +118,7 @@ function TutorialStepBoard({
             onFixedRailPress={() => game.dispatch({ type: 'selectTool', tool: 'rail' })}
             onTrainArrived={() => setTrainArrived(true)}
             puzzle={step.puzzle}
-            railLivery={liveries.rail}
-            trainLivery={liveries.train}
+            look={look}
             reservedHeight={LESSON_HEIGHT}
             selectedTool={game.state.selectedTool}
             soundEnabled={soundEnabled}

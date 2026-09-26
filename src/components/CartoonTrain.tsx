@@ -1,9 +1,16 @@
+import { ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
 import { makeStyles, useColors } from '../app/ThemeProvider';
-import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../content/cosmetics';
+import {
+  DEFAULT_TRAIN_LIVERY,
+  SmokeStyle,
+  TrainLivery,
+  TrainModel,
+} from '../content/cosmetics';
 import { shiftPhase, useLoopProgress } from './menuMotion';
+import { SmokeParticle } from './trainArt';
 
 /** Drawing units: the train is authored on a 320×170 canvas, rail top at y = 164. */
 export const TRAIN_VIEW_WIDTH = 320;
@@ -13,24 +20,24 @@ export const TRAIN_RAIL_Y = 164;
 const OUTLINE = 4;
 const DRIVE_WHEEL_RADIUS = 24;
 const CRANK_RADIUS = 11;
-const WHEELS = [
-  { cx: 30, r: 15 },
-  { cx: 74, r: 15 },
-  { cx: 138, r: DRIVE_WHEEL_RADIUS },
-  { cx: 194, r: DRIVE_WHEEL_RADIUS },
-  { cx: 266, r: 16 },
-] as const;
-const SMOKE_ORIGIN = { x: 268, y: 14 };
 const SMOKE_PUFFS = 4;
+/** Where a puff sits along its path at each moment of a still preview. */
+const STILL_SMOKE_PHASES = [0.18, 0.42, 0.7];
 
-function TrainBody({ livery }: { livery: TrainLivery }) {
+type WheelSpec = { cx: number; r: number; drive: boolean };
+
+type ModelSpec = {
+  Body: (props: { livery: TrainLivery }) => ReactNode;
+  wheels: readonly WheelSpec[];
+  /** Steam engines couple their driving wheels with a connecting rod. */
+  rod: boolean;
+  smokeOrigin: { x: number; y: number };
+};
+
+function SteamBody({ livery }: { livery: TrainLivery }) {
   const c = useColors();
   return (
-    <Svg
-      height="100%"
-      viewBox={`0 0 ${TRAIN_VIEW_WIDTH} ${TRAIN_VIEW_HEIGHT}`}
-      width="100%"
-    >
+    <>
       <G stroke={c.outline} strokeLinejoin="round" strokeWidth={OUTLINE}>
         {/* Tender */}
         <Rect fill={livery.iron} height={12} rx={4} width={92} x={6} y={122} />
@@ -83,9 +90,147 @@ function TrainBody({ livery }: { livery: TrainLivery }) {
         <Path d="M126 78 L140 56 L148 56 L134 78 Z" opacity={0.75} />
         <Circle cx={298} cy={51} opacity={0.9} r={2.5} />
       </G>
-    </Svg>
+    </>
   );
 }
+
+/** Hood unit: cab at the back, long hood with grilles and exhaust stacks. */
+function DieselBody({ livery }: { livery: TrainLivery }) {
+  const c = useColors();
+  return (
+    <>
+      <G stroke={c.outline} strokeLinejoin="round" strokeWidth={OUTLINE}>
+        <Rect fill={livery.iron} height={14} rx={5} width={84} x={40} y={134} />
+        <Rect fill={livery.iron} height={14} rx={5} width={84} x={206} y={134} />
+        <Rect fill={livery.iron} height={18} rx={5} width={296} x={18} y={120} />
+        <Path d="M112 122 V72 Q112 60 124 60 H282 Q296 60 300 74 L306 122 Z" fill={livery.body} />
+        {[138, 168, 198].map((x) => (
+          <G key={x}>
+            <Rect fill={livery.bodyDark} height={30} rx={3} strokeWidth={3} width={20} x={x} y={70} />
+            <Path d={`M${x + 4} 78 H${x + 16} M${x + 4} 85 H${x + 16} M${x + 4} 92 H${x + 16}`} fill="none" strokeWidth={2} />
+          </G>
+        ))}
+        <Rect fill={livery.iron} height={16} rx={3} width={14} x={232} y={46} />
+        <Rect fill={livery.iron} height={13} rx={3} width={12} x={256} y={49} />
+        <Rect fill={livery.body} height={92} rx={8} width={96} x={22} y={32} />
+        <Rect fill={livery.window} height={30} rx={6} strokeWidth={3.5} width={32} x={34} y={46} />
+        <Rect fill={livery.window} height={30} rx={6} strokeWidth={3.5} width={32} x={76} y={46} />
+        <Rect fill={livery.bodyDark} height={16} rx={8} width={108} x={16} y={22} />
+        <Rect fill={livery.trim} height={8} rx={3} strokeWidth={3} width={282} x={22} y={104} />
+        <Circle cx={298} cy={82} fill="#FFF6C2" r={7} />
+        <Path d="M294 126 L310 126 L318 152 L294 152 Z" fill={livery.trim} />
+      </G>
+      <G fill={c.white}>
+        <Rect height={4} opacity={0.35} rx={2} width={140} x={128} y={65} />
+        <Rect height={4} opacity={0.35} rx={2} width={80} x={30} y={38} />
+        <Path d="M40 70 L50 52 L56 52 L46 70 Z" opacity={0.7} />
+        <Path d="M82 70 L92 52 L98 52 L88 70 Z" opacity={0.7} />
+      </G>
+    </>
+  );
+}
+
+/** Box cab with a pantograph reaching for the overhead line. */
+function ElectricBody({ livery }: { livery: TrainLivery }) {
+  const c = useColors();
+  return (
+    <>
+      <G stroke={c.outline} strokeLinejoin="round" strokeWidth={OUTLINE}>
+        <Path d="M140 34 L165 12 L190 34" fill="none" strokeWidth={3} />
+        <Path d="M150 34 L165 20 L180 34" fill="none" strokeWidth={3} />
+        <Rect fill={livery.trim} height={6} rx={3} strokeWidth={2.5} width={44} x={143} y={6} />
+        <Rect fill={livery.iron} height={14} rx={5} width={84} x={38} y={134} />
+        <Rect fill={livery.iron} height={14} rx={5} width={84} x={196} y={134} />
+        <Rect fill={livery.iron} height={16} rx={5} width={290} x={22} y={120} />
+        <Path d="M30 122 V62 Q30 44 50 44 H278 Q298 44 304 62 L312 122 Z" fill={livery.body} />
+        <Rect fill={livery.bodyDark} height={12} rx={5} width={236} x={48} y={34} />
+        <Rect fill={livery.iron} height={8} rx={2} strokeWidth={2.5} width={10} x={132} y={27} />
+        <Rect fill={livery.iron} height={8} rx={2} strokeWidth={2.5} width={10} x={188} y={27} />
+        <Rect fill={livery.trim} height={8} rx={3} strokeWidth={3} width={278} x={30} y={96} />
+        <Path d="M268 54 H292 Q300 58 303 84 H268 Z" fill={livery.window} strokeWidth={3.5} />
+        <Rect fill={livery.window} height={28} rx={5} strokeWidth={3.5} width={30} x={40} y={54} />
+        {[86, 124, 162].map((x) => (
+          <Rect fill={livery.window} height={20} key={x} rx={4} strokeWidth={3} width={26} x={x} y={56} />
+        ))}
+        <Rect fill={livery.bodyDark} height={52} rx={4} strokeWidth={3} width={22} x={212} y={54} />
+        <Circle cx={302} cy={110} fill="#FFF6C2" r={6} />
+      </G>
+      <G fill={c.white}>
+        <Rect height={4} opacity={0.35} rx={2} width={200} x={60} y={49} />
+        <Path d="M274 80 L284 58 L290 58 L280 80 Z" opacity={0.7} />
+      </G>
+    </>
+  );
+}
+
+/** Streamlined high-speed train with a long sloping nose. */
+function BulletBody({ livery }: { livery: TrainLivery }) {
+  const c = useColors();
+  return (
+    <>
+      <G stroke={c.outline} strokeLinejoin="round" strokeWidth={OUTLINE}>
+        <Path d="M58 48 L70 36 L82 48" fill="none" strokeWidth={3} />
+        <Rect fill={livery.trim} height={5} rx={2.5} strokeWidth={2.5} width={28} x={56} y={31} />
+        <Rect fill={livery.iron} height={14} rx={6} width={290} x={18} y={120} />
+        <Path
+          d="M18 124 V66 Q18 48 38 48 H196 Q262 48 298 86 Q316 104 318 124 Z"
+          fill={livery.body}
+        />
+        <Rect fill={livery.bodyDark} height={24} rx={9} strokeWidth={3} width={188} x={30} y={60} />
+        {[40, 76, 112, 148, 184].map((x) => (
+          <Rect fill={livery.window} height={14} key={x} rx={4} strokeWidth={2.5} width={26} x={x} y={65} />
+        ))}
+        <Path d="M228 58 Q264 62 290 90 L264 90 Q250 72 228 72 Z" fill={livery.window} strokeWidth={3.5} />
+        <Path
+          d="M18 98 H236 Q282 98 314 112 L316 119 Q280 107 236 107 H18 Z"
+          fill={livery.trim}
+          strokeWidth={3}
+        />
+        <Circle cx={304} cy={112} fill="#FFF6C2" r={5} strokeWidth={3} />
+      </G>
+      <G fill={c.white}>
+        <Rect height={4} opacity={0.35} rx={2} width={150} x={40} y={53} />
+        <Path d="M234 64 Q250 66 262 76 L256 78 Q246 70 234 69 Z" opacity={0.75} />
+      </G>
+    </>
+  );
+}
+
+const BOGIE_WHEELS = (xs: readonly number[], r: number): WheelSpec[] =>
+  xs.map((cx) => ({ cx, r, drive: false }));
+
+const MODELS: Record<TrainModel, ModelSpec> = {
+  steam: {
+    Body: SteamBody,
+    wheels: [
+      { cx: 30, r: 15, drive: false },
+      { cx: 74, r: 15, drive: false },
+      { cx: 138, r: DRIVE_WHEEL_RADIUS, drive: true },
+      { cx: 194, r: DRIVE_WHEEL_RADIUS, drive: true },
+      { cx: 266, r: 16, drive: false },
+    ],
+    rod: true,
+    smokeOrigin: { x: 268, y: 14 },
+  },
+  diesel: {
+    Body: DieselBody,
+    wheels: BOGIE_WHEELS([62, 102, 228, 268], 15),
+    rod: false,
+    smokeOrigin: { x: 239, y: 44 },
+  },
+  electric: {
+    Body: ElectricBody,
+    wheels: BOGIE_WHEELS([60, 100, 218, 258], 15),
+    rod: false,
+    smokeOrigin: { x: 165, y: 6 },
+  },
+  bullet: {
+    Body: BulletBody,
+    wheels: BOGIE_WHEELS([56, 88, 232, 264], 13),
+    rod: false,
+    smokeOrigin: { x: 70, y: 30 },
+  },
+};
 
 function Wheel({
   livery,
@@ -151,14 +296,24 @@ function Wheel({
   );
 }
 
+/** Where a puff is at `phase` (0 as it leaves the stack, 1 as it fades), in canvas units. */
+function puffPose(phase: number) {
+  const rise = phase < 0.3 ? (phase / 0.3) * 38 : 38 + ((phase - 0.3) / 0.7) * 42;
+  return { dx: -95 * phase, dy: -rise, scale: 0.35 + 1.25 * phase };
+}
+
 function SmokePuff({
   clock,
   index,
+  origin,
   scale,
+  smoke,
 }: {
   clock: Animated.Value;
   index: number;
+  origin: { x: number; y: number };
   scale: number;
+  smoke: SmokeStyle;
 }) {
   const styles = useStyles();
   const phase = shiftPhase(clock, index / SMOKE_PUFFS);
@@ -170,11 +325,9 @@ function SmokePuff({
       style={[
         styles.puff,
         {
-          borderRadius: size / 2,
-          borderWidth: Math.max(1.5, 2.5 * scale),
           height: size,
-          left: SMOKE_ORIGIN.x * scale - size / 2,
-          top: SMOKE_ORIGIN.y * scale - size / 2,
+          left: origin.x * scale - size / 2,
+          top: origin.y * scale - size / 2,
           width: size,
           opacity: phase.interpolate({
             inputRange: [0, 0.08, 0.6, 1],
@@ -202,30 +355,80 @@ function SmokePuff({
           ],
         },
       ]}
-    />
+    >
+      <SmokeParticle index={index} size={size} style={smoke} />
+    </Animated.View>
+  );
+}
+
+/** Puffs frozen along their path, for still previews such as the shop's. */
+function StillSmoke({
+  origin,
+  scale,
+  smoke,
+}: {
+  origin: { x: number; y: number };
+  scale: number;
+  smoke: SmokeStyle;
+}) {
+  const styles = useStyles();
+  const size = 30 * scale;
+  return (
+    <>
+      {STILL_SMOKE_PHASES.map((phase, index) => {
+        const pose = puffPose(phase);
+        return (
+          <View
+            key={phase}
+            pointerEvents="none"
+            style={[
+              styles.puff,
+              {
+                height: size,
+                left: (origin.x + pose.dx) * scale - size / 2,
+                top: (origin.y + pose.dy * 0.6) * scale - size / 2,
+                transform: [{ scale: pose.scale }],
+                width: size,
+              },
+            ]}
+          >
+            <SmokeParticle index={index} size={size} style={smoke} />
+          </View>
+        );
+      })}
+    </>
   );
 }
 
 /**
- * Big cartoon steam train, drawn facing right. `groundSpeed` is how fast the
+ * Big cartoon train, drawn facing right. `groundSpeed` is how fast the
  * scenery scrolls (px/s) so the wheels spin at a matching pace.
  */
 export function CartoonTrain({
   animated,
   groundSpeed,
   livery = DEFAULT_TRAIN_LIVERY,
+  model = 'steam',
+  smoke = 'classic',
+  smokeMode = 'animated',
   width,
 }: {
   animated: boolean;
   groundSpeed: number;
   livery?: TrainLivery;
+  model?: TrainModel;
+  smoke?: SmokeStyle;
+  /** Puffs that drift away, a few frozen along their path (still previews), or none. */
+  smokeMode?: 'animated' | 'still' | 'none';
   width: number;
 }) {
   const styles = useStyles();
+  const spec = MODELS[model];
+  const { Body } = spec;
   const scale = width / TRAIN_VIEW_WIDTH;
   const height = TRAIN_VIEW_HEIGHT * scale;
   const chug = useLoopProgress(460, animated);
-  const smoke = useLoopProgress(2400, animated);
+  const smokeClock = useLoopProgress(2400, animated);
   const smallWheelTurn = useLoopProgress(
     Math.round(((2 * Math.PI * 15 * scale) / groundSpeed) * 1000),
     animated,
@@ -251,23 +454,36 @@ export function CartoonTrain({
   const spin = (turn: Animated.Value) =>
     turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
-  const rodStart = WHEELS[2].cx - 6;
-  const rodEnd = WHEELS[3].cx + 6;
+  const driveWheels = spec.wheels.filter(({ drive }) => drive);
+  const rodStart = (driveWheels[0]?.cx ?? 0) - 6;
+  const rodEnd = (driveWheels[driveWheels.length - 1]?.cx ?? 0) + 6;
 
   return (
     <View pointerEvents="none" style={{ height, width }}>
-      {Array.from({ length: SMOKE_PUFFS }, (_, index) => (
-        <SmokePuff clock={smoke} index={index} key={index} scale={scale} />
-      ))}
+      {smokeMode === 'none' ? null : smokeMode === 'still' ? (
+        <StillSmoke origin={spec.smokeOrigin} scale={scale} smoke={smoke} />
+      ) : (
+        Array.from({ length: SMOKE_PUFFS }, (_, index) => (
+          <SmokePuff
+            clock={smokeClock}
+            index={index}
+            key={index}
+            origin={spec.smokeOrigin}
+            scale={scale}
+            smoke={smoke}
+          />
+        ))
+      )}
 
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateY: bob }] }]}>
-        <TrainBody livery={livery} />
+        <Svg height="100%" viewBox={`0 0 ${TRAIN_VIEW_WIDTH} ${TRAIN_VIEW_HEIGHT}`} width="100%">
+          <Body livery={livery} />
+        </Svg>
       </Animated.View>
 
-      {WHEELS.map(({ cx, r }) => {
+      {spec.wheels.map(({ cx, drive, r }) => {
         const pad = OUTLINE / 2 + 1;
         const size = (r + pad) * 2 * scale;
-        const isDrive = r === DRIVE_WHEEL_RADIUS;
         return (
           <Animated.View
             key={cx}
@@ -278,37 +494,39 @@ export function CartoonTrain({
                 left: (cx - r - pad) * scale,
                 top: (TRAIN_RAIL_Y - r - r - pad) * scale,
                 width: size,
-                transform: [{ rotate: spin(isDrive ? driveWheelTurn : smallWheelTurn) }],
+                transform: [{ rotate: spin(drive ? driveWheelTurn : smallWheelTurn) }],
               },
             ]}
           >
-            <Wheel livery={livery} radius={r} withCrank={isDrive} />
+            <Wheel livery={livery} radius={r} withCrank={drive && spec.rod} />
           </Animated.View>
         );
       })}
 
-      <Animated.View
-        style={[
-          styles.rod,
-          {
-            borderRadius: 4 * scale,
-            borderWidth: 2.5 * scale,
-            height: 9 * scale,
-            left: rodStart * scale,
-            top: (TRAIN_RAIL_Y - DRIVE_WHEEL_RADIUS - 4.5) * scale,
-            width: (rodEnd - rodStart) * scale,
-            transform: [{ translateX: rodX }, { translateY: rodY }],
-          },
-        ]}
-      />
+      {spec.rod ? (
+        <Animated.View
+          style={[
+            styles.rod,
+            {
+              borderRadius: 4 * scale,
+              borderWidth: 2.5 * scale,
+              height: 9 * scale,
+              left: rodStart * scale,
+              top: (TRAIN_RAIL_Y - DRIVE_WHEEL_RADIUS - 4.5) * scale,
+              width: (rodEnd - rodStart) * scale,
+              transform: [{ translateX: rodX }, { translateY: rodY }],
+            },
+          ]}
+        />
+      ) : null}
     </View>
   );
 }
 
 const useStyles = makeStyles((c) => ({
   puff: {
-    backgroundColor: c.smoke,
-    borderColor: c.cloudShade,
+    alignItems: 'center',
+    justifyContent: 'center',
     position: 'absolute',
   },
   wheel: {

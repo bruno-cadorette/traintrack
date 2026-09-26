@@ -2,7 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppLanguage, DEFAULT_LANGUAGE } from '../app/locale';
 import type { ThemeMode } from '../app/ThemeProvider';
-import { DEFAULT_RAIL_ID, DEFAULT_TRAIN_ID } from '../content/cosmetics';
+import {
+  DEFAULT_MODEL_ID,
+  DEFAULT_RAIL_ID,
+  DEFAULT_SMOKE_ID,
+  DEFAULT_TRAIN_ID,
+} from '../content/cosmetics';
 import { isDateKey } from '../game/daily';
 import { CellState, Grid, RailConnections } from '../game/types';
 import { isDirection, isValidConnections } from '../game/rules';
@@ -46,6 +51,8 @@ export type ProgressDocument = {
   ownedCosmetics: string[];
   equippedTrain: string;
   equippedRail: string;
+  equippedModel: string;
+  equippedSmoke: string;
   /**
    * Achievements already announced to the player. Null until the feature
    * first runs on an older save, which then records what it has silently.
@@ -101,6 +108,8 @@ export function createEmptyProgress(): ProgressDocument {
     ownedCosmetics: [],
     equippedTrain: DEFAULT_TRAIN_ID,
     equippedRail: DEFAULT_RAIL_ID,
+    equippedModel: DEFAULT_MODEL_ID,
+    equippedSmoke: DEFAULT_SMOKE_ID,
     seenAchievements: [],
   };
 }
@@ -403,6 +412,10 @@ export function parseProgress(value: unknown): {
         typeof value.equippedTrain === 'string' ? value.equippedTrain : DEFAULT_TRAIN_ID,
       equippedRail:
         typeof value.equippedRail === 'string' ? value.equippedRail : DEFAULT_RAIL_ID,
+      equippedModel:
+        typeof value.equippedModel === 'string' ? value.equippedModel : DEFAULT_MODEL_ID,
+      equippedSmoke:
+        typeof value.equippedSmoke === 'string' ? value.equippedSmoke : DEFAULT_SMOKE_ID,
       seenAchievements: Array.isArray(value.seenAchievements)
         ? parseCompletedIds(value.seenAchievements)
         : null,

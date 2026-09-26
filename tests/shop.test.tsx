@@ -5,11 +5,15 @@ import { Alert, AlertButton } from 'react-native';
 
 import { CAMPAIGN_PUZZLE_IDS } from '../src/content/campaign';
 import {
+  DEFAULT_MODEL_ID,
   DEFAULT_RAIL_ID,
   DEFAULT_RAIL_LIVERY,
+  DEFAULT_SMOKE_ID,
   DEFAULT_TRAIN_ID,
-  getEquippedLiveries,
+  getEquippedLook,
+  MODELS,
   RAILS,
+  SMOKES,
   TRAINS,
 } from '../src/content/cosmetics';
 import { getEarnedTickets, getTicketBalance } from '../src/game/wallet';
@@ -35,13 +39,19 @@ function richProgress() {
 
 describe('catalog and wallet', () => {
   it('offers one free default of each kind and unique ids', () => {
-    const items = [...TRAINS, ...RAILS];
+    const items = [...TRAINS, ...RAILS, ...MODELS, ...SMOKES];
     expect(new Set(items.map(({ id }) => id)).size).toBe(items.length);
     expect(TRAINS.filter(({ price }) => price === 0).map(({ id }) => id)).toEqual([
       DEFAULT_TRAIN_ID,
     ]);
     expect(RAILS.filter(({ price }) => price === 0).map(({ id }) => id)).toEqual([
       DEFAULT_RAIL_ID,
+    ]);
+    expect(MODELS.filter(({ price }) => price === 0).map(({ id }) => id)).toEqual([
+      DEFAULT_MODEL_ID,
+    ]);
+    expect(SMOKES.filter(({ price }) => price === 0).map(({ id }) => id)).toEqual([
+      DEFAULT_SMOKE_ID,
     ]);
   });
 
@@ -65,13 +75,17 @@ describe('catalog and wallet', () => {
     const progress = {
       equippedTrain: 'train-gold',
       equippedRail: 'rail-neon',
-      ownedCosmetics: ['rail-neon'],
+      equippedModel: 'model-bullet',
+      equippedSmoke: 'smoke-hearts',
+      ownedCosmetics: ['rail-neon', 'smoke-hearts'],
     };
-    const liveries = getEquippedLiveries(progress);
+    const liveries = getEquippedLook(progress);
 
     expect(liveries.train).toBe(TRAINS[0]!.livery);
     expect(liveries.rail).toBe(RAILS.find(({ id }) => id === 'rail-neon')!.livery);
-    expect(getEquippedLiveries({ ...progress, equippedRail: 'nope' }).rail).toBe(
+    expect(liveries.model).toBe('steam');
+    expect(liveries.smoke).toBe('hearts');
+    expect(getEquippedLook({ ...progress, equippedRail: 'nope' }).rail).toBe(
       DEFAULT_RAIL_LIVERY,
     );
   });
@@ -166,6 +180,7 @@ describe('ShopScreen', () => {
     const screen = await renderShop();
 
     const balance = getTicketBalance(richProgress());
+    fireEvent.press(screen.getByRole('tab', { name: 'Peintures' }));
     fireEvent.press(screen.getByRole('button', { name: 'Express de minuit, 500 billets' }));
     expect(alert).toHaveBeenCalledWith(
       'Acheter « Express de minuit » ?',
@@ -180,6 +195,26 @@ describe('ShopScreen', () => {
     expect(await screen.findByLabelText(`${balance - 500 + 20} billets`)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Express de minuit, équipé' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Vapeur classique, possédé' })).toBeTruthy();
+    alert.mockRestore();
+  });
+
+  it('sells engines and smoke effects that change the train itself', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const screen = await renderShop();
+
+    expect(screen.getByRole('button', { name: 'Vapeur, équipé' })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Diesel, 400 billets' }));
+    await act(async () => {
+      (alert.mock.calls[0]![2] as AlertButton[]).find(({ text }) => text === 'Acheter')!.onPress!();
+    });
+    expect(await screen.findByRole('button', { name: 'Diesel, équipé' })).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('tab', { name: 'Fumée' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Cœurs, 250 billets' }));
+    await act(async () => {
+      (alert.mock.calls[1]![2] as AlertButton[]).find(({ text }) => text === 'Acheter')!.onPress!();
+    });
+    expect(await screen.findByRole('button', { name: 'Cœurs, équipé' })).toBeTruthy();
     alert.mockRestore();
   });
 

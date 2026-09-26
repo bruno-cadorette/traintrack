@@ -12,19 +12,22 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G } from 'react-native-svg';
 
-import { AppLanguage, t } from '../app/locale';
+import { AppLanguage, t, TranslationKey } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { CartoonTrain } from '../components/CartoonTrain';
 import { BackButton, ChunkyFrame } from '../components/GameMenu';
 import { TicketIcon } from '../components/Stars';
 import {
+  CATALOG,
   Cosmetic,
+  CosmeticKind,
+  EquippedLook,
+  getEquippedLook,
   isCosmeticOwned,
-  RAILS,
   RailLivery,
-  TRAINS,
 } from '../content/cosmetics';
+import { ProgressDocument } from '../storage/progressStorage';
 import { RailArtwork } from '../game/components/RailArtwork';
 import { RailShape } from '../game/types';
 import {
@@ -36,7 +39,27 @@ import {
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Shop'>;
-type Tab = 'train' | 'rail';
+
+/** Shop tabs, in order: engines, paint jobs, rails and smoke. */
+const TABS: readonly { kind: CosmeticKind; labelKey: TranslationKey }[] = [
+  { kind: 'model', labelKey: 'shopTabModels' },
+  { kind: 'train', labelKey: 'shopTabTrains' },
+  { kind: 'rail', labelKey: 'shopTabRails' },
+  { kind: 'smoke', labelKey: 'shopTabSmoke' },
+];
+
+function equippedIdFor(kind: CosmeticKind, progress: ProgressDocument): string {
+  switch (kind) {
+    case 'model':
+      return progress.equippedModel;
+    case 'train':
+      return progress.equippedTrain;
+    case 'rail':
+      return progress.equippedRail;
+    case 'smoke':
+      return progress.equippedSmoke;
+  }
+}
 
 const CARD_GAP = 12;
 /** Corners and straights closing into an oval, to show off a set of rails. */
@@ -101,11 +124,30 @@ function ItemStatus({
   );
 }
 
+/** The item as it would look on the player's train, with the rest of the current look. */
+function ItemPreview({ item, look, width }: { item: Cosmetic; look: EquippedLook; width: number }) {
+  if (item.kind === 'rail') {
+    return <RailPreview livery={item.livery} width={width * 0.78} />;
+  }
+  return (
+    <CartoonTrain
+      animated={false}
+      groundSpeed={1}
+      livery={item.kind === 'train' ? item.livery : look.train}
+      model={item.kind === 'model' ? item.model : look.model}
+      smoke={item.kind === 'smoke' ? item.smoke : look.smoke}
+      smokeMode="still"
+      width={width - 30}
+    />
+  );
+}
+
 function ShopCard({
   balance,
   equipped,
   item,
   language,
+  look,
   onPress,
   owned,
   width,
@@ -114,6 +156,7 @@ function ShopCard({
   equipped: boolean;
   item: Cosmetic;
   language: AppLanguage;
+  look: EquippedLook;
   onPress: () => void;
   owned: boolean;
   width: number;
@@ -140,23 +183,14 @@ function ShopCard({
       {({ pressed }) => (
         <ChunkyFrame
           depth={6}
-          edge={equipped ? '#1E7A37' : c.settingsEdge}
+          edge={equipped ? c.statusDoneEdge : c.settingsEdge}
           face={c.surface}
           pressed={pressed}
           radius={18}
           style={styles.cardFace}
         >
-          <View style={[styles.preview, { height: width * 0.62 }]}>
-            {item.kind === 'train' ? (
-              <CartoonTrain
-                animated={false}
-                groundSpeed={1}
-                livery={item.livery}
-                width={width - 30}
-              />
-            ) : (
-              <RailPreview livery={item.livery} width={width * 0.78} />
-            )}
+          <View style={[styles.preview, { height: width * 0.66 }]}>
+            <ItemPreview item={item} look={look} width={width} />
           </View>
           <Text numberOfLines={1} style={styles.cardName}>
             {name}
@@ -180,13 +214,13 @@ export function ShopScreen({ navigation }: Props) {
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const { width } = useWindowDimensions();
-  const [tab, setTab] = useState<Tab>('train');
+  const [tab, setTab] = useState<CosmeticKind>('model');
+  const look = getEquippedLook(progress.progress);
   const balance = getTicketBalance(progress.progress);
   const columnWidth = Math.min(430, width - 32);
   const cardWidth = Math.floor((columnWidth - CARD_GAP) / 2);
-  const items: readonly Cosmetic[] = tab === 'train' ? TRAINS : RAILS;
-  const equippedId =
-    tab === 'train' ? progress.progress.equippedTrain : progress.progress.equippedRail;
+  const items = CATALOG[tab];
+  const equippedId = equippedIdFor(tab, progress.progress);
 
   const choose = (item: Cosmetic) => {
     if (isCosmeticOwned(item.id, progress.progress.ownedCosmetics)) {
@@ -225,18 +259,22 @@ export function ShopScreen({ navigation }: Props) {
           </View>
         </View>
         <View style={styles.tabs}>
-          {(['train', 'rail'] as const).map((option) => {
-            const selected = tab === option;
+          {TABS.map(({ kind, labelKey }) => {
+            const selected = tab === kind;
             return (
               <Pressable
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
-                key={option}
-                onPress={() => setTab(option)}
+                key={kind}
+                onPress={() => setTab(kind)}
                 style={[styles.tab, selected ? styles.tabSelected : undefined]}
               >
-                <Text style={[styles.tabText, selected ? styles.tabTextSelected : undefined]}>
-                  {t(language, option === 'train' ? 'shopTabTrains' : 'shopTabRails')}
+                <Text
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                  style={[styles.tabText, selected ? styles.tabTextSelected : undefined]}
+                >
+                  {t(language, labelKey)}
                 </Text>
               </Pressable>
             );
@@ -256,6 +294,7 @@ export function ShopScreen({ navigation }: Props) {
                   item={item}
                   key={item.id}
                   language={language}
+                  look={look}
                   onPress={() => choose(item)}
                   owned={owned}
                   width={cardWidth}
@@ -349,7 +388,7 @@ const useStyles = makeStyles((c) => ({
   },
   tabText: {
     color: c.white,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '900',
   },
   tabTextSelected: {

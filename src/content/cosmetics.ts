@@ -30,12 +30,23 @@ type CosmeticBase = {
   price: number;
 };
 
+/** Shape of the locomotive; the paint (TrainLivery) colours whichever is chosen. */
+export type TrainModel = 'steam' | 'diesel' | 'electric' | 'bullet';
+
+/** What the locomotive leaves behind it as it runs. */
+export type SmokeStyle = 'classic' | 'sparkle' | 'hearts' | 'bubbles' | 'rainbow';
+
 export type TrainCosmetic = CosmeticBase & { kind: 'train'; livery: TrainLivery };
 export type RailCosmetic = CosmeticBase & { kind: 'rail'; livery: RailLivery };
-export type Cosmetic = TrainCosmetic | RailCosmetic;
+export type ModelCosmetic = CosmeticBase & { kind: 'model'; model: TrainModel };
+export type SmokeCosmetic = CosmeticBase & { kind: 'smoke'; smoke: SmokeStyle };
+export type Cosmetic = TrainCosmetic | RailCosmetic | ModelCosmetic | SmokeCosmetic;
+export type CosmeticKind = Cosmetic['kind'];
 
 export const DEFAULT_TRAIN_ID = 'train-classic';
 export const DEFAULT_RAIL_ID = 'rail-steel';
+export const DEFAULT_MODEL_ID = 'model-steam';
+export const DEFAULT_SMOKE_ID = 'smoke-classic';
 
 export const TRAINS: readonly TrainCosmetic[] = [
   {
@@ -229,11 +240,34 @@ export const RAILS: readonly RailCosmetic[] = [
   },
 ];
 
+export const MODELS: readonly ModelCosmetic[] = [
+  { id: DEFAULT_MODEL_ID, kind: 'model', nameKey: 'modelSteam', price: 0, model: 'steam' },
+  { id: 'model-diesel', kind: 'model', nameKey: 'modelDiesel', price: 400, model: 'diesel' },
+  { id: 'model-electric', kind: 'model', nameKey: 'modelElectric', price: 650, model: 'electric' },
+  { id: 'model-bullet', kind: 'model', nameKey: 'modelBullet', price: 900, model: 'bullet' },
+];
+
+export const SMOKES: readonly SmokeCosmetic[] = [
+  { id: DEFAULT_SMOKE_ID, kind: 'smoke', nameKey: 'smokeClassic', price: 0, smoke: 'classic' },
+  { id: 'smoke-sparkle', kind: 'smoke', nameKey: 'smokeSparkle', price: 200, smoke: 'sparkle' },
+  { id: 'smoke-hearts', kind: 'smoke', nameKey: 'smokeHearts', price: 250, smoke: 'hearts' },
+  { id: 'smoke-bubbles', kind: 'smoke', nameKey: 'smokeBubbles', price: 250, smoke: 'bubbles' },
+  { id: 'smoke-rainbow', kind: 'smoke', nameKey: 'smokeRainbow', price: 450, smoke: 'rainbow' },
+];
+
 export const DEFAULT_TRAIN_LIVERY = TRAINS[0]!.livery;
 export const DEFAULT_RAIL_LIVERY = RAILS[0]!.livery;
 
+/** Every shop item of a kind, in the order the shop lists them. */
+export const CATALOG: Record<CosmeticKind, readonly Cosmetic[]> = {
+  model: MODELS,
+  train: TRAINS,
+  rail: RAILS,
+  smoke: SMOKES,
+};
+
 const COSMETICS_BY_ID = new Map<string, Cosmetic>(
-  [...TRAINS, ...RAILS].map((item) => [item.id, item]),
+  [...MODELS, ...TRAINS, ...RAILS, ...SMOKES].map((item) => [item.id, item]),
 );
 
 export function getCosmetic(id: string): Cosmetic | undefined {
@@ -245,22 +279,43 @@ export function isCosmeticOwned(id: string, ownedIds: readonly string[]): boolea
   return item !== undefined && (item.price === 0 || ownedIds.includes(id));
 }
 
-/** The liveries to draw, falling back to the defaults for unknown or unowned picks. */
-export function getEquippedLiveries(progress: {
+export type EquippedLook = {
+  /** Paint of the train. */
+  train: TrainLivery;
+  rail: RailLivery;
+  model: TrainModel;
+  smoke: SmokeStyle;
+};
+
+export const DEFAULT_LOOK: EquippedLook = {
+  train: DEFAULT_TRAIN_LIVERY,
+  rail: DEFAULT_RAIL_LIVERY,
+  model: 'steam',
+  smoke: 'classic',
+};
+
+type LookProgress = {
   equippedTrain: string;
   equippedRail: string;
+  equippedModel: string;
+  equippedSmoke: string;
   ownedCosmetics: readonly string[];
-}): { train: TrainLivery; rail: RailLivery } {
-  const train = getCosmetic(progress.equippedTrain);
-  const rail = getCosmetic(progress.equippedRail);
+};
+
+/** What to draw, falling back to the defaults for unknown or unowned picks. */
+export function getEquippedLook(progress: LookProgress): EquippedLook {
+  const owned = (id: string, kind: CosmeticKind) => {
+    const item = getCosmetic(id);
+    return item?.kind === kind && isCosmeticOwned(id, progress.ownedCosmetics) ? item : undefined;
+  };
+  const train = owned(progress.equippedTrain, 'train');
+  const rail = owned(progress.equippedRail, 'rail');
+  const model = owned(progress.equippedModel, 'model');
+  const smoke = owned(progress.equippedSmoke, 'smoke');
   return {
-    train:
-      train?.kind === 'train' && isCosmeticOwned(train.id, progress.ownedCosmetics)
-        ? train.livery
-        : DEFAULT_TRAIN_LIVERY,
-    rail:
-      rail?.kind === 'rail' && isCosmeticOwned(rail.id, progress.ownedCosmetics)
-        ? rail.livery
-        : DEFAULT_RAIL_LIVERY,
+    train: train?.kind === 'train' ? train.livery : DEFAULT_TRAIN_LIVERY,
+    rail: rail?.kind === 'rail' ? rail.livery : DEFAULT_RAIL_LIVERY,
+    model: model?.kind === 'model' ? model.model : 'steam',
+    smoke: smoke?.kind === 'smoke' ? smoke.smoke : 'classic',
   };
 }

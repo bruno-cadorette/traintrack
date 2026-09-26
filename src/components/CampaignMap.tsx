@@ -8,9 +8,15 @@ import { Palette } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
-import { DEFAULT_TRAIN_LIVERY, TrainLivery } from '../content/cosmetics';
+import {
+  DEFAULT_TRAIN_LIVERY,
+  SmokeStyle,
+  TrainLivery,
+  TrainModel,
+} from '../content/cosmetics';
 import { ChunkyFrame } from './GameMenu';
 import { StarRow } from './Stars';
+import { SmokeParticle, TopViewCar } from './trainArt';
 import { shiftPhase, useLoopProgress } from './menuMotion';
 
 export const STATION_SIZE = 66;
@@ -992,7 +998,15 @@ export const MAP_TRAIN_LENGTH = 88;
 const MAP_TRAIN_WIDTH = 30;
 const MAP_SMOKE_PUFFS = 3;
 
-function MapTrainSmoke({ clock, index }: { clock: Animated.Value; index: number }) {
+function MapTrainSmoke({
+  clock,
+  index,
+  smoke,
+}: {
+  clock: Animated.Value;
+  index: number;
+  smoke: SmokeStyle;
+}) {
   const styles = useStyles();
   const phase = shiftPhase(clock, index / MAP_SMOKE_PUFFS);
   return (
@@ -1018,7 +1032,9 @@ function MapTrainSmoke({ clock, index }: { clock: Animated.Value; index: number 
           ],
         },
       ]}
-    />
+    >
+      <SmokeParticle index={index} size={16} style={smoke} />
+    </Animated.View>
   );
 }
 
@@ -1026,11 +1042,15 @@ function MapTrainSmoke({ clock, index }: { clock: Animated.Value; index: number 
 export function MapTrain({
   animated,
   livery = DEFAULT_TRAIN_LIVERY,
+  model = 'steam',
   pose,
+  smoke: smokeStyle = 'classic',
 }: {
   animated: boolean;
   livery?: TrainLivery;
+  model?: TrainModel;
   pose: TrackPose;
+  smoke?: SmokeStyle;
 }) {
   const c = useColors();
   const styles = useStyles();
@@ -1061,32 +1081,44 @@ export function MapTrain({
           ],
         }}
       >
-        <Svg height={MAP_TRAIN_WIDTH} viewBox="0 0 88 30" width={MAP_TRAIN_LENGTH}>
-          <Rect fill="rgba(29, 43, 58, 0.25)" height={26} rx={8} width={84} x={3} y={5} />
-          <G stroke={c.outline} strokeLinejoin="round" strokeWidth={2.5}>
-            {[7, 21, 42, 56, 70].map((x) => (
-              <Rect fill={livery.iron} height={29} key={x} rx={2} width={7} x={x} y={0.5} />
-            ))}
-            <Rect fill={livery.tender} height={22} rx={5} width={28} x={2} y={4} />
-            <Rect fill={c.coal} height={14} rx={4} strokeWidth={2} width={20} x={6} y={8} />
-            <Rect fill={livery.iron} height={6} strokeWidth={2} width={7} x={29} y={12} />
-            <Rect fill={livery.body} height={24} rx={8} width={50} x={35} y={3} />
-            <Rect fill={livery.bodyDark} height={24} rx={6} width={17} x={35} y={3} />
-            <Rect fill={livery.trim} height={23} strokeWidth={1.5} width={4} x={57} y={3.5} />
-            <Rect fill={livery.trim} height={23} strokeWidth={1.5} width={4} x={69} y={3.5} />
-            <Circle cx={65} cy={15} fill={livery.trim} r={4} strokeWidth={2} />
-            <Circle cx={78} cy={15} fill={livery.iron} r={5} strokeWidth={2} />
-            <Circle cx={85} cy={15} fill="#FFF6C2" r={2.6} strokeWidth={1.5} />
-          </G>
-          <Circle cx={78} cy={15} fill="#101018" r={2.4} />
-          <Circle cx={10} cy={12} fill="#5A5A6E" r={2} />
-          <Circle cx={18} cy={17} fill="#5A5A6E" r={2.2} />
-          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={10} x={39} y={6} />
-          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={6} x={62} y={6} />
-          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={20} x={6} y={5.5} />
-        </Svg>
+        {model === 'steam' ? null : (
+          <View style={styles.mapCars}>
+            <View style={styles.mapCoach}>
+              <TopViewCar kind="coach" livery={livery} model={model} />
+            </View>
+            <View style={styles.mapEngine}>
+              <TopViewCar kind="engine" livery={livery} model={model} />
+            </View>
+          </View>
+        )}
+        {model !== 'steam' ? null : (
+          <Svg height={MAP_TRAIN_WIDTH} viewBox="0 0 88 30" width={MAP_TRAIN_LENGTH}>
+            <Rect fill="rgba(29, 43, 58, 0.25)" height={26} rx={8} width={84} x={3} y={5} />
+            <G stroke={c.outline} strokeLinejoin="round" strokeWidth={2.5}>
+              {[7, 21, 42, 56, 70].map((x) => (
+                <Rect fill={livery.iron} height={29} key={x} rx={2} width={7} x={x} y={0.5} />
+              ))}
+              <Rect fill={livery.tender} height={22} rx={5} width={28} x={2} y={4} />
+              <Rect fill={c.coal} height={14} rx={4} strokeWidth={2} width={20} x={6} y={8} />
+              <Rect fill={livery.iron} height={6} strokeWidth={2} width={7} x={29} y={12} />
+              <Rect fill={livery.body} height={24} rx={8} width={50} x={35} y={3} />
+              <Rect fill={livery.bodyDark} height={24} rx={6} width={17} x={35} y={3} />
+              <Rect fill={livery.trim} height={23} strokeWidth={1.5} width={4} x={57} y={3.5} />
+              <Rect fill={livery.trim} height={23} strokeWidth={1.5} width={4} x={69} y={3.5} />
+              <Circle cx={65} cy={15} fill={livery.trim} r={4} strokeWidth={2} />
+              <Circle cx={78} cy={15} fill={livery.iron} r={5} strokeWidth={2} />
+              <Circle cx={85} cy={15} fill="#FFF6C2" r={2.6} strokeWidth={1.5} />
+            </G>
+            <Circle cx={78} cy={15} fill="#101018" r={2.4} />
+            <Circle cx={10} cy={12} fill="#5A5A6E" r={2} />
+            <Circle cx={18} cy={17} fill="#5A5A6E" r={2.2} />
+            <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={10} x={39} y={6} />
+            <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={6} x={62} y={6} />
+            <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={20} x={6} y={5.5} />
+          </Svg>
+        )}
         {Array.from({ length: MAP_SMOKE_PUFFS }, (_, index) => (
-          <MapTrainSmoke clock={smoke} index={index} key={index} />
+          <MapTrainSmoke clock={smoke} index={index} key={index} smoke={smokeStyle} />
         ))}
       </Animated.View>
     </View>
@@ -1099,11 +1131,22 @@ const useStyles = makeStyles((c) => ({
     position: 'absolute',
     width: MAP_TRAIN_LENGTH,
   },
+  mapCars: {
+    flexDirection: 'row',
+    height: MAP_TRAIN_WIDTH,
+    justifyContent: 'flex-end',
+  },
+  mapCoach: {
+    height: 26,
+    marginRight: -3,
+    marginTop: 2,
+    width: 42,
+  },
+  mapEngine: {
+    height: MAP_TRAIN_WIDTH,
+    width: 48,
+  },
   mapSmoke: {
-    backgroundColor: c.smoke,
-    borderColor: c.cloudShade,
-    borderRadius: 8,
-    borderWidth: 1.5,
     height: 16,
     left: 78 - 8,
     position: 'absolute',

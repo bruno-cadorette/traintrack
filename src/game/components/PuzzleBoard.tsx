@@ -30,7 +30,8 @@ import {
   Position,
   PuzzleDefinition,
 } from '../types';
-import { DEFAULT_TRAIN_LIVERY, RailLivery, TrainLivery } from '../../content/cosmetics';
+import { CartoonTrain } from '../../components/CartoonTrain';
+import { DEFAULT_LOOK, EquippedLook } from '../../content/cosmetics';
 import { TrackCell } from './TrackCell';
 import { TrainRun } from './TrainRun';
 
@@ -50,9 +51,8 @@ type PuzzleBoardProps = {
   /** Runs the train along the finished track, then calls `onTrainArrived`. */
   trainRunning?: boolean;
   onTrainArrived?: () => void;
-  /** The player's equipped rails and train; the defaults otherwise. */
-  railLivery?: RailLivery;
-  trainLivery?: TrainLivery;
+  /** The player's equipped rails, paint, locomotive and smoke; the defaults otherwise. */
+  look?: EquippedLook;
   /** Height of extra content the screen shows around the board, beyond the usual game HUD. */
   reservedHeight?: number;
 };
@@ -127,8 +127,7 @@ export function PuzzleBoard({
   frame,
   trainRunning = false,
   onTrainArrived = () => undefined,
-  railLivery,
-  trainLivery,
+  look = DEFAULT_LOOK,
   reservedHeight = 0,
 }: PuzzleBoardProps) {
   const c = useColors();
@@ -141,7 +140,7 @@ export function PuzzleBoard({
     puzzle.columns,
     reservedHeight,
   );
-  const train = trainLivery ?? DEFAULT_TRAIN_LIVERY;
+  const train = look.train;
   const clueFontSize = Math.min(32, Math.max(18, Math.round(cellSize * 0.5)));
   const trainSize = Math.min(32, Math.round(clueSize * 0.72));
   const boardWidth = cellSize * puzzle.columns;
@@ -645,20 +644,31 @@ export function PuzzleBoard({
                 accessibilityLabel={t(language, 'train')}
                 style={[styles.trainCorner, { height: clueSize, width: clueSize }]}
               >
-                <Svg height={trainSize} viewBox="0 0 64 64" width={trainSize}>
-                  <G stroke={c.outline} strokeLinejoin="round" strokeWidth={3.5}>
-                    <Rect fill={train.iron} height={8} rx={3} width={52} x={6} y={42} />
-                    <Rect fill={train.body} height={26} rx={6} width={34} x={24} y={20} />
-                    <Rect fill={train.body} height={38} rx={4} width={20} x={6} y={8} />
-                    <Rect fill={train.window} height={12} rx={3} strokeWidth={2.5} width={11} x={10.5} y={14} />
-                    <Rect fill={train.iron} height={16} rx={2} width={9} x={43} y={6} />
-                    <Rect fill={train.trim} height={26} strokeWidth={2.5} width={5} x={34} y={20} />
-                    <Circle cx={17} cy={52} fill={train.body} r={7} />
-                    <Circle cx={45} cy={52} fill={train.body} r={7} />
-                  </G>
-                  <Circle cx={17} cy={52} fill={train.trim} r={2.4} />
-                  <Circle cx={45} cy={52} fill={train.trim} r={2.4} />
-                </Svg>
+                {look.model !== 'steam' ? (
+                  <CartoonTrain
+                    animated={false}
+                    groundSpeed={1}
+                    livery={train}
+                    model={look.model}
+                    smokeMode="none"
+                    width={trainSize * 1.3}
+                  />
+                ) : (
+                  <Svg height={trainSize} viewBox="0 0 64 64" width={trainSize}>
+                    <G stroke={c.outline} strokeLinejoin="round" strokeWidth={3.5}>
+                      <Rect fill={train.iron} height={8} rx={3} width={52} x={6} y={42} />
+                      <Rect fill={train.body} height={26} rx={6} width={34} x={24} y={20} />
+                      <Rect fill={train.body} height={38} rx={4} width={20} x={6} y={8} />
+                      <Rect fill={train.window} height={12} rx={3} strokeWidth={2.5} width={11} x={10.5} y={14} />
+                      <Rect fill={train.iron} height={16} rx={2} width={9} x={43} y={6} />
+                      <Rect fill={train.trim} height={26} strokeWidth={2.5} width={5} x={34} y={20} />
+                      <Circle cx={17} cy={52} fill={train.body} r={7} />
+                      <Circle cx={45} cy={52} fill={train.body} r={7} />
+                    </G>
+                    <Circle cx={17} cy={52} fill={train.trim} r={2.4} />
+                    <Circle cx={45} cy={52} fill={train.trim} r={2.4} />
+                  </Svg>
+                )}
               </View>
               <View style={[styles.columnClues, { width: boardWidth }]}>
                 {puzzle.columnClues.map((clue, index) => (
@@ -735,7 +745,7 @@ export function PuzzleBoard({
                           onDragStart={cellHandlers.onDragStart}
                           onPress={cellHandlers.onPress}
                           position={position}
-                          railLivery={railLivery}
+                          railLivery={look.rail}
                           size={cellSize}
                         />
                       );
@@ -755,7 +765,9 @@ export function PuzzleBoard({
                   cellSize={cellSize}
                   grid={grid}
                   onArrived={onTrainArrived}
-                  livery={trainLivery}
+                  livery={look.train}
+                  model={look.model}
+                  smoke={look.smoke}
                   puzzle={puzzle}
                   soundEnabled={soundEnabled}
                 />
