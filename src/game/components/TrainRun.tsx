@@ -151,7 +151,7 @@ function CarSprite({ kind, livery }: { kind: CarKind; livery: TrainLivery }) {
       {kind === 'locomotive' ? (
         <>
           <Circle cx={60} cy={20} fill="#FFF6C2" r={3} stroke={c.outline} strokeWidth={1.5} />
-          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={22} x={24} y={12} />
+          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={10} x={48} y={12} />
         </>
       ) : (
         <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={34} x={8} y={8} />

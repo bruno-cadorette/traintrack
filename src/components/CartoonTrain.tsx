@@ -70,11 +70,15 @@ function TrainBody({ livery }: { livery: TrainLivery }) {
         <Rect fill={livery.bodyDark} height={16} rx={8} width={88} x={98} y={24} />
       </G>
 
-      {/* Glossy highlights, no outline */}
+      {/* Glossy highlights, no outline. Each stays on one panel: a shine that
+          ran across the cab window into the boiler, or over the tender hatch,
+          read as a stray bar through the middle of the train. */}
       <G fill={c.white}>
-        <Rect height={6} opacity={0.4} rx={3} width={62} x={132} y={72} />
+        <Rect height={6} opacity={0.4} rx={3} width={16} x={182} y={72} />
+        <Rect height={6} opacity={0.4} rx={3} width={22} x={219} y={72} />
         <Rect height={6} opacity={0.4} rx={3} width={20} x={260} y={72} />
-        <Rect height={4} opacity={0.45} rx={2} width={60} x={20} y={82} />
+        <Rect height={4} opacity={0.45} rx={2} width={16} x={18} y={82} />
+        <Rect height={4} opacity={0.45} rx={2} width={20} x={70} y={82} />
         <Rect height={4} opacity={0.35} rx={2} width={60} x={112} y={42} />
         <Path d="M126 78 L140 56 L148 56 L134 78 Z" opacity={0.75} />
         <Circle cx={298} cy={51} opacity={0.9} r={2.5} />

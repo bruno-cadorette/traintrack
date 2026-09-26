@@ -1081,7 +1081,8 @@ export function MapTrain({
           <Circle cx={78} cy={15} fill="#101018" r={2.4} />
           <Circle cx={10} cy={12} fill="#5A5A6E" r={2} />
           <Circle cx={18} cy={17} fill="#5A5A6E" r={2.2} />
-          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={24} x={38} y={6} />
+          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={10} x={39} y={6} />
+          <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={6} x={62} y={6} />
           <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={20} x={6} y={5.5} />
         </Svg>
         {Array.from({ length: MAP_SMOKE_PUFFS }, (_, index) => (
