@@ -23,7 +23,16 @@
     },
     "plugins": [
       "expo-audio",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#6CC4FF"
+        }
+      ]
     ]
   }
 }

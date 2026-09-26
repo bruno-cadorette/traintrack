@@ -1,4 +1,5 @@
-// Draws the app icon, Android adaptive icon layers and web favicon into assets/.
+// Draws the app icon, Android adaptive icon layers, web favicon and splash
+// screen image into assets/.
 // Run with `node scripts/generate-icons.mjs` after tweaking the artwork.
 //
 // The locomotive reuses the shapes of the menu's CartoonTrain (320×170 canvas,
@@ -214,6 +215,14 @@ writePng('adaptive-icon-background.png', svg(scenery(ADAPTIVE_GROUND_Y)), 1024);
 writePng(
   'adaptive-icon.png',
   svg(trainOnTrack({ centerX: 512, railY: ADAPTIVE_GROUND_Y + 4, scale: 2.2, trackWidth: 1100 })),
+  1024,
+);
+
+// Android 12+ shows the splash image inside a circle two thirds of its size,
+// on the splash background colour, so the train sits in the middle.
+writePng(
+  'splash-icon.png',
+  svg(trainOnTrack({ centerX: 512, railY: 690, scale: 2.2, trackWidth: 640 })),
   1024,
 );
 
