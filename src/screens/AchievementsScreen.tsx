@@ -10,6 +10,7 @@ import { BackButton, ChunkyFrame } from '../components/GameMenu';
 import { TicketIcon } from '../components/Stars';
 import { AchievementStatus, getAchievementStatuses } from '../game/achievements';
 import { useProgress } from '../state/ProgressProvider';
+import { StampBookButton } from './StampBookScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Achievements'>;
 
@@ -93,6 +94,7 @@ export function AchievementsScreen({ navigation }: Props) {
           <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
             {t(language, 'achievements')}
           </Text>
+          <StampBookButton language={language} onPress={() => navigation.navigate('StampBook')} />
         </View>
       </SafeAreaView>
 

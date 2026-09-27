@@ -12,6 +12,7 @@ import { GameScreen } from '../screens/GameScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { DailyArchiveScreen } from '../screens/DailyArchiveScreen';
 import { ShopScreen } from '../screens/ShopScreen';
+import { StampBookScreen } from '../screens/StampBookScreen';
 import { StatsScreen } from '../screens/StatsScreen';
 import { TutorialScreen } from '../screens/TutorialScreen';
 
@@ -33,6 +34,7 @@ export type RootStackParamList = {
   Stats: undefined;
   Shop: undefined;
   Achievements: undefined;
+  StampBook: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -62,6 +64,7 @@ export function AppNavigation() {
         <Stack.Screen name="Stats" component={StatsScreen} />
         <Stack.Screen name="Shop" component={ShopScreen} />
         <Stack.Screen name="Achievements" component={AchievementsScreen} />
+        <Stack.Screen name="StampBook" component={StampBookScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
