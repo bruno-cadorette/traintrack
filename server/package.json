@@ -1,0 +1,27 @@
+{
+  "name": "traintrack-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Records par niveau, classement de 24 heures et connexion Facebook pour Train Track.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "build": "node build.mjs",
+    "start": "node --disable-warning=ExperimentalWarning dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test --test-reporter=spec --disable-warning=ExperimentalWarning test/*.test.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.6.1",
+    "seedrandom": "^3.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "@types/seedrandom": "^3.0.8",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.20.0",
+    "typescript": "~6.0.3"
+  }
+}

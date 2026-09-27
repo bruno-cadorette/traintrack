@@ -1,8 +1,8 @@
+import { DAILY_ARCHIVE_START } from '../content/daily';
 import type { ProgressDocument } from '../storage/progressStorage';
 import { calendarDayNumber, formatDateKey, isDateKey, positiveModulo } from './daily';
 
-/** First date the archive offers; every daily puzzle is generated from its date. */
-export const DAILY_ARCHIVE_START = '2025-01-01';
+export { DAILY_ARCHIVE_START };
 
 export type ArchiveDayStatus =
   | 'unavailable'

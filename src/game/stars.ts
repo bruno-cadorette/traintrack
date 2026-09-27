@@ -1,5 +1,8 @@
 import type { StarCount } from '../storage/progressStorage';
+import { getCampaignTargetMs } from './scoring';
 import type { PuzzleDefinition } from './types';
+
+export { getCampaignTargetMs };
 
 export type CampaignStarResult = {
   stars: StarCount;
@@ -7,13 +10,6 @@ export type CampaignStarResult = {
   underTarget: boolean;
   targetMs: number;
 };
-
-/** Target time for the third star: a fixed allowance plus a few seconds per cell. */
-export function getCampaignTargetMs(
-  puzzle: Pick<PuzzleDefinition, 'rows' | 'columns'>,
-): number {
-  return (20 + puzzle.rows * puzzle.columns * 3) * 1000;
-}
 
 /** One star for finishing, one for doing it without a hint, one for beating the target time. */
 export function computeCampaignStars(

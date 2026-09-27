@@ -12,6 +12,9 @@ export type DailySelection = {
   puzzleId: string;
 };
 
+/** First date the archive offers; every daily puzzle is generated from its date. */
+export const DAILY_ARCHIVE_START = '2025-01-01';
+
 export const DAILY_PUZZLE_VALIDATION_DATES = [
   '2025-01-01',
   '2025-01-02',
