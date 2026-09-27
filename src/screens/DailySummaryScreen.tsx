@@ -23,6 +23,7 @@ import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
 import { CartoonTrain, TRAIN_RAIL_Y, TRAIN_VIEW_HEIGHT, TRAIN_VIEW_WIDTH } from '../components/CartoonTrain';
 import { dailySceneryIndex, farLayer, GameBackdrop, SCENERIES } from '../components/GameBackdrop';
 import { BackButton, ChunkyCard, GameButton } from '../components/GameMenu';
+import { InkStamp } from '../components/InkStamp';
 import { shiftPhase, useLoopProgress, useReduceMotion } from '../components/menuMotion';
 import { EquippedLook, getEquippedLook } from '../content/cosmetics';
 import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
@@ -599,17 +600,14 @@ function ArrivalTicket({
       </View>
 
       <View style={styles.ticketStub}>
-        <Animated.View
-          style={[
-            styles.stamp,
-            { borderColor: stampColor, opacity: stampOpacity, transform: [{ scale: stampScale }, { rotate: '-14deg' }] },
-          ]}
+        <InkStamp
+          color={stampColor}
+          style={{ opacity: stampOpacity, transform: [{ scale: stampScale }, { rotate: '-14deg' }] }}
+          width={72}
         >
-          <View style={[styles.stampInner, { borderColor: stampColor }]}>
-            <Text style={[styles.stampDay, { color: stampColor }]}>{day}</Text>
-            <Text style={[styles.stampMonth, { color: stampColor }]}>{MONTH_SHORT[language][month - 1]}</Text>
-          </View>
-        </Animated.View>
+          <Text style={[styles.stampDay, { color: stampColor }]}>{day}</Text>
+          <Text style={[styles.stampMonth, { color: stampColor }]}>{MONTH_SHORT[language][month - 1]}</Text>
+        </InkStamp>
       </View>
     </View>
   );
@@ -1008,23 +1006,6 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
     paddingBottom: TICKET_DEPTH,
     width: TICKET_STUB,
-  },
-  stamp: {
-    alignItems: 'center',
-    borderRadius: 36,
-    borderWidth: 3,
-    height: 72,
-    justifyContent: 'center',
-    width: 72,
-  },
-  stampInner: {
-    alignItems: 'center',
-    borderRadius: 29,
-    borderStyle: 'dashed',
-    borderWidth: 1.5,
-    height: 58,
-    justifyContent: 'center',
-    width: 58,
   },
   stampDay: {
     fontSize: 24,
