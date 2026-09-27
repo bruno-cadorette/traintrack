@@ -473,3 +473,23 @@ export function generatePuzzleWithRoute({
     route: path,
   };
 }
+
+/** A self-crossing route is sometimes out of reach; the next seeds get their turn. */
+const BRIDGE_SEED_TRIES = 8;
+
+/**
+ * Like generatePuzzleWithRoute, but a board asked for a bridge keeps trying
+ * derived seeds (`seed#1`, `seed#2`…) until its route really crosses itself.
+ * Still deterministic: the same options always give the same board.
+ */
+export function generatePuzzleWithGround(options: RandomPuzzleOptions): GeneratedPuzzle {
+  const wantsBridge =
+    options.terrain?.bridge === true &&
+    options.rows >= MIN_BRIDGE_BOARD_SIZE &&
+    options.columns >= MIN_BRIDGE_BOARD_SIZE;
+  let generated = generatePuzzleWithRoute(options);
+  for (let attempt = 1; wantsBridge && !generated.puzzle.bridges?.length && attempt < BRIDGE_SEED_TRIES; attempt += 1) {
+    generated = generatePuzzleWithRoute({ ...options, seed: `${String(options.seed)}#${attempt}` });
+  }
+  return generated;
+}

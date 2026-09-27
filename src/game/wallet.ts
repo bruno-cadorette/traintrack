@@ -1,10 +1,14 @@
 import { getCosmetic } from '../content/cosmetics';
+import { countRewardedFreeSolves } from '../content/freePlay';
 import type { ProgressDocument } from '../storage/progressStorage';
 import { getAchievementRewards } from './achievements';
 
 export const TICKETS_PER_STAR = 10;
 export const TICKETS_PER_DAILY = 25;
 export const TICKETS_PER_ARCHIVE = 10;
+export const TICKETS_PER_WEEKLY = 100;
+/** Per free play board solved, on boards of FREE_PLAY_REWARD_MIN_SIZE or larger. */
+export const TICKETS_PER_FREE = 5;
 
 type WalletProgress = Pick<
   ProgressDocument,
@@ -13,6 +17,8 @@ type WalletProgress = Pick<
   | 'completedDaily'
   | 'dailyBestTimes'
   | 'archiveBestTimes'
+  | 'weeklyBestTimes'
+  | 'freeSolves'
   | 'ownedCosmetics'
   | 'campaignDrafts'
 >;
@@ -36,6 +42,8 @@ export function getEarnedTickets(progress: WalletProgress): number {
     stars * TICKETS_PER_STAR +
     dailies * TICKETS_PER_DAILY +
     archives * TICKETS_PER_ARCHIVE +
+    Object.keys(progress.weeklyBestTimes).length * TICKETS_PER_WEEKLY +
+    countRewardedFreeSolves(progress.freeSolves) * TICKETS_PER_FREE +
     getAchievementRewards(progress)
   );
 }

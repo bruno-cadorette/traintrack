@@ -11,6 +11,7 @@ import { DailySummaryScreen } from '../screens/DailySummaryScreen';
 import { GameScreen } from '../screens/GameScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { DailyArchiveScreen } from '../screens/DailyArchiveScreen';
+import { FreePlayScreen } from '../screens/FreePlayScreen';
 import { ShopScreen } from '../screens/ShopScreen';
 import { StampBookScreen } from '../screens/StampBookScreen';
 import { StatsScreen } from '../screens/StatsScreen';
@@ -20,7 +21,8 @@ export type RootStackParamList = {
   Home: undefined;
   Campaign: undefined;
   Game: {
-    mode: 'campaign' | 'daily' | 'archive';
+    // Weekly games pass the ISO week key (`2026-W39`) as their date.
+    mode: 'campaign' | 'daily' | 'archive' | 'weekly' | 'free';
     puzzleId: string;
     date?: string;
   };
@@ -35,6 +37,7 @@ export type RootStackParamList = {
   Shop: undefined;
   Achievements: undefined;
   StampBook: undefined;
+  FreePlay: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -65,6 +68,7 @@ export function AppNavigation() {
         <Stack.Screen name="Shop" component={ShopScreen} />
         <Stack.Screen name="Achievements" component={AchievementsScreen} />
         <Stack.Screen name="StampBook" component={StampBookScreen} />
+        <Stack.Screen name="FreePlay" component={FreePlayScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

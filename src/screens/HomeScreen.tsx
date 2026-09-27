@@ -19,8 +19,16 @@ import { useReduceMotion } from '../components/menuMotion';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
 import { getEquippedLook } from '../content/cosmetics';
+import { InkStamp } from '../components/InkStamp';
+import { DateStamp } from '../components/TicketArt';
+import { TicketButton } from '../components/TicketButton';
 import { getDailySelectionForDate } from '../content/daily';
+import { parseFreePuzzleId } from '../content/freePlay';
+import { getWeeklyProfile, getWeeklySelection } from '../content/weekly';
+import { formatDailyTime } from '../game/dailyProgress';
+import { daysLeftInWeek, getWeekNumber } from '../game/weekly';
 import { useProgress } from '../state/ProgressProvider';
+import { describeGrounds } from './FreePlayScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -111,6 +119,28 @@ export function HomeScreen({ navigation }: Props) {
     completed: completedCampaignCount,
     total: CAMPAIGN_PUZZLE_IDS.length,
   });
+  // The weekly challenge follows the daily date, so it turns over with it on Monday.
+  const weekly = getWeeklySelection(daily.date);
+  const weeklyProfile = getWeeklyProfile(weekly.week);
+  const weeklyBestTime = progress.progress.weeklyBestTimes[weekly.week];
+  const weeklyDraft = progress.getWeeklyDraft(weekly.week, weekly.puzzleId);
+  const weeklyStatus = getDailyStatus(weeklyBestTime !== undefined, Boolean(weeklyDraft), language);
+  const weeklyDaysLeft = daysLeftInWeek(daily.date);
+  const weeklyDaysLeftLabel =
+    weeklyDaysLeft === 1
+      ? t(language, 'weeklyLastDay')
+      : t(language, 'weeklyDaysLeft', { count: weeklyDaysLeft });
+  const weeklyDetail =
+    weeklyBestTime !== undefined
+      ? t(language, 'weeklyTime', { time: formatDailyTime(weeklyBestTime) })
+      : weeklyDaysLeftLabel;
+  const freeDraftPuzzle = progress.progress.freeDraft
+    ? parseFreePuzzleId(progress.progress.freeDraft.puzzleId)
+    : undefined;
+  const freeSolvedCount = Object.values(progress.progress.freeSolves).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
   const tutorialOpenedRef = useRef(false);
   const animated = !reduceMotion && !showSettings;
 
@@ -154,7 +184,8 @@ export function HomeScreen({ navigation }: Props) {
       </View>
 
       <SafeAreaView edges={['bottom']} style={styles.ground}>
-        <View style={styles.menu}>
+        {/* Short phones tighten the menu so the ticket row leaves room for the rail scene. */}
+        <View style={[styles.menu, windowHeight < 780 ? styles.menuCompact : undefined]}>
           <MenuButton
             accessibilityHint={campaignProgress}
             accessibilityLabel={t(language, 'playCampaign')}
@@ -203,6 +234,88 @@ export function HomeScreen({ navigation }: Props) {
             subtitle={formatDailyDate(daily.date, language)}
             title={t(language, 'dailyPuzzle')}
           />
+
+          <View style={styles.tickets}>
+            <TicketButton
+              accessibilityHint={`${t(language, 'weeklyWeekLabel', {
+                week: getWeekNumber(weekly.week),
+              })} · ${weeklyStatus} · ${weeklyDetail}`}
+              accessibilityLabel={t(language, 'weeklyChallenge')}
+              detail={weeklyDetail}
+              detailColor={
+                weeklyBestTime !== undefined
+                  ? c.statusDone
+                  : weeklyDraft
+                    ? c.statusDraft
+                    : c.statusTodo
+              }
+              disabled={progress.isLoading}
+              eyebrow={t(language, 'weeklyTicketEyebrow', {
+                size: `${weeklyProfile.size}×${weeklyProfile.size}`,
+                status: weeklyStatus.toUpperCase(),
+              })}
+              onPress={() =>
+                navigation.navigate('Game', {
+                  mode: 'weekly',
+                  puzzleId: weekly.puzzleId,
+                  date: weekly.week,
+                })
+              }
+              stub={
+                // The week's stamp, inked once the challenge is beaten.
+                weeklyBestTime !== undefined ? (
+                  <DateStamp color={c.statusDone} size="small" style={styles.stampTilt}>
+                    <Text style={[styles.stampText, { color: c.statusDone }]}>
+                      {getWeekNumber(weekly.week)}
+                    </Text>
+                  </DateStamp>
+                ) : (
+                  <InkStamp color={c.outline} faint style={styles.stampTilt} width={32}>
+                    <Text style={styles.stampFaintText}>{getWeekNumber(weekly.week)}</Text>
+                  </InkStamp>
+                )
+              }
+              title={t(language, 'weeklyTicketTitle')}
+            />
+            <TicketButton
+              accessibilityHint={t(language, 'freePlayTagline')}
+              accessibilityLabel={t(language, 'freePlayTitle')}
+              detail={
+                freeDraftPuzzle
+                  ? describeGrounds(freeDraftPuzzle.terrains, language)
+                  : t(language, 'freePlayTagline')
+              }
+              detailColor={freeDraftPuzzle ? c.statusDraft : undefined}
+              disabled={progress.isLoading}
+              eyebrow={
+                freeDraftPuzzle
+                  ? t(language, 'freePlayResumeEyebrow', {
+                      size: `${freeDraftPuzzle.size}×${freeDraftPuzzle.size}`,
+                    })
+                  : t(language, 'freePlayTicketEyebrow')
+              }
+              onPress={() => navigation.navigate('FreePlay')}
+              stub={
+                // One stamp for every trip made, the count inked in it.
+                freeSolvedCount > 0 ? (
+                  <DateStamp color={c.campaignEdge} size="small" style={styles.stampTilt}>
+                    <Text
+                      adjustsFontSizeToFit
+                      numberOfLines={1}
+                      style={[styles.stampText, { color: c.campaignEdge }]}
+                    >
+                      {freeSolvedCount > 999 ? '999+' : freeSolvedCount}
+                    </Text>
+                  </DateStamp>
+                ) : (
+                  <InkStamp color={c.outline} faint style={styles.stampTilt} width={32}>
+                    <Text style={styles.stampFaintText}>∞</Text>
+                  </InkStamp>
+                )
+              }
+              title={t(language, 'freePlayTicketTitle')}
+            />
+          </View>
 
           <View style={styles.tiles}>
             <MenuTile
@@ -291,9 +404,33 @@ const useStyles = makeStyles((c) => ({
     paddingTop: 20,
     width: '100%',
   },
+  menuCompact: {
+    gap: 10,
+    paddingBottom: 12,
+    paddingTop: 14,
+  },
   tiles: {
     flexDirection: 'row',
     gap: 8,
+  },
+  tickets: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  stampTilt: {
+    transform: [{ rotate: '-10deg' }],
+  },
+  stampText: {
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '900',
+  },
+  stampFaintText: {
+    color: c.outline,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '900',
+    opacity: 0.4,
   },
   storageWarning: {
     backgroundColor: c.surface,

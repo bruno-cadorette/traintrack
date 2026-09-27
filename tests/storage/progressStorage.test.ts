@@ -188,6 +188,76 @@ describe('progress storage format', () => {
     expect(parsed.document.settings.soundEnabled).toBe(true);
     expect(parsed.recovered).toBe(false);
   });
+
+  it('keeps the weekly challenge draft and times, and starts older saves without them', () => {
+    const document = createEmptyProgress();
+    document.weeklyDraft = {
+      week: '2026-W39',
+      puzzleId: 'weekly-2026-W39',
+      grid: [{ kind: 'unknown' }],
+      elapsedMs: 42000,
+    };
+    document.weeklyBestTimes = { '2026-W38': 300000 };
+    expect(parseProgress(JSON.parse(serializeProgress(document))).document).toMatchObject({
+      weeklyDraft: document.weeklyDraft,
+      weeklyBestTimes: document.weeklyBestTimes,
+    });
+
+    const { weeklyDraft: _draft, weeklyBestTimes: _times, ...olderSave } = createEmptyProgress();
+    const parsed = parseProgress(olderSave);
+    expect(parsed.document.weeklyDraft).toBeNull();
+    expect(parsed.document.weeklyBestTimes).toEqual({});
+    expect(parsed.recovered).toBe(false);
+  });
+
+  it('drops weekly entries that do not name a real week', () => {
+    const parsed = parseProgress({
+      ...createEmptyProgress(),
+      weeklyDraft: { week: '2025-W53', puzzleId: 'weekly-2025-W53', grid: [{ kind: 'unknown' }] },
+      weeklyBestTimes: { '2026-W39': 1000, '2026-09-21': 2000, '2026-W40': -5 },
+    });
+
+    expect(parsed.document.weeklyDraft).toBeNull();
+    expect(parsed.document.weeklyBestTimes).toEqual({ '2026-W39': 1000 });
+  });
+
+  it('keeps the free play draft and counts, and starts older saves without them', () => {
+    const document = createEmptyProgress();
+    document.freeDraft = {
+      puzzleId: 'free-6x6-ts-abc123',
+      grid: [{ kind: 'unknown' }],
+      elapsedMs: 9000,
+    };
+    document.freeSolves = { '6x6': 3, '4x4': 1 };
+    document.freeLastSolvedId = 'free-4x4-n-zzz';
+    expect(parseProgress(JSON.parse(serializeProgress(document))).document).toMatchObject({
+      freeDraft: document.freeDraft,
+      freeSolves: document.freeSolves,
+      freeLastSolvedId: 'free-4x4-n-zzz',
+    });
+
+    const {
+      freeDraft: _draft,
+      freeSolves: _solves,
+      freeLastSolvedId: _last,
+      ...olderSave
+    } = createEmptyProgress();
+    const parsed = parseProgress(olderSave);
+    expect(parsed.document.freeDraft).toBeNull();
+    expect(parsed.document.freeSolves).toEqual({});
+    expect(parsed.document.freeLastSolvedId).toBeNull();
+    expect(parsed.recovered).toBe(false);
+
+    const broken = parseProgress({
+      ...createEmptyProgress(),
+      freeDraft: { puzzleId: 'free-6x6-t-abc', grid: 'broken' },
+      freeSolves: { '6x6': 2, big: 4, '7x7': -1, '8x8': 1.5 },
+      freeLastSolvedId: 12,
+    });
+    expect(broken.document.freeDraft).toBeNull();
+    expect(broken.document.freeSolves).toEqual({ '6x6': 2 });
+    expect(broken.document.freeLastSolvedId).toBeNull();
+  });
 });
 
 describe('saveProgress', () => {

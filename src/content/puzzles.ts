@@ -2,6 +2,8 @@ import type { PuzzleDefinition } from '../game/types';
 import { validatePuzzleDefinition } from '../game/rules';
 import { CAMPAIGN_LEVELS } from './campaignLevels';
 import { getGeneratedDailyPuzzleById } from './daily';
+import { getGeneratedWeeklyPuzzleById } from './weekly';
+import { getGeneratedFreePuzzleById } from './freePlay';
 import { generateRandomPuzzle } from './generator';
 
 // Fixed seeds keep generated campaign boards stable across launches. Boards are
@@ -40,7 +42,12 @@ export function getCampaignPuzzles(): PuzzleDefinition[] {
 }
 
 export function getPuzzleById(id: string): PuzzleDefinition | undefined {
-  return getCampaignPuzzle(id) ?? getGeneratedDailyPuzzleById(id);
+  return (
+    getCampaignPuzzle(id) ??
+    getGeneratedDailyPuzzleById(id) ??
+    getGeneratedWeeklyPuzzleById(id) ??
+    getGeneratedFreePuzzleById(id)
+  );
 }
 
 export function validatePuzzleCatalog(
