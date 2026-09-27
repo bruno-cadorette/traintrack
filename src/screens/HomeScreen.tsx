@@ -19,7 +19,13 @@ import { useReduceMotion } from '../components/menuMotion';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
 import { getEquippedLook } from '../content/cosmetics';
+import { InkStamp } from '../components/InkStamp';
+import { DateStamp } from '../components/TicketArt';
+import { TicketButton } from '../components/TicketButton';
 import { getDailySelectionForDate } from '../content/daily';
+import { getWeeklyProfile, getWeeklySelection } from '../content/weekly';
+import { formatDailyTime } from '../game/dailyProgress';
+import { daysLeftInWeek, getWeekNumber } from '../game/weekly';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
@@ -111,6 +117,17 @@ export function HomeScreen({ navigation }: Props) {
     completed: completedCampaignCount,
     total: CAMPAIGN_PUZZLE_IDS.length,
   });
+  // The weekly challenge follows the daily date, so it turns over with it on Monday.
+  const weekly = getWeeklySelection(daily.date);
+  const weeklyProfile = getWeeklyProfile(weekly.week);
+  const weeklyBestTime = progress.progress.weeklyBestTimes[weekly.week];
+  const weeklyDraft = progress.getWeeklyDraft(weekly.week, weekly.puzzleId);
+  const weeklyStatus = getDailyStatus(weeklyBestTime !== undefined, Boolean(weeklyDraft), language);
+  const weeklyDaysLeft = daysLeftInWeek(daily.date);
+  const weeklyDaysLeftLabel =
+    weeklyDaysLeft === 1
+      ? t(language, 'weeklyLastDay')
+      : t(language, 'weeklyDaysLeft', { count: weeklyDaysLeft });
   const tutorialOpenedRef = useRef(false);
   const animated = !reduceMotion && !showSettings;
 
@@ -154,7 +171,8 @@ export function HomeScreen({ navigation }: Props) {
       </View>
 
       <SafeAreaView edges={['bottom']} style={styles.ground}>
-        <View style={styles.menu}>
+        {/* Short phones tighten the menu so the ticket row leaves room for the rail scene. */}
+        <View style={[styles.menu, windowHeight < 780 ? styles.menuCompact : undefined]}>
           <MenuButton
             accessibilityHint={campaignProgress}
             accessibilityLabel={t(language, 'playCampaign')}
@@ -203,6 +221,52 @@ export function HomeScreen({ navigation }: Props) {
             subtitle={formatDailyDate(daily.date, language)}
             title={t(language, 'dailyPuzzle')}
           />
+
+          <View style={styles.tickets}>
+            <TicketButton
+              accessibilityHint={`${weeklyStatus} · ${weeklyDaysLeftLabel}`}
+              accessibilityLabel={t(language, 'weeklyChallenge')}
+              detail={
+                weeklyBestTime !== undefined
+                  ? t(language, 'weeklyDoneIn', { time: formatDailyTime(weeklyBestTime) })
+                  : `${weeklyStatus} · ${weeklyDaysLeftLabel}`
+              }
+              detailColor={
+                weeklyBestTime !== undefined
+                  ? c.statusDone
+                  : weeklyDraft
+                    ? c.statusDraft
+                    : c.statusTodo
+              }
+              disabled={progress.isLoading}
+              eyebrow={t(language, 'weeklyTicketEyebrow', {
+                size: `${weeklyProfile.size}×${weeklyProfile.size}`,
+                week: getWeekNumber(weekly.week),
+              })}
+              onPress={() =>
+                navigation.navigate('Game', {
+                  mode: 'weekly',
+                  puzzleId: weekly.puzzleId,
+                  date: weekly.week,
+                })
+              }
+              stub={
+                // The week's stamp, inked once the challenge is beaten.
+                weeklyBestTime !== undefined ? (
+                  <DateStamp color={c.statusDone} size="small" style={styles.stampTilt}>
+                    <Text style={[styles.stampText, { color: c.statusDone }]}>
+                      {getWeekNumber(weekly.week)}
+                    </Text>
+                  </DateStamp>
+                ) : (
+                  <InkStamp color={c.outline} faint style={styles.stampTilt} width={34}>
+                    <Text style={styles.stampFaintText}>{getWeekNumber(weekly.week)}</Text>
+                  </InkStamp>
+                )
+              }
+              title={t(language, 'weeklyTicketTitle')}
+            />
+          </View>
 
           <View style={styles.tiles}>
             <MenuTile
@@ -291,9 +355,33 @@ const useStyles = makeStyles((c) => ({
     paddingTop: 20,
     width: '100%',
   },
+  menuCompact: {
+    gap: 10,
+    paddingBottom: 12,
+    paddingTop: 14,
+  },
   tiles: {
     flexDirection: 'row',
     gap: 8,
+  },
+  tickets: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  stampTilt: {
+    transform: [{ rotate: '-10deg' }],
+  },
+  stampText: {
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '900',
+  },
+  stampFaintText: {
+    color: c.outline,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '900',
+    opacity: 0.4,
   },
   storageWarning: {
     backgroundColor: c.surface,

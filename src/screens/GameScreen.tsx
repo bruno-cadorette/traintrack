@@ -38,6 +38,8 @@ import { playSound } from '../game/sounds';
 import { getCampaignTargetMs } from '../game/stars';
 import { GameAction, PuzzleDefinition } from '../game/types';
 import { useGame } from '../game/useGame';
+import { TICKETS_PER_WEEKLY } from '../game/wallet';
+import { getWeekMonday, getWeekNumber } from '../game/weekly';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
@@ -147,6 +149,12 @@ function GameContent({
   // Zones open when the level loads, to celebrate the one this win unlocks.
   const [initiallyUnlockedZones] = useState(() => getUnlockedZones(preferences.progress));
   const isDateMode = mode === 'daily' || mode === 'archive';
+  const isWeekly = mode === 'weekly';
+  const showsTime = isDateMode || isWeekly;
+  // A weekly challenge beaten before this game only keeps the better time.
+  const [weeklyAlreadyBeaten] = useState(
+    () => isWeekly && preferences.progress.weeklyBestTimes[date ?? ''] !== undefined,
+  );
   const targetMs = mode === 'campaign' ? getCampaignTargetMs(puzzle) : null;
   const { height, width } = useWindowDimensions();
   const headerButtonSize = width < 380 ? 42 : 48;
@@ -230,7 +238,9 @@ function GameContent({
   // Campaign levels take the look of their map zone; the daily puzzle's look follows the date.
   const zoneIndex = isDateMode
     ? dailySceneryIndex(date ?? '')
-    : campaignLevel > 0
+    : isWeekly
+      ? dailySceneryIndex(getWeekMonday(date ?? '') ?? '')
+      : campaignLevel > 0
       ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
       : 0;
   const zone = ZONE_THEMES[zoneIndex]!;
@@ -241,8 +251,15 @@ function GameContent({
       ? 'archiveTitle'
       : mode === 'daily'
         ? 'dailyPuzzle'
-        : ZONE_NAME_KEYS[zoneIndex]!,
+        : isWeekly
+          ? 'weeklyChallenge'
+          : ZONE_NAME_KEYS[zoneIndex]!,
   )}`;
+  const title = isDateMode
+    ? date
+    : isWeekly
+      ? t(language, 'weeklyWeekLabel', { week: getWeekNumber(date ?? '') })
+      : t(language, 'levelTitle', { level: campaignLevel });
 
   const restartPuzzle = () => {
     setShowSettings(false);
@@ -264,7 +281,11 @@ function GameContent({
       ? t(language, 'dailyResult')
       : mode === 'archive'
         ? t(language, 'archiveResult')
-        : !nextPuzzleId
+        : isWeekly
+          ? weeklyAlreadyBeaten
+            ? t(language, 'weeklyReplayResult')
+            : t(language, 'weeklyResult', { tickets: TICKETS_PER_WEEKLY })
+          : !nextPuzzleId
           ? t(language, 'campaignFinishedResult')
           : nextUnlocked
             ? t(language, 'nextCampaignResult')
@@ -314,15 +335,16 @@ function GameContent({
           }
         : undefined;
 
+  const backsToMenu = mode === 'daily' || isWeekly;
   const resultBackAction = {
     label: t(
       language,
-      mode === 'daily' ? 'backToMenu' : mode === 'archive' ? 'backToArchive' : 'returnToCampaign',
+      backsToMenu ? 'backToMenu' : mode === 'archive' ? 'backToArchive' : 'returnToCampaign',
     ),
     onPress: () => {
       setShowResult(false);
       navigation.navigate(
-        mode === 'daily' ? 'Home' : mode === 'archive' ? 'DailyArchive' : 'Campaign',
+        backsToMenu ? 'Home' : mode === 'archive' ? 'DailyArchive' : 'Campaign',
       );
     },
   };
@@ -368,7 +390,7 @@ function GameContent({
             >
               <View style={[styles.titleRibbon, { backgroundColor: accent.face }]}>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={styles.gameTitle}>
-                  {isDateMode ? date : t(language, 'levelTitle', { level: campaignLevel })}
+                  {title}
                 </Text>
               </View>
               <View style={styles.metadataPill}>
@@ -491,10 +513,10 @@ function GameContent({
           language={language}
           message={resultMessage}
           onClose={() => setShowResult(false)}
-          onReplay={isDateMode ? restartPuzzle : undefined}
+          onReplay={showsTime ? restartPuzzle : undefined}
           primaryAction={resultPrimaryAction}
           secondaryAction={resultBackAction}
-          showTime={isDateMode}
+          showTime={showsTime}
           unlockedZone={newlyUnlockedZone}
           visible={showResult}
         />

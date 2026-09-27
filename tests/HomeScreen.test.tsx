@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { FEATURES } from '../src/app/features';
 
 import { getDailySelectionForDate } from '../src/content/daily';
+import { getWeeklySelection } from '../src/content/weekly';
 import { getLocalDateKey } from '../src/game/daily';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { createEmptyProgress } from '../src/storage/progressStorage';
@@ -45,6 +46,9 @@ function createProgressContext(
     setSoundEnabled: jest.fn(async () => true),
     markTutorialSeen: jest.fn(async () => true),
     markTerrainSeen: jest.fn(async () => true),
+    saveWeeklyDraft: jest.fn(async () => true),
+    completeWeekly: jest.fn(async () => true),
+    getWeeklyDraft: () => undefined,
     saveArchiveDraft: jest.fn(async () => true),
     completeArchive: jest.fn(async () => true),
     getArchiveDraft: () => undefined,
@@ -173,6 +177,43 @@ it('opens the archive and the statistics from the menu tiles', () => {
 
   expect(navigation.navigate).toHaveBeenCalledWith('DailyArchive');
   expect(navigation.navigate).toHaveBeenCalledWith('Stats');
+});
+
+it('shows this week’s challenge ticket and opens it', () => {
+  const { screen, navigation } = renderHome();
+  const weekly = getWeeklySelection(getLocalDateKey(new Date()));
+
+  expect(screen.getByText('DÉFI HEBDO')).toBeTruthy();
+  expect(screen.getByText(/^À jouer · /)).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Défi de la semaine' }));
+
+  expect(navigation.navigate).toHaveBeenCalledWith('Game', {
+    mode: 'weekly',
+    puzzleId: weekly.puzzleId,
+    date: weekly.week,
+  });
+});
+
+it('shows the weekly challenge as in progress, then done with its time', () => {
+  const context = createProgressContext(true);
+  const weekly = getWeeklySelection(getLocalDateKey(new Date()));
+  mockedUseProgress.mockReturnValue({
+    ...context,
+    getWeeklyDraft: () => ({
+      week: weekly.week,
+      puzzleId: weekly.puzzleId,
+      grid: [{ kind: 'unknown' }],
+      elapsedMs: 1000,
+    }),
+  });
+  const first = renderHome();
+  expect(first.screen.getByText(/^En cours · /)).toBeTruthy();
+  first.screen.unmount();
+
+  context.progress.weeklyBestTimes[weekly.week] = 300000;
+  mockedUseProgress.mockReturnValue(context);
+  const { screen } = renderHome();
+  expect(screen.getByText('Terminé · 05:00')).toBeTruthy();
 });
 
 it('hides the daily reminder while the feature is switched off', () => {

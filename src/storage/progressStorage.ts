@@ -9,6 +9,7 @@ import {
   DEFAULT_TRAIN_ID,
 } from '../content/cosmetics';
 import { isDateKey } from '../game/daily';
+import { isWeekKey } from '../game/weekly';
 import { CellState, Grid, RailConnections, Terrain, TERRAINS } from '../game/types';
 import { isDirection, isValidConnections } from '../game/rules';
 
@@ -60,6 +61,14 @@ export type ProgressDocument = {
   seenAchievements: string[] | null;
   /** Special grounds whose rules have been introduced to the player. */
   seenTerrains: Terrain[];
+  /** The weekly challenge under way, with its play time so far. */
+  weeklyDraft: WeeklyDraft | null;
+  /** Best time per solved weekly challenge, keyed by ISO week (`2026-W39`). */
+  weeklyBestTimes: Record<string, number>;
+};
+
+export type WeeklyDraft = SavedDraft & {
+  week: string;
 };
 
 export type AppSettings = {
@@ -114,6 +123,8 @@ export function createEmptyProgress(): ProgressDocument {
     equippedSmoke: DEFAULT_SMOKE_ID,
     seenAchievements: [],
     seenTerrains: [],
+    weeklyDraft: null,
+    weeklyBestTimes: {},
   };
 }
 
@@ -241,6 +252,27 @@ function parseArchiveBestTimes(value: unknown): Record<string, number> {
   for (const [date, durationMs] of Object.entries(value)) {
     if (isDateKey(date) && isDuration(durationMs)) {
       result[date] = durationMs;
+    }
+  }
+  return result;
+}
+
+function parseWeeklyDraft(value: unknown): WeeklyDraft | null {
+  if (!isRecord(value) || !isWeekKey(value.week)) {
+    return null;
+  }
+  const draft = parseDraft(value);
+  return draft ? { ...draft, week: value.week } : null;
+}
+
+function parseWeeklyBestTimes(value: unknown): Record<string, number> {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const result: Record<string, number> = {};
+  for (const [week, durationMs] of Object.entries(value)) {
+    if (isWeekKey(week) && isDuration(durationMs)) {
+      result[week] = durationMs;
     }
   }
   return result;
@@ -426,6 +458,8 @@ export function parseProgress(value: unknown): {
       seenTerrains: parseCompletedIds(value.seenTerrains).filter((item): item is Terrain =>
         (TERRAINS as readonly string[]).includes(item),
       ),
+      weeklyDraft: parseWeeklyDraft(value.weeklyDraft),
+      weeklyBestTimes: parseWeeklyBestTimes(value.weeklyBestTimes),
     },
     recovered,
     ...(recovered

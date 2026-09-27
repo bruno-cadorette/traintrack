@@ -20,7 +20,8 @@ export type RootStackParamList = {
   Home: undefined;
   Campaign: undefined;
   Game: {
-    mode: 'campaign' | 'daily' | 'archive';
+    // Weekly games pass the ISO week key (`2026-W39`) as their date.
+    mode: 'campaign' | 'daily' | 'archive' | 'weekly';
     puzzleId: string;
     date?: string;
   };

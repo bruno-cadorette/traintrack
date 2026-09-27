@@ -5,6 +5,7 @@ import { getAchievementRewards } from './achievements';
 export const TICKETS_PER_STAR = 10;
 export const TICKETS_PER_DAILY = 25;
 export const TICKETS_PER_ARCHIVE = 10;
+export const TICKETS_PER_WEEKLY = 100;
 
 type WalletProgress = Pick<
   ProgressDocument,
@@ -13,6 +14,7 @@ type WalletProgress = Pick<
   | 'completedDaily'
   | 'dailyBestTimes'
   | 'archiveBestTimes'
+  | 'weeklyBestTimes'
   | 'ownedCosmetics'
   | 'campaignDrafts'
 >;
@@ -36,6 +38,7 @@ export function getEarnedTickets(progress: WalletProgress): number {
     stars * TICKETS_PER_STAR +
     dailies * TICKETS_PER_DAILY +
     archives * TICKETS_PER_ARCHIVE +
+    Object.keys(progress.weeklyBestTimes).length * TICKETS_PER_WEEKLY +
     getAchievementRewards(progress)
   );
 }

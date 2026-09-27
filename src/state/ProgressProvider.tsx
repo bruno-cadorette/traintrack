@@ -17,6 +17,7 @@ import {
   ProgressDocument,
   SavedDraft,
   StarCount,
+  WeeklyDraft,
   createEmptyProgress,
   loadProgress,
   saveProgress,
@@ -63,6 +64,15 @@ type ProgressContextValue = {
     durationMs: number,
   ) => Promise<boolean>;
   getArchiveDraft: (date: string, puzzleId: string) => DailyDraft | undefined;
+  /** Weekly challenge, keyed by ISO week; the draft keeps the play time so far. */
+  saveWeeklyDraft: (
+    week: string,
+    puzzleId: string,
+    grid: Grid,
+    elapsedMs: number,
+  ) => Promise<boolean>;
+  completeWeekly: (week: string, puzzleId: string, durationMs: number) => Promise<boolean>;
+  getWeeklyDraft: (week: string, puzzleId: string) => WeeklyDraft | undefined;
   getCampaignStars: (puzzleId: string) => StarCount | undefined;
   getCampaignDraft: (puzzleId: string) => SavedDraft | undefined;
   getDailyDraft: (date: string, puzzleId: string) => DailyDraft | undefined;
@@ -253,6 +263,37 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const saveWeeklyDraft = useCallback(
+    async (week: string, puzzleId: string, grid: Grid, elapsedMs: number) => {
+      const current = progressRef.current;
+      return await commit({
+        ...current,
+        weeklyDraft: { week, puzzleId, grid, elapsedMs },
+      });
+    },
+    [commit],
+  );
+
+  const completeWeekly = useCallback(
+    async (week: string, puzzleId: string, durationMs: number) => {
+      const current = progressRef.current;
+      const weeklyDraft =
+        current.weeklyDraft?.week === week && current.weeklyDraft.puzzleId === puzzleId
+          ? null
+          : current.weeklyDraft;
+      const best = current.weeklyBestTimes[week];
+      return await commit({
+        ...current,
+        weeklyDraft,
+        weeklyBestTimes: {
+          ...current.weeklyBestTimes,
+          [week]: best === undefined ? durationMs : Math.min(best, durationMs),
+        },
+      });
+    },
+    [commit],
+  );
+
   const setReminder = useCallback(
     async (enabled: boolean, hour?: number) => {
       const current = progressRef.current;
@@ -422,6 +463,12 @@ export function ProgressProvider({ children }: PropsWithChildren) {
         progress.archiveDraft?.date === date && progress.archiveDraft.puzzleId === puzzleId
           ? progress.archiveDraft
           : undefined,
+      saveWeeklyDraft,
+      completeWeekly,
+      getWeeklyDraft: (week, puzzleId) =>
+        progress.weeklyDraft?.week === week && progress.weeklyDraft.puzzleId === puzzleId
+          ? progress.weeklyDraft
+          : undefined,
       getCampaignStars: (puzzleId) =>
         progress.completedCampaignIds.includes(puzzleId)
           ? progress.campaignStars[puzzleId] ?? 1
@@ -452,6 +499,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       equipCosmetic,
       completeArchive,
       saveArchiveDraft,
+      saveWeeklyDraft,
+      completeWeekly,
       setReminder,
       completeCampaign,
       completeDaily,

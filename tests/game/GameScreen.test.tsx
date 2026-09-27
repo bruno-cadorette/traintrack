@@ -54,6 +54,9 @@ function createProgressContext() {
     setSoundEnabled,
     markTutorialSeen: jest.fn(async () => true),
     markTerrainSeen: jest.fn(async () => true),
+    saveWeeklyDraft: jest.fn(async () => true),
+    completeWeekly: jest.fn(async () => true),
+    getWeeklyDraft: () => undefined,
     saveArchiveDraft: jest.fn(async () => true),
     completeArchive: jest.fn(async () => true),
     getArchiveDraft: () => undefined,
@@ -345,4 +348,41 @@ it('returns archive wins to the archive instead of the daily summary', () => {
   expect(screen.getByText('Temps : 1 min 5 s')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Retour aux archives' }));
   expect(navigation.navigate).toHaveBeenCalledWith('DailyArchive');
+});
+
+it('shows the weekly challenge result with its time and reward', () => {
+  const state = createGameState(puzzle);
+  const analysis = analyzeGrid(puzzle, state.grid);
+  mockedUseGame.mockReturnValue({
+    state,
+    analysis: { ...analysis, isSolved: true },
+    dispatch: jest.fn(),
+    startedAtMs: Date.now(),
+    completionDurationMs: 125000,
+    hintUsed: false,
+    markHintUsed: jest.fn(),
+    campaignResult: null,
+    isReady: true,
+    canUndo: false,
+    canRedo: false,
+    hasStorageError: null,
+  });
+  const weeklyRoute = {
+    key: 'Game',
+    name: 'Game',
+    params: { mode: 'weekly' as const, puzzleId: puzzle.id, date: '2026-W39' },
+  };
+  const screen = render(
+    <GameScreen navigation={navigation as never} route={weeklyRoute as never} />,
+  );
+
+  expect(screen.getByText('Semaine 39')).toBeTruthy();
+  expect(screen.getByText('3×3 · Défi de la semaine')).toBeTruthy();
+  act(() => mockBoardProps.current.onTrainArrived?.());
+
+  expect(navigation.replace).not.toHaveBeenCalled();
+  expect(screen.getByText(/Défi de la semaine relevé ! \+100 tickets/)).toBeTruthy();
+  expect(screen.getByText('Temps : 2 min 5 s')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Retour au menu' }));
+  expect(navigation.navigate).toHaveBeenCalledWith('Home');
 });

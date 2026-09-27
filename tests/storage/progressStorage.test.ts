@@ -188,6 +188,38 @@ describe('progress storage format', () => {
     expect(parsed.document.settings.soundEnabled).toBe(true);
     expect(parsed.recovered).toBe(false);
   });
+
+  it('keeps the weekly challenge draft and times, and starts older saves without them', () => {
+    const document = createEmptyProgress();
+    document.weeklyDraft = {
+      week: '2026-W39',
+      puzzleId: 'weekly-2026-W39',
+      grid: [{ kind: 'unknown' }],
+      elapsedMs: 42000,
+    };
+    document.weeklyBestTimes = { '2026-W38': 300000 };
+    expect(parseProgress(JSON.parse(serializeProgress(document))).document).toMatchObject({
+      weeklyDraft: document.weeklyDraft,
+      weeklyBestTimes: document.weeklyBestTimes,
+    });
+
+    const { weeklyDraft: _draft, weeklyBestTimes: _times, ...olderSave } = createEmptyProgress();
+    const parsed = parseProgress(olderSave);
+    expect(parsed.document.weeklyDraft).toBeNull();
+    expect(parsed.document.weeklyBestTimes).toEqual({});
+    expect(parsed.recovered).toBe(false);
+  });
+
+  it('drops weekly entries that do not name a real week', () => {
+    const parsed = parseProgress({
+      ...createEmptyProgress(),
+      weeklyDraft: { week: '2025-W53', puzzleId: 'weekly-2025-W53', grid: [{ kind: 'unknown' }] },
+      weeklyBestTimes: { '2026-W39': 1000, '2026-09-21': 2000, '2026-W40': -5 },
+    });
+
+    expect(parsed.document.weeklyDraft).toBeNull();
+    expect(parsed.document.weeklyBestTimes).toEqual({ '2026-W39': 1000 });
+  });
 });
 
 describe('saveProgress', () => {
