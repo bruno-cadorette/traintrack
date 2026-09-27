@@ -1,12 +1,13 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { RootStackParamList } from '../app/navigation';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
+import { DailyShare, shareDailyResult } from '../app/shareDaily';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
@@ -14,6 +15,7 @@ import { useDialogStyles } from '../components/dialogStyles';
 import { dailySceneryIndex, GameBackdrop } from '../components/GameBackdrop';
 import { ChunkyCard, GameButton } from '../components/GameMenu';
 import { SettingsDialog } from '../components/SettingsDialog';
+import { ShareTicket } from '../components/ShareTicket';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { getEquippedLook } from '../content/cosmetics';
@@ -29,7 +31,8 @@ import { GameToolbox, HintDialog, IconButton } from '../game/components/GameCont
 import { HelpDialog, ResultDialog } from '../game/components/GameDialogs';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { TerrainIntroDialog } from '../game/components/TerrainIntro';
-import { formatDailyTime, formatDuration } from '../game/dailyProgress';
+import { getLocalDateKey } from '../game/daily';
+import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
 import { puzzleTerrains } from '../game/rules';
 import { playSound } from '../game/sounds';
 import { getCampaignTargetMs } from '../game/stars';
@@ -270,6 +273,27 @@ function GameContent({
                 zone: t(language, ZONE_NAME_KEYS[levelZone]!),
               });
 
+  // The daily result as shared: the week counts this day as solved even before the save lands.
+  const ticketRef = useRef<View>(null);
+  const dailyShare: DailyShare | null = (() => {
+    if (mode !== 'daily' || !showResult) {
+      return null;
+    }
+    const shareDate = date ?? getLocalDateKey();
+    const summary = getDailyProgressSummary(
+      { ...preferences.progress.completedDaily, [shareDate]: puzzle.id },
+      preferences.progress.dailyBestTimes,
+      shareDate,
+    );
+    return {
+      date: shareDate,
+      days: summary.days,
+      durationMs: resultElapsedMs,
+      language,
+      streak: summary.currentStreak,
+    };
+  })();
+
   const resultPrimaryAction =
     mode === 'campaign' && nextPuzzleId && nextUnlocked
       ? {
@@ -282,14 +306,11 @@ function GameContent({
       : mode === 'daily'
         ? {
             label: t(language, 'shareMyTime'),
-            onPress: () =>
-              void Share.share({
-                title: t(language, 'shareDailyTitle'),
-                message: t(language, 'shareDailyMessage', {
-                  dateSuffix: date ? ` (${date})` : '',
-                  duration: formatDuration(resultElapsedMs, language),
-                }),
-              }),
+            onPress: () => {
+              if (dailyShare) {
+                void shareDailyResult(dailyShare, ticketRef);
+              }
+            },
           }
         : undefined;
 
@@ -329,6 +350,7 @@ function GameContent({
   return (
     <View style={styles.root}>
       {backdrop}
+      {dailyShare ? <ShareTicket {...dailyShare} grid={puzzle} ref={ticketRef} /> : null}
       <SafeAreaView style={styles.safeArea}>
         <View style={[styles.gameContent, { width: gameContentWidth }]}>
           <View style={styles.gameHeader}>
