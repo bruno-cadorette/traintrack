@@ -175,16 +175,22 @@ it('opens the archive and the statistics from the menu tiles', () => {
 });
 
 it('hides the daily reminder while the feature is switched off', () => {
-  const { screen } = renderHome();
+  const originalFlag = FEATURES.dailyReminders;
+  FEATURES.dailyReminders = false;
+  try {
+    const { screen } = renderHome();
 
-  fireEvent.press(screen.getByRole('button', { name: 'Configuration' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Configuration' }));
 
-  expect(FEATURES.dailyReminders).toBe(false);
-  expect(screen.queryByRole('switch', { name: 'Rappel quotidien' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Rappel quotidien' })).toBeNull();
+  } finally {
+    FEATURES.dailyReminders = originalFlag;
+  }
 });
 
 describe('daily reminder setting', () => {
   const originalOs = Platform.OS;
+  const originalFlag = FEATURES.dailyReminders;
 
   beforeEach(() => {
     FEATURES.dailyReminders = true;
@@ -192,7 +198,7 @@ describe('daily reminder setting', () => {
 
   afterEach(() => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOs });
-    FEATURES.dailyReminders = false;
+    FEATURES.dailyReminders = originalFlag;
   });
 
   it('asks for permission before turning the reminder on', async () => {
