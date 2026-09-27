@@ -842,6 +842,8 @@ export function StationButton({
   animated,
   callout,
   difficulty,
+  finale = false,
+  finaleLabel,
   gridLabel,
   isNext,
   level,
@@ -855,6 +857,9 @@ export function StationButton({
   animated: boolean;
   callout?: string;
   difficulty: string;
+  /** The zone's last stop, drawn in gold with a ribbon instead of difficulty pips. */
+  finale?: boolean;
+  finaleLabel?: string;
   gridLabel: string;
   isNext: boolean;
   level: number;
@@ -867,7 +872,11 @@ export function StationButton({
   const c = useColors();
   const styles = useStyles();
   const beat = useLoopProgress(1400, animated && isNext);
-  const colors = stationColors(c)[isNext && state === 'ready' ? 'next' : state];
+  const stateColors = stationColors(c)[isNext && state === 'ready' ? 'next' : state];
+  const colors =
+    finale && state !== 'locked' && state !== 'completed'
+      ? { edge: '#B57A00', face: c.trainGold, text: c.outline }
+      : stateColors;
   const pipsByDifficulty = difficultyPips(c);
   const pips = pipsByDifficulty[difficulty] ?? pipsByDifficulty.Difficile!;
 
@@ -928,6 +937,13 @@ export function StationButton({
               <StarRow arc count={stars} size={17} />
             </View>
           ) : null}
+          {finale ? (
+            <View style={[styles.stationTag, styles.finaleTag]}>
+              <Text style={[styles.stationTagText, styles.finaleTagText]}>
+                {finaleLabel ? `${finaleLabel} · ${gridLabel}` : gridLabel}
+              </Text>
+            </View>
+          ) : (
           <View style={styles.stationTag}>
             <Text style={styles.stationTagText}>{gridLabel}</Text>
             <View style={styles.pips}>
@@ -942,6 +958,7 @@ export function StationButton({
               ))}
             </View>
           </View>
+          )}
           {callout ? (
             <View style={styles.callout}>
               <Text style={styles.calloutText}>{callout}</Text>
@@ -1261,6 +1278,16 @@ const useStyles = makeStyles((c) => ({
     fontSize: 10,
     fontVariant: ['tabular-nums'],
     fontWeight: '900',
+  },
+  finaleTag: {
+    backgroundColor: c.ribbon,
+  },
+  finaleTagText: {
+    color: c.white,
+    letterSpacing: 0.6,
+    textShadowColor: c.outline,
+    textShadowOffset: { height: 1, width: 0 },
+    textShadowRadius: 0,
   },
   pips: {
     flexDirection: 'row',

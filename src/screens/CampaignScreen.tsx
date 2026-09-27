@@ -308,7 +308,7 @@ export function CampaignScreen({ navigation }: Props) {
                 pose={train}
               /> : null}
 
-            {CAMPAIGN_LEVELS.map(({ columns, difficulty, id, rows }, index) => {
+            {CAMPAIGN_LEVELS.map(({ columns, difficulty, finale, id, rows }, index) => {
               const point = layout.stations[index]!;
               if (!isMounted(point.y)) {
                 return null;
@@ -332,6 +332,8 @@ export function CampaignScreen({ navigation }: Props) {
                   animated={animated}
                   callout={isNext ? statusLabel(state, language) : undefined}
                   difficulty={difficulty}
+                  finale={finale}
+                  finaleLabel={t(language, 'finaleTag')}
                   gridLabel={`${rows}×${columns}`}
                   isNext={isNext}
                   key={id}

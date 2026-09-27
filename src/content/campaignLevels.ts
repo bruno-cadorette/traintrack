@@ -6,8 +6,10 @@ export type CampaignLevel = {
   rows: number;
   columns: number;
   difficulty: 'Facile' | 'Moyen' | 'Difficile';
-  seed: number;
+  seed: number | string;
   terrain?: TerrainOptions;
+  /** The zone's last stop: a larger, hand-picked board mixing every ground met so far. */
+  finale?: boolean;
 };
 
 export const CAMPAIGN_ZONE_COUNT = 5;
@@ -48,6 +50,22 @@ function terrainForZone(zone: number, rows: number, columns: number): TerrainOpt
   }
 }
 
+/**
+ * One finale per zone, in map order. Seeds were picked for long, winding
+ * routes, and for a single solution wherever the solver can check it (up to 7 × 7).
+ */
+const ZONE_FINALES: readonly { size: number; seed: string; terrain: TerrainOptions }[] = [
+  { size: 6, seed: 'boss-0-8', terrain: {} },
+  { size: 7, seed: 'boss-1-20', terrain: { obstacleShare: 0.4 } },
+  { size: 7, seed: 'boss-2-17', terrain: { obstacleShare: 0.3, stations: 2 } },
+  { size: 8, seed: 'boss-3-20', terrain: { obstacleShare: 0.25, stations: 2, ice: 3 } },
+  {
+    size: 9,
+    seed: 'boss-4-10',
+    terrain: { obstacleShare: 0.2, stations: 2, ice: 2, bridge: true },
+  },
+];
+
 // Bump this base to regenerate the campaign with a new deterministic route set.
 const CAMPAIGN_SEED_BASE = 0x54520200;
 
@@ -58,6 +76,18 @@ export const CAMPAIGN_LEVELS: readonly CampaignLevel[] = Array.from(
   (_, index) => {
     const zone = Math.floor(index / CAMPAIGN_LEVELS_PER_ZONE);
     const step = index % CAMPAIGN_LEVELS_PER_ZONE;
+    const finale = ZONE_FINALES[zone];
+    if (step === CAMPAIGN_LEVELS_PER_ZONE - 1 && finale) {
+      return {
+        id: `campaign-${String(index + 1).padStart(2, '0')}`,
+        rows: finale.size,
+        columns: finale.size,
+        difficulty: 'Difficile' as const,
+        seed: finale.seed,
+        terrain: finale.terrain,
+        finale: true,
+      };
+    }
     const size = Math.min(
       9,
       3 + zone + Math.floor((step * 3) / CAMPAIGN_LEVELS_PER_ZONE),

@@ -3,6 +3,7 @@ import seedrandom from 'seedrandom';
 import { countPuzzleSolutions } from '../../src/content/solutionValidator';
 import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../../src/content/campaignLevels';
 import { generatePuzzleWithRoute, generateRandomPuzzle } from '../../src/content/generator';
+import { getPuzzleById } from '../../src/content/puzzles';
 import {
   analyzeGrid,
   createInitialGrid,
@@ -138,6 +139,29 @@ describe('random puzzle generator', () => {
       ).toThrow(RangeError);
     }
   });
+
+  it('ends every zone on a larger finale that mixes the grounds met so far', () => {
+    const finales = CAMPAIGN_LEVELS.filter((level) => level.finale);
+
+    expect(finales.map((level) => level.id)).toEqual([
+      'campaign-50',
+      'campaign-100',
+      'campaign-150',
+      'campaign-200',
+      'campaign-250',
+    ]);
+    const last = getPuzzleById('campaign-250');
+    expect(last?.bridges).toHaveLength(1);
+    expect(last?.stations?.length).toBeGreaterThan(0);
+    expect(last?.ice?.length).toBeGreaterThan(0);
+    expect(last?.obstacles?.length).toBeGreaterThan(0);
+  });
+
+  it('gives the checkable finales a single solution', () => {
+    for (const id of ['campaign-50', 'campaign-100', 'campaign-150']) {
+      expect(countPuzzleSolutions(getPuzzleById(id)!)).toBe(1);
+    }
+  });
 });
 
 /** Lays the generator's own route on the board: it must solve the puzzle. */
@@ -206,6 +230,9 @@ describe('special ground', () => {
       expect(validatePuzzleDefinition(puzzle).errors).toEqual([]);
       expect(analyzeGrid(puzzle, solutionGrid(puzzle, route)).isSolved).toBe(true);
       zones[zone] ??= new Set();
+      if (level.finale) {
+        return zones;
+      }
       for (const terrain of ['obstacles', 'stations', 'ice', 'bridges'] as const) {
         if ((puzzle[terrain]?.length ?? 0) > 0) {
           zones[zone]!.add(terrain);

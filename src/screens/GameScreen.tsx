@@ -17,7 +17,7 @@ import { ChunkyCard, GameButton } from '../components/GameMenu';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { ShareTicket } from '../components/ShareTicket';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
-import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
+import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { getEquippedLook } from '../content/cosmetics';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
@@ -235,7 +235,8 @@ function GameContent({
       : 0;
   const zone = ZONE_THEMES[zoneIndex]!;
   const accent = { face: zone.banner, edge: zone.bannerDark };
-  const subtitle = `${puzzle.rows}×${puzzle.columns} · ${t(
+  const isFinale = campaignLevel > 0 && CAMPAIGN_LEVELS[campaignLevel - 1]?.finale === true;
+  const subtitle = `${puzzle.rows}×${puzzle.columns} · ${isFinale ? `${t(language, 'finaleTitle')} · ` : ''}${t(
     language,
     mode === 'archive'
       ? 'archiveTitle'
