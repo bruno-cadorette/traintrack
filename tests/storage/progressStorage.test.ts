@@ -163,6 +163,7 @@ describe('progress storage format', () => {
       reminderEnabled: true,
       reminderHour: 9,
       themeMode: 'dark',
+      board3d: true,
     };
 
     const parsed = parseProgress(JSON.parse(serializeProgress(document)));
@@ -174,6 +175,7 @@ describe('progress storage format', () => {
       reminderEnabled: true,
       reminderHour: 9,
       themeMode: 'dark',
+      board3d: true,
     });
     expect(parsed.recovered).toBe(false);
   });

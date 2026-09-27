@@ -87,6 +87,7 @@ type ProgressContextValue = {
   setLanguage: (language: AppLanguage) => Promise<boolean>;
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
+  setBoard3d: (enabled: boolean) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
   /** Records that a special ground's rules were shown, so they are shown only once. */
   markTerrainSeen: (terrain: Terrain) => Promise<boolean>;
@@ -444,6 +445,17 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const setBoard3d = useCallback(
+    async (enabled: boolean) => {
+      const current = progressRef.current;
+      if (current.settings.board3d === enabled) {
+        return true;
+      }
+      return await commit({ ...current, settings: { ...current.settings, board3d: enabled } });
+    },
+    [commit],
+  );
+
   const setSoundEnabled = useCallback(
     async (enabled: boolean) => {
       const current = progressRef.current;
@@ -521,6 +533,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setLanguage,
       setVibrationEnabled,
       setSoundEnabled,
+      setBoard3d,
       markTutorialSeen,
       markTerrainSeen,
       setReminder,
@@ -552,6 +565,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       saveDailyDraft,
       setLanguage,
       setSoundEnabled,
+      setBoard3d,
       setVibrationEnabled,
       storageError,
     ],

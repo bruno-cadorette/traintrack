@@ -86,6 +86,8 @@ export type AppSettings = {
   reminderHour: number;
   /** Day or night look, or follow the phone. */
   themeMode: ThemeMode;
+  /** Trial: play on the 3D island instead of the flat board. */
+  board3d: boolean;
 };
 
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
@@ -95,6 +97,7 @@ export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
   reminderEnabled: false,
   reminderHour: 18,
   themeMode: 'system',
+  board3d: false,
 };
 
 export type StorageLike = Pick<
@@ -343,6 +346,7 @@ function parseAppSettings(value: unknown): {
       themeMode: isThemeMode(value.themeMode)
         ? value.themeMode
         : DEFAULT_APP_SETTINGS.themeMode,
+      board3d: value.board3d === true,
     },
     recovered:
       !hasValidLanguage ||

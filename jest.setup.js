@@ -31,3 +31,5 @@ jest.mock('expo-sharing', () => ({
 jest.mock('react-native-view-shot', () => ({
   captureRef: jest.fn(async () => 'file:///cache/ticket.png'),
 }));
+
+jest.mock('expo-gl', () => ({ GLView: () => null }));

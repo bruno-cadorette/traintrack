@@ -27,6 +27,7 @@ function mockThemeMode(themeMode: 'system' | 'light' | 'dark') {
     setThemeMode,
     setLanguage: jest.fn(async () => true),
     setSoundEnabled: jest.fn(async () => true),
+    setBoard3d: jest.fn(async () => true),
     setVibrationEnabled: jest.fn(async () => true),
     setReminder: jest.fn(async () => true),
   } as unknown as ReturnType<typeof useProgress>);

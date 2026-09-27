@@ -50,6 +50,15 @@ import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
 
+type Board3DProps = Parameters<typeof import('../game/three/Board3D').Board3D>[0];
+
+/** Loaded on first use, so three.js stays out of the way while the 3D board is off. */
+function LazyBoard3D(props: Board3DProps) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Board3D } = require('../game/three/Board3D') as typeof import('../game/three/Board3D');
+  return <Board3D {...props} />;
+}
+
 const NIGHT_ZONE = 4;
 
 function UnknownPuzzle({
@@ -479,6 +488,27 @@ function GameContent({
           ) : null}
 
           <View style={styles.boardSection}>
+            {preferences.progress.settings.board3d ? (
+              <LazyBoard3D
+                analysis={game.analysis}
+                frame={accent}
+                grid={game.state.grid}
+                height={Math.max(260, Math.min(gameContentWidth - 16, height - 330))}
+                language={language}
+                look={look}
+                onCellPress={(index) => send({ type: 'paintCell', index })}
+                onDragPath={(indices) => send({ type: 'drawPath', indices })}
+                onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
+                onTrainArrived={() => setTrainArrived(true)}
+                puzzle={puzzle}
+                selectedTool={game.state.selectedTool}
+                soundEnabled={soundEnabled}
+                trainRunning={game.analysis.isSolved && !trainArrived}
+                vibrationEnabled={vibrationEnabled}
+                width={gameContentWidth - 16}
+                zoneIndex={zoneIndex}
+              />
+            ) : (
             <PuzzleBoard
               analysis={game.analysis}
               frame={accent}
@@ -495,6 +525,7 @@ function GameContent({
               soundEnabled={soundEnabled}
               vibrationEnabled={vibrationEnabled}
             />
+            )}
           </View>
 
           <GameToolbox
