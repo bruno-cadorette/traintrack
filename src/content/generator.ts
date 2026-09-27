@@ -1,6 +1,6 @@
 import seedrandom from 'seedrandom';
 
-import { isInside, move } from '../game/rules';
+import { cellKey, isInside, move } from '../game/rules';
 import {
   DIRECTIONS,
   Direction,
@@ -10,14 +10,30 @@ import {
   PuzzleDefinition,
 } from '../game/types';
 
+/** Special ground to scatter over a generated board. */
+export type TerrainOptions = {
+  /** Share of the cells off the route that get a tree, from 0 to 1. */
+  obstacleShare?: number;
+  /** Stations the route must go through. */
+  stations?: number;
+  /** Icy cells where the route runs straight, plus about half as many off the route. */
+  ice?: number;
+  /** Bridge the route crosses itself on; boards of at least 5 × 5 only. */
+  bridge?: boolean;
+};
+
 export type RandomPuzzleOptions = {
   id: string;
   rows: number;
   columns: number;
   seed: string | number;
+  terrain?: TerrainOptions;
 };
 
 const MAX_WALK_ATTEMPTS = 64;
+/** A self-crossing walk succeeds less often, so it gets more tries. */
+const MAX_BRIDGE_WALK_ATTEMPTS = 2000;
+export const MIN_BRIDGE_BOARD_SIZE = 5;
 
 function randomIndex(length: number, random: () => number): number {
   const value = random();
@@ -110,6 +126,171 @@ function createRandomWalk(
   return undefined;
 }
 
+type BridgeWalk = { path: Position[]; bridge: Position };
+
+/**
+ * A walk that goes over one interior cell twice, straight across each time,
+ * once north–south and once east–west. The bridge cell appears twice in the path.
+ */
+function createBridgeWalk(
+  start: Position,
+  rows: number,
+  columns: number,
+  minimumPathLength: number,
+  random: () => number,
+): BridgeWalk | undefined {
+  const bridge = {
+    row: 1 + randomIndex(rows - 2, random),
+    column: 1 + randomIndex(columns - 2, random),
+  };
+  const bridgeKey = cellKey(bridge);
+  if (cellKey(start) === bridgeKey) {
+    return undefined;
+  }
+  const path = [start];
+  const visited = new Set([cellKey(start)]);
+  const visitedRows = new Set([start.row]);
+  const visitedColumns = new Set([start.column]);
+  const crossedAxes = new Set<'h' | 'v'>();
+
+  while (path.length < rows * columns * 2) {
+    const current = path[path.length - 1];
+    if (!current) {
+      return undefined;
+    }
+
+    const steps: { cells: Position[]; axis?: 'h' | 'v' }[] = [];
+    for (const direction of DIRECTIONS) {
+      const next = move(current, direction);
+      if (!isInside({ rows, columns }, next)) {
+        continue;
+      }
+      if (cellKey(next) === bridgeKey) {
+        const axis = direction === 'north' || direction === 'south' ? 'v' : 'h';
+        const beyond = move(next, direction);
+        if (!crossedAxes.has(axis) && !visited.has(cellKey(beyond))) {
+          steps.push({ cells: [next, beyond], axis });
+        }
+      } else if (!visited.has(cellKey(next))) {
+        steps.push({ cells: [next] });
+      }
+    }
+    if (steps.length === 0) {
+      return undefined;
+    }
+
+    // Taking the bridge whenever it is at hand makes the double crossing far likelier.
+    const crossings = steps.filter((step) => step.axis);
+    const pool = crossings.length > 0 && random() < 0.75 ? crossings : steps;
+    const step = pool[randomIndex(pool.length, random)];
+    if (!step) {
+      return undefined;
+    }
+    if (step.axis) {
+      crossedAxes.add(step.axis);
+    }
+    for (const cell of step.cells) {
+      path.push(cell);
+      visited.add(cellKey(cell));
+      visitedRows.add(cell.row);
+      visitedColumns.add(cell.column);
+    }
+
+    const last = step.cells[step.cells.length - 1]!;
+    if (
+      crossedAxes.size === 2 &&
+      path.length >= minimumPathLength &&
+      visitedRows.size === rows &&
+      visitedColumns.size === columns &&
+      isBoundary(last, rows, columns)
+    ) {
+      return { path, bridge };
+    }
+  }
+
+  return undefined;
+}
+
+function shuffled<T>(items: readonly T[], random: () => number): T[] {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const swap = randomIndex(index + 1, random);
+    [result[index], result[swap]] = [result[swap]!, result[index]!];
+  }
+  return result;
+}
+
+/**
+ * Scatters trees, stations and ice around a finished route. It draws from its
+ * own random stream, so adding ground to a level never changes its route.
+ */
+function placeTerrain(
+  rows: number,
+  columns: number,
+  path: readonly Position[],
+  options: TerrainOptions,
+  seed: string | number,
+): Pick<PuzzleDefinition, 'obstacles' | 'stations' | 'ice'> {
+  const random = seedrandom(`${String(seed)}:terrain`);
+  const onRoute = new Set(path.map(cellKey));
+  const taken = new Set<string>();
+  const endpoints = new Set([cellKey(path[0]!), cellKey(path[path.length - 1]!)]);
+  // Cells the route passes more than once are bridges, already special.
+  const passes = new Map<string, number>();
+  for (const position of path) {
+    passes.set(cellKey(position), (passes.get(cellKey(position)) ?? 0) + 1);
+  }
+  const inner = path.filter(
+    (position, index) =>
+      !endpoints.has(cellKey(position)) &&
+      passes.get(cellKey(position)) === 1 &&
+      path.findIndex((other) => cellKey(other) === cellKey(position)) === index,
+  );
+  const offRoute: Position[] = [];
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      if (!onRoute.has(cellKey({ row, column }))) {
+        offRoute.push({ row, column });
+      }
+    }
+  }
+  const take = (candidates: readonly Position[], count: number): Position[] => {
+    const picked = shuffled(
+      candidates.filter((position) => !taken.has(cellKey(position))),
+      random,
+    ).slice(0, Math.max(0, count));
+    picked.forEach((position) => taken.add(cellKey(position)));
+    return picked.sort((first, second) => first.row - second.row || first.column - second.column);
+  };
+
+  const result: Pick<PuzzleDefinition, 'obstacles' | 'stations' | 'ice'> = {};
+  if (options.stations) {
+    result.stations = take(inner, options.stations);
+  }
+  if (options.ice) {
+    const straight = inner.filter((position) => {
+      const index = path.findIndex((other) => cellKey(other) === cellKey(position));
+      const before = path[index - 1];
+      const after = path[index + 1];
+      return (
+        before !== undefined &&
+        after !== undefined &&
+        (before.row === after.row || before.column === after.column)
+      );
+    });
+    result.ice = [
+      ...take(straight, options.ice),
+      ...take(offRoute, Math.ceil(options.ice / 2)),
+    ].sort((first, second) => first.row - second.row || first.column - second.column);
+  }
+  if (options.obstacleShare) {
+    result.obstacles = take(offRoute, Math.round(offRoute.length * options.obstacleShare));
+  }
+  return Object.fromEntries(
+    Object.entries(result).filter(([, positions]) => positions.length > 0),
+  );
+}
+
 function createFallbackPath(
   rows: number,
   columns: number,
@@ -163,12 +344,23 @@ function randomPortAt(
   return port;
 }
 
-export function generateRandomPuzzle({
+export type GeneratedPuzzle = {
+  puzzle: PuzzleDefinition;
+  /** The route the clues were counted from, entry first; a bridge appears twice. */
+  route: Position[];
+};
+
+export function generateRandomPuzzle(options: RandomPuzzleOptions): PuzzleDefinition {
+  return generatePuzzleWithRoute(options).puzzle;
+}
+
+export function generatePuzzleWithRoute({
   id,
   rows,
   columns,
   seed,
-}: RandomPuzzleOptions): PuzzleDefinition {
+  terrain = {},
+}: RandomPuzzleOptions): GeneratedPuzzle {
   if (!Number.isInteger(rows) || rows <= 0 || !Number.isInteger(columns) || columns <= 0) {
     throw new RangeError('Les dimensions de la grille doivent être des entiers positifs.');
   }
@@ -190,8 +382,25 @@ export function generateRandomPuzzle({
   );
   let entry: Endpoint | undefined;
   let path: Position[] | undefined;
+  let bridge: Position | undefined;
+  const wantsBridge =
+    terrain.bridge === true &&
+    rows >= MIN_BRIDGE_BOARD_SIZE &&
+    columns >= MIN_BRIDGE_BOARD_SIZE;
 
-  for (let attempt = 0; attempt < MAX_WALK_ATTEMPTS; attempt += 1) {
+  for (let attempt = 0; wantsBridge && attempt < MAX_BRIDGE_WALK_ATTEMPTS; attempt += 1) {
+    entry = ports[randomIndex(ports.length, random)];
+    if (!entry) {
+      continue;
+    }
+    const walk = createBridgeWalk(entry.position, rows, columns, minimumPathLength, random);
+    if (walk) {
+      ({ path, bridge } = walk);
+      break;
+    }
+  }
+
+  for (let attempt = 0; !path && attempt < MAX_WALK_ATTEMPTS; attempt += 1) {
     entry = ports[randomIndex(ports.length, random)];
     if (!entry) {
       continue;
@@ -230,9 +439,11 @@ export function generateRandomPuzzle({
 
   const rowClues = Array.from({ length: rows }, () => 0);
   const columnClues = Array.from({ length: columns }, () => 0);
-  for (const position of path) {
-    rowClues[position.row] += 1;
-    columnClues[position.column] += 1;
+  // A bridge holds track once, however many times the route goes over it.
+  for (const key of new Set(path.map(cellKey))) {
+    const [row, column] = key.split(':').map(Number) as [number, number];
+    rowClues[row] += 1;
+    columnClues[column] += 1;
   }
 
   const forcedCells: ForcedCell[] = [
@@ -247,13 +458,18 @@ export function generateRandomPuzzle({
   ];
 
   return {
-    id,
-    rows,
-    columns,
-    rowClues,
-    columnClues,
-    entry,
-    exit,
-    forcedCells,
+    puzzle: {
+      id,
+      rows,
+      columns,
+      rowClues,
+      columnClues,
+      entry,
+      exit,
+      forcedCells,
+      ...placeTerrain(rows, columns, path, terrain, seed),
+      ...(bridge ? { bridges: [bridge] } : {}),
+    },
+    route: path,
   };
 }

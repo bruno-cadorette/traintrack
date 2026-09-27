@@ -21,7 +21,7 @@ import {
   loadProgress,
   saveProgress,
 } from '../storage/progressStorage';
-import { Grid } from '../game/types';
+import { Grid, Terrain } from '../game/types';
 import { updateDailyBestTime } from '../game/dailyProgress';
 import { bestStars } from '../game/stars';
 import { getTicketBalance } from '../game/wallet';
@@ -72,6 +72,8 @@ type ProgressContextValue = {
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
+  /** Records that a special ground's rules were shown, so they are shown only once. */
+  markTerrainSeen: (terrain: Terrain) => Promise<boolean>;
   setReminder: (enabled: boolean, hour?: number) => Promise<boolean>;
   setThemeMode: (mode: ThemeMode) => Promise<boolean>;
   /** Records achievements as announced so they are not announced again. */
@@ -391,6 +393,17 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return await commit({ ...current, tutorialSeen: true });
   }, [commit]);
 
+  const markTerrainSeen = useCallback(
+    async (terrain: Terrain) => {
+      const current = progressRef.current;
+      if (current.seenTerrains.includes(terrain)) {
+        return true;
+      }
+      return await commit({ ...current, seenTerrains: [...current.seenTerrains, terrain] });
+    },
+    [commit],
+  );
+
   // A fresh object on every provider render would redraw every consumer,
   // including screens kept mounted underneath the game in the stack.
   const value = useMemo<ProgressContextValue>(
@@ -425,6 +438,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setVibrationEnabled,
       setSoundEnabled,
       markTutorialSeen,
+      markTerrainSeen,
       setReminder,
       buyCosmetic,
       equipCosmetic,
@@ -443,6 +457,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       completeDaily,
       isLoading,
       markTutorialSeen,
+      markTerrainSeen,
       prepareDailySession,
       progress,
       saveCampaignDraft,

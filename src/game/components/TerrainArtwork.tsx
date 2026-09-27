@@ -79,11 +79,11 @@ export function StationClock() {
   const c = useColors();
   return (
     <G>
-      <Circle cx={19} cy={19} fill={c.outline} r={15} />
-      <Circle cx={19} cy={19} fill={c.white} r={11.5} />
-      <Circle cx={19} cy={19} fill="none" r={8.5} stroke={c.trainRed} strokeWidth={2} />
+      <Circle cx={20} cy={20} fill={c.outline} r={17} />
+      <Circle cx={20} cy={20} fill={c.white} r={13.5} />
+      <Circle cx={20} cy={20} fill="none" r={10} stroke={c.trainRed} strokeWidth={2.2} />
       <Path
-        d="M19 13 V19 L23.5 21.5"
+        d="M20 13 V20 L25 23"
         fill="none"
         stroke={c.outline}
         strokeLinecap="round"
@@ -125,13 +125,21 @@ export function BridgeArtwork({ livery }: { livery?: RailLivery }) {
   return (
     <G>
       <RailArtwork livery={livery} shape="vertical" />
-      <Rect fill={c.terrainShadow} height={70} width={100} x={0} y={20} />
-      <Rect fill={c.bridgeDeck} height={68} width={100} x={0} y={16} />
-      <G stroke={c.outline} strokeWidth={OUTLINE_WIDTH}>
-        <Rect fill={c.bridgeStone} height={8} width={104} x={-2} y={12} />
-        <Rect fill={c.bridgeStone} height={8} width={104} x={-2} y={80} />
-      </G>
+      {/* The deck's shadow falls on the lower track, just past the south wall. */}
+      <Rect fill={c.terrainShadow} height={12} width={100} x={0} y={88} />
+      <Rect fill={c.terrainShadow} height={5} width={100} x={0} y={88} />
+      <Rect fill={c.bridgeDeck} height={76} width={100} x={0} y={12} />
       <RailArtwork livery={livery} shape="horizontal" />
+      <G stroke={c.outline} strokeWidth={OUTLINE_WIDTH}>
+        <Rect fill={c.bridgeStone} height={11} rx={2} width={106} x={-3} y={4} />
+        <Rect fill={c.bridgeStone} height={11} rx={2} width={106} x={-3} y={85} />
+      </G>
+      <Path
+        d="M20 6.5 V13 M45 6.5 V13 M70 6.5 V13 M95 6.5 V13 M8 87.5 V94 M33 87.5 V94 M58 87.5 V94 M83 87.5 V94"
+        stroke={c.outline}
+        strokeOpacity={0.35}
+        strokeWidth={2}
+      />
     </G>
   );
 }

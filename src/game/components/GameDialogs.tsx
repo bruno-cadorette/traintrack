@@ -8,7 +8,9 @@ import { ChunkyCard, GameButton, Medallion } from '../../components/GameMenu';
 import { StarRow } from '../../components/Stars';
 import { formatDailyTime, formatDuration } from '../dailyProgress';
 import { CampaignStarResult } from '../stars';
+import { Terrain } from '../types';
 import { HudIcon } from './GameControls';
+import { TERRAIN_TEXT, TerrainPreview } from './TerrainIntro';
 
 const RULE_SECTIONS: readonly [TranslationKey, TranslationKey][] = [
   ['objectiveTitle', 'objectiveBody'],
@@ -22,15 +24,19 @@ export function HelpDialog({
   language,
   onClose,
   onReplayTutorial,
+  terrains = [],
   visible,
 }: {
   language: AppLanguage;
   onClose: () => void;
   onReplayTutorial: () => void;
+  /** Special grounds on the current board, explained after the basic rules. */
+  terrains?: readonly Terrain[];
   visible: boolean;
 }) {
   const c = useColors();
   const dialogStyles = useDialogStyles();
+  const styles = useStyles();
   const { height } = useWindowDimensions();
   return (
     <Modal
@@ -54,6 +60,19 @@ export function HelpDialog({
               <Text style={dialogStyles.eyebrow}>{t(language, 'guideEyebrow')}</Text>
               <Text style={dialogStyles.title}>{t(language, 'rulesTitle')}</Text>
             </View>
+            {terrains.map((terrain) => (
+              <View key={terrain} style={[dialogStyles.section, styles.terrainSection]}>
+                <TerrainPreview size={30} terrain={terrain} />
+                <View style={styles.terrainText}>
+                  <Text style={dialogStyles.sectionTitle}>
+                    {t(language, TERRAIN_TEXT[terrain].title).toUpperCase()}
+                  </Text>
+                  <Text style={dialogStyles.sectionText}>
+                    {t(language, TERRAIN_TEXT[terrain].body)}
+                  </Text>
+                </View>
+              </View>
+            ))}
             {RULE_SECTIONS.map(([title, body]) => (
               <View key={title} style={dialogStyles.section}>
                 <Text style={dialogStyles.sectionTitle}>{t(language, title)}</Text>
@@ -216,6 +235,15 @@ export function ResultDialog({
 }
 
 const useStyles = makeStyles((c) => ({
+  terrainSection: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  terrainText: {
+    flex: 1,
+    gap: 4,
+  },
   criteria: {
     backgroundColor: c.surface,
     borderColor: c.settingsEdge,

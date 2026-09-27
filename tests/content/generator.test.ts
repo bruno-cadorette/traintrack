@@ -1,8 +1,16 @@
 import seedrandom from 'seedrandom';
 
 import { countPuzzleSolutions } from '../../src/content/solutionValidator';
-import { generateRandomPuzzle } from '../../src/content/generator';
-import { isInside, move, validatePuzzleDefinition } from '../../src/game/rules';
+import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../../src/content/campaignLevels';
+import { generatePuzzleWithRoute, generateRandomPuzzle } from '../../src/content/generator';
+import {
+  analyzeGrid,
+  createInitialGrid,
+  isInside,
+  move,
+  validatePuzzleDefinition,
+} from '../../src/game/rules';
+import { Direction, Grid, Position, PuzzleDefinition, railCell } from '../../src/game/types';
 
 describe('random puzzle generator', () => {
   it('creates a valid puzzle whose clues admit a solution', () => {
@@ -129,5 +137,89 @@ describe('random puzzle generator', () => {
         }),
       ).toThrow(RangeError);
     }
+  });
+});
+
+/** Lays the generator's own route on the board: it must solve the puzzle. */
+function solutionGrid(puzzle: PuzzleDefinition, route: readonly Position[]): Grid {
+  const grid = createInitialGrid(puzzle);
+  const towards = (from: Position, to: Position): Direction =>
+    to.row < from.row ? 'north' : to.row > from.row ? 'south' : to.column > from.column ? 'east' : 'west';
+  route.forEach((position, index) => {
+    const cellIndex = position.row * puzzle.columns + position.column;
+    if (grid[cellIndex]?.kind === 'crossing') {
+      return;
+    }
+    const previous = route[index - 1];
+    const next = route[index + 1];
+    grid[cellIndex] = railCell([
+      previous ? towards(position, previous) : puzzle.entry.side,
+      next ? towards(position, next) : puzzle.exit.side,
+    ]);
+  });
+  return grid;
+}
+
+describe('special ground', () => {
+  it('leaves a board without ground options exactly as before', () => {
+    const plain = generateRandomPuzzle({ id: 'plain', rows: 5, columns: 5, seed: 7 });
+
+    expect(generateRandomPuzzle({ id: 'plain', rows: 5, columns: 5, seed: 7, terrain: {} })).toEqual(
+      plain,
+    );
+    expect(
+      generateRandomPuzzle({
+        id: 'plain',
+        rows: 5,
+        columns: 5,
+        seed: 7,
+        terrain: { obstacleShare: 0.4, stations: 2, ice: 3 },
+      }),
+    ).toMatchObject({ rowClues: plain.rowClues, columnClues: plain.columnClues, entry: plain.entry });
+  });
+
+  it('builds a route that crosses itself on a bridge', () => {
+    const { puzzle, route } = generatePuzzleWithRoute({
+      id: 'bridge',
+      rows: 7,
+      columns: 7,
+      seed: 3,
+      terrain: { bridge: true },
+    });
+    const bridge = puzzle.bridges?.[0];
+
+    expect(bridge).toBeDefined();
+    expect(route.filter((position) => position.row === bridge?.row && position.column === bridge.column)).toHaveLength(2);
+    expect(analyzeGrid(puzzle, solutionGrid(puzzle, route)).isSolved).toBe(true);
+  });
+
+  it('gives every campaign zone its ground and keeps every level solvable', () => {
+    const terrainsByZone = CAMPAIGN_LEVELS.reduce<Set<string>[]>((zones, level, index) => {
+      const zone = Math.floor(index / CAMPAIGN_LEVELS_PER_ZONE);
+      const { puzzle, route } = generatePuzzleWithRoute({
+        id: level.id,
+        rows: level.rows,
+        columns: level.columns,
+        seed: level.seed,
+        ...(level.terrain ? { terrain: level.terrain } : {}),
+      });
+      expect(validatePuzzleDefinition(puzzle).errors).toEqual([]);
+      expect(analyzeGrid(puzzle, solutionGrid(puzzle, route)).isSolved).toBe(true);
+      zones[zone] ??= new Set();
+      for (const terrain of ['obstacles', 'stations', 'ice', 'bridges'] as const) {
+        if ((puzzle[terrain]?.length ?? 0) > 0) {
+          zones[zone]!.add(terrain);
+        }
+      }
+      return zones;
+    }, []);
+
+    expect(terrainsByZone.map((zone) => Array.from(zone ?? []))).toEqual([
+      [],
+      ['obstacles'],
+      ['stations'],
+      ['ice'],
+      ['bridges'],
+    ]);
   });
 });

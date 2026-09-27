@@ -53,6 +53,7 @@ function createProgressContext() {
     setVibrationEnabled,
     setSoundEnabled,
     markTutorialSeen: jest.fn(async () => true),
+    markTerrainSeen: jest.fn(async () => true),
     saveArchiveDraft: jest.fn(async () => true),
     completeArchive: jest.fn(async () => true),
     getArchiveDraft: () => undefined,

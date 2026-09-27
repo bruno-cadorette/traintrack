@@ -24,6 +24,7 @@ function getCampaignPuzzle(id: string): PuzzleDefinition | undefined {
       rows: level.rows,
       columns: level.columns,
       seed: level.seed,
+      ...(level.terrain ? { terrain: level.terrain } : {}),
     }),
     difficulty: level.difficulty,
   };

@@ -9,7 +9,7 @@ import {
   DEFAULT_TRAIN_ID,
 } from '../content/cosmetics';
 import { isDateKey } from '../game/daily';
-import { CellState, Grid, RailConnections } from '../game/types';
+import { CellState, Grid, RailConnections, Terrain, TERRAINS } from '../game/types';
 import { isDirection, isValidConnections } from '../game/rules';
 
 export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v2';
@@ -58,6 +58,8 @@ export type ProgressDocument = {
    * first runs on an older save, which then records what it has silently.
    */
   seenAchievements: string[] | null;
+  /** Special grounds whose rules have been introduced to the player. */
+  seenTerrains: Terrain[];
 };
 
 export type AppSettings = {
@@ -111,6 +113,7 @@ export function createEmptyProgress(): ProgressDocument {
     equippedModel: DEFAULT_MODEL_ID,
     equippedSmoke: DEFAULT_SMOKE_ID,
     seenAchievements: [],
+    seenTerrains: [],
   };
 }
 
@@ -420,6 +423,9 @@ export function parseProgress(value: unknown): {
       seenAchievements: Array.isArray(value.seenAchievements)
         ? parseCompletedIds(value.seenAchievements)
         : null,
+      seenTerrains: parseCompletedIds(value.seenTerrains).filter((item): item is Terrain =>
+        (TERRAINS as readonly string[]).includes(item),
+      ),
     },
     recovered,
     ...(recovered

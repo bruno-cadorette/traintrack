@@ -28,7 +28,9 @@ import {
 import { GameToolbox, HintDialog, IconButton } from '../game/components/GameControls';
 import { HelpDialog, ResultDialog } from '../game/components/GameDialogs';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
+import { TerrainIntroDialog } from '../game/components/TerrainIntro';
 import { formatDailyTime, formatDuration } from '../game/dailyProgress';
+import { puzzleTerrains } from '../game/rules';
 import { playSound } from '../game/sounds';
 import { getCampaignTargetMs } from '../game/stars';
 import { GameAction, PuzzleDefinition } from '../game/types';
@@ -133,6 +135,9 @@ function GameContent({
   // The level only counts as finished once the train has run the whole track.
   const [trainArrived, setTrainArrived] = useState(false);
   const [activeHint, setActiveHint] = useState<PuzzleHint | null>(null);
+  const terrains = puzzleTerrains(puzzle);
+  const unseenTerrain =
+    terrains.find((terrain) => !preferences.progress.seenTerrains.includes(terrain)) ?? null;
   const [elapsedMs, setElapsedMs] = useState(0);
   const [solvedElapsedMs, setSolvedElapsedMs] = useState<number | null>(null);
   const dailySummaryNavigationRequestedRef = useRef(false);
@@ -416,8 +421,21 @@ function GameContent({
           ) : null}
         </View>
 
+        <TerrainIntroDialog
+          accentColor={accent.face}
+          language={language}
+          livery={look.rail}
+          onClose={() => {
+            if (unseenTerrain) {
+              void preferences.markTerrainSeen(unseenTerrain);
+            }
+          }}
+          terrain={game.isReady && !game.analysis.isSolved ? unseenTerrain : null}
+        />
+
         <HelpDialog
           language={language}
+          terrains={terrains}
           onClose={() => setShowHelp(false)}
           onReplayTutorial={() => {
             setShowHelp(false);
