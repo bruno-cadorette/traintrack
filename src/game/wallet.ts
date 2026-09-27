@@ -2,6 +2,7 @@ import { getCosmetic } from '../content/cosmetics';
 import { countRewardedFreeSolves } from '../content/freePlay';
 import type { ProgressDocument } from '../storage/progressStorage';
 import { getAchievementRewards } from './achievements';
+import { debugBonusTickets } from './debug';
 
 export const TICKETS_PER_STAR = 10;
 export const TICKETS_PER_DAILY = 25;
@@ -53,5 +54,8 @@ export function getSpentTickets(ownedCosmetics: readonly string[]): number {
 }
 
 export function getTicketBalance(progress: WalletProgress): number {
-  return Math.max(0, getEarnedTickets(progress) - getSpentTickets(progress.ownedCosmetics));
+  return Math.max(
+    0,
+    getEarnedTickets(progress) + debugBonusTickets() - getSpentTickets(progress.ownedCosmetics),
+  );
 }
