@@ -11,6 +11,7 @@ import {
 } from './types';
 import {
   createInitialGrid,
+  getTerrain,
   hasConnection,
   indexForPosition,
   isRailCell,
@@ -123,10 +124,18 @@ export function drawPathGrid(
   grid: Grid,
   indices: readonly number[],
 ): Grid {
+  // Only a bridge may be passed twice in one stroke, once each way.
+  const passes = new Map<number, number>();
+  for (const index of indices) {
+    passes.set(index, (passes.get(index) ?? 0) + 1);
+  }
   if (
     indices.length < 2 ||
     indices.some((index) => !Number.isInteger(index) || index < 0 || index >= grid.length) ||
-    new Set(indices).size !== indices.length
+    Array.from(passes).some(
+      ([index, count]) =>
+        count > (getTerrain(puzzle, index) === 'bridge' ? 2 : 1),
+    )
   ) {
     return grid;
   }
@@ -149,7 +158,7 @@ export function drawPathGrid(
   const firstDirection = directions[0] as Direction;
   const nextGrid = cloneGrid(grid);
   if (isFixedCell(puzzle, firstIndex)) {
-    if (!isRailCell(firstCell) || !hasConnection(firstCell, firstDirection)) {
+    if (!hasConnection(firstCell, firstDirection)) {
       return grid;
     }
   } else if (firstCell?.kind === 'placeholder') {
@@ -188,7 +197,12 @@ export function drawPathGrid(
 
     const expected: RailConnections = [incoming, outgoing];
     const cell = grid[cellIndex];
-    if (isFixedCell(puzzle, cellIndex)) {
+    if (cell?.kind === 'crossing') {
+      // The route goes straight over a bridge.
+      if (incoming !== oppositeDirection(outgoing)) {
+        return grid;
+      }
+    } else if (isFixedCell(puzzle, cellIndex)) {
       if (!isRailCell(cell) || !sameConnections(cell.connections, expected)) {
         return grid;
       }
@@ -201,7 +215,7 @@ export function drawPathGrid(
   const lastCell = grid[lastIndex];
   const incoming = oppositeDirection(directions[directions.length - 1] as Direction);
   if (isFixedCell(puzzle, lastIndex)) {
-    if (!isRailCell(lastCell) || !hasConnection(lastCell, incoming)) {
+    if (!hasConnection(lastCell, incoming)) {
       return grid;
     }
   } else if (lastCell?.kind === 'placeholder') {

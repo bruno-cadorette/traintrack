@@ -125,7 +125,8 @@ function isCell(value: unknown): value is CellState {
   if (
     value.kind === 'unknown' ||
     value.kind === 'empty' ||
-    value.kind === 'uncertain'
+    value.kind === 'uncertain' ||
+    value.kind === 'crossing'
   ) {
     return Object.keys(value).every((key) => key === 'kind');
   }

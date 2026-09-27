@@ -1,8 +1,8 @@
 import {
+  connectionsOf,
   hasConnection,
   indexForPosition,
   isInside,
-  isRailCell,
   move,
   oppositeDirection,
 } from './rules';
@@ -80,13 +80,20 @@ export function traceRoute(
   let position = puzzle.entry.position;
   let from = puzzle.entry.side;
 
-  while (steps.length < grid.length) {
+  // Bridges are crossed twice, so the route can hold more steps than cells.
+  while (steps.length < grid.length * 2) {
     const index = indexForPosition(puzzle, position);
     const cell = grid[index];
-    if (!isRailCell(cell) || !hasConnection(cell, from)) {
+    if (!hasConnection(cell, from)) {
       return null;
     }
-    const to = cell.connections[0] === from ? cell.connections[1] : cell.connections[0];
+    const connections = connectionsOf(cell);
+    const to =
+      cell?.kind === 'crossing'
+        ? oppositeDirection(from)
+        : connections[0] === from
+          ? connections[1]!
+          : connections[0]!;
     steps.push({ index, from, to });
 
     const next = move(position, to);

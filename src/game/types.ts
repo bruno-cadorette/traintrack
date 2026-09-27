@@ -47,12 +47,18 @@ export type RailCell = {
   connections: RailConnections;
 };
 
+/** A bridge: two straight tracks crossing, which the route takes once each way. */
+export type CrossingCell = {
+  kind: 'crossing';
+};
+
 export type CellState =
   | UnknownCell
   | EmptyCell
   | UncertainCell
   | PathPlaceholderCell
-  | RailCell;
+  | RailCell
+  | CrossingCell;
 
 export type Grid = CellState[];
 
@@ -60,6 +66,17 @@ export type ForcedCell = {
   position: Position;
   connections: RailConnections;
 };
+
+/**
+ * Special ground a cell can stand on, each zone of the campaign adding one:
+ * - obstacle: a tree or rock, where no track can go;
+ * - station: the route must stop there;
+ * - ice: a track laid there cannot turn;
+ * - bridge: the route crosses itself there, once each way.
+ */
+export const TERRAINS = ['obstacle', 'station', 'ice', 'bridge'] as const;
+
+export type Terrain = (typeof TERRAINS)[number];
 
 export type PuzzleDefinition = {
   id: string;
@@ -71,6 +88,10 @@ export type PuzzleDefinition = {
   entry: Endpoint;
   exit: Endpoint;
   forcedCells?: readonly ForcedCell[];
+  obstacles?: readonly Position[];
+  stations?: readonly Position[];
+  ice?: readonly Position[];
+  bridges?: readonly Position[];
 };
 
 export type GameTool = 'rail' | 'empty' | 'uncertain' | 'erase';

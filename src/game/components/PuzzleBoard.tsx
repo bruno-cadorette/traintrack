@@ -17,6 +17,7 @@ import { playSound } from '../sounds';
 import {
   GridAnalysis,
   cellKey,
+  getTerrain,
   isFixedCell,
   isRailPlacementInvalid,
   positionForIndex,
@@ -111,6 +112,39 @@ function countColor(c: Palette, status: 'under' | 'match' | 'over') {
 
 function safeCell(cell: CellState | undefined): CellState {
   return cell ?? { kind: 'unknown' };
+}
+
+/** Whether three cells in a row form a straight line (both steps on one axis). */
+function sameAxis(columns: number, first: number, middle: number, last: number): boolean {
+  const rowStep = (from: number, to: number) => Math.abs(to - from) === columns;
+  return rowStep(first, middle) === rowStep(middle, last);
+}
+
+/**
+ * Coming back onto a bridge across its first pass crosses it rather than
+ * rewinding the stroke, so a route can loop over itself in one gesture.
+ */
+function crossesBridge(
+  puzzle: PuzzleDefinition,
+  path: readonly number[],
+  index: number,
+  earlierPosition: number,
+): boolean {
+  const before = path[earlierPosition - 1];
+  const after = path[earlierPosition + 1];
+  const last = path[path.length - 1];
+  if (
+    getTerrain(puzzle, index) !== 'bridge' ||
+    before === undefined ||
+    after === undefined ||
+    last === undefined ||
+    path.indexOf(index) !== earlierPosition
+  ) {
+    return false;
+  }
+  const firstPassVertical = Math.abs(after - before) === puzzle.columns * 2;
+  const approachVertical = Math.abs(index - last) === puzzle.columns;
+  return firstPassVertical !== approachVertical && sameAxis(puzzle.columns, before, index, after);
 }
 
 export function PuzzleBoard({
@@ -210,7 +244,12 @@ export function PuzzleBoard({
       return;
     }
 
-    const existingPosition = path.lastIndexOf(index);
+    const lastPosition = path.lastIndexOf(index);
+    const crossing =
+      lastPosition >= 0 &&
+      lastPosition !== path.length - 1 &&
+      crossesBridge(interactionRef.current.puzzle, path, index, lastPosition);
+    const existingPosition = crossing ? -1 : lastPosition;
     const nextPath =
       existingPosition === path.length - 1
         ? path
@@ -595,6 +634,7 @@ export function PuzzleBoard({
           position,
           endpoint: endpointForPosition(position, puzzle),
           fixed: isFixedCell(puzzle, index),
+          terrain: getTerrain(puzzle, index),
         };
       }),
     [puzzle],
@@ -729,7 +769,7 @@ export function PuzzleBoard({
                   <View style={styles.cellsRow}>
                     {Array.from({ length: puzzle.columns }, (_, column) => {
                       const index = row * puzzle.columns + column;
-                      const { endpoint, fixed, position } = cellLayout[index]!;
+                      const { endpoint, fixed, position, terrain } = cellLayout[index]!;
                       return (
                         <TrackCell
                           key={`${row}-${column}`}
@@ -747,6 +787,7 @@ export function PuzzleBoard({
                           position={position}
                           railLivery={look.rail}
                           size={cellSize}
+                          terrain={terrain}
                         />
                       );
                     })}

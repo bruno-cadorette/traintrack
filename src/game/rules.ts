@@ -7,6 +7,7 @@ import {
   PuzzleDefinition,
   RailCell,
   RailConnections,
+  Terrain,
 } from './types';
 
 export type ClueStatus = 'under' | 'match' | 'over';
@@ -26,7 +27,9 @@ export type RuleViolationCode =
   | 'wrong-clue'
   | 'loop'
   | 'disconnected-path'
-  | 'wrong-endpoint';
+  | 'wrong-endpoint'
+  | 'ice-turn'
+  | 'missed-station';
 
 export type RuleViolation = {
   code: RuleViolationCode;
@@ -121,7 +124,66 @@ export function hasConnection(
   cell: CellState | undefined,
   direction: Direction,
 ): boolean {
-  return cell?.kind === 'rail' && cell.connections.includes(direction);
+  return (
+    cell?.kind === 'crossing' ||
+    (cell?.kind === 'rail' && cell.connections.includes(direction))
+  );
+}
+
+/** The sides a cell's track reaches: two for a rail, all four for a bridge. */
+export function connectionsOf(cell: CellState | undefined): readonly Direction[] {
+  if (cell?.kind === 'crossing') {
+    return DIRECTIONS;
+  }
+  return cell?.kind === 'rail' ? cell.connections : [];
+}
+
+/** Rails and bridges: the cells that carry track for good. */
+export function isTrackCell(cell: CellState | undefined): boolean {
+  return cell?.kind === 'rail' || cell?.kind === 'crossing';
+}
+
+export function isStraight(connections: RailConnections): boolean {
+  return connections[0] === OPPOSITE[connections[1]];
+}
+
+const TERRAIN_FIELDS = {
+  obstacle: 'obstacles',
+  station: 'stations',
+  ice: 'ice',
+  bridge: 'bridges',
+} as const satisfies Record<Terrain, keyof PuzzleDefinition>;
+
+const terrainCache = new WeakMap<PuzzleDefinition, ReadonlyMap<number, Terrain>>();
+
+/** Cell index → special ground, worked out once per puzzle. */
+export function getTerrainMap(puzzle: PuzzleDefinition): ReadonlyMap<number, Terrain> {
+  const cached = terrainCache.get(puzzle);
+  if (cached) {
+    return cached;
+  }
+  const map = new Map<number, Terrain>();
+  for (const [terrain, field] of Object.entries(TERRAIN_FIELDS) as [
+    Terrain,
+    (typeof TERRAIN_FIELDS)[Terrain],
+  ][]) {
+    for (const position of puzzle[field] ?? []) {
+      if (isInside(puzzle, position)) {
+        map.set(indexForPosition(puzzle, position), terrain);
+      }
+    }
+  }
+  terrainCache.set(puzzle, map);
+  return map;
+}
+
+export function getTerrain(puzzle: PuzzleDefinition, index: number): Terrain | undefined {
+  return getTerrainMap(puzzle).get(index);
+}
+
+/** Whether the puzzle uses any special ground at all. */
+export function puzzleTerrains(puzzle: PuzzleDefinition): Terrain[] {
+  return Array.from(new Set(getTerrainMap(puzzle).values()));
 }
 
 export function isRailCell(cell: CellState | undefined): cell is RailCell {
@@ -196,8 +258,14 @@ export function getForcedCell(
   );
 }
 
+/** Trees and bridges are part of the scenery, so the player can't change them either. */
 export function isFixedCell(puzzle: PuzzleDefinition, index: number): boolean {
-  return Boolean(getForcedCell(puzzle, positionForIndex(puzzle, index)));
+  const terrain = getTerrain(puzzle, index);
+  return (
+    terrain === 'obstacle' ||
+    terrain === 'bridge' ||
+    Boolean(getForcedCell(puzzle, positionForIndex(puzzle, index)))
+  );
 }
 
 export function isRailPlacementInvalid(
@@ -216,6 +284,9 @@ export function isRailPlacementInvalid(
   const position = positionForIndex(puzzle, index);
   const forcedCell = getForcedCell(puzzle, position);
   if (forcedCell && !sameConnections(cell.connections, forcedCell.connections)) {
+    return true;
+  }
+  if (getTerrain(puzzle, index) === 'ice' && !isStraight(cell.connections)) {
     return true;
   }
 
@@ -250,7 +321,7 @@ export function isRailPlacementInvalid(
 
     const nextCell = grid[indexForPosition(puzzle, next)];
     if (
-      isRailCell(nextCell) &&
+      isTrackCell(nextCell) &&
       hasConnection(nextCell, oppositeDirection(direction)) &&
       !cell.connections.includes(direction)
     ) {
@@ -270,11 +341,8 @@ export function isRailPlacementInvalid(
   return false;
 }
 
-export function createInitialGrid(puzzle: PuzzleDefinition): Grid {
-  const grid: Grid = Array.from({ length: puzzle.rows * puzzle.columns }, () => ({
-    kind: 'unknown' as const,
-  }));
-
+/** Lays the puzzle's imposed rails, trees and bridges over a grid. */
+function applyFixedCells(puzzle: PuzzleDefinition, grid: Grid): Grid {
   for (const forcedCell of puzzle.forcedCells ?? []) {
     const index = indexForPosition(puzzle, forcedCell.position);
     if (index >= 0 && index < grid.length) {
@@ -284,8 +352,21 @@ export function createInitialGrid(puzzle: PuzzleDefinition): Grid {
       };
     }
   }
-
+  for (const [index, terrain] of getTerrainMap(puzzle)) {
+    if (terrain === 'obstacle') {
+      grid[index] = { kind: 'empty' };
+    } else if (terrain === 'bridge') {
+      grid[index] = { kind: 'crossing' };
+    }
+  }
   return grid;
+}
+
+export function createInitialGrid(puzzle: PuzzleDefinition): Grid {
+  const grid: Grid = Array.from({ length: puzzle.rows * puzzle.columns }, () => ({
+    kind: 'unknown' as const,
+  }));
+  return applyFixedCells(puzzle, grid);
 }
 
 export function normalizeGrid(
@@ -322,23 +403,14 @@ export function normalizeGrid(
         ? { kind: 'placeholder' as const, incoming: value.incoming }
         : fallback;
     }
-    const connections = normalizeConnections(value.connections);
+    // A saved bridge only stands where the puzzle has one, which applyFixedCells restores.
+    const connections = value.kind === 'rail' ? normalizeConnections(value.connections) : null;
     return connections
       ? { kind: 'rail' as const, connections }
       : fallback;
   });
 
-  for (const forcedCell of puzzle.forcedCells ?? []) {
-    const index = indexForPosition(puzzle, forcedCell.position);
-    if (index >= 0 && index < grid.length) {
-      grid[index] = {
-        kind: 'rail',
-        connections: forcedCell.connections,
-      };
-    }
-  }
-
-  return grid;
+  return applyFixedCells(puzzle, grid);
 }
 
 function clueCount(actual: number, target: number): ClueCount {
@@ -357,7 +429,7 @@ export function countRails(
   const columns = Array.from({ length: puzzle.columns }, () => 0);
 
   grid.forEach((cell, index) => {
-    if (cell.kind !== 'rail' && cell.kind !== 'placeholder') {
+    if (cell.kind !== 'rail' && cell.kind !== 'placeholder' && cell.kind !== 'crossing') {
       return;
     }
     const position = positionForIndex(puzzle, index);
@@ -381,126 +453,86 @@ function violation(
   return { code, message, definite, ...(position ? { position } : {}) };
 }
 
-type GraphEdge =
-  | { kind: 'cell'; index: number }
-  | { kind: 'entry' }
-  | { kind: 'exit' };
-
-function graphEdges(
-  puzzle: PuzzleDefinition,
-  grid: Grid,
-  index: number,
-): GraphEdge[] {
-  const cell = grid[index];
-  if (!isRailCell(cell)) {
-    return [];
-  }
-
-  const position = positionForIndex(puzzle, index);
-  return cell.connections.flatMap((direction): GraphEdge[] => {
-    const next = move(position, direction);
-    if (!isInside(puzzle, next)) {
-      if (
-        cellKey(position) === cellKey(puzzle.entry.position) &&
-        direction === puzzle.entry.side
-      ) {
-        return [{ kind: 'entry' as const }];
-      }
-      if (
-        cellKey(position) === cellKey(puzzle.exit.position) &&
-        direction === puzzle.exit.side
-      ) {
-        return [{ kind: 'exit' as const }];
-      }
-      return [];
-    }
-
-    const nextIndex = indexForPosition(puzzle, next);
-    const nextCell = grid[nextIndex];
-    return hasConnection(nextCell, oppositeDirection(direction))
-      ? [{ kind: 'cell' as const, index: nextIndex }]
-      : [];
-  });
-}
-
+/**
+ * Follows the track from the entry. Every rail is passed once and every bridge
+ * twice, once each way, so a bridge counts one visit per axis.
+ */
 function checkPath(
   puzzle: PuzzleDefinition,
   grid: Grid,
   railCount: number,
+  crossingCount: number,
 ): { connected: boolean; violations: RuleViolation[] } {
   const violations: RuleViolation[] = [];
-  const start = indexForPosition(puzzle, puzzle.entry.position);
-  const startCell = grid[start];
-  if (!isRailCell(startCell) || !hasConnection(startCell, puzzle.entry.side)) {
+  const startCell = grid[indexForPosition(puzzle, puzzle.entry.position)];
+  if (!isTrackCell(startCell) || !hasConnection(startCell, puzzle.entry.side)) {
     return { connected: false, violations };
   }
 
-  const visited = new Set<number>();
-  let current = start;
-  let incoming: GraphEdge | undefined = { kind: 'entry' };
+  const exitIndex = indexForPosition(puzzle, puzzle.exit.position);
+  const visits = new Set<string>();
+  let position = puzzle.entry.position;
+  let from = puzzle.entry.side;
   let reachedExit = false;
 
   while (true) {
-    if (visited.has(current)) {
-      violations.push(
-        violation(
-          'loop',
-          'Le chemin contient une boucle.',
-          true,
-          positionForIndex(puzzle, current),
-        ),
-      );
-      break;
-    }
-
-    visited.add(current);
-    const edges = graphEdges(puzzle, grid, current).filter((edge) => {
-      if (incoming?.kind === 'entry' && edge.kind === 'entry') {
-        return false;
-      }
-      if (incoming?.kind === 'cell' && edge.kind === 'cell') {
-        return edge.index !== incoming.index;
-      }
-      return true;
-    });
-
-    if (edges.length !== 1) {
+    const index = indexForPosition(puzzle, position);
+    const cell = grid[index];
+    if (!hasConnection(cell, from)) {
       violations.push(
         violation(
           'broken-connection',
           'Le chemin ne peut pas être suivi sans interruption.',
           true,
-          positionForIndex(puzzle, current),
+          position,
         ),
       );
       break;
     }
 
-    const [next] = edges;
-    if (!next) {
-      break;
-    }
-    if (next.kind === 'exit') {
-      reachedExit = true;
-      break;
-    }
-    if (next.kind === 'entry') {
+    const crossing = cell?.kind === 'crossing';
+    const visit = crossing
+      ? `${index}:${from === 'north' || from === 'south' ? 'v' : 'h'}`
+      : String(index);
+    if (visits.has(visit)) {
       violations.push(
-        violation(
-          'wrong-endpoint',
-          'Le chemin revient à son entrée.',
-          true,
-          positionForIndex(puzzle, current),
-        ),
+        violation('loop', 'Le chemin contient une boucle.', true, position),
       );
       break;
     }
+    visits.add(visit);
 
-    incoming = { kind: 'cell', index: current };
-    current = next.index;
+    const connections = connectionsOf(cell);
+    const to = crossing
+      ? oppositeDirection(from)
+      : connections[0] === from
+        ? connections[1]
+        : connections[0];
+    if (!to) {
+      break;
+    }
+    const next = move(position, to);
+    if (!isInside(puzzle, next)) {
+      if (index === exitIndex && to === puzzle.exit.side) {
+        reachedExit = true;
+      } else {
+        violations.push(
+          violation(
+            'wrong-endpoint',
+            'Le chemin revient à son entrée.',
+            true,
+            position,
+          ),
+        );
+      }
+      break;
+    }
+    position = next;
+    from = oppositeDirection(to);
   }
 
-  if (reachedExit && visited.size !== railCount) {
+  const allTrackUsed = visits.size === railCount + crossingCount;
+  if (reachedExit && !allTrackUsed) {
     violations.push(
       violation(
         'disconnected-path',
@@ -511,7 +543,7 @@ function checkPath(
   }
 
   return {
-    connected: reachedExit && visited.size === railCount,
+    connected: reachedExit && allTrackUsed,
     violations,
   };
 }
@@ -528,11 +560,36 @@ export function analyzeGrid(
     clueCount(actual, puzzle.columnClues[index] ?? 0),
   );
   const violations: RuleViolation[] = [];
+  const terrains = getTerrainMap(puzzle);
   let pendingConnections = false;
+  let crossingCount = 0;
 
   for (const [index, cell] of grid.entries()) {
     if (cell.kind === 'placeholder') {
       pendingConnections = true;
+      continue;
+    }
+    if (cell.kind === 'crossing') {
+      crossingCount += 1;
+      const position = positionForIndex(puzzle, index);
+      for (const direction of DIRECTIONS) {
+        const next = move(position, direction);
+        const nextCell = isInside(puzzle, next)
+          ? grid[indexForPosition(puzzle, next)]
+          : undefined;
+        if (isUndecidedCell(nextCell)) {
+          pendingConnections = true;
+        } else if (!hasConnection(nextCell, oppositeDirection(direction))) {
+          violations.push(
+            violation(
+              'broken-connection',
+              'Le pont doit être relié des quatre côtés.',
+              true,
+              position,
+            ),
+          );
+        }
+      }
       continue;
     }
     if (cell.kind !== 'rail') {
@@ -545,6 +602,12 @@ export function analyzeGrid(
         violation('malformed-rail', 'Ce rail est mal orienté.', true, position),
       );
       continue;
+    }
+
+    if (terrains.get(index) === 'ice' && !isStraight(cell.connections)) {
+      violations.push(
+        violation('ice-turn', 'Un rail ne peut pas tourner sur la glace.', true, position),
+      );
     }
 
     const forcedCell = getForcedCell(puzzle, position);
@@ -584,14 +647,16 @@ export function analyzeGrid(
 
       const nextIndex = indexForPosition(puzzle, next);
       const nextCell = grid[nextIndex];
-      if (!isRailCell(nextCell)) {
+      if (!isTrackCell(nextCell)) {
         if (isUndecidedCell(nextCell)) {
           pendingConnections = true;
         } else {
           violations.push(
             violation(
               'broken-connection',
-              'Un rail rejoint une case marquée vide.',
+              terrains.get(nextIndex) === 'obstacle'
+                ? 'Un rail fonce dans un obstacle.'
+                : 'Un rail rejoint une case marquée vide.',
               true,
               position,
             ),
@@ -613,7 +678,7 @@ export function analyzeGrid(
   for (const endpoint of [puzzle.entry, puzzle.exit]) {
     const index = indexForPosition(puzzle, endpoint.position);
     const cell = grid[index];
-    if (!isRailCell(cell)) {
+    if (!isTrackCell(cell)) {
       if (isUndecidedCell(cell)) {
         pendingConnections = true;
       } else {
@@ -661,6 +726,19 @@ export function analyzeGrid(
     }
   });
 
+  for (const [index, terrain] of terrains) {
+    if (terrain === 'station' && grid[index]?.kind === 'empty') {
+      violations.push(
+        violation(
+          'missed-station',
+          'Le train doit s’arrêter à chaque gare.',
+          true,
+          positionForIndex(puzzle, index),
+        ),
+      );
+    }
+  }
+
   const hasDefiniteViolation = violations.some((item) => item.definite);
   const allCountsMatch =
     rowCounts.every((count) => count.status === 'match') &&
@@ -668,15 +746,34 @@ export function analyzeGrid(
   const path =
     pendingConnections || hasDefiniteViolation
       ? { connected: false, violations: [] as RuleViolation[] }
-      : checkPath(puzzle, grid, counts.total);
+      : checkPath(puzzle, grid, counts.total, crossingCount);
   violations.push(...path.violations);
+  // A finished route that leaves a station aside can't be fixed without breaking a clue.
+  if (path.connected && allCountsMatch) {
+    for (const [index, terrain] of terrains) {
+      if (terrain === 'station' && grid[index]?.kind !== 'rail') {
+        violations.push(
+          violation(
+            'missed-station',
+            'Le train doit s’arrêter à chaque gare.',
+            true,
+            positionForIndex(puzzle, index),
+          ),
+        );
+      }
+    }
+  }
 
   const isSolved =
     !pendingConnections &&
     !violations.some((item) => item.definite) &&
     allCountsMatch &&
     path.connected;
-  const isComplete = !pendingConnections && allCountsMatch && path.connected;
+  const isComplete =
+    !pendingConnections &&
+    allCountsMatch &&
+    path.connected &&
+    !violations.some((item) => item.code === 'missed-station');
   const status: GridStatus = isSolved
     ? 'solved'
     : violations.some((item) => item.definite)
@@ -751,6 +848,33 @@ export function validatePuzzleDefinition(
     errors.push('L’entrée et la sortie doivent être sur deux cases différentes.');
   }
 
+  const terrainKeys = new Set<string>();
+  for (const [terrain, field] of Object.entries(TERRAIN_FIELDS)) {
+    for (const position of puzzle[field] ?? []) {
+      const key = cellKey(position);
+      if (!isInside(puzzle, position)) {
+        errors.push(`La case spéciale ${key} est hors de la grille.`);
+        continue;
+      }
+      if (terrainKeys.has(key)) {
+        errors.push(`La case spéciale ${key} est dupliquée.`);
+      }
+      terrainKeys.add(key);
+      const onEndpoint = [puzzle.entry, puzzle.exit].some(
+        (endpoint) => cellKey(endpoint.position) === key,
+      );
+      if ((terrain === 'obstacle' || terrain === 'bridge') && onEndpoint) {
+        errors.push(`La case ${key} ne peut pas porter l’entrée ou la sortie.`);
+      }
+      if (
+        terrain === 'bridge' &&
+        DIRECTIONS.some((direction) => !isInside(puzzle, move(position, direction)))
+      ) {
+        errors.push(`Le pont ${key} doit être entouré de cases des quatre côtés.`);
+      }
+    }
+  }
+
   const forcedKeys = new Set<string>();
   for (const forcedCell of puzzle.forcedCells ?? []) {
     const key = cellKey(forcedCell.position);
@@ -763,6 +887,12 @@ export function validatePuzzleDefinition(
     }
     if (!isValidConnections(forcedCell.connections)) {
       errors.push(`La case imposée ${key} contient un rail invalide.`);
+    }
+    const terrain = isInside(puzzle, forcedCell.position)
+      ? getTerrain(puzzle, indexForPosition(puzzle, forcedCell.position))
+      : undefined;
+    if (terrain === 'obstacle' || terrain === 'bridge') {
+      errors.push(`La case imposée ${key} est déjà occupée.`);
     }
   }
 

@@ -2,6 +2,7 @@ import {
   analyzeGrid,
   cellKey,
   createInitialGrid,
+  getTerrain,
   indexForPosition,
   isInside,
   move,
@@ -150,12 +151,22 @@ function pathMatchesGrid(
   return true;
 }
 
+/**
+ * Every route that solves the puzzle from the given grid, up to `limit`.
+ * Routes never cross themselves here, so puzzles with bridges are not supported.
+ */
 export function findPuzzleSolutions(
   puzzle: PuzzleDefinition,
   candidateGrid: Grid = createInitialGrid(puzzle),
   limit = 2,
 ): PuzzlePathStep[][] {
+  if ((puzzle.bridges?.length ?? 0) > 0) {
+    throw new Error('Le solveur ne gère pas les ponts.');
+  }
   const targetLength = puzzle.rowClues.reduce((sum, clue) => sum + clue, 0);
+  const stationKeys = (puzzle.stations ?? []).map(cellKey);
+  const isIce = (position: { row: number; column: number }) =>
+    getTerrain(puzzle, indexForPosition(puzzle, position)) === 'ice';
   const start = puzzle.entry.position;
   const exitKey = cellKey(puzzle.exit.position);
   const solutions: PuzzlePathStep[][] = [];
@@ -197,6 +208,9 @@ export function findPuzzleSolutions(
     if (cellKey(current.position) === exitKey) {
       if (
         path.length !== targetLength ||
+        (isIce(current.position) &&
+          (current.incoming ?? puzzle.entry.side) !== oppositeDirection(puzzle.exit.side)) ||
+        stationKeys.some((key) => !visited.has(key)) ||
         !pathMatchesGrid(puzzle, path, candidateGrid, true)
       ) {
         return;
@@ -211,8 +225,12 @@ export function findPuzzleSolutions(
       return;
     }
 
+    const arrivedFrom = current.incoming ?? puzzle.entry.side;
     for (const direction of DIRECTIONS) {
       if (path.length === 1 && direction === puzzle.entry.side) {
+        continue;
+      }
+      if (isIce(current.position) && direction !== oppositeDirection(arrivedFrom)) {
         continue;
       }
       const next = move(current.position, direction);

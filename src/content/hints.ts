@@ -1,9 +1,12 @@
 import {
   analyzeGrid,
+  connectionsOf,
+  getTerrain,
+  getTerrainMap,
   hasConnection,
   indexForPosition,
   isInside,
-  isRailCell,
+  isTrackCell,
   move,
   oppositeDirection,
   positionForIndex,
@@ -39,6 +42,7 @@ type ClueLine = {
 
 const HINT_PRIORITIES = {
   lineDeduction: 200,
+  station: 240,
   pathContinuation: 250,
   extremeClue: 300,
   singleUnknown: 400,
@@ -72,7 +76,11 @@ function axisLabel(axis: ClueLine['axis'], language: AppLanguage): string {
 }
 
 function isCountedTrack(cell: Grid[number] | undefined): boolean {
-  return cell?.kind === 'rail' || cell?.kind === 'placeholder';
+  return (
+    cell?.kind === 'rail' ||
+    cell?.kind === 'placeholder' ||
+    cell?.kind === 'crossing'
+  );
 }
 
 function isUndecided(cell: Grid[number] | undefined): boolean {
@@ -225,12 +233,12 @@ function getRailConnectionHint(
     ...(puzzle.forcedCells ?? []).map(({ position }) =>
       indexForPosition(puzzle, position),
     ),
-    ...grid.flatMap((cell, index) => (cell.kind === 'rail' ? [index] : [])),
+    ...grid.flatMap((cell, index) => (isTrackCell(cell) ? [index] : [])),
   ];
   const visited = new Set<number>();
 
   for (const startIndex of startIndices) {
-    if (!isRailCell(grid[startIndex]) || visited.has(startIndex)) {
+    if (!isTrackCell(grid[startIndex]) || visited.has(startIndex)) {
       continue;
     }
 
@@ -241,13 +249,13 @@ function getRailConnectionHint(
         continue;
       }
       const cell = grid[index];
-      if (!isRailCell(cell) || visited.has(index)) {
+      if (!isTrackCell(cell) || visited.has(index)) {
         continue;
       }
       visited.add(index);
       const position = positionForIndex(puzzle, index);
 
-      for (const direction of cell.connections) {
+      for (const direction of connectionsOf(cell)) {
         const nextPosition = move(position, direction);
         if (!isInside(puzzle, nextPosition)) {
           continue;
@@ -276,7 +284,7 @@ function getRailConnectionHint(
         }
 
         if (
-          isRailCell(nextCell) &&
+          isTrackCell(nextCell) &&
           hasConnection(nextCell, oppositeDirection(direction)) &&
           !visited.has(nextIndex)
         ) {
@@ -300,8 +308,12 @@ function getPlaceholderHint(
     }
 
     const position = positionForIndex(puzzle, index);
+    const onIce = getTerrain(puzzle, index) === 'ice';
     const possibleNextCells = DIRECTIONS.flatMap((direction) => {
-      if (direction === cell.incoming) {
+      if (
+        direction === cell.incoming ||
+        (onIce && direction !== oppositeDirection(cell.incoming))
+      ) {
         return [];
       }
       const nextPosition = move(position, direction);
@@ -315,7 +327,7 @@ function getPlaceholderHint(
         isUndecided(nextCell) ||
         (nextCell?.kind === 'placeholder' &&
           nextCell.incoming === oppositeDirection(direction)) ||
-        (isRailCell(nextCell) &&
+        (isTrackCell(nextCell) &&
           hasConnection(nextCell, oppositeDirection(direction)))
       ) {
         return [{ nextCell, nextPosition }];
@@ -348,6 +360,31 @@ function getPlaceholderHint(
     };
   }
 
+  return undefined;
+}
+
+function getStationHint(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  language: AppLanguage,
+): HintCandidate | undefined {
+  for (const [index, terrain] of getTerrainMap(puzzle)) {
+    if (terrain !== 'station' || !isUndecided(grid[index])) {
+      continue;
+    }
+    const position = positionForIndex(puzzle, index);
+    return {
+      hint: {
+        title: language === 'fr' ? 'Le train dessert cette gare' : 'The train stops at this station',
+        explanation:
+          language === 'fr'
+            ? `Le trajet doit passer par chaque gare. La case ${locationLabel(position, language)} contient donc forcément un rail.`
+            : `The route must go through every station, so cell ${locationLabel(position, language)} is sure to hold a track piece.`,
+        position,
+      },
+      priority: HINT_PRIORITIES.station,
+    };
+  }
   return undefined;
 }
 
@@ -428,6 +465,10 @@ function englishViolationMessage(code: RuleViolationCode): string {
       return 'All track pieces must belong to the same path.';
     case 'wrong-endpoint':
       return 'The path does not connect to the correct side of the board.';
+    case 'ice-turn':
+      return 'A track piece cannot turn on ice.';
+    case 'missed-station':
+      return 'The train must stop at every station.';
   }
 }
 
@@ -536,11 +577,13 @@ export function getMostObviousHint(
     ...getLineHintCandidates(puzzle, grid, language),
     getRailConnectionHint(puzzle, grid, language),
     getPlaceholderHint(puzzle, grid, language),
+    getStationHint(puzzle, grid, language),
   ].filter((candidate): candidate is HintCandidate => candidate !== undefined);
   directCandidates.sort((first, second) => second.priority - first.priority);
   const directHint = directCandidates[0]?.hint;
 
-  if (puzzle.rows * puzzle.columns > 16) {
+  // The solver can't follow a route over a bridge, and larger boards take too long.
+  if (puzzle.rows * puzzle.columns > 16 || (puzzle.bridges?.length ?? 0) > 0) {
     return directHint ?? {
       title: language === 'fr' ? 'Compare les contraintes' : 'Compare the constraints',
       explanation:

@@ -12,7 +12,14 @@ import { makeStyles, useColors } from '../../app/ThemeProvider';
 import { sameCell } from '../rules';
 import { RailLivery } from '../../content/cosmetics';
 import { RailArtwork, railShapeFromConnections } from './RailArtwork';
-import { CellState, Direction, Position } from '../types';
+import {
+  BridgeArtwork,
+  IceGround,
+  ObstacleArtwork,
+  StationClock,
+  StationGround,
+} from './TerrainArtwork';
+import { CellState, Direction, Position, Terrain } from '../types';
 
 type TrackCellProps = {
   cell: CellState;
@@ -22,6 +29,8 @@ type TrackCellProps = {
   invalid?: boolean;
   cancelable?: boolean;
   endpoint?: 'entry' | 'exit';
+  /** Special ground under the cell: tree, station, ice or bridge. */
+  terrain?: Terrain;
   language?: AppLanguage;
   /** Handed back to the callbacks, so one stable handler can serve every cell. */
   index?: number;
@@ -45,6 +54,13 @@ const DIRECTION_KEYS: Record<Direction, TranslationKey> = {
   west: 'directionWest',
 };
 
+const TERRAIN_KEYS: Record<Terrain, TranslationKey> = {
+  obstacle: 'terrainObstacle',
+  station: 'terrainStation',
+  ice: 'terrainIce',
+  bridge: 'terrainBridge',
+};
+
 const CONNECTION_KEYS: Record<Direction, TranslationKey> = {
   north: 'connectionNorth',
   east: 'connectionEast',
@@ -53,6 +69,9 @@ const CONNECTION_KEYS: Record<Direction, TranslationKey> = {
 };
 
 function cellDescription(cell: CellState, language: AppLanguage): string {
+  if (cell.kind === 'crossing') {
+    return t(language, 'cellBridge');
+  }
   if (cell.kind === 'empty') {
     return t(language, 'cellEmpty');
   }
@@ -82,6 +101,7 @@ function TrackCellView({
   invalid = false,
   cancelable = true,
   endpoint,
+  terrain,
   language = DEFAULT_LANGUAGE,
   index = 0,
   railLivery,
@@ -97,12 +117,17 @@ function TrackCellView({
       ? t(language, 'entry')
       : t(language, 'exit')
     : '';
+  // Trees and bridges are fixed too, but their own name already says so.
+  const imposedRail = fixed && terrain !== 'obstacle' && terrain !== 'bridge';
+  const isTree = terrain === 'obstacle';
+  const description = isTree ? '' : `, ${cellDescription(cell, language)}`;
+  const terrainLabel = terrain && terrain !== 'bridge' ? `, ${t(language, TERRAIN_KEYS[terrain])}` : '';
   const label = `${t(language, 'rowLabel', { row: position.row + 1 })}, ${t(
     language,
     'columnLabel',
     { column: position.column + 1 },
-  )}, ${cellDescription(cell, language)}${endpointLabel ? `, ${endpointLabel}` : ''}${
-    fixed ? `, ${t(language, 'fixedCell')}` : ''
+  )}${description}${terrainLabel}${endpointLabel ? `, ${endpointLabel}` : ''}${
+    imposedRail ? `, ${t(language, 'fixedCell')}` : ''
   }${
     invalid ? `, ${t(language, 'invalidRail')}` : ''
   }`;
@@ -135,12 +160,16 @@ function TrackCellView({
         styles.cell,
         { width: size, height: size },
         pressed && !fixed ? styles.pressed : undefined,
-        fixed ? styles.fixed : undefined,
+        imposedRail ? styles.fixed : undefined,
         invalid ? styles.invalid : undefined,
       ]}
     >
       <Svg height={size} viewBox="0 0 100 100" width={size}>
-        {cell.kind === 'rail' ? (
+        {terrain === 'station' ? <StationGround /> : null}
+        {terrain === 'ice' ? <IceGround /> : null}
+        {cell.kind === 'crossing' ? (
+          <BridgeArtwork livery={railLivery} />
+        ) : cell.kind === 'rail' ? (
           <RailArtwork
             livery={railLivery}
             shape={railShapeFromConnections(cell.connections)}
@@ -150,7 +179,9 @@ function TrackCellView({
         ) : cell.kind === 'uncertain' ? (
           <RailArtwork livery={railLivery} unknown />
         ) : null}
-        {cell.kind === 'empty' ? (
+        {isTree ? (
+          <ObstacleArtwork variant={position.row + position.column} />
+        ) : cell.kind === 'empty' ? (
           <>
             <Path
               d="M 35 35 L 65 65"
@@ -164,6 +195,7 @@ function TrackCellView({
             />
           </>
         ) : null}
+        {terrain === 'station' ? <StationClock /> : null}
       </Svg>
       {cell.kind === 'uncertain' || cell.kind === 'placeholder' ? (
         <View pointerEvents="none" style={styles.uncertainOverlay}>
@@ -177,7 +209,7 @@ function TrackCellView({
           </Text>
         </View>
       ) : null}
-      {fixed && !endpoint ? <Text style={styles.fixedMark}>•</Text> : null}
+      {imposedRail && !endpoint ? <Text style={styles.fixedMark}>•</Text> : null}
     </Pressable>
   );
 }
@@ -193,6 +225,7 @@ function samePropsAs(previous: TrackCellProps, next: TrackCellProps): boolean {
     previous.invalid === next.invalid &&
     previous.cancelable === next.cancelable &&
     previous.endpoint === next.endpoint &&
+    previous.terrain === next.terrain &&
     previous.language === next.language &&
     previous.index === next.index &&
     previous.railLivery === next.railLivery &&
