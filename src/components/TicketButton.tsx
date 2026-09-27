@@ -23,7 +23,7 @@ export function TicketButton({
   eyebrow,
   onPress,
   stub,
-  stubWidth = 50,
+  stubWidth = 34,
   title,
 }: {
   accessibilityHint?: string;
@@ -82,13 +82,14 @@ export function TicketButton({
             ) : null}
             <View style={[styles.body, { marginTop: sunk }]}>
               <View style={styles.main}>
-                <Text numberOfLines={1} style={styles.eyebrow}>
+                <Text adjustsFontSizeToFit numberOfLines={1} style={styles.eyebrow}>
                   {eyebrow}
                 </Text>
                 <Text adjustsFontSizeToFit numberOfLines={1} style={styles.title}>
                   {title}
                 </Text>
                 <Text
+                  adjustsFontSizeToFit
                   numberOfLines={1}
                   style={[styles.detail, detailColor ? { color: detailColor, opacity: 1 } : undefined]}
                 >
@@ -119,8 +120,8 @@ const useStyles = makeStyles((c) => ({
   main: {
     flex: 1,
     justifyContent: 'center',
-    paddingLeft: 12,
-    paddingRight: 4,
+    paddingLeft: 10,
+    paddingRight: 2,
   },
   eyebrow: {
     color: c.outline,
@@ -131,9 +132,9 @@ const useStyles = makeStyles((c) => ({
   },
   title: {
     color: c.outline,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '900',
-    letterSpacing: 0.4,
+    letterSpacing: 0.2,
   },
   detail: {
     color: c.outline,

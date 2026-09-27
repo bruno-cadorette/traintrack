@@ -220,6 +220,44 @@ describe('progress storage format', () => {
     expect(parsed.document.weeklyDraft).toBeNull();
     expect(parsed.document.weeklyBestTimes).toEqual({ '2026-W39': 1000 });
   });
+
+  it('keeps the free play draft and counts, and starts older saves without them', () => {
+    const document = createEmptyProgress();
+    document.freeDraft = {
+      puzzleId: 'free-6x6-ts-abc123',
+      grid: [{ kind: 'unknown' }],
+      elapsedMs: 9000,
+    };
+    document.freeSolves = { '6x6': 3, '4x4': 1 };
+    document.freeLastSolvedId = 'free-4x4-n-zzz';
+    expect(parseProgress(JSON.parse(serializeProgress(document))).document).toMatchObject({
+      freeDraft: document.freeDraft,
+      freeSolves: document.freeSolves,
+      freeLastSolvedId: 'free-4x4-n-zzz',
+    });
+
+    const {
+      freeDraft: _draft,
+      freeSolves: _solves,
+      freeLastSolvedId: _last,
+      ...olderSave
+    } = createEmptyProgress();
+    const parsed = parseProgress(olderSave);
+    expect(parsed.document.freeDraft).toBeNull();
+    expect(parsed.document.freeSolves).toEqual({});
+    expect(parsed.document.freeLastSolvedId).toBeNull();
+    expect(parsed.recovered).toBe(false);
+
+    const broken = parseProgress({
+      ...createEmptyProgress(),
+      freeDraft: { puzzleId: 'free-6x6-t-abc', grid: 'broken' },
+      freeSolves: { '6x6': 2, big: 4, '7x7': -1, '8x8': 1.5 },
+      freeLastSolvedId: 12,
+    });
+    expect(broken.document.freeDraft).toBeNull();
+    expect(broken.document.freeSolves).toEqual({ '6x6': 2 });
+    expect(broken.document.freeLastSolvedId).toBeNull();
+  });
 });
 
 describe('saveProgress', () => {

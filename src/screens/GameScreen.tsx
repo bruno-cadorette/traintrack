@@ -17,8 +17,14 @@ import { ChunkyCard, GameButton } from '../components/GameMenu';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { ShareTicket } from '../components/ShareTicket';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
-import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
+import { CAMPAIGN_LEVELS_PER_ZONE, ZONE_TERRAINS } from '../content/campaignLevels';
 import { getEquippedLook } from '../content/cosmetics';
+import {
+  FREE_PLAY_REWARD_MIN_SIZE,
+  freePlayScenery,
+  newFreePuzzleId,
+  parseFreePuzzleId,
+} from '../content/freePlay';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import {
@@ -38,7 +44,7 @@ import { playSound } from '../game/sounds';
 import { getCampaignTargetMs } from '../game/stars';
 import { GameAction, PuzzleDefinition } from '../game/types';
 import { useGame } from '../game/useGame';
-import { TICKETS_PER_WEEKLY } from '../game/wallet';
+import { TICKETS_PER_FREE, TICKETS_PER_WEEKLY } from '../game/wallet';
 import { getWeekMonday, getWeekNumber } from '../game/weekly';
 import { useProgress } from '../state/ProgressProvider';
 
@@ -150,10 +156,20 @@ function GameContent({
   const [initiallyUnlockedZones] = useState(() => getUnlockedZones(preferences.progress));
   const isDateMode = mode === 'daily' || mode === 'archive';
   const isWeekly = mode === 'weekly';
-  const showsTime = isDateMode || isWeekly;
-  // A weekly challenge beaten before this game only keeps the better time.
+  const freePlay = mode === 'free' ? parseFreePuzzleId(puzzle.id) : undefined;
+  const showsTime = isDateMode || isWeekly || freePlay !== undefined;
+  // What was already won before this game: a replay only keeps the better time,
+  // and a free board solved again after a restart counts once.
   const [weeklyAlreadyBeaten] = useState(
     () => isWeekly && preferences.progress.weeklyBestTimes[date ?? ''] !== undefined,
+  );
+  const [freeAlreadySolved] = useState(
+    () => preferences.progress.freeLastSolvedId === puzzle.id,
+  );
+  const [freeTripNumber] = useState(
+    () =>
+      Object.values(preferences.progress.freeSolves).reduce((sum, count) => sum + count, 0) +
+      (preferences.progress.freeLastSolvedId === puzzle.id ? 0 : 1),
   );
   const targetMs = mode === 'campaign' ? getCampaignTargetMs(puzzle) : null;
   const { height, width } = useWindowDimensions();
@@ -236,30 +252,36 @@ function GameContent({
       : null;
   const campaignLevel = CAMPAIGN_PUZZLE_IDS.indexOf(puzzle.id) + 1;
   // Campaign levels take the look of their map zone; the daily puzzle's look follows the date.
+  // Free boards wear the zone of one of their grounds (the meadow when plain).
   const zoneIndex = isDateMode
     ? dailySceneryIndex(date ?? '')
     : isWeekly
       ? dailySceneryIndex(getWeekMonday(date ?? '') ?? '')
-      : campaignLevel > 0
-      ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
-      : 0;
+      : freePlay
+        ? Math.max(0, ZONE_TERRAINS.indexOf(freePlayScenery(freePlay)))
+        : campaignLevel > 0
+          ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
+          : 0;
   const zone = ZONE_THEMES[zoneIndex]!;
   const accent = { face: zone.banner, edge: zone.bannerDark };
-  const subtitle = `${puzzle.rows}×${puzzle.columns} · ${t(
-    language,
+  const subtitleLabel =
     mode === 'archive'
-      ? 'archiveTitle'
+      ? t(language, 'archiveTitle')
       : mode === 'daily'
-        ? 'dailyPuzzle'
+        ? t(language, 'dailyPuzzle')
         : isWeekly
-          ? 'weeklyChallenge'
-          : ZONE_NAME_KEYS[zoneIndex]!,
-  )}`;
+          ? t(language, 'weeklyChallenge')
+          : freePlay
+            ? t(language, 'freePlayTrip', { count: freeTripNumber })
+            : t(language, ZONE_NAME_KEYS[zoneIndex]!);
+  const subtitle = `${puzzle.rows}×${puzzle.columns} · ${subtitleLabel}`;
   const title = isDateMode
     ? date
     : isWeekly
       ? t(language, 'weeklyWeekLabel', { week: getWeekNumber(date ?? '') })
-      : t(language, 'levelTitle', { level: campaignLevel });
+      : freePlay
+        ? t(language, 'freePlayTitle')
+        : t(language, 'levelTitle', { level: campaignLevel });
 
   const restartPuzzle = () => {
     setShowSettings(false);
@@ -276,6 +298,23 @@ function GameContent({
     ]);
   };
 
+  const campaignResultMessage = !nextPuzzleId
+    ? t(language, 'campaignFinishedResult')
+    : nextUnlocked
+      ? t(language, 'nextCampaignResult')
+      : t(language, 'zoneLockedHint', {
+          count: ZONE_UNLOCK_THRESHOLD,
+          zone: t(language, ZONE_NAME_KEYS[levelZone]!),
+        });
+  const freeResultMessage = !freePlay
+    ? ''
+    : freeAlreadySolved
+      ? t(language, 'freePlayResultRepeat')
+      : freePlay.size >= FREE_PLAY_REWARD_MIN_SIZE
+        ? t(language, 'freePlayResultTickets', { tickets: TICKETS_PER_FREE })
+        : t(language, 'freePlayResultNoTickets', {
+            size: `${FREE_PLAY_REWARD_MIN_SIZE}×${FREE_PLAY_REWARD_MIN_SIZE}`,
+          });
   const resultMessage =
     mode === 'daily'
       ? t(language, 'dailyResult')
@@ -285,14 +324,9 @@ function GameContent({
           ? weeklyAlreadyBeaten
             ? t(language, 'weeklyReplayResult')
             : t(language, 'weeklyResult', { tickets: TICKETS_PER_WEEKLY })
-          : !nextPuzzleId
-          ? t(language, 'campaignFinishedResult')
-          : nextUnlocked
-            ? t(language, 'nextCampaignResult')
-            : t(language, 'zoneLockedHint', {
-                count: ZONE_UNLOCK_THRESHOLD,
-                zone: t(language, ZONE_NAME_KEYS[levelZone]!),
-              });
+          : freePlay
+            ? freeResultMessage
+            : campaignResultMessage;
 
   // The daily result as shared: the week counts this day as solved even before the save lands.
   const ticketRef = useRef<View>(null);
@@ -333,21 +367,37 @@ function GameContent({
               }
             },
           }
-        : undefined;
+        : freePlay
+          ? {
+              label: t(language, 'freePlayAgain'),
+              onPress: () => {
+                setShowResult(false);
+                navigation.replace('Game', { mode: 'free', puzzleId: newFreePuzzleId(freePlay) });
+              },
+            }
+          : undefined;
 
   const backsToMenu = mode === 'daily' || isWeekly;
-  const resultBackAction = {
-    label: t(
-      language,
-      backsToMenu ? 'backToMenu' : mode === 'archive' ? 'backToArchive' : 'returnToCampaign',
-    ),
-    onPress: () => {
-      setShowResult(false);
-      navigation.navigate(
-        backsToMenu ? 'Home' : mode === 'archive' ? 'DailyArchive' : 'Campaign',
-      );
-    },
-  };
+  const resultBackAction = freePlay
+    ? {
+        label: t(language, 'freePlayChangeSettings'),
+        onPress: () => {
+          setShowResult(false);
+          navigation.navigate('FreePlay');
+        },
+      }
+    : {
+        label: t(
+          language,
+          backsToMenu ? 'backToMenu' : mode === 'archive' ? 'backToArchive' : 'returnToCampaign',
+        ),
+        onPress: () => {
+          setShowResult(false);
+          navigation.navigate(
+            backsToMenu ? 'Home' : mode === 'archive' ? 'DailyArchive' : 'Campaign',
+          );
+        },
+      };
 
   const backdrop = (
     <>
@@ -513,7 +563,7 @@ function GameContent({
           language={language}
           message={resultMessage}
           onClose={() => setShowResult(false)}
-          onReplay={showsTime ? restartPuzzle : undefined}
+          onReplay={showsTime && !freePlay ? restartPuzzle : undefined}
           primaryAction={resultPrimaryAction}
           secondaryAction={resultBackAction}
           showTime={showsTime}

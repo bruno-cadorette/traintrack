@@ -49,6 +49,9 @@ beforeEach(() => {
     saveWeeklyDraft: jest.fn(async () => true),
     completeWeekly: jest.fn(async () => true),
     getWeeklyDraft: () => undefined,
+    saveFreeDraft: jest.fn(async () => true),
+    completeFree: jest.fn(async () => true),
+    getFreeDraft: () => undefined,
     saveArchiveDraft: jest.fn(async () => true),
     completeArchive: jest.fn(async () => true),
     getArchiveDraft: () => undefined,
@@ -167,6 +170,9 @@ describe('useGame', () => {
       saveWeeklyDraft: jest.fn(async () => true),
       completeWeekly: jest.fn(async () => true),
       getWeeklyDraft: () => undefined,
+      saveFreeDraft: jest.fn(async () => true),
+      completeFree: jest.fn(async () => true),
+      getFreeDraft: () => undefined,
       saveArchiveDraft: jest.fn(async () => true),
       completeArchive: jest.fn(async () => true),
       getArchiveDraft: () => undefined,
@@ -216,6 +222,9 @@ describe('useGame', () => {
       saveWeeklyDraft: jest.fn(async () => true),
       completeWeekly: jest.fn(async () => true),
       getWeeklyDraft: () => undefined,
+      saveFreeDraft: jest.fn(async () => true),
+      completeFree: jest.fn(async () => true),
+      getFreeDraft: () => undefined,
       saveArchiveDraft: jest.fn(async () => true),
       completeArchive: jest.fn(async () => true),
       getArchiveDraft: () => undefined,
@@ -267,6 +276,9 @@ describe('useGame', () => {
       saveWeeklyDraft: jest.fn(async () => true),
       completeWeekly: jest.fn(async () => true),
       getWeeklyDraft: () => undefined,
+      saveFreeDraft: jest.fn(async () => true),
+      completeFree: jest.fn(async () => true),
+      getFreeDraft: () => undefined,
       saveArchiveDraft: jest.fn(async () => true),
       completeArchive: jest.fn(async () => true),
       getArchiveDraft: () => undefined,
@@ -395,5 +407,37 @@ describe('useGame', () => {
     expect(result.current.completionDurationMs).toBe(130000);
     expect(result.current.campaignResult).toBeNull();
     expect(saveDailyDraft).not.toHaveBeenCalled();
+  });
+
+  it('resumes the free play draft and counts the solved board', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(50000);
+    const base = mockedUseProgress();
+    const saveFreeDraft = jest.fn(async () => true);
+    const completeFree = jest.fn(async () => true);
+    const saveCampaignDraft = jest.fn(async () => true);
+    mockedUseProgress.mockReturnValue({
+      ...base,
+      completeFree,
+      saveCampaignDraft,
+      saveFreeDraft,
+      getFreeDraft: (puzzleId) =>
+        puzzleId === puzzle.id
+          ? { puzzleId, grid: createGameState(puzzle).grid, elapsedMs: 8000 }
+          : undefined,
+    });
+
+    const { result } = renderHook(() => useGame({ mode: 'free', puzzle }));
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.startedAtMs).toBe(42000);
+
+    now.mockReturnValue(52000);
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(saveFreeDraft).toHaveBeenCalledWith(puzzle.id, expect.any(Array), 10000);
+    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+
+    expect(completeFree).toHaveBeenCalledWith(puzzle.id);
+    expect(result.current.completionDurationMs).toBe(10000);
+    expect(result.current.campaignResult).toBeNull();
+    expect(saveCampaignDraft).not.toHaveBeenCalled();
   });
 });

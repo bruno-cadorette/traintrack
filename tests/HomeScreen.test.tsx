@@ -49,6 +49,9 @@ function createProgressContext(
     saveWeeklyDraft: jest.fn(async () => true),
     completeWeekly: jest.fn(async () => true),
     getWeeklyDraft: () => undefined,
+    saveFreeDraft: jest.fn(async () => true),
+    completeFree: jest.fn(async () => true),
+    getFreeDraft: () => undefined,
     saveArchiveDraft: jest.fn(async () => true),
     completeArchive: jest.fn(async () => true),
     getArchiveDraft: () => undefined,
@@ -184,7 +187,7 @@ it('shows this week’s challenge ticket and opens it', () => {
   const weekly = getWeeklySelection(getLocalDateKey(new Date()));
 
   expect(screen.getByText('DÉFI HEBDO')).toBeTruthy();
-  expect(screen.getByText(/^À jouer · /)).toBeTruthy();
+  expect(screen.getByText(/^À JOUER · [89]×[89]$/)).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Défi de la semaine' }));
 
   expect(navigation.navigate).toHaveBeenCalledWith('Game', {
@@ -207,13 +210,33 @@ it('shows the weekly challenge as in progress, then done with its time', () => {
     }),
   });
   const first = renderHome();
-  expect(first.screen.getByText(/^En cours · /)).toBeTruthy();
+  expect(first.screen.getByText(/^EN COURS · /)).toBeTruthy();
   first.screen.unmount();
 
   context.progress.weeklyBestTimes[weekly.week] = 300000;
   mockedUseProgress.mockReturnValue(context);
   const { screen } = renderHome();
-  expect(screen.getByText('Terminé · 05:00')).toBeTruthy();
+  expect(screen.getByText(/^TERMINÉ · /)).toBeTruthy();
+  expect(screen.getByText('Temps : 05:00')).toBeTruthy();
+});
+
+it('opens free play from its ticket, which shows the board under way', () => {
+  const context = createProgressContext(true);
+  context.progress.freeDraft = {
+    puzzleId: 'free-5x5-n-abc123',
+    grid: [{ kind: 'unknown' }],
+    elapsedMs: 0,
+  };
+  context.progress.freeSolves = { '5x5': 2, '7x7': 1 };
+  mockedUseProgress.mockReturnValue(context);
+  const { screen, navigation } = renderHome();
+
+  expect(screen.getByText('VOYAGE LIBRE')).toBeTruthy();
+  expect(screen.getByText('EN COURS · 5×5')).toBeTruthy();
+  expect(screen.getByText('3')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Voyage libre' }));
+
+  expect(navigation.navigate).toHaveBeenCalledWith('FreePlay');
 });
 
 it('hides the daily reminder while the feature is switched off', () => {

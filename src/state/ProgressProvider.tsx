@@ -27,6 +27,7 @@ import { updateDailyBestTime } from '../game/dailyProgress';
 import { bestStars } from '../game/stars';
 import { getTicketBalance } from '../game/wallet';
 import { getCosmetic, isCosmeticOwned } from '../content/cosmetics';
+import { freePlaySizeKey, parseFreePuzzleId } from '../content/freePlay';
 
 export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
 
@@ -73,6 +74,11 @@ type ProgressContextValue = {
   ) => Promise<boolean>;
   completeWeekly: (week: string, puzzleId: string, durationMs: number) => Promise<boolean>;
   getWeeklyDraft: (week: string, puzzleId: string) => WeeklyDraft | undefined;
+  /** Free play keeps one board under way, replaced by the next one started. */
+  saveFreeDraft: (puzzleId: string, grid: Grid, elapsedMs: number) => Promise<boolean>;
+  /** Counts a solved free play board once, whatever the number of replays. */
+  completeFree: (puzzleId: string) => Promise<boolean>;
+  getFreeDraft: (puzzleId: string) => SavedDraft | undefined;
   getCampaignStars: (puzzleId: string) => StarCount | undefined;
   getCampaignDraft: (puzzleId: string) => SavedDraft | undefined;
   getDailyDraft: (date: string, puzzleId: string) => DailyDraft | undefined;
@@ -294,6 +300,33 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const saveFreeDraft = useCallback(
+    async (puzzleId: string, grid: Grid, elapsedMs: number) => {
+      const current = progressRef.current;
+      return await commit({ ...current, freeDraft: { puzzleId, grid, elapsedMs } });
+    },
+    [commit],
+  );
+
+  const completeFree = useCallback(
+    async (puzzleId: string) => {
+      const current = progressRef.current;
+      const freeDraft = current.freeDraft?.puzzleId === puzzleId ? null : current.freeDraft;
+      const settings = parseFreePuzzleId(puzzleId);
+      if (!settings || current.freeLastSolvedId === puzzleId) {
+        return await commit({ ...current, freeDraft });
+      }
+      const key = freePlaySizeKey(settings.size);
+      return await commit({
+        ...current,
+        freeDraft,
+        freeSolves: { ...current.freeSolves, [key]: (current.freeSolves[key] ?? 0) + 1 },
+        freeLastSolvedId: puzzleId,
+      });
+    },
+    [commit],
+  );
+
   const setReminder = useCallback(
     async (enabled: boolean, hour?: number) => {
       const current = progressRef.current;
@@ -469,6 +502,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
         progress.weeklyDraft?.week === week && progress.weeklyDraft.puzzleId === puzzleId
           ? progress.weeklyDraft
           : undefined,
+      saveFreeDraft,
+      completeFree,
+      getFreeDraft: (puzzleId) =>
+        progress.freeDraft?.puzzleId === puzzleId ? progress.freeDraft : undefined,
       getCampaignStars: (puzzleId) =>
         progress.completedCampaignIds.includes(puzzleId)
           ? progress.campaignStars[puzzleId] ?? 1
@@ -501,6 +538,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       saveArchiveDraft,
       saveWeeklyDraft,
       completeWeekly,
+      saveFreeDraft,
+      completeFree,
       setReminder,
       completeCampaign,
       completeDaily,

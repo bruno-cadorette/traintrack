@@ -65,6 +65,12 @@ export type ProgressDocument = {
   weeklyDraft: WeeklyDraft | null;
   /** Best time per solved weekly challenge, keyed by ISO week (`2026-W39`). */
   weeklyBestTimes: Record<string, number>;
+  /** The one free play board under way; its id holds the settings and seed. */
+  freeDraft: SavedDraft | null;
+  /** Free play boards solved, counted per size (`6x6`). */
+  freeSolves: Record<string, number>;
+  /** Last free board solved, so solving it again after a restart counts once. */
+  freeLastSolvedId: string | null;
 };
 
 export type WeeklyDraft = SavedDraft & {
@@ -125,6 +131,9 @@ export function createEmptyProgress(): ProgressDocument {
     seenTerrains: [],
     weeklyDraft: null,
     weeklyBestTimes: {},
+    freeDraft: null,
+    freeSolves: {},
+    freeLastSolvedId: null,
   };
 }
 
@@ -273,6 +282,21 @@ function parseWeeklyBestTimes(value: unknown): Record<string, number> {
   for (const [week, durationMs] of Object.entries(value)) {
     if (isWeekKey(week) && isDuration(durationMs)) {
       result[week] = durationMs;
+    }
+  }
+  return result;
+}
+
+const FREE_SIZE_KEY = /^\d+x\d+$/;
+
+function parseFreeSolves(value: unknown): Record<string, number> {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const result: Record<string, number> = {};
+  for (const [size, count] of Object.entries(value)) {
+    if (FREE_SIZE_KEY.test(size) && Number.isInteger(count) && (count as number) > 0) {
+      result[size] = count as number;
     }
   }
   return result;
@@ -460,6 +484,10 @@ export function parseProgress(value: unknown): {
       ),
       weeklyDraft: parseWeeklyDraft(value.weeklyDraft),
       weeklyBestTimes: parseWeeklyBestTimes(value.weeklyBestTimes),
+      freeDraft: value.freeDraft ? parseDraft(value.freeDraft) : null,
+      freeSolves: parseFreeSolves(value.freeSolves),
+      freeLastSolvedId:
+        typeof value.freeLastSolvedId === 'string' ? value.freeLastSolvedId : null,
     },
     recovered,
     ...(recovered

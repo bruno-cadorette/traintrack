@@ -12,9 +12,10 @@ import { CellState, GameAction, GameState, PuzzleDefinition } from './types';
 /**
  * Archive games replay a past daily puzzle without touching the streak.
  * Weekly games are keyed by ISO week, passed as `date`, and time play like the campaign.
+ * Free play boards are rebuilt from their id; one of them is kept as a draft.
  * Tutorial boards are played like the others but never saved or recorded.
  */
-export type GameMode = 'campaign' | 'daily' | 'archive' | 'weekly' | 'tutorial';
+export type GameMode = 'campaign' | 'daily' | 'archive' | 'weekly' | 'free' | 'tutorial';
 
 export type UseGameOptions = {
   mode: GameMode;
@@ -110,6 +111,10 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       const draft = progress.getWeeklyDraft(date, puzzle.id);
       savedGrid = draft?.grid;
       sessionStartedAtMs = now - (draft?.elapsedMs ?? 0);
+    } else if (mode === 'free') {
+      const draft = progress.getFreeDraft(puzzle.id);
+      savedGrid = draft?.grid;
+      sessionStartedAtMs = now - (draft?.elapsedMs ?? 0);
     } else if (isDateMode && date) {
       const draft =
         mode === 'daily'
@@ -153,6 +158,8 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
         void progress.saveArchiveDraft(date, puzzle.id, grid, startedAtRef.current ?? Date.now());
       } else if (date && mode === 'weekly') {
         void progress.saveWeeklyDraft(date, puzzle.id, grid, elapsedNow());
+      } else if (mode === 'free') {
+        void progress.saveFreeDraft(puzzle.id, grid, elapsedNow());
       }
     },
     [date, elapsedNow, mode, progress, puzzle.id],
@@ -178,6 +185,8 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       void progress.completeArchive(date, puzzle.id, durationMs);
     } else if (date && mode === 'weekly') {
       void progress.completeWeekly(date, puzzle.id, durationMs);
+    } else if (mode === 'free') {
+      void progress.completeFree(puzzle.id);
     }
   }, [date, elapsedNow, isTimed, mode, progress, puzzle]);
 
