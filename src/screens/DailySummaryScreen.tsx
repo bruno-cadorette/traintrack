@@ -1,12 +1,10 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
-  LayoutChangeEvent,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -17,6 +15,7 @@ import Svg, { Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-nati
 
 import { RootStackParamList } from '../app/navigation';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
+import { DailyShare, shareDailyResult } from '../app/shareDaily';
 import { Palette } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
@@ -24,14 +23,25 @@ import { CartoonTrain, TRAIN_RAIL_Y, TRAIN_VIEW_HEIGHT, TRAIN_VIEW_WIDTH } from 
 import { dailySceneryIndex, farLayer, GameBackdrop, SCENERIES } from '../components/GameBackdrop';
 import { BackButton, ChunkyCard, GameButton } from '../components/GameMenu';
 import { shiftPhase, useLoopProgress, useReduceMotion } from '../components/menuMotion';
+import { ShareTicket } from '../components/ShareTicket';
+import {
+  DateStamp,
+  FlameIcon,
+  MONTH_SHORT,
+  TICKET_CREAM,
+  TICKET_NOTCH,
+  ticketPath,
+  useWidth,
+  WeekTickets,
+} from '../components/TicketArt';
 import { EquippedLook, getEquippedLook } from '../content/cosmetics';
+import { getPuzzleById } from '../content/puzzles';
 import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DailySummary'>;
 
 const NIGHT_ZONE = 4;
-const TICKET_CREAM = '#FFF6DE';
 
 const STATION_HEIGHT = 188;
 const STATION_RAIL_Y = STATION_HEIGHT - 30;
@@ -40,43 +50,10 @@ const STATION_TRAIN_MAX = 186;
 
 const TICKET_HEIGHT = 144;
 const TICKET_STUB = 100;
-const TICKET_NOTCH = 11;
-const TICKET_RADIUS = 16;
 const TICKET_DEPTH = 5;
-
-const STUB_HEIGHT = 70;
-const STUB_DEPTH = 4;
-const STUB_GAP = 6;
-const STUB_RADIUS = 8;
-const STUB_NOTCH = 5;
-const STUB_STAMP_ANGLES = [-12, 7, -5, 10, -8, 4, -10];
 
 /** Whole intro, from the train rolling in to the ticket being stamped. */
 const INTRO_MS = 2400;
-
-const WEEKDAY_LABELS: Record<
-  AppLanguage,
-  { short: readonly string[]; long: readonly string[] }
-> = {
-  fr: {
-    short: ['Di', 'Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa'],
-    long: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
-  },
-  en: {
-    short: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
-    long: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-  },
-};
-
-const MONTH_SHORT: Record<AppLanguage, readonly string[]> = {
-  fr: ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'],
-  en: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
-};
-
-function useWidth(): [number, (event: LayoutChangeEvent) => void] {
-  const [width, setWidth] = useState(0);
-  return [width, (event) => setWidth(Math.round(event.nativeEvent.layout.width))];
-}
 
 /** Four-point sparkle that twinkles around the title banner. */
 function Sparkle({
@@ -295,35 +272,6 @@ function StationScene({
   );
 }
 
-/**
- * Outline of a ticket strip: a rounded rectangle notched top and bottom at
- * every perforation, so a strip of several tickets reads as not yet torn apart.
- */
-function ticketPath(
-  width: number,
-  height: number,
-  perforations: readonly number[],
-  radius = TICKET_RADIUS,
-  notch = TICKET_NOTCH,
-): string {
-  const r = radius;
-  const n = notch;
-  return [
-    `M${r} 0`,
-    ...perforations.map((x) => `H${x - n} A${n} ${n} 0 0 0 ${x + n} 0`),
-    `H${width - r}`,
-    `Q${width} 0 ${width} ${r}`,
-    `V${height - r}`,
-    `Q${width} ${height} ${width - r} ${height}`,
-    ...[...perforations].reverse().map((x) => `H${x + n} A${n} ${n} 0 0 0 ${x - n} ${height}`),
-    `H${r}`,
-    `Q0 ${height} 0 ${height - r}`,
-    `V${r}`,
-    `Q0 0 ${r} 0`,
-    'Z',
-  ].join(' ');
-}
-
 function TrophyIcon({ size = 16 }: { size?: number }) {
   const c = useColors();
   return (
@@ -335,182 +283,6 @@ function TrophyIcon({ size = 16 }: { size?: number }) {
         <Path d="M16 20 V24" />
       </G>
     </Svg>
-  );
-}
-
-function FlameIcon({ size = 22 }: { size?: number }) {
-  const c = useColors();
-  return (
-    <Svg height={size} viewBox="0 0 32 32" width={size}>
-      <G stroke={c.outline} strokeLinejoin="round" strokeWidth={2.5}>
-        <Path
-          d="M16 3 C19 9 26 12 26 20 A10 10 0 0 1 6 20 C6 15 9 12 11 10 C11 14 13 16 15 16 C13 11 14 6 16 3 Z"
-          fill={c.campaignFace}
-        />
-        <Path d="M16 17 C18 20 20 21 20 24 A4 4 0 0 1 12 24 C12 21 14 20 16 17 Z" fill={c.trainGold} strokeWidth={2} />
-      </G>
-    </Svg>
-  );
-}
-
-type WeekDay = ReturnType<typeof getDailyProgressSummary>['days'][number];
-
-/** Consecutive solved days stay attached as one strip; each missed day is a loose blank ticket. */
-function groupTicketStrips(days: readonly WeekDay[]): WeekDay[][] {
-  const strips: WeekDay[][] = [];
-  days.forEach((day, index) => {
-    const previous = days[index - 1];
-    if (previous?.status === 'completed' && day.status === 'completed') {
-      strips[strips.length - 1]!.push(day);
-    } else {
-      strips.push([day]);
-    }
-  });
-  return strips;
-}
-
-/**
- * The last seven days as a book of little tickets, stamped with the date when
- * the puzzle was solved. The current streak is the strip still in one piece.
- */
-function WeekTickets({
-  days,
-  intro,
-  language,
-  todayStampColor,
-}: {
-  days: readonly WeekDay[];
-  intro: Animated.Value;
-  language: AppLanguage;
-  todayStampColor: string;
-}) {
-  const c = useColors();
-  const styles = useStyles();
-  const [width, onLayout] = useWidth();
-  const strips = groupTicketStrips(days);
-  const stubWidth = (width - STUB_GAP * (strips.length - 1)) / days.length;
-  const todayScale = intro.interpolate({
-    easing: Easing.out(Easing.back(2.2)),
-    extrapolate: 'clamp',
-    inputRange: [0.86, 1],
-    outputRange: [2.2, 1],
-  });
-  const todayOpacity = intro.interpolate({
-    extrapolate: 'clamp',
-    inputRange: [0.86, 0.9],
-    outputRange: [0, 1],
-  });
-
-  let x = 0;
-  const placed = strips.map((strip) => {
-    const left = x;
-    x += strip.length * stubWidth + STUB_GAP;
-    return { left, strip, width: strip.length * stubWidth };
-  });
-
-  return (
-    <View onLayout={onLayout} style={styles.weekTickets} testID="week-tickets">
-      {width > 0 ? (
-        <>
-          <Svg height={STUB_HEIGHT + STUB_DEPTH} style={StyleSheet.absoluteFill} width={width}>
-            {placed.map(({ left, strip, width: stripWidth }) => {
-              const solved = strip[0]!.status === 'completed';
-              const w = stripWidth - 3;
-              const h = STUB_HEIGHT - 3;
-              const perforations = strip.slice(1).map((_, index) => (index + 1) * stubWidth);
-              const outline = ticketPath(w, h, perforations, STUB_RADIUS, STUB_NOTCH);
-              return (
-                <G key={strip[0]!.date} opacity={solved ? 1 : 0.55}>
-                  <G transform={`translate(${left + 1.5} ${STUB_DEPTH + 1.5})`}>
-                    <Path d={outline} fill={c.settingsEdge} stroke={c.outline} strokeWidth={2.5} />
-                  </G>
-                  <G transform={`translate(${left + 1.5} 1.5)`}>
-                    <Path
-                      d={outline}
-                      fill={solved ? TICKET_CREAM : c.white}
-                      stroke={c.outline}
-                      strokeDasharray={solved ? undefined : '5 4'}
-                      strokeWidth={2.5}
-                    />
-                    {perforations.map((px) => (
-                      <Line
-                        key={px}
-                        stroke={c.settingsEdge}
-                        strokeDasharray="3 4"
-                        strokeLinecap="round"
-                        strokeWidth={2}
-                        x1={px}
-                        x2={px}
-                        y1={STUB_NOTCH + 5}
-                        y2={h - STUB_NOTCH - 5}
-                      />
-                    ))}
-                  </G>
-                </G>
-              );
-            })}
-          </Svg>
-
-          {placed.flatMap(({ left, strip }) =>
-            strip.map((day, offset) => {
-              const index = days.indexOf(day);
-              const completed = day.status === 'completed';
-              const statusLabel = completed
-                ? t(language, 'completed')
-                : day.status === 'missed'
-                  ? t(language, 'dailyMissed')
-                  : t(language, 'toPlay');
-              const stampColor = day.isToday ? todayStampColor : c.statusDone;
-              return (
-                <View
-                  accessible
-                  accessibilityLabel={t(language, 'dailyDayAccessibility', {
-                    weekday: WEEKDAY_LABELS[language].long[day.weekdayIndex],
-                    date: day.date,
-                    status: statusLabel,
-                  })}
-                  key={day.date}
-                  style={[styles.stub, { left: left + offset * stubWidth, width: stubWidth }]}
-                >
-                  <Text
-                    style={[
-                      styles.stubWeekday,
-                      completed ? undefined : styles.stubMuted,
-                      day.isToday ? { color: todayStampColor, opacity: 1 } : undefined,
-                    ]}
-                  >
-                    {WEEKDAY_LABELS[language].short[day.weekdayIndex]!.toUpperCase()}
-                  </Text>
-                  {completed ? (
-                    <Animated.View
-                      style={[
-                        styles.stubStamp,
-                        {
-                          borderColor: stampColor,
-                          opacity: day.isToday ? todayOpacity : 1,
-                          transform: [
-                            ...(day.isToday ? [{ scale: todayScale }] : []),
-                            { rotate: `${STUB_STAMP_ANGLES[index % STUB_STAMP_ANGLES.length]}deg` },
-                          ],
-                        },
-                      ]}
-                    >
-                      <View style={[styles.stubStampInner, { borderColor: stampColor }]}>
-                        <Text style={[styles.stubStampText, { color: stampColor }]}>
-                          {day.date.slice(-2)}
-                        </Text>
-                      </View>
-                    </Animated.View>
-                  ) : (
-                    <Text style={[styles.stubBlankDate, styles.stubMuted]}>{day.date.slice(-2)}</Text>
-                  )}
-                </View>
-              );
-            }),
-          )}
-        </>
-      ) : null}
-    </View>
   );
 }
 
@@ -599,17 +371,14 @@ function ArrivalTicket({
       </View>
 
       <View style={styles.ticketStub}>
-        <Animated.View
-          style={[
-            styles.stamp,
-            { borderColor: stampColor, opacity: stampOpacity, transform: [{ scale: stampScale }, { rotate: '-14deg' }] },
-          ]}
+        <DateStamp
+          color={stampColor}
+          size="large"
+          style={{ opacity: stampOpacity, transform: [{ scale: stampScale }, { rotate: '-14deg' }] }}
         >
-          <View style={[styles.stampInner, { borderColor: stampColor }]}>
-            <Text style={[styles.stampDay, { color: stampColor }]}>{day}</Text>
-            <Text style={[styles.stampMonth, { color: stampColor }]}>{MONTH_SHORT[language][month - 1]}</Text>
-          </View>
-        </Animated.View>
+          <Text style={[styles.stampDay, { color: stampColor }]}>{day}</Text>
+          <Text style={[styles.stampMonth, { color: stampColor }]}>{MONTH_SHORT[language][month - 1]}</Text>
+        </DateStamp>
       </View>
     </View>
   );
@@ -671,20 +440,21 @@ export function DailySummaryScreen({ navigation, route }: Props) {
     };
   }, [intro, reduceMotion]);
 
-  const shareResult = () => {
-    return Share.share({
-      title: t(language, 'shareDailyTitle'),
-      message: t(language, 'shareDailyMessage', {
-        dateSuffix: ` (${date})`,
-        duration: formatDailyTime(durationMs),
-      }),
-    });
+  const puzzle = useMemo(() => getPuzzleById(puzzleId), [puzzleId]);
+  const ticketRef = useRef<View>(null);
+  const share: DailyShare = {
+    date,
+    days: summary.days,
+    durationMs,
+    language,
+    streak: summary.currentStreak,
   };
 
   return (
     <View style={styles.root}>
       {zoneIndex === NIGHT_ZONE ? <StatusBar style="light" /> : null}
       <GameBackdrop height={height} width={width} zoneIndex={zoneIndex} />
+      <ShareTicket {...share} grid={puzzle ?? null} ref={ticketRef} />
       <SafeAreaView style={styles.safeArea}>
         <ScrollView
           contentContainerStyle={styles.content}
@@ -772,7 +542,7 @@ export function DailySummaryScreen({ navigation, route }: Props) {
           ) : null}
 
           <View style={styles.actions}>
-            <GameButton label={t(language, 'shareMyTime')} onPress={() => void shareResult()} />
+            <GameButton label={t(language, 'shareMyTime')} onPress={() => void shareDailyResult(share, ticketRef)} />
             <View style={styles.secondaryActions}>
               <View style={styles.secondaryAction}>
                 <GameButton
@@ -1009,23 +779,6 @@ const useStyles = makeStyles((c) => ({
     paddingBottom: TICKET_DEPTH,
     width: TICKET_STUB,
   },
-  stamp: {
-    alignItems: 'center',
-    borderRadius: 36,
-    borderWidth: 3,
-    height: 72,
-    justifyContent: 'center',
-    width: 72,
-  },
-  stampInner: {
-    alignItems: 'center',
-    borderRadius: 29,
-    borderStyle: 'dashed',
-    borderWidth: 1.5,
-    height: 58,
-    justifyContent: 'center',
-    width: 58,
-  },
   stampDay: {
     fontSize: 24,
     fontVariant: ['tabular-nums'],
@@ -1084,56 +837,6 @@ const useStyles = makeStyles((c) => ({
     fontSize: 12,
     fontWeight: '800',
     opacity: 0.7,
-  },
-  weekTickets: {
-    height: STUB_HEIGHT + STUB_DEPTH,
-  },
-  stub: {
-    alignItems: 'center',
-    bottom: STUB_DEPTH,
-    gap: 3,
-    paddingTop: 8,
-    position: 'absolute',
-    top: 0,
-  },
-  stubWeekday: {
-    color: c.outline,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-    opacity: 0.7,
-  },
-  stubMuted: {
-    opacity: 0.45,
-  },
-  stubStamp: {
-    alignItems: 'center',
-    borderRadius: 17,
-    borderWidth: 2.5,
-    height: 34,
-    justifyContent: 'center',
-    width: 34,
-  },
-  stubStampInner: {
-    alignItems: 'center',
-    borderRadius: 13,
-    borderStyle: 'dashed',
-    borderWidth: 1,
-    height: 26,
-    justifyContent: 'center',
-    width: 26,
-  },
-  stubStampText: {
-    fontSize: 13,
-    fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-  },
-  stubBlankDate: {
-    color: c.outline,
-    fontSize: 15,
-    fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    marginTop: 8,
   },
   storageWarning: {
     backgroundColor: c.surface,

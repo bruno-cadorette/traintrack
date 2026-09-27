@@ -1,6 +1,9 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
+import * as Sharing from 'expo-sharing';
 import { Share } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 
+import { getPuzzleById } from '../src/content/puzzles';
 import { DailySummaryScreen } from '../src/screens/DailySummaryScreen';
 import { createEmptyProgress } from '../src/storage/progressStorage';
 import { useProgress } from '../src/state/ProgressProvider';
@@ -10,6 +13,9 @@ jest.mock('../src/state/ProgressProvider', () => ({
 }));
 
 const mockedUseProgress = jest.mocked(useProgress);
+const share = jest
+  .spyOn(Share, 'share')
+  .mockResolvedValue({ action: Share.sharedAction } as never);
 const navigation = {
   goBack: jest.fn(),
   navigate: jest.fn(),
@@ -61,6 +67,9 @@ beforeEach(() => {
   });
   navigation.navigate.mockClear();
   navigation.replace.mockClear();
+  jest.mocked(Sharing.shareAsync).mockClear();
+  jest.mocked(captureRef).mockClear();
+  share.mockClear();
 });
 
 it('shows the daily result with the seven-day history, streak, and a new record', () => {
@@ -98,10 +107,31 @@ it('shows the previous best when the run is not a record', () => {
   expect(screen.queryByText('NOUVEAU RECORD !')).toBeNull();
 });
 
-it('shares the result and offers replay or return to the home screen', () => {
-  const share = jest
-    .spyOn(Share, 'share')
-    .mockResolvedValue({ action: Share.sharedAction } as never);
+it('draws the day as a ticket off screen, ready to be shared as a picture', () => {
+  const screen = render(
+    <DailySummaryScreen
+      navigation={navigation as never}
+      route={route as never}
+    />,
+  );
+  const puzzle = getPuzzleById('daily-2025-01-04')!;
+  const ticket = within(screen.getByTestId('share-ticket', { includeHiddenElements: true }));
+  const hidden = { includeHiddenElements: true };
+
+  expect(ticket.getByText('TRAIN TRACK', hidden)).toBeTruthy();
+  expect(ticket.getByText('Puzzle du jour', hidden)).toBeTruthy();
+  expect(ticket.getByText('01:05', hidden)).toBeTruthy();
+  expect(ticket.getByText(`${puzzle.rows}×${puzzle.columns}`, hidden)).toBeTruthy();
+  expect(ticket.getByText('3', hidden)).toBeTruthy();
+  expect(ticket.getByText('COMPOSTÉ', hidden)).toBeTruthy();
+  expect(ticket.getByText('JANV', hidden)).toBeTruthy();
+  expect(ticket.getByText('N° 250104-7676', hidden)).toBeTruthy();
+  expect(ticket.getAllByLabelText(/: Terminé$/, hidden)).toHaveLength(3);
+  // The picture stays out of the screen reader's way.
+  expect(screen.getAllByText('01:05')).toHaveLength(1);
+});
+
+it('shares the ticket picture and offers replay or return to the home screen', async () => {
   const screen = render(
     <DailySummaryScreen
       navigation={navigation as never}
@@ -110,10 +140,18 @@ it('shares the result and offers replay or return to the home screen', () => {
   );
 
   fireEvent.press(screen.getByRole('button', { name: 'Partager mon temps' }));
-  expect(share).toHaveBeenCalledWith({
-    title: 'Puzzle du jour TrainTrack',
-    message: 'TrainTrack : puzzle du jour (2025-01-04)\nRésolu en 01:05.',
-  });
+  await waitFor(() =>
+    expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/ticket.png', {
+      dialogTitle: 'Puzzle du jour TrainTrack',
+      mimeType: 'image/png',
+      UTI: 'public.png',
+    }),
+  );
+  expect(captureRef).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ format: 'png', result: 'tmpfile' }),
+  );
+  expect(share).not.toHaveBeenCalled();
 
   fireEvent.press(screen.getByRole('button', { name: 'Rejouer' }));
   expect(navigation.replace).toHaveBeenCalledWith('Game', {
@@ -124,4 +162,23 @@ it('shares the result and offers replay or return to the home screen', () => {
 
   fireEvent.press(screen.getAllByRole('button', { name: 'Retour au menu' })[1]!);
   expect(navigation.navigate).toHaveBeenCalledWith('Home');
+});
+
+it('falls back to a text recap when the picture cannot be taken', async () => {
+  jest.mocked(captureRef).mockRejectedValueOnce(new Error('capture impossible'));
+  const screen = render(
+    <DailySummaryScreen
+      navigation={navigation as never}
+      route={route as never}
+    />,
+  );
+
+  fireEvent.press(screen.getByRole('button', { name: 'Partager mon temps' }));
+  await waitFor(() =>
+    expect(share).toHaveBeenCalledWith({
+      title: 'Puzzle du jour TrainTrack',
+      message: 'TrainTrack · puzzle du jour (2025-01-04)\n🚂 01:05 · 🔥 3 jours\n⬜⬜⬜⬜🟩🟩🟩',
+    }),
+  );
+  expect(Sharing.shareAsync).not.toHaveBeenCalled();
 });
