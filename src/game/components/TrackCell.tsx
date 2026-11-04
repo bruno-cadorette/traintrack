@@ -1,5 +1,13 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  GestureResponderEvent,
+  Platform,
+  PointerEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import {
@@ -20,6 +28,17 @@ import {
   StationGround,
 } from './TerrainArtwork';
 import { CellState, Direction, Position, Terrain } from '../types';
+
+const IS_WEB = Platform.OS === 'web';
+
+type WebCellElement = {
+  getBoundingClientRect: () => { left: number; top: number };
+  setPointerCapture?: (pointerId: number) => void;
+};
+
+// Stops the browser from claiming the gesture to scroll or zoom, which
+// would cancel the drag halfway through.
+const webCellStyle = { touchAction: 'none', userSelect: 'none' } as object;
 
 type TrackCellProps = {
   cell: CellState;
@@ -141,23 +160,46 @@ function TrackCellView({
       accessibilityRole="button"
       cancelable={cancelable}
       hitSlop={2}
-      onPressIn={(event) =>
-        onDragStart?.(
-          index,
-          event.nativeEvent.pageX,
-          event.nativeEvent.pageY,
-          event.nativeEvent.locationX,
-          event.nativeEvent.locationY,
-        )
-      }
+      {...(IS_WEB
+        ? {
+            // In a browser, touch events never fire for a mouse and the
+            // web Pressable delays onPressIn, so the drag follows pointer
+            // events instead, captured by the cell where it began.
+            onPointerDown: (event: PointerEvent) => {
+              const target = event.currentTarget as unknown as WebCellElement;
+              target.setPointerCapture?.(event.nativeEvent.pointerId);
+              const bounds = target.getBoundingClientRect();
+              onDragStart?.(
+                index,
+                event.nativeEvent.pageX,
+                event.nativeEvent.pageY,
+                event.nativeEvent.clientX - bounds.left,
+                event.nativeEvent.clientY - bounds.top,
+              );
+            },
+            onPointerMove: (event: PointerEvent) =>
+              onDragMove?.(event.nativeEvent.pageX, event.nativeEvent.pageY),
+            onPointerUp: () => onDragEnd?.(false),
+            onPointerCancel: () => onDragEnd?.(true),
+          }
+        : {
+            onPressIn: (event: GestureResponderEvent) =>
+              onDragStart?.(
+                index,
+                event.nativeEvent.pageX,
+                event.nativeEvent.pageY,
+                event.nativeEvent.locationX,
+                event.nativeEvent.locationY,
+              ),
+            onTouchCancel: () => onDragEnd?.(true),
+            onTouchEnd: () => onDragEnd?.(false),
+            onTouchMove: (event: GestureResponderEvent) =>
+              onDragMove?.(event.nativeEvent.pageX, event.nativeEvent.pageY),
+          })}
       onPress={() => onPress(index)}
-      onTouchCancel={() => onDragEnd?.(true)}
-      onTouchEnd={() => onDragEnd?.(false)}
-      onTouchMove={(event) =>
-        onDragMove?.(event.nativeEvent.pageX, event.nativeEvent.pageY)
-      }
       style={({ pressed }) => [
         styles.cell,
+        IS_WEB ? webCellStyle : undefined,
         { width: size, height: size },
         pressed && !fixed ? styles.pressed : undefined,
         imposedRail ? styles.fixed : undefined,
