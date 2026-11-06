@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AppState,
   AppStateStatus,
+  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
@@ -176,6 +178,29 @@ export function HomeScreen({ navigation }: Props) {
           subtitle={t(language, 'homeTitle')}
           width={logoWidth}
         />
+      </SafeAreaView>
+
+      <SafeAreaView edges={['top']} pointerEvents="box-none" style={styles.trophyBar}>
+        <Pressable
+          accessibilityLabel={t(language, 'leaderboardOpen')}
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => navigation.navigate('Leaderboard')}
+          style={({ pressed }) => [
+            styles.trophy,
+            pressed ? styles.trophyPressed : undefined,
+          ]}
+        >
+          <Svg height={26} viewBox="0 0 26 26" width={26}>
+            <Path
+              d="M7 3 H19 V10 C19 14 16.5 16.5 13 16.5 C9.5 16.5 7 14 7 10 Z M7 5 H3.5 C3.5 9 5 11 7.6 11.6 M19 5 H22.5 C22.5 9 21 11 18.4 11.6 M13 16.5 V20 M8.5 23 H17.5 L16.5 20 H9.5 Z"
+              fill="#F4B400"
+              stroke={c.outline}
+              strokeLinejoin="round"
+              strokeWidth={2}
+            />
+          </Svg>
+        </Pressable>
       </SafeAreaView>
 
       <View
@@ -411,6 +436,27 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     paddingTop: 14,
     zIndex: 2,
+  },
+  trophy: {
+    alignItems: 'center',
+    backgroundColor: c.surface,
+    borderColor: c.outline,
+    borderRadius: 24,
+    borderWidth: 3,
+    height: 46,
+    justifyContent: 'center',
+    marginLeft: 14,
+    marginTop: 10,
+    width: 46,
+  },
+  trophyBar: {
+    left: 0,
+    position: 'absolute',
+    top: 0,
+    zIndex: 2,
+  },
+  trophyPressed: {
+    transform: [{ scale: 0.94 }],
   },
   stage: {
     flex: 1,

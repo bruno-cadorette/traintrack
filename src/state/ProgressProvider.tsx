@@ -20,6 +20,7 @@ import {
   WeeklyDraft,
   createEmptyProgress,
   loadProgress,
+  normalizePlayerName,
   saveProgress,
 } from '../storage/progressStorage';
 import { Grid, Terrain } from '../game/types';
@@ -94,6 +95,11 @@ type ProgressContextValue = {
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   setBoard3d: (enabled: boolean) => Promise<boolean>;
   setReverseDragErases: (enabled: boolean) => Promise<boolean>;
+  setPlayerName: (name: string) => Promise<boolean>;
+  /** Starts the local day's ticket count for the daily leaderboard. */
+  setTicketDay: (date: string, startTickets: number) => Promise<boolean>;
+  /** Saves the leaderboard id the first time; later calls keep the first one. */
+  setPlayerId: (playerId: string) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
   /** Records that a special ground's rules were shown, so they are shown only once. */
   markTerrainSeen: (terrain: Terrain) => Promise<boolean>;
@@ -482,6 +488,40 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const setPlayerName = useCallback(
+    async (name: string) => {
+      const current = progressRef.current;
+      const playerName = normalizePlayerName(name);
+      if (current.settings.playerName === playerName) {
+        return true;
+      }
+      return await commit({ ...current, settings: { ...current.settings, playerName } });
+    },
+    [commit],
+  );
+
+  const setTicketDay = useCallback(
+    async (date: string, startTickets: number) => {
+      const current = progressRef.current;
+      if (current.ticketDay?.date === date) {
+        return true;
+      }
+      return await commit({ ...current, ticketDay: { date, startTickets } });
+    },
+    [commit],
+  );
+
+  const setPlayerId = useCallback(
+    async (playerId: string) => {
+      const current = progressRef.current;
+      if (current.playerId) {
+        return true;
+      }
+      return await commit({ ...current, playerId });
+    },
+    [commit],
+  );
+
   const setReverseDragErases = useCallback(
     async (enabled: boolean) => {
       const current = progressRef.current;
@@ -579,6 +619,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setSoundEnabled,
       setBoard3d,
       setReverseDragErases,
+      setPlayerName,
+      setTicketDay,
+      setPlayerId,
       markTutorialSeen,
       markTerrainSeen,
       setReminder,
@@ -614,6 +657,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setSoundEnabled,
       setBoard3d,
       setReverseDragErases,
+      setPlayerName,
+      setTicketDay,
+      setPlayerId,
       setVibrationEnabled,
       storageError,
     ],

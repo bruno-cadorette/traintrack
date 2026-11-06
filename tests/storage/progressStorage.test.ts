@@ -165,6 +165,7 @@ describe('progress storage format', () => {
       themeMode: 'dark',
       board3d: true,
       reverseDragErases: true,
+      playerName: 'Bruno',
     };
 
     const parsed = parseProgress(JSON.parse(serializeProgress(document)));
@@ -178,8 +179,21 @@ describe('progress storage format', () => {
       themeMode: 'dark',
       board3d: true,
       reverseDragErases: true,
+      playerName: 'Bruno',
     });
     expect(parsed.recovered).toBe(false);
+  });
+
+  it('keeps leaderboard names to one short trimmed line', () => {
+    const document = createEmptyProgress();
+    const raw = JSON.parse(serializeProgress(document));
+    raw.settings.playerName = '  Le   grand\nchef des trains du nord  ';
+    raw.ticketDay = { date: '2026-11-06', startTickets: 120 };
+    const parsed = parseProgress(raw);
+    expect(parsed.document.settings.playerName).toBe('Le grand chef de');
+    expect(parsed.document.ticketDay).toEqual({ date: '2026-11-06', startTickets: 120 });
+    raw.ticketDay = { date: 'hier', startTickets: -1 };
+    expect(parseProgress(raw).document.ticketDay).toBeNull();
   });
 
   it('turns sound on for saves made before the sound setting existed', () => {

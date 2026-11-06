@@ -75,6 +75,13 @@ export type ProgressDocument = {
   hellCleared: number;
   /** The hardcore board under way, with its play time so far. */
   hellDraft: SavedDraft | null;
+  /**
+   * Tickets already earned when the local day began, so the daily leaderboard
+   * counts only what was won since.
+   */
+  ticketDay: { date: string; startTickets: number } | null;
+  /** Random id that names this player to the leaderboard server; made on first sync. */
+  playerId: string | null;
 };
 
 export type WeeklyDraft = SavedDraft & {
@@ -94,6 +101,8 @@ export type AppSettings = {
   board3d: boolean;
   /** Dragging back over laid track takes it up instead of leaving it. */
   reverseDragErases: boolean;
+  /** Name shown on the online leaderboard; empty keeps the player off it. */
+  playerName: string;
 };
 
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
@@ -105,6 +114,7 @@ export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
   themeMode: 'system',
   board3d: false,
   reverseDragErases: false,
+  playerName: '',
 };
 
 export type StorageLike = Pick<
@@ -146,6 +156,8 @@ export function createEmptyProgress(): ProgressDocument {
     freeLastSolvedId: null,
     hellCleared: 0,
     hellDraft: null,
+    ticketDay: null,
+    playerId: null,
   };
 }
 
@@ -314,6 +326,33 @@ function parseFreeSolves(value: unknown): Record<string, number> {
   return result;
 }
 
+function parseTicketDay(value: unknown): ProgressDocument['ticketDay'] {
+  if (
+    !isRecord(value) ||
+    typeof value.date !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value.date) ||
+    !Number.isInteger(value.startTickets) ||
+    (value.startTickets as number) < 0
+  ) {
+    return null;
+  }
+  return { date: value.date, startTickets: value.startTickets as number };
+}
+
+export const PLAYER_NAME_MAX_LENGTH = 16;
+export const PLAYER_ID = /^[a-z0-9]{16,32}$/;
+
+/** A leaderboard name: one line, trimmed, at most PLAYER_NAME_MAX_LENGTH characters. */
+export function normalizePlayerName(value: unknown): string {
+  if (typeof value !== 'string') {
+    return '';
+  }
+  return Array.from(value.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim())
+    .slice(0, PLAYER_NAME_MAX_LENGTH)
+    .join('')
+    .trim();
+}
+
 function parseAppSettings(value: unknown): {
   settings: AppSettings;
   recovered: boolean;
@@ -357,6 +396,7 @@ function parseAppSettings(value: unknown): {
         : DEFAULT_APP_SETTINGS.themeMode,
       board3d: value.board3d === true,
       reverseDragErases: value.reverseDragErases === true,
+      playerName: normalizePlayerName(value.playerName),
     },
     recovered:
       !hasValidLanguage ||
@@ -507,6 +547,11 @@ export function parseProgress(value: unknown): {
           ? Math.min(9998, value.hellCleared as number)
           : 0,
       hellDraft: value.hellDraft ? parseDraft(value.hellDraft) : null,
+      ticketDay: parseTicketDay(value.ticketDay),
+      playerId:
+        typeof value.playerId === 'string' && PLAYER_ID.test(value.playerId)
+          ? value.playerId
+          : null,
     },
     recovered,
     ...(recovered

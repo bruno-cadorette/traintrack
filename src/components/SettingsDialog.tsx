@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -15,7 +16,7 @@ import { remindersSupported, requestReminderPermission } from '../app/reminders'
 import { makeStyles, THEME_MODES, ThemeMode, useColors } from '../app/ThemeProvider';
 import { playSound } from '../game/sounds';
 import { useProgress } from '../state/ProgressProvider';
-import { REMINDER_HOURS } from '../storage/progressStorage';
+import { PLAYER_NAME_MAX_LENGTH, REMINDER_HOURS } from '../storage/progressStorage';
 import { useDialogStyles } from './dialogStyles';
 import { ChunkyCard, ChunkyFrame, GameButton, Medallion, MenuIcon } from './GameMenu';
 
@@ -123,6 +124,7 @@ export function SettingsDialog({
   onReplayTutorial?: () => void;
   visible: boolean;
 }) {
+  const c = useColors();
   const styles = useStyles();
   const dialogStyles = useDialogStyles();
   const progress = useProgress();
@@ -130,11 +132,19 @@ export function SettingsDialog({
     progress.progress.settings;
   const { height } = useWindowDimensions();
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
+  const savedName = progress.progress.settings.playerName;
+  const [nameDraft, setNameDraft] = useState(savedName);
+  const saveName = () => {
+    void progress.setPlayerName(nameDraft);
+  };
 
   useEffect(() => {
     if (visible) {
       setReminderMessage(null);
+      setNameDraft(savedName);
     }
+    // Only reopening the dialog resets the field, never a save while typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   const toggleReminder = async () => {
@@ -176,6 +186,29 @@ export function SettingsDialog({
                 <MenuIcon kind="settings" size={32} />
               </Medallion>
               <Text style={dialogStyles.title}>{t(language, 'settingsTitle')}</Text>
+            </View>
+
+            <View style={dialogStyles.section}>
+              <Text nativeID="player-name-label" style={styles.label}>
+                {t(language, 'playerName')}
+              </Text>
+              <TextInput
+                accessibilityHint={t(language, 'playerNameDescription')}
+                accessibilityLabel={t(language, 'playerName')}
+                accessibilityLabelledBy="player-name-label"
+                autoCapitalize="words"
+                autoCorrect={false}
+                maxLength={PLAYER_NAME_MAX_LENGTH}
+                onBlur={saveName}
+                onChangeText={setNameDraft}
+                onSubmitEditing={saveName}
+                placeholder={t(language, 'playerNamePlaceholder')}
+                placeholderTextColor={c.switchOff}
+                returnKeyType="done"
+                style={styles.nameInput}
+                value={nameDraft}
+              />
+              <Text style={styles.nameHint}>{t(language, 'playerNameDescription')}</Text>
             </View>
 
             <View style={dialogStyles.section}>
@@ -293,6 +326,23 @@ const useStyles = makeStyles((c) => ({
     color: c.text,
     fontSize: 15,
     fontWeight: '900',
+  },
+  nameInput: {
+    backgroundColor: c.surfaceSoft,
+    borderColor: c.outline,
+    borderRadius: 12,
+    borderWidth: 2.5,
+    color: c.text,
+    fontSize: 16,
+    fontWeight: '800',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  nameHint: {
+    color: c.text,
+    fontSize: 12,
+    lineHeight: 17,
+    opacity: 0.7,
   },
   options: {
     flexDirection: 'row',
