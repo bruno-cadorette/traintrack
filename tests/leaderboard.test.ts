@@ -58,6 +58,7 @@ describe('leaderboard api (PocketBase records)', () => {
     tickets: 300,
     dayTickets: 40,
   };
+  const { playerId: _playerId, ...withoutPlayerId } = submission;
 
   it('stays off until a server URL is set', async () => {
     expect(isLeaderboardConfigured('')).toBe(false);
@@ -73,7 +74,7 @@ describe('leaderboard api (PocketBase records)', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl).toHaveBeenCalledWith(
       'https://scores.example.test/api/collections/scores/records/abc123abc123abc',
-      expect.objectContaining({ method: 'PATCH', body: JSON.stringify(submission) }),
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify(withoutPlayerId) }),
     );
   });
 
@@ -86,7 +87,7 @@ describe('leaderboard api (PocketBase records)', () => {
       'https://scores.example.test/api/collections/scores/records',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ id: 'abc123abc123abc', ...submission }),
+        body: JSON.stringify({ id: 'abc123abc123abc', ...withoutPlayerId }),
       }),
     );
   });
@@ -105,9 +106,9 @@ describe('leaderboard api (PocketBase records)', () => {
         page: 1,
         perPage: 50,
         items: [
-          { id: 'x2', playerId: 'p2', name: 'Lou', dayTickets: 10 },
-          { id: 'x1', playerId: 'p1', name: 'Ana', dayTickets: 25 },
-          { id: 'x3', playerId: 'bad', name: 4, dayTickets: 'x' },
+          { id: 'x2', name: 'Lou', dayTickets: 10 },
+          { id: 'x1', name: 'Ana', dayTickets: 25 },
+          { id: 'x3', name: 4, dayTickets: 'x' },
         ],
       }),
     );
@@ -118,11 +119,11 @@ describe('leaderboard api (PocketBase records)', () => {
     const url = new URL(fetchImpl.mock.calls[0]![0] as string);
     expect(url.pathname).toBe('/api/collections/scores/records');
     expect(url.searchParams.get('sort')).toBe('-dayTickets');
-    expect(url.searchParams.get('filter')).toBe("day='2026-11-06'");
+    expect(url.searchParams.get('filter')).toBe("(day='2026-11-06')");
     expect(url.searchParams.get('perPage')).toBe('50');
     expect(entries).toEqual([
-      { playerId: 'p1', name: 'Ana', value: 25 },
-      { playerId: 'p2', name: 'Lou', value: 10 },
+      { recordId: 'x1', name: 'Ana', value: 25 },
+      { recordId: 'x2', name: 'Lou', value: 10 },
     ]);
   });
 
@@ -150,11 +151,11 @@ describe('own leaderboard row', () => {
 
   it('adds or refreshes the player in rank order', () => {
     const board = [
-      { playerId: 'a', name: 'Lou', value: 40 },
-      { playerId: 'me', name: 'Bruno', value: 5 },
-      { playerId: 'b', name: 'Ana', value: 12 },
+      { recordId: 'a', name: 'Lou', value: 40 },
+      { recordId: 'me', name: 'Bruno', value: 5 },
+      { recordId: 'b', name: 'Ana', value: 12 },
     ];
-    expect(withOwnEntry(board, { playerId: 'me', name: 'Bruno', value: 20 }).map((e) => e.playerId)).toEqual([
+    expect(withOwnEntry(board, { recordId: 'me', name: 'Bruno', value: 20 }).map((e) => e.recordId)).toEqual([
       'a',
       'me',
       'b',

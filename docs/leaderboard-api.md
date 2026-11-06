@@ -2,17 +2,16 @@
 
 The online leaderboard is a PocketBase server used as a plain key-value store
 through its default records API: no server code, one record per player,
-replaced whenever the player's totals or name change. Put the server's base
-URL in `src/leaderboard/config.ts` (`LEADERBOARD_URL`, for example
-`https://traintrack.pockethost.io`, no trailing slash). While it is empty the
-game sends nothing and the leaderboard screen says it is not set up yet.
+replaced whenever the player's totals or name change. The server's base URL
+is `LEADERBOARD_URL` in `src/leaderboard/config.ts`, currently
+`https://leaderboard.miclamb.com` (no trailing slash). Set it to an empty
+string to turn the online leaderboard off.
 
 ## Collection to create: `scores` (type Base)
 
 | Field        | Type   | Meaning                                                     |
 | ------------ | ------ | ----------------------------------------------------------- |
-| `id`         | system | first 15 characters of `playerId`, set by the game          |
-| `playerId`   | Text   | the player's random id, 24 lowercase letters and digits     |
+| `id`         | system | set by the game: the first 15 characters of its player id   |
 | `name`       | Text   | 1 to 16 characters, chosen in the game's settings           |
 | `day`        | Text   | the player's local date `dayTickets` belongs to (`2026-11-06`) |
 | `stars`      | Number | campaign stars won in total                                 |
@@ -20,9 +19,11 @@ game sends nothing and the leaderboard screen says it is not set up yet.
 | `tickets`    | Number | tickets earned in total (shopping does not lower it)        |
 | `dayTickets` | Number | tickets earned on `day`                                     |
 
-Keep the `id` field's default pattern (`^[a-z0-9]+$`, 15 characters): the game
-creates each record with its own id so it can update it later without
-looking it up.
+Keep the `id` field's default pattern (`^[a-z0-9]+$`, 15 characters) and
+allow ids to be given on create (PocketBase's default): the game creates each
+record with its own id so it can update it later without looking it up or
+saving anything. The player's id stays in the game; the server only sees
+the record id.
 
 API rules, since players are not signed in:
 
@@ -39,7 +40,7 @@ PocketBase allows calls from any origin by default, which the web build
 
 ## What the game sends
 
-Save, with `{id}` = the first 15 characters of `playerId`:
+Save, with `{id}` = the first 15 characters of the player's id:
 
 1. `PATCH /api/collections/scores/records/{id}` with the record as JSON.
 2. If that answers `404` (first time), `POST /api/collections/scores/records`
@@ -47,7 +48,6 @@ Save, with `{id}` = the first 15 characters of `playerId`:
 
 ```json
 {
-  "playerId": "k3f9a2x0q8m1z7c4v6b2n5t9",
   "name": "Bruno",
   "day": "2026-11-06",
   "stars": 42,
@@ -63,11 +63,11 @@ every couple of seconds.
 Read a board:
 
 ```
-GET /api/collections/scores/records?sort=-{field}&perPage=50&skipTotal=1&fields=playerId,name,{field}
+GET /api/collections/scores/records?sort=-{field}&perPage=50&skipTotal=1&fields=id,name,{field}
 ```
 
 with `{field}` = `stars`, `levels`, `tickets`, or `dayTickets` for today's
-board, which also adds `&filter=day='2026-11-06'`. The game reads `items`
+board, which also adds `&filter=(day='2026-11-06')`. The game reads `items`
 from the usual PocketBase list response, drops malformed rows and re-sorts
 what it gets.
 

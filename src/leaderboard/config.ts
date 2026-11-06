@@ -4,4 +4,4 @@
  * leaderboard off: nothing is sent and the screen says it is not set up yet.
  * The API it must serve is described in docs/leaderboard-api.md.
  */
-export const LEADERBOARD_URL = '';
+export const LEADERBOARD_URL = 'https://leaderboard.miclamb.com';

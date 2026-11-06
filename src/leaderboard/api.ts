@@ -17,7 +17,8 @@ export const LEADERBOARD_BOARDS: readonly LeaderboardBoard[] = [
 ];
 
 export type LeaderboardEntry = {
-  playerId: string;
+  /** The PocketBase record id: `scoreRecordId` of the player's id. */
+  recordId: string;
   name: string;
   value: number;
 };
@@ -115,10 +116,12 @@ export async function submitScore(
   { baseUrl = LEADERBOARD_URL, fetchImpl = fetch } = {},
 ): Promise<void> {
   const base = baseUrlOrThrow(baseUrl);
-  const id = scoreRecordId(submission.playerId);
+  const { playerId, ...fields } = submission;
+  const id = scoreRecordId(playerId);
+  // Only the collection's own fields: the player is known by the record id.
   const init = {
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(submission),
+    body: JSON.stringify(fields),
   };
   try {
     await request(`${recordsUrl(base)}/${id}`, { ...init, method: 'PATCH' }, fetchImpl);
@@ -129,7 +132,7 @@ export async function submitScore(
     }
     await request(
       recordsUrl(base),
-      { ...init, method: 'POST', body: JSON.stringify({ id, ...submission }) },
+      { ...init, method: 'POST', body: JSON.stringify({ id, ...fields }) },
       fetchImpl,
     );
   }
@@ -147,10 +150,10 @@ function parseEntries(body: unknown, field: keyof LeaderboardStats): Leaderboard
         return [];
       }
       const record = item as Record<string, unknown>;
-      const { playerId, name } = record;
+      const { id, name } = record;
       const value = record[field];
       if (
-        typeof playerId !== 'string' ||
+        typeof id !== 'string' ||
         typeof name !== 'string' ||
         !name ||
         typeof value !== 'number' ||
@@ -159,7 +162,7 @@ function parseEntries(body: unknown, field: keyof LeaderboardStats): Leaderboard
         return [];
       }
       // The server is not trusted to sort or to keep names short.
-      return [{ playerId, name: name.slice(0, 32), value }];
+      return [{ recordId: id, name: name.slice(0, 32), value }];
     })
     .sort((first, second) => second.value - first.value);
 }
@@ -176,13 +179,13 @@ export async function fetchLeaderboard(
     sort: `-${field}`,
     perPage: String(LEADERBOARD_LIMIT),
     skipTotal: '1',
-    fields: `playerId,name,${field}`,
+    fields: `id,name,${field}`,
   });
   if (board === 'day') {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
       throw new LeaderboardError('bad_response', `Date invalide : ${day}`);
     }
-    query.set('filter', `day='${day}'`);
+    query.set('filter', `(day='${day}')`);
   }
   const response = await request(`${recordsUrl(base)}?${query.toString()}`, { method: 'GET' }, fetchImpl);
   let body: unknown;

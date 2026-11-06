@@ -12,6 +12,7 @@ import { getLocalDateKey } from '../game/daily';
 import {
   fetchLeaderboard,
   isLeaderboardConfigured,
+  scoreRecordId,
   LEADERBOARD_BOARDS,
   LeaderboardBoard,
   LeaderboardEntry,
@@ -49,7 +50,7 @@ export function withOwnEntry(
   entries: readonly LeaderboardEntry[],
   own: LeaderboardEntry | null,
 ): LeaderboardEntry[] {
-  const others = own ? entries.filter((entry) => entry.playerId !== own.playerId) : [...entries];
+  const others = own ? entries.filter((entry) => entry.recordId !== own.recordId) : [...entries];
   return (own ? [...others, own] : others).sort((first, second) => second.value - first.value);
 }
 /** After this long without an answer, say the server is slow (the request keeps going). */
@@ -126,7 +127,7 @@ export function LeaderboardScreen({ navigation }: Props) {
     }
     const own =
       playerId && playerName
-        ? { playerId, name: playerName, value: myStats[STAT_FOR_BOARD[board]] }
+        ? { recordId: scoreRecordId(playerId), name: playerName, value: myStats[STAT_FOR_BOARD[board]] }
         : null;
     const entries = withOwnEntry(state.entries, own);
     if (entries.length === 0) {
@@ -136,7 +137,7 @@ export function LeaderboardScreen({ navigation }: Props) {
       <View accessibilityRole="list" style={styles.list}>
         {entries.map((entry, index) => {
           const rank = index + 1;
-          const mine = entry.playerId === playerId;
+          const mine = playerId !== null && entry.recordId === scoreRecordId(playerId);
           return (
             <View
               accessibilityLabel={t(language, 'leaderboardRow', {
@@ -145,7 +146,7 @@ export function LeaderboardScreen({ navigation }: Props) {
                 value: entry.value,
               })}
               accessible
-              key={entry.playerId}
+              key={entry.recordId}
               style={[styles.row, mine ? styles.rowMine : undefined]}
             >
               <View
