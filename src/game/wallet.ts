@@ -1,5 +1,6 @@
 import { getCosmetic } from '../content/cosmetics';
 import { countRewardedFreeSolves } from '../content/freePlay';
+import { TICKETS_PER_HELL } from '../content/hell';
 import type { ProgressDocument } from '../storage/progressStorage';
 import { getAchievementRewards } from './achievements';
 import { debugBonusTickets } from './debug';
@@ -20,6 +21,7 @@ type WalletProgress = Pick<
   | 'archiveBestTimes'
   | 'weeklyBestTimes'
   | 'freeSolves'
+  | 'hellCleared'
   | 'ownedCosmetics'
   | 'campaignDrafts'
 >;
@@ -45,6 +47,7 @@ export function getEarnedTickets(progress: WalletProgress): number {
     archives * TICKETS_PER_ARCHIVE +
     Object.keys(progress.weeklyBestTimes).length * TICKETS_PER_WEEKLY +
     countRewardedFreeSolves(progress.freeSolves) * TICKETS_PER_FREE +
+    (progress.hellCleared ?? 0) * TICKETS_PER_HELL +
     getAchievementRewards(progress)
   );
 }

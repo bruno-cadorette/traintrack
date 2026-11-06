@@ -71,6 +71,10 @@ export type ProgressDocument = {
   freeSolves: Record<string, number>;
   /** Last free board solved, so solving it again after a restart counts once. */
   freeLastSolvedId: string | null;
+  /** Hardcore levels cleared in a row; the next one to play is this plus one. */
+  hellCleared: number;
+  /** The hardcore board under way, with its play time so far. */
+  hellDraft: SavedDraft | null;
 };
 
 export type WeeklyDraft = SavedDraft & {
@@ -140,6 +144,8 @@ export function createEmptyProgress(): ProgressDocument {
     freeDraft: null,
     freeSolves: {},
     freeLastSolvedId: null,
+    hellCleared: 0,
+    hellDraft: null,
   };
 }
 
@@ -496,6 +502,11 @@ export function parseProgress(value: unknown): {
       freeSolves: parseFreeSolves(value.freeSolves),
       freeLastSolvedId:
         typeof value.freeLastSolvedId === 'string' ? value.freeLastSolvedId : null,
+      hellCleared:
+        Number.isInteger(value.hellCleared) && (value.hellCleared as number) > 0
+          ? Math.min(9998, value.hellCleared as number)
+          : 0,
+      hellDraft: value.hellDraft ? parseDraft(value.hellDraft) : null,
     },
     recovered,
     ...(recovered

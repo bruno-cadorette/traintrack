@@ -28,6 +28,7 @@ import { bestStars } from '../game/stars';
 import { getTicketBalance } from '../game/wallet';
 import { getCosmetic, isCosmeticOwned } from '../content/cosmetics';
 import { freePlaySizeKey, parseFreePuzzleId } from '../content/freePlay';
+import { parseHellPuzzleId } from '../content/hell';
 
 export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
 
@@ -78,6 +79,10 @@ type ProgressContextValue = {
   saveFreeDraft: (puzzleId: string, grid: Grid, elapsedMs: number) => Promise<boolean>;
   /** Counts a solved free play board once, whatever the number of replays. */
   completeFree: (puzzleId: string) => Promise<boolean>;
+  saveHellDraft: (puzzleId: string, grid: Grid, elapsedMs: number) => Promise<boolean>;
+  /** Clears a hardcore level; only the next one in the climb moves it on. */
+  completeHell: (puzzleId: string) => Promise<boolean>;
+  getHellDraft: (puzzleId: string) => SavedDraft | undefined;
   getFreeDraft: (puzzleId: string) => SavedDraft | undefined;
   getCampaignStars: (puzzleId: string) => StarCount | undefined;
   getCampaignDraft: (puzzleId: string) => SavedDraft | undefined;
@@ -329,6 +334,26 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const saveHellDraft = useCallback(
+    async (puzzleId: string, grid: Grid, elapsedMs: number) => {
+      const current = progressRef.current;
+      return await commit({ ...current, hellDraft: { puzzleId, grid, elapsedMs } });
+    },
+    [commit],
+  );
+
+  const completeHell = useCallback(
+    async (puzzleId: string) => {
+      const current = progressRef.current;
+      const hellDraft = current.hellDraft?.puzzleId === puzzleId ? null : current.hellDraft;
+      const level = parseHellPuzzleId(puzzleId);
+      const hellCleared =
+        level === current.hellCleared + 1 ? level : current.hellCleared;
+      return await commit({ ...current, hellDraft, hellCleared });
+    },
+    [commit],
+  );
+
   const setReminder = useCallback(
     async (enabled: boolean, hour?: number) => {
       const current = progressRef.current;
@@ -533,6 +558,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       completeFree,
       getFreeDraft: (puzzleId) =>
         progress.freeDraft?.puzzleId === puzzleId ? progress.freeDraft : undefined,
+      saveHellDraft,
+      completeHell,
+      getHellDraft: (puzzleId) =>
+        progress.hellDraft?.puzzleId === puzzleId ? progress.hellDraft : undefined,
       getCampaignStars: (puzzleId) =>
         progress.completedCampaignIds.includes(puzzleId)
           ? progress.campaignStars[puzzleId] ?? 1
@@ -569,6 +598,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       completeWeekly,
       saveFreeDraft,
       completeFree,
+      saveHellDraft,
+      completeHell,
       setReminder,
       completeCampaign,
       completeDaily,

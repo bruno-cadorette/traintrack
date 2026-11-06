@@ -26,6 +26,8 @@ import {
   newFreePuzzleId,
   parseFreePuzzleId,
 } from '../content/freePlay';
+import { getHellPuzzleId, parseHellPuzzleId, TICKETS_PER_HELL } from '../content/hell';
+import { HELL_ACCENT, HellBackdrop } from '../components/HellTheme';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import {
@@ -168,11 +170,15 @@ function GameContent({
   const isDateMode = mode === 'daily' || mode === 'archive';
   const isWeekly = mode === 'weekly';
   const freePlay = mode === 'free' ? parseFreePuzzleId(puzzle.id) : undefined;
-  const showsTime = isDateMode || isWeekly || freePlay !== undefined;
+  const hellLevel = mode === 'hell' ? parseHellPuzzleId(puzzle.id) : undefined;
+  const showsTime = isDateMode || isWeekly || freePlay !== undefined || hellLevel !== undefined;
   // What was already won before this game: a replay only keeps the better time,
   // and a free board solved again after a restart counts once.
   const [weeklyAlreadyBeaten] = useState(
     () => isWeekly && preferences.progress.weeklyBestTimes[date ?? ''] !== undefined,
+  );
+  const [hellAlreadyCleared] = useState(
+    () => hellLevel !== undefined && hellLevel <= preferences.progress.hellCleared,
   );
   const [freeAlreadySolved] = useState(
     () => preferences.progress.freeLastSolvedId === puzzle.id,
@@ -274,7 +280,7 @@ function GameContent({
           ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
           : 0;
   const zone = ZONE_THEMES[zoneIndex]!;
-  const accent = { face: zone.banner, edge: zone.bannerDark };
+  const accent = hellLevel !== undefined ? HELL_ACCENT : { face: zone.banner, edge: zone.bannerDark };
   const isFinale = campaignLevel > 0 && CAMPAIGN_LEVELS[campaignLevel - 1]?.finale === true;
   const subtitleLabel =
     mode === 'archive'
@@ -285,7 +291,9 @@ function GameContent({
           ? t(language, 'weeklyChallenge')
           : freePlay
             ? t(language, 'freePlayTrip', { count: freeTripNumber })
-            : isFinale
+            : hellLevel !== undefined
+              ? t(language, 'hellTitle')
+              : isFinale
               ? `${t(language, 'finaleTitle')} · ${t(language, ZONE_NAME_KEYS[zoneIndex]!)}`
               : t(language, ZONE_NAME_KEYS[zoneIndex]!);
   const subtitle = `${puzzle.rows}×${puzzle.columns} · ${subtitleLabel}`;
@@ -295,7 +303,7 @@ function GameContent({
       ? t(language, 'weeklyWeekLabel', { week: getWeekNumber(date ?? '') })
       : freePlay
         ? t(language, 'freePlayTitle')
-        : t(language, 'levelTitle', { level: campaignLevel });
+        : t(language, 'levelTitle', { level: hellLevel ?? campaignLevel });
 
   const restartPuzzle = () => {
     setShowSettings(false);
@@ -340,7 +348,11 @@ function GameContent({
             : t(language, 'weeklyResult', { tickets: TICKETS_PER_WEEKLY })
           : freePlay
             ? freeResultMessage
-            : campaignResultMessage;
+            : hellLevel !== undefined
+              ? hellAlreadyCleared
+                ? t(language, 'hellResultRepeat')
+                : t(language, 'hellResult', { tickets: TICKETS_PER_HELL })
+              : campaignResultMessage;
 
   // The daily result as shared: the week counts this day as solved even before the save lands.
   const ticketRef = useRef<View>(null);
@@ -389,9 +401,20 @@ function GameContent({
                 navigation.replace('Game', { mode: 'free', puzzleId: newFreePuzzleId(freePlay) });
               },
             }
-          : undefined;
+          : hellLevel !== undefined && hellLevel < 9999
+            ? {
+                label: t(language, 'hellNextLevel'),
+                onPress: () => {
+                  setShowResult(false);
+                  navigation.replace('Game', {
+                    mode: 'hell',
+                    puzzleId: getHellPuzzleId(hellLevel + 1),
+                  });
+                },
+              }
+            : undefined;
 
-  const backsToMenu = mode === 'daily' || isWeekly;
+  const backsToMenu = mode === 'daily' || isWeekly || hellLevel !== undefined;
   const resultBackAction = freePlay
     ? {
         label: t(language, 'freePlayChangeSettings'),
@@ -415,8 +438,12 @@ function GameContent({
 
   const backdrop = (
     <>
-      {zoneIndex === NIGHT_ZONE ? <StatusBar style="light" /> : null}
-      <GameBackdrop height={height} width={width} zoneIndex={zoneIndex} />
+      {zoneIndex === NIGHT_ZONE || hellLevel !== undefined ? <StatusBar style="light" /> : null}
+      {hellLevel !== undefined ? (
+        <HellBackdrop height={height} width={width} />
+      ) : (
+        <GameBackdrop height={height} width={width} zoneIndex={zoneIndex} />
+      )}
     </>
   );
 

@@ -24,6 +24,8 @@ import { DateStamp } from '../components/TicketArt';
 import { TicketButton } from '../components/TicketButton';
 import { getDailySelectionForDate } from '../content/daily';
 import { parseFreePuzzleId } from '../content/freePlay';
+import { getHellPuzzleId, hellLevelSize } from '../content/hell';
+import { HellMenuButton } from '../components/HellTheme';
 import { getWeeklyProfile, getWeeklySelection } from '../content/weekly';
 import { formatDailyTime } from '../game/dailyProgress';
 import { daysLeftInWeek, getWeekNumber } from '../game/weekly';
@@ -141,6 +143,7 @@ export function HomeScreen({ navigation }: Props) {
     (sum, count) => sum + count,
     0,
   );
+  const hellNextLevel = Math.min(9999, progress.progress.hellCleared + 1);
   const tutorialOpenedRef = useRef(false);
   const animated = !reduceMotion && !showSettings;
 
@@ -157,7 +160,11 @@ export function HomeScreen({ navigation }: Props) {
     navigation.navigate('Tutorial');
   }, [navigation, progress.isLoading, progress.progress.tutorialSeen]);
   // The window can measure 0 wide on the first web render; a negative SVG size is invalid.
-  const logoWidth = Math.max(0, Math.min(windowWidth - 48, 340, windowHeight * 0.36));
+  const compact = windowHeight < 900;
+  const logoWidth = Math.max(
+    0,
+    Math.min(windowWidth - 48, 340, windowHeight * (compact ? 0.26 : 0.36)),
+  );
 
   return (
     <View style={styles.root}>
@@ -173,7 +180,7 @@ export function HomeScreen({ navigation }: Props) {
 
       <View
         onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}
-        style={styles.stage}
+        style={[styles.stage, compact ? styles.stageCompact : undefined]}
       >
         <RailStage
           animated={animated}
@@ -185,7 +192,7 @@ export function HomeScreen({ navigation }: Props) {
 
       <SafeAreaView edges={['bottom']} style={styles.ground}>
         {/* Short phones tighten the menu so the ticket row leaves room for the rail scene. */}
-        <View style={[styles.menu, windowHeight < 780 ? styles.menuCompact : undefined]}>
+        <View style={[styles.menu, compact ? styles.menuCompact : undefined]}>
           <MenuButton
             accessibilityHint={campaignProgress}
             accessibilityLabel={t(language, 'playCampaign')}
@@ -317,6 +324,25 @@ export function HomeScreen({ navigation }: Props) {
             />
           </View>
 
+          <HellMenuButton
+            accessibilityHint={t(language, 'hellTagline')}
+            accessibilityLabel={t(language, 'hellTitle')}
+            animated={animated}
+            compact={compact}
+            disabled={progress.isLoading}
+            onPress={() =>
+              navigation.navigate('Game', {
+                mode: 'hell',
+                puzzleId: getHellPuzzleId(hellNextLevel),
+              })
+            }
+            subtitle={t(language, 'hellButtonSubtitle', {
+              level: hellNextLevel,
+              size: `${hellLevelSize(hellNextLevel)}×${hellLevelSize(hellNextLevel)}`,
+            })}
+            title={t(language, 'hellTitle')}
+          />
+
           <View style={styles.tiles}>
             <MenuTile
               accessibilityHint={t(language, 'archiveSubtitle')}
@@ -389,6 +415,10 @@ const useStyles = makeStyles((c) => ({
   stage: {
     flex: 1,
     minHeight: 150,
+  },
+  // Short phones give the rail scene less room so the whole menu still fits.
+  stageCompact: {
+    minHeight: 80,
   },
   ground: {
     backgroundColor: c.grass,
