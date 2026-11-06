@@ -20,6 +20,7 @@ import {
   WeeklyDraft,
   createEmptyProgress,
   loadProgress,
+  normalizePlayerName,
   saveProgress,
 } from '../storage/progressStorage';
 import { Grid, Terrain } from '../game/types';
@@ -28,6 +29,7 @@ import { bestStars } from '../game/stars';
 import { getTicketBalance } from '../game/wallet';
 import { getCosmetic, isCosmeticOwned } from '../content/cosmetics';
 import { freePlaySizeKey, parseFreePuzzleId } from '../content/freePlay';
+import { parseHellPuzzleId } from '../content/hell';
 
 export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
 
@@ -78,6 +80,10 @@ type ProgressContextValue = {
   saveFreeDraft: (puzzleId: string, grid: Grid, elapsedMs: number) => Promise<boolean>;
   /** Counts a solved free play board once, whatever the number of replays. */
   completeFree: (puzzleId: string) => Promise<boolean>;
+  saveHellDraft: (puzzleId: string, grid: Grid, elapsedMs: number) => Promise<boolean>;
+  /** Clears a hardcore level; only the next one in the climb moves it on. */
+  completeHell: (puzzleId: string) => Promise<boolean>;
+  getHellDraft: (puzzleId: string) => SavedDraft | undefined;
   getFreeDraft: (puzzleId: string) => SavedDraft | undefined;
   getCampaignStars: (puzzleId: string) => StarCount | undefined;
   getCampaignDraft: (puzzleId: string) => SavedDraft | undefined;
@@ -88,6 +94,14 @@ type ProgressContextValue = {
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   setBoard3d: (enabled: boolean) => Promise<boolean>;
+  setReverseDragErases: (enabled: boolean) => Promise<boolean>;
+  setPlayerName: (name: string) => Promise<boolean>;
+  /** Starts the local day's ticket count for the daily leaderboard. */
+  setTicketDay: (date: string, startTickets: number) => Promise<boolean>;
+  /** Saves the leaderboard id the first time; later calls keep the first one. */
+  setPlayerId: (playerId: string) => Promise<boolean>;
+  /** Replaces the whole progress with an imported save. */
+  replaceProgress: (next: ProgressDocument) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
   /** Records that a special ground's rules were shown, so they are shown only once. */
   markTerrainSeen: (terrain: Terrain) => Promise<boolean>;
@@ -328,6 +342,26 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const saveHellDraft = useCallback(
+    async (puzzleId: string, grid: Grid, elapsedMs: number) => {
+      const current = progressRef.current;
+      return await commit({ ...current, hellDraft: { puzzleId, grid, elapsedMs } });
+    },
+    [commit],
+  );
+
+  const completeHell = useCallback(
+    async (puzzleId: string) => {
+      const current = progressRef.current;
+      const hellDraft = current.hellDraft?.puzzleId === puzzleId ? null : current.hellDraft;
+      const level = parseHellPuzzleId(puzzleId);
+      const hellCleared =
+        level === current.hellCleared + 1 ? level : current.hellCleared;
+      return await commit({ ...current, hellDraft, hellCleared });
+    },
+    [commit],
+  );
+
   const setReminder = useCallback(
     async (enabled: boolean, hour?: number) => {
       const current = progressRef.current;
@@ -456,6 +490,63 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const setPlayerName = useCallback(
+    async (name: string) => {
+      const current = progressRef.current;
+      const playerName = normalizePlayerName(name);
+      if (current.settings.playerName === playerName) {
+        return true;
+      }
+      return await commit({ ...current, settings: { ...current.settings, playerName } });
+    },
+    [commit],
+  );
+
+  const setTicketDay = useCallback(
+    async (date: string, startTickets: number) => {
+      const current = progressRef.current;
+      if (current.ticketDay?.date === date) {
+        return true;
+      }
+      return await commit({ ...current, ticketDay: { date, startTickets } });
+    },
+    [commit],
+  );
+
+  const replaceProgress = useCallback(
+    async (next: ProgressDocument) => {
+      const current = progressRef.current;
+      // A save from before the leaderboard keeps this device's player id.
+      return await commit({ ...next, playerId: next.playerId ?? current.playerId });
+    },
+    [commit],
+  );
+
+  const setPlayerId = useCallback(
+    async (playerId: string) => {
+      const current = progressRef.current;
+      if (current.playerId) {
+        return true;
+      }
+      return await commit({ ...current, playerId });
+    },
+    [commit],
+  );
+
+  const setReverseDragErases = useCallback(
+    async (enabled: boolean) => {
+      const current = progressRef.current;
+      if (current.settings.reverseDragErases === enabled) {
+        return true;
+      }
+      return await commit({
+        ...current,
+        settings: { ...current.settings, reverseDragErases: enabled },
+      });
+    },
+    [commit],
+  );
+
   const setSoundEnabled = useCallback(
     async (enabled: boolean) => {
       const current = progressRef.current;
@@ -518,6 +609,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       completeFree,
       getFreeDraft: (puzzleId) =>
         progress.freeDraft?.puzzleId === puzzleId ? progress.freeDraft : undefined,
+      saveHellDraft,
+      completeHell,
+      getHellDraft: (puzzleId) =>
+        progress.hellDraft?.puzzleId === puzzleId ? progress.hellDraft : undefined,
       getCampaignStars: (puzzleId) =>
         progress.completedCampaignIds.includes(puzzleId)
           ? progress.campaignStars[puzzleId] ?? 1
@@ -534,6 +629,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setVibrationEnabled,
       setSoundEnabled,
       setBoard3d,
+      setReverseDragErases,
+      setPlayerName,
+      setTicketDay,
+      setPlayerId,
+      replaceProgress,
       markTutorialSeen,
       markTerrainSeen,
       setReminder,
@@ -553,6 +653,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       completeWeekly,
       saveFreeDraft,
       completeFree,
+      saveHellDraft,
+      completeHell,
       setReminder,
       completeCampaign,
       completeDaily,
@@ -566,6 +668,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setLanguage,
       setSoundEnabled,
       setBoard3d,
+      setReverseDragErases,
+      setPlayerName,
+      setTicketDay,
+      setPlayerId,
+      replaceProgress,
       setVibrationEnabled,
       storageError,
     ],

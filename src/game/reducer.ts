@@ -119,11 +119,79 @@ function directionBetween(
   return null;
 }
 
+/** Whether the cell's track, finished or half laid, leaves through that side. */
+function reachesSide(cell: CellState | undefined, direction: Direction): boolean {
+  return (
+    hasConnection(cell, direction) ||
+    (cell?.kind === 'placeholder' && cell.incoming === direction)
+  );
+}
+
+/** The cell with its track cut on one side; imposed rails and bridges stay. */
+function withoutSide(cell: CellState, direction: Direction): CellState {
+  if (cell.kind === 'rail' && cell.connections.includes(direction)) {
+    const other = cell.connections.find((side) => side !== direction) as Direction;
+    return { kind: 'placeholder', incoming: other };
+  }
+  if (cell.kind === 'placeholder' && cell.incoming === direction) {
+    return { kind: 'unknown' };
+  }
+  return cell;
+}
+
+/**
+ * A stroke that follows track already laid takes it up, link by link, as far
+ * as it keeps following the track. Cells passed through are cleared, and the
+ * cell where the stroke stops keeps its other end. Returns null when the
+ * stroke does not start along laid track, so it draws as usual.
+ */
+export function erasePathGrid(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  indices: readonly number[],
+): Grid | null {
+  const nextGrid = cloneGrid(grid);
+  let erased = false;
+  for (let step = 1; step < indices.length; step += 1) {
+    const fromIndex = indices[step - 1] as number;
+    const toIndex = indices[step] as number;
+    const direction = directionBetween(puzzle, fromIndex, toIndex);
+    if (
+      !direction ||
+      !reachesSide(grid[fromIndex], direction) ||
+      !reachesSide(grid[toIndex], oppositeDirection(direction))
+    ) {
+      break;
+    }
+    erased = true;
+    for (const [index, side] of [
+      [fromIndex, direction],
+      [toIndex, oppositeDirection(direction)],
+    ] as const) {
+      const cell = nextGrid[index];
+      if (cell && !isFixedCell(puzzle, index)) {
+        nextGrid[index] = withoutSide(cell, side);
+      }
+    }
+  }
+  if (!erased) {
+    return null;
+  }
+  return gridsEqual(grid, nextGrid) ? grid : nextGrid;
+}
+
 export function drawPathGrid(
   puzzle: PuzzleDefinition,
   grid: Grid,
   indices: readonly number[],
+  reverseErases = false,
 ): Grid {
+  if (reverseErases) {
+    const erasedGrid = erasePathGrid(puzzle, grid, indices);
+    if (erasedGrid) {
+      return erasedGrid;
+    }
+  }
   // Only a bridge may be passed twice in one stroke, once each way.
   const passes = new Map<number, number>();
   for (const index of indices) {
@@ -271,7 +339,10 @@ export function gameReducer(
       return paintCell(state, puzzle, action.index);
     case 'drawPath':
       return state.selectedTool === 'rail'
-        ? applyGrid(state, drawPathGrid(puzzle, state.grid, action.indices))
+        ? applyGrid(
+            state,
+            drawPathGrid(puzzle, state.grid, action.indices, action.reverseErases),
+          )
         : state;
     case 'setCell': {
       if (

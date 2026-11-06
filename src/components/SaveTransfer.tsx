@@ -1,0 +1,196 @@
+import { useState } from 'react';
+import { Platform, Share, Text, TextInput, View } from 'react-native';
+
+import { AppLanguage, t } from '../app/locale';
+import { makeStyles } from '../app/ThemeProvider';
+import { useProgress } from '../state/ProgressProvider';
+import { exportSaveCode, importSaveCode } from '../storage/saveCode';
+import { showAlert } from './AppAlert';
+import { GameButton } from './GameMenu';
+
+type Panel = 'closed' | 'export' | 'import';
+
+async function copyToClipboard(text: string): Promise<boolean> {
+  const clipboard = (globalThis as { navigator?: { clipboard?: { writeText?: (value: string) => Promise<void> } } })
+    .navigator?.clipboard;
+  if (!clipboard?.writeText) {
+    return false;
+  }
+  try {
+    await clipboard.writeText(text);
+    return true;
+  } catch {
+    // Framed pages (the Claude artifact) may refuse clipboard access.
+    return false;
+  }
+}
+
+/**
+ * Settings section that moves a game between copies of it: export shows the
+ * save code to copy, import takes a pasted code and replaces the progress
+ * after asking.
+ */
+export function SaveTransfer({ language }: { language: AppLanguage }) {
+  const styles = useStyles();
+  const progress = useProgress();
+  const [panel, setPanel] = useState<Panel>('closed');
+  const [code, setCode] = useState('');
+  const [pasted, setPasted] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+
+  const openExport = () => {
+    setCode(exportSaveCode(progress.progress));
+    setMessage(null);
+    setPanel(panel === 'export' ? 'closed' : 'export');
+  };
+
+  const openImport = () => {
+    setPasted('');
+    setMessage(null);
+    setPanel(panel === 'import' ? 'closed' : 'import');
+  };
+
+  const copy = async () => {
+    if (Platform.OS !== 'web') {
+      await Share.share({ message: code }).catch(() => undefined);
+      return;
+    }
+    setMessage(
+      t(language, (await copyToClipboard(code)) ? 'saveCopied' : 'saveCopyManually'),
+    );
+  };
+
+  const runImport = () => {
+    const result = importSaveCode(pasted);
+    if (!result.ok) {
+      setMessage(
+        t(
+          language,
+          result.reason === 'incompatible'
+            ? 'saveImportIncompatible'
+            : result.reason === 'damaged'
+              ? 'saveImportDamaged'
+              : 'saveImportNotACode',
+        ),
+      );
+      return;
+    }
+    showAlert(t(language, 'saveImportConfirmTitle'), t(language, 'saveImportConfirmMessage'), [
+      { text: t(language, 'cancel'), style: 'cancel' },
+      {
+        text: t(language, 'saveImportConfirm'),
+        style: 'destructive',
+        onPress: () => {
+          void progress.replaceProgress(result.document).then((saved) => {
+            setPasted('');
+            setPanel('closed');
+            setMessage(t(language, saved ? 'saveImportDone' : 'saveImportNotSaved'));
+          });
+        },
+      },
+    ]);
+  };
+
+  return (
+    <View style={styles.group}>
+      <Text style={styles.description}>{t(language, 'saveDescription')}</Text>
+      <View style={styles.buttons}>
+        <View style={styles.button}>
+          <GameButton
+            label={t(language, 'saveExport')}
+            onPress={openExport}
+            variant={panel === 'export' ? 'primary' : 'secondary'}
+          />
+        </View>
+        <View style={styles.button}>
+          <GameButton
+            label={t(language, 'saveImport')}
+            onPress={openImport}
+            variant={panel === 'import' ? 'primary' : 'secondary'}
+          />
+        </View>
+      </View>
+
+      {panel === 'export' ? (
+        <View style={styles.group}>
+          <Text style={styles.description}>{t(language, 'saveExportHelp')}</Text>
+          <TextInput
+            accessibilityLabel={t(language, 'saveCodeLabel')}
+            editable={false}
+            multiline
+            selectTextOnFocus
+            style={styles.code}
+            value={code}
+          />
+          <GameButton
+            label={t(language, Platform.OS === 'web' ? 'saveCopy' : 'saveShare')}
+            onPress={() => void copy()}
+          />
+        </View>
+      ) : null}
+
+      {panel === 'import' ? (
+        <View style={styles.group}>
+          <Text style={styles.description}>{t(language, 'saveImportHelp')}</Text>
+          <TextInput
+            accessibilityLabel={t(language, 'saveCodeLabel')}
+            autoCapitalize="none"
+            autoCorrect={false}
+            multiline
+            onChangeText={setPasted}
+            placeholder="TRAINTRACK1.…"
+            style={styles.code}
+            value={pasted}
+          />
+          <GameButton
+            label={t(language, 'saveImportRun')}
+            onPress={runImport}
+          />
+        </View>
+      ) : null}
+
+      {message ? (
+        <Text accessibilityLiveRegion="polite" style={styles.message}>
+          {message}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  group: {
+    gap: 8,
+  },
+  buttons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  button: {
+    flex: 1,
+  },
+  description: {
+    color: c.text,
+    fontSize: 12,
+    lineHeight: 17,
+    opacity: 0.75,
+  },
+  code: {
+    backgroundColor: c.surfaceSoft,
+    borderColor: c.outline,
+    borderRadius: 12,
+    borderWidth: 2,
+    color: c.text,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontSize: 11,
+    height: 96,
+    padding: 8,
+    textAlignVertical: 'top',
+  },
+  message: {
+    color: c.accentText,
+    fontSize: 13,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+}));

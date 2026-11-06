@@ -1,7 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -10,6 +10,7 @@ import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { DailyShare, shareDailyResult } from '../app/shareDaily';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
+import { showAlert } from '../components/AppAlert';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
 import { useDialogStyles } from '../components/dialogStyles';
 import { dailySceneryIndex, GameBackdrop } from '../components/GameBackdrop';
@@ -25,6 +26,8 @@ import {
   newFreePuzzleId,
   parseFreePuzzleId,
 } from '../content/freePlay';
+import { getHellPuzzleId, parseHellPuzzleId, TICKETS_PER_HELL } from '../content/hell';
+import { HELL_ACCENT, HellBackdrop } from '../components/HellTheme';
 import { getMostObviousHint, PuzzleHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import {
@@ -147,7 +150,8 @@ function GameContent({
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
   const preferences = useProgress();
-  const { language, soundEnabled, vibrationEnabled } = preferences.progress.settings;
+  const { language, reverseDragErases, soundEnabled, vibrationEnabled } =
+    preferences.progress.settings;
   const look = getEquippedLook(preferences.progress);
   const [showHelp, setShowHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -166,11 +170,15 @@ function GameContent({
   const isDateMode = mode === 'daily' || mode === 'archive';
   const isWeekly = mode === 'weekly';
   const freePlay = mode === 'free' ? parseFreePuzzleId(puzzle.id) : undefined;
-  const showsTime = isDateMode || isWeekly || freePlay !== undefined;
+  const hellLevel = mode === 'hell' ? parseHellPuzzleId(puzzle.id) : undefined;
+  const showsTime = isDateMode || isWeekly || freePlay !== undefined || hellLevel !== undefined;
   // What was already won before this game: a replay only keeps the better time,
   // and a free board solved again after a restart counts once.
   const [weeklyAlreadyBeaten] = useState(
     () => isWeekly && preferences.progress.weeklyBestTimes[date ?? ''] !== undefined,
+  );
+  const [hellAlreadyCleared] = useState(
+    () => hellLevel !== undefined && hellLevel <= preferences.progress.hellCleared,
   );
   const [freeAlreadySolved] = useState(
     () => preferences.progress.freeLastSolvedId === puzzle.id,
@@ -272,7 +280,7 @@ function GameContent({
           ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
           : 0;
   const zone = ZONE_THEMES[zoneIndex]!;
-  const accent = { face: zone.banner, edge: zone.bannerDark };
+  const accent = hellLevel !== undefined ? HELL_ACCENT : { face: zone.banner, edge: zone.bannerDark };
   const isFinale = campaignLevel > 0 && CAMPAIGN_LEVELS[campaignLevel - 1]?.finale === true;
   const subtitleLabel =
     mode === 'archive'
@@ -283,7 +291,9 @@ function GameContent({
           ? t(language, 'weeklyChallenge')
           : freePlay
             ? t(language, 'freePlayTrip', { count: freeTripNumber })
-            : isFinale
+            : hellLevel !== undefined
+              ? t(language, 'hellTitle')
+              : isFinale
               ? `${t(language, 'finaleTitle')} · ${t(language, ZONE_NAME_KEYS[zoneIndex]!)}`
               : t(language, ZONE_NAME_KEYS[zoneIndex]!);
   const subtitle = `${puzzle.rows}×${puzzle.columns} · ${subtitleLabel}`;
@@ -293,7 +303,7 @@ function GameContent({
       ? t(language, 'weeklyWeekLabel', { week: getWeekNumber(date ?? '') })
       : freePlay
         ? t(language, 'freePlayTitle')
-        : t(language, 'levelTitle', { level: campaignLevel });
+        : t(language, 'levelTitle', { level: hellLevel ?? campaignLevel });
 
   const restartPuzzle = () => {
     setShowSettings(false);
@@ -304,7 +314,7 @@ function GameContent({
   };
 
   const confirmRestart = () => {
-    Alert.alert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
+    showAlert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
       { text: t(language, 'cancel'), style: 'cancel' },
       { text: t(language, 'reset'), style: 'destructive', onPress: restartPuzzle },
     ]);
@@ -338,7 +348,11 @@ function GameContent({
             : t(language, 'weeklyResult', { tickets: TICKETS_PER_WEEKLY })
           : freePlay
             ? freeResultMessage
-            : campaignResultMessage;
+            : hellLevel !== undefined
+              ? hellAlreadyCleared
+                ? t(language, 'hellResultRepeat')
+                : t(language, 'hellResult', { tickets: TICKETS_PER_HELL })
+              : campaignResultMessage;
 
   // The daily result as shared: the week counts this day as solved even before the save lands.
   const ticketRef = useRef<View>(null);
@@ -387,9 +401,20 @@ function GameContent({
                 navigation.replace('Game', { mode: 'free', puzzleId: newFreePuzzleId(freePlay) });
               },
             }
-          : undefined;
+          : hellLevel !== undefined && hellLevel < 9999
+            ? {
+                label: t(language, 'hellNextLevel'),
+                onPress: () => {
+                  setShowResult(false);
+                  navigation.replace('Game', {
+                    mode: 'hell',
+                    puzzleId: getHellPuzzleId(hellLevel + 1),
+                  });
+                },
+              }
+            : undefined;
 
-  const backsToMenu = mode === 'daily' || isWeekly;
+  const backsToMenu = mode === 'daily' || isWeekly || hellLevel !== undefined;
   const resultBackAction = freePlay
     ? {
         label: t(language, 'freePlayChangeSettings'),
@@ -413,8 +438,12 @@ function GameContent({
 
   const backdrop = (
     <>
-      {zoneIndex === NIGHT_ZONE ? <StatusBar style="light" /> : null}
-      <GameBackdrop height={height} width={width} zoneIndex={zoneIndex} />
+      {zoneIndex === NIGHT_ZONE || hellLevel !== undefined ? <StatusBar style="light" /> : null}
+      {hellLevel !== undefined ? (
+        <HellBackdrop height={height} width={width} />
+      ) : (
+        <GameBackdrop height={height} width={width} zoneIndex={zoneIndex} />
+      )}
     </>
   );
 
@@ -497,11 +526,12 @@ function GameContent({
                 language={language}
                 look={look}
                 onCellPress={(index) => send({ type: 'paintCell', index })}
-                onDragPath={(indices) => send({ type: 'drawPath', indices })}
+                onDragPath={(indices) => send({ type: 'drawPath', indices, reverseErases: reverseDragErases })}
                 onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
                 onTrainArrived={() => setTrainArrived(true)}
                 puzzle={puzzle}
                 selectedTool={game.state.selectedTool}
+                reverseDragErases={reverseDragErases}
                 soundEnabled={soundEnabled}
                 trainRunning={game.analysis.isSolved && !trainArrived}
                 vibrationEnabled={vibrationEnabled}
@@ -514,7 +544,7 @@ function GameContent({
               frame={accent}
               grid={game.state.grid}
               language={language}
-              onDragPath={(indices) => send({ type: 'drawPath', indices })}
+              onDragPath={(indices) => send({ type: 'drawPath', indices, reverseErases: reverseDragErases })}
               onCellPress={(index) => send({ type: 'paintCell', index })}
               onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
               onTrainArrived={() => setTrainArrived(true)}
@@ -522,6 +552,7 @@ function GameContent({
               look={look}
               trainRunning={game.analysis.isSolved && !trainArrived}
               selectedTool={game.state.selectedTool}
+              reverseDragErases={reverseDragErases}
               soundEnabled={soundEnabled}
               vibrationEnabled={vibrationEnabled}
             />

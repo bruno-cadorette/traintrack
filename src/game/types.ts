@@ -110,7 +110,12 @@ export type GameAction =
   | { type: 'selectTool'; tool: GameTool }
   | { type: 'cycleRailShape' }
   | { type: 'paintCell'; index: number }
-  | { type: 'drawPath'; indices: readonly number[] }
+  | {
+      type: 'drawPath';
+      indices: readonly number[];
+      /** Setting: a stroke that retraces laid track takes it up. */
+      reverseErases?: boolean;
+    }
   | { type: 'setCell'; index: number; cell: CellState }
   | { type: 'undo' }
   | { type: 'redo' }

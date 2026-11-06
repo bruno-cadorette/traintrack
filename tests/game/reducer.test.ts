@@ -47,6 +47,53 @@ describe('game reducer', () => {
     expect(undone.grid[5]?.kind).toBe('unknown');
   });
 
+  it('leaves laid track alone when it is retraced, unless the setting says to erase', () => {
+    const drawn = gameReducer(
+      createGameState(puzzle),
+      { type: 'drawPath', indices: [0, 1, 4, 5] },
+      puzzle,
+    );
+    const laid = drawn.grid;
+
+    const retraced = gameReducer(drawn, { type: 'drawPath', indices: [5, 4] }, puzzle);
+    expect(retraced.grid[4]).toEqual(laid[4]);
+    expect(retraced.grid[5]).toEqual(laid[5]);
+
+    let erased = gameReducer(
+      drawn,
+      { type: 'drawPath', indices: [5, 4], reverseErases: true },
+      puzzle,
+    );
+    expect(erased.grid[5]).toEqual({ kind: 'unknown' });
+    // The cell where the stroke stops keeps its other end.
+    expect(erased.grid[4]).toEqual({ kind: 'placeholder', incoming: 'north' });
+    expect(erased.grid[1]).toEqual(laid[1]);
+
+    erased = gameReducer(
+      erased,
+      { type: 'drawPath', indices: [4, 1, 0], reverseErases: true },
+      puzzle,
+    );
+    expect(erased.grid[4]).toEqual({ kind: 'unknown' });
+    expect(erased.grid[1]).toEqual({ kind: 'unknown' });
+    // Imposed rails never move.
+    expect(erased.grid[0]).toEqual(laid[0]);
+
+    const undone = gameReducer(erased, { type: 'undo' }, puzzle);
+    expect(undone.grid[1]).toEqual(laid[1]);
+    expect(undone.grid[4]).toEqual({ kind: 'placeholder', incoming: 'north' });
+  });
+
+  it('still draws when the setting is on but the stroke does not follow laid track', () => {
+    const state = gameReducer(
+      createGameState(puzzle),
+      { type: 'drawPath', indices: [0, 1, 4], reverseErases: true },
+      puzzle,
+    );
+    expect(state.grid[1]).toEqual({ kind: 'rail', connections: ['west', 'south'] });
+    expect(state.grid[4]).toEqual({ kind: 'placeholder', incoming: 'north' });
+  });
+
   it('completes a placeholder with a curve when a path enters from another side', () => {
     let state = createGameState(puzzle);
     state = gameReducer(

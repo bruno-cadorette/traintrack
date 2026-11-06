@@ -62,6 +62,8 @@ type Board3DProps = {
   language?: AppLanguage;
   vibrationEnabled?: boolean;
   soundEnabled?: boolean;
+  /** Setting: a stroke that retraces laid track takes it up. */
+  reverseDragErases?: boolean;
   frame?: { face: string; edge: string };
   trainRunning?: boolean;
   onTrainArrived?: () => void;
@@ -153,6 +155,7 @@ export function Board3D({
   language = DEFAULT_LANGUAGE,
   vibrationEnabled = true,
   soundEnabled = true,
+  reverseDragErases = false,
   frame,
   trainRunning = false,
   onTrainArrived = () => undefined,
@@ -169,8 +172,10 @@ export function Board3D({
   latest.current = { puzzle, grid, selectedTool, onCellPress, onFixedRailPress, onDragPath, soundEnabled, vibrationEnabled, onTrainArrived };
 
   const displayGrid = useMemo(
-    () => (dragPath && selectedTool === 'rail' ? drawPathGrid(puzzle, grid, dragPath) : grid),
-    [dragPath, grid, puzzle, selectedTool],
+    () => (dragPath && selectedTool === 'rail'
+        ? drawPathGrid(puzzle, grid, dragPath, reverseDragErases)
+        : grid),
+    [dragPath, grid, puzzle, reverseDragErases, selectedTool],
   );
 
   // ---------- Scene setup ----------

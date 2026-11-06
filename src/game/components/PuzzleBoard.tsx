@@ -47,6 +47,8 @@ type PuzzleBoardProps = {
   language?: AppLanguage;
   vibrationEnabled?: boolean;
   soundEnabled?: boolean;
+  /** Setting: a stroke that retraces laid track takes it up. */
+  reverseDragErases?: boolean;
   /** Colours of the chunky frame around the board (defaults to the meadow red). */
   frame?: { face: string; edge: string };
   /** Runs the train along the finished track, then calls `onTrainArrived`. */
@@ -158,6 +160,7 @@ export function PuzzleBoard({
   language = DEFAULT_LANGUAGE,
   vibrationEnabled = true,
   soundEnabled = true,
+  reverseDragErases = false,
   frame,
   trainRunning = false,
   onTrainArrived = () => undefined,
@@ -207,6 +210,7 @@ export function PuzzleBoard({
     onFixedRailPress,
     onDragPath,
     selectedTool,
+    reverseDragErases,
   });
   interactionRef.current = {
     puzzle,
@@ -219,6 +223,7 @@ export function PuzzleBoard({
     onFixedRailPress,
     onDragPath,
     selectedTool,
+    reverseDragErases,
   };
 
   const updateDragPath = (nextPath: number[]) => {
@@ -260,7 +265,12 @@ export function PuzzleBoard({
       if (existingPosition < 0) {
         const { grid: currentGrid, puzzle: currentPuzzle } =
           interactionRef.current;
-        const previewGrid = drawPathGrid(currentPuzzle, currentGrid, nextPath);
+        const previewGrid = drawPathGrid(
+          currentPuzzle,
+          currentGrid,
+          nextPath,
+          interactionRef.current.reverseDragErases,
+        );
         const newlyPlacedIndices = path.length === 1 ? [path[0], index] : [index];
         const placedRail = newlyPlacedIndices.some(
           (placedIndex) =>
@@ -642,9 +652,9 @@ export function PuzzleBoard({
   const displayGrid = useMemo(
     () =>
       dragPath && dragToolRef.current === 'rail'
-        ? drawPathGrid(puzzle, grid, dragPath)
+        ? drawPathGrid(puzzle, grid, dragPath, reverseDragErases)
         : grid,
-    [dragPath, grid, puzzle],
+    [dragPath, grid, puzzle, reverseDragErases],
   );
   const invalidCells = useMemo(
     () =>

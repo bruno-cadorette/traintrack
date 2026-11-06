@@ -4,6 +4,7 @@ import { CAMPAIGN_LEVELS } from './campaignLevels';
 import { getGeneratedDailyPuzzleById } from './daily';
 import { getGeneratedWeeklyPuzzleById } from './weekly';
 import { getGeneratedFreePuzzleById } from './freePlay';
+import { getGeneratedHellPuzzleById } from './hell';
 import { generateRandomPuzzle } from './generator';
 
 // Fixed seeds keep generated campaign boards stable across launches. Boards are
@@ -46,7 +47,8 @@ export function getPuzzleById(id: string): PuzzleDefinition | undefined {
     getCampaignPuzzle(id) ??
     getGeneratedDailyPuzzleById(id) ??
     getGeneratedWeeklyPuzzleById(id) ??
-    getGeneratedFreePuzzleById(id)
+    getGeneratedFreePuzzleById(id) ??
+    getGeneratedHellPuzzleById(id)
   );
 }
 
