@@ -88,6 +88,7 @@ type ProgressContextValue = {
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   setBoard3d: (enabled: boolean) => Promise<boolean>;
+  setReverseDragErases: (enabled: boolean) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
   /** Records that a special ground's rules were shown, so they are shown only once. */
   markTerrainSeen: (terrain: Terrain) => Promise<boolean>;
@@ -456,6 +457,20 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const setReverseDragErases = useCallback(
+    async (enabled: boolean) => {
+      const current = progressRef.current;
+      if (current.settings.reverseDragErases === enabled) {
+        return true;
+      }
+      return await commit({
+        ...current,
+        settings: { ...current.settings, reverseDragErases: enabled },
+      });
+    },
+    [commit],
+  );
+
   const setSoundEnabled = useCallback(
     async (enabled: boolean) => {
       const current = progressRef.current;
@@ -534,6 +549,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setVibrationEnabled,
       setSoundEnabled,
       setBoard3d,
+      setReverseDragErases,
       markTutorialSeen,
       markTerrainSeen,
       setReminder,
@@ -566,6 +582,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setLanguage,
       setSoundEnabled,
       setBoard3d,
+      setReverseDragErases,
       setVibrationEnabled,
       storageError,
     ],

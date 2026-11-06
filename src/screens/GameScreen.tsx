@@ -148,7 +148,8 @@ function GameContent({
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
   const preferences = useProgress();
-  const { language, soundEnabled, vibrationEnabled } = preferences.progress.settings;
+  const { language, reverseDragErases, soundEnabled, vibrationEnabled } =
+    preferences.progress.settings;
   const look = getEquippedLook(preferences.progress);
   const [showHelp, setShowHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -498,11 +499,12 @@ function GameContent({
                 language={language}
                 look={look}
                 onCellPress={(index) => send({ type: 'paintCell', index })}
-                onDragPath={(indices) => send({ type: 'drawPath', indices })}
+                onDragPath={(indices) => send({ type: 'drawPath', indices, reverseErases: reverseDragErases })}
                 onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
                 onTrainArrived={() => setTrainArrived(true)}
                 puzzle={puzzle}
                 selectedTool={game.state.selectedTool}
+                reverseDragErases={reverseDragErases}
                 soundEnabled={soundEnabled}
                 trainRunning={game.analysis.isSolved && !trainArrived}
                 vibrationEnabled={vibrationEnabled}
@@ -515,7 +517,7 @@ function GameContent({
               frame={accent}
               grid={game.state.grid}
               language={language}
-              onDragPath={(indices) => send({ type: 'drawPath', indices })}
+              onDragPath={(indices) => send({ type: 'drawPath', indices, reverseErases: reverseDragErases })}
               onCellPress={(index) => send({ type: 'paintCell', index })}
               onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
               onTrainArrived={() => setTrainArrived(true)}
@@ -523,6 +525,7 @@ function GameContent({
               look={look}
               trainRunning={game.analysis.isSolved && !trainArrived}
               selectedTool={game.state.selectedTool}
+              reverseDragErases={reverseDragErases}
               soundEnabled={soundEnabled}
               vibrationEnabled={vibrationEnabled}
             />

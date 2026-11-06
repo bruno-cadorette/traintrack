@@ -223,6 +223,18 @@ export function SettingsDialog({
             />
 
             <SettingSwitch
+              description={t(language, 'reverseDragErasesDescription')}
+              enabled={progress.progress.settings.reverseDragErases}
+              label={t(language, 'reverseDragErases')}
+              language={language}
+              onToggle={() =>
+                void progress.setReverseDragErases(
+                  !progress.progress.settings.reverseDragErases,
+                )
+              }
+            />
+
+            <SettingSwitch
               description={t(language, 'vibrationDescription')}
               enabled={vibrationEnabled}
               label={t(language, 'vibration')}

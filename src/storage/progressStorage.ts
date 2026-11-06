@@ -88,6 +88,8 @@ export type AppSettings = {
   themeMode: ThemeMode;
   /** Trial: play on the 3D island instead of the flat board. */
   board3d: boolean;
+  /** Dragging back over laid track takes it up instead of leaving it. */
+  reverseDragErases: boolean;
 };
 
 export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
@@ -98,6 +100,7 @@ export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = {
   reminderHour: 18,
   themeMode: 'system',
   board3d: false,
+  reverseDragErases: false,
 };
 
 export type StorageLike = Pick<
@@ -347,6 +350,7 @@ function parseAppSettings(value: unknown): {
         ? value.themeMode
         : DEFAULT_APP_SETTINGS.themeMode,
       board3d: value.board3d === true,
+      reverseDragErases: value.reverseDragErases === true,
     },
     recovered:
       !hasValidLanguage ||

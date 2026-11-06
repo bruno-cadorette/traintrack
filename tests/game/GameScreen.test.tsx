@@ -53,6 +53,7 @@ function createProgressContext() {
     setVibrationEnabled,
     setSoundEnabled,
     setBoard3d: jest.fn(async () => true),
+    setReverseDragErases: jest.fn(async () => true),
     markTutorialSeen: jest.fn(async () => true),
     markTerrainSeen: jest.fn(async () => true),
     saveWeeklyDraft: jest.fn(async () => true),
