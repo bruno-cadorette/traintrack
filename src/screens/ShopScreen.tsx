@@ -1,7 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +15,7 @@ import { AppLanguage, t, TranslationKey } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { CartoonTrain } from '../components/CartoonTrain';
+import { showAlert } from '../components/AppAlert';
 import { BackButton, ChunkyFrame } from '../components/GameMenu';
 import { TicketIcon } from '../components/Stars';
 import {
@@ -228,7 +228,7 @@ export function ShopScreen({ navigation }: Props) {
       return;
     }
     const name = t(language, item.nameKey);
-    Alert.alert(
+    showAlert(
       t(language, 'shopConfirmTitle', { name }),
       t(language, 'shopConfirmMessage', { price: item.price, rest: balance - item.price }),
       [

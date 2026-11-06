@@ -1,7 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -34,6 +33,7 @@ import {
 } from '../components/CampaignMap';
 import { StarIcon } from '../components/Stars';
 import { getUnlockedZones, ZONE_UNLOCK_THRESHOLD } from '../game/campaignProgress';
+import { showAlert } from '../components/AppAlert';
 import { BackButton, MenuIcon } from '../components/GameMenu';
 import { useReduceMotion } from '../components/menuMotion';
 import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
@@ -341,7 +341,7 @@ export function CampaignScreen({ navigation }: Props) {
                   onPress={() => {
                     if (state === 'locked') {
                       const zoneIndex = Math.floor(index / CAMPAIGN_LEVELS_PER_ZONE);
-                      Alert.alert(t(language, 'zoneLockedTitle'), lockedMessage(zoneIndex));
+                      showAlert(t(language, 'zoneLockedTitle'), lockedMessage(zoneIndex));
                       return;
                     }
                     navigation.navigate('Game', {

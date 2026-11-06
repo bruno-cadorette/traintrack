@@ -1,7 +1,7 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -10,6 +10,7 @@ import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { DailyShare, shareDailyResult } from '../app/shareDaily';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
+import { showAlert } from '../components/AppAlert';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
 import { useDialogStyles } from '../components/dialogStyles';
 import { dailySceneryIndex, GameBackdrop } from '../components/GameBackdrop';
@@ -304,7 +305,7 @@ function GameContent({
   };
 
   const confirmRestart = () => {
-    Alert.alert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
+    showAlert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
       { text: t(language, 'cancel'), style: 'cancel' },
       { text: t(language, 'reset'), style: 'destructive', onPress: restartPuzzle },
     ]);
