@@ -100,6 +100,8 @@ type ProgressContextValue = {
   setTicketDay: (date: string, startTickets: number) => Promise<boolean>;
   /** Saves the leaderboard id the first time; later calls keep the first one. */
   setPlayerId: (playerId: string) => Promise<boolean>;
+  /** Replaces the whole progress with an imported save. */
+  replaceProgress: (next: ProgressDocument) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
   /** Records that a special ground's rules were shown, so they are shown only once. */
   markTerrainSeen: (terrain: Terrain) => Promise<boolean>;
@@ -511,6 +513,15 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [commit],
   );
 
+  const replaceProgress = useCallback(
+    async (next: ProgressDocument) => {
+      const current = progressRef.current;
+      // A save from before the leaderboard keeps this device's player id.
+      return await commit({ ...next, playerId: next.playerId ?? current.playerId });
+    },
+    [commit],
+  );
+
   const setPlayerId = useCallback(
     async (playerId: string) => {
       const current = progressRef.current;
@@ -622,6 +633,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setPlayerName,
       setTicketDay,
       setPlayerId,
+      replaceProgress,
       markTutorialSeen,
       markTerrainSeen,
       setReminder,
@@ -660,6 +672,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setPlayerName,
       setTicketDay,
       setPlayerId,
+      replaceProgress,
       setVibrationEnabled,
       storageError,
     ],

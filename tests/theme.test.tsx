@@ -32,6 +32,7 @@ function mockThemeMode(themeMode: 'system' | 'light' | 'dark') {
     setPlayerName: jest.fn(async () => true),
     setTicketDay: jest.fn(async () => true),
     setPlayerId: jest.fn(async () => true),
+    replaceProgress: jest.fn(async () => true),
     setVibrationEnabled: jest.fn(async () => true),
     setReminder: jest.fn(async () => true),
   } as unknown as ReturnType<typeof useProgress>);

@@ -57,6 +57,7 @@ function createProgressContext() {
     setPlayerName: jest.fn(async () => true),
     setTicketDay: jest.fn(async () => true),
     setPlayerId: jest.fn(async () => true),
+    replaceProgress: jest.fn(async () => true),
     markTutorialSeen: jest.fn(async () => true),
     markTerrainSeen: jest.fn(async () => true),
     saveWeeklyDraft: jest.fn(async () => true),

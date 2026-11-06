@@ -18,6 +18,7 @@ import { playSound } from '../game/sounds';
 import { useProgress } from '../state/ProgressProvider';
 import { PLAYER_NAME_MAX_LENGTH, REMINDER_HOURS } from '../storage/progressStorage';
 import { useDialogStyles } from './dialogStyles';
+import { SaveTransfer } from './SaveTransfer';
 import { ChunkyCard, ChunkyFrame, GameButton, Medallion, MenuIcon } from './GameMenu';
 
 const THEME_LABEL_KEYS: Record<ThemeMode, TranslationKey> = {
@@ -299,6 +300,11 @@ export function SettingsDialog({
                 ) : null}
               </View>
             ) : null}
+
+            <View style={dialogStyles.section}>
+              <Text style={styles.label}>{t(language, 'saveTitle')}</Text>
+              <SaveTransfer language={language} />
+            </View>
 
             {onReplayTutorial ? (
               <GameButton
