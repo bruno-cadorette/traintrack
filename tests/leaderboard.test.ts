@@ -48,7 +48,17 @@ describe('leaderboard stats', () => {
   });
 });
 
-describe('leaderboard api', () => {
+describe('leaderboard api (PocketBase records)', () => {
+  const submission = {
+    playerId: 'abc123abc123abc123abc123',
+    name: 'Bruno',
+    day: '2026-11-06',
+    stars: 12,
+    levels: 5,
+    tickets: 300,
+    dayTickets: 40,
+  };
+
   it('stays off until a server URL is set', async () => {
     expect(isLeaderboardConfigured('')).toBe(false);
     expect(isLeaderboardConfigured(BASE)).toBe(true);
@@ -57,38 +67,59 @@ describe('leaderboard api', () => {
     });
   });
 
-  it('puts the player record under its id', async () => {
-    const fetchImpl = jest.fn(async () => jsonResponse({ ok: true }));
-    const submission = {
-      playerId: 'abc123abc123abc123abc123',
-      name: 'Bruno',
-      day: '2026-11-06',
-      stars: 12,
-      levels: 5,
-      tickets: 300,
-      dayTickets: 40,
-    };
-    await submitScore(submission, { baseUrl: BASE, fetchImpl });
+  it('updates the player record under its fixed id', async () => {
+    const fetchImpl = jest.fn(async (..._args: unknown[]) => jsonResponse({}));
+    await submitScore(submission, { baseUrl: BASE, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl).toHaveBeenCalledWith(
-      'https://scores.example.test/scores/abc123abc123abc123abc123',
-      expect.objectContaining({ method: 'PUT', body: JSON.stringify(submission) }),
+      'https://scores.example.test/api/collections/scores/records/abc123abc123abc',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify(submission) }),
     );
   });
 
-  it('asks for the daily board with the day and keeps only well-formed rows, best first', async () => {
-    const fetchImpl = jest.fn(async () =>
+  it('creates the record with that id the first time', async () => {
+    const fetchImpl = jest
+      .fn(async (..._args: unknown[]) => jsonResponse({}))
+      .mockResolvedValueOnce(jsonResponse({}, 404));
+    await submitScore(submission, { baseUrl: BASE, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(fetchImpl).toHaveBeenLastCalledWith(
+      'https://scores.example.test/api/collections/scores/records',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ id: 'abc123abc123abc', ...submission }),
+      }),
+    );
+  });
+
+  it('does not create a record when the update fails for another reason', async () => {
+    const fetchImpl = jest.fn(async (..._args: unknown[]) => jsonResponse({}, 403));
+    await expect(
+      submitScore(submission, { baseUrl: BASE, fetchImpl: fetchImpl as unknown as typeof fetch }),
+    ).rejects.toMatchObject({ code: 'server', status: 403 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('sorts on the board field, filters the daily board and keeps well-formed rows', async () => {
+    const fetchImpl = jest.fn(async (..._args: unknown[]) =>
       jsonResponse({
-        entries: [
-          { playerId: 'p2', name: 'Lou', value: 10 },
-          { playerId: 'p1', name: 'Ana', value: 25 },
-          { playerId: 'bad', name: 4, value: 'x' },
+        page: 1,
+        perPage: 50,
+        items: [
+          { id: 'x2', playerId: 'p2', name: 'Lou', dayTickets: 10 },
+          { id: 'x1', playerId: 'p1', name: 'Ana', dayTickets: 25 },
+          { id: 'x3', playerId: 'bad', name: 4, dayTickets: 'x' },
         ],
       }),
     );
-    const entries = await fetchLeaderboard('day', '2026-11-06', { baseUrl: BASE, fetchImpl });
-    expect((fetchImpl.mock.calls[0] as unknown as [string])[0]).toBe(
-      'https://scores.example.test/leaderboard?board=day&limit=50&day=2026-11-06',
-    );
+    const entries = await fetchLeaderboard('day', '2026-11-06', {
+      baseUrl: BASE,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const url = new URL(fetchImpl.mock.calls[0]![0] as string);
+    expect(url.pathname).toBe('/api/collections/scores/records');
+    expect(url.searchParams.get('sort')).toBe('-dayTickets');
+    expect(url.searchParams.get('filter')).toBe("day='2026-11-06'");
+    expect(url.searchParams.get('perPage')).toBe('50');
     expect(entries).toEqual([
       { playerId: 'p1', name: 'Ana', value: 25 },
       { playerId: 'p2', name: 'Lou', value: 10 },

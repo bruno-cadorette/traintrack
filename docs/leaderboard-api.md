@@ -1,25 +1,49 @@
-# Leaderboard server API
+# Leaderboard server (PocketBase)
 
-The game talks to a small key-value server: one record per player, replaced
-whenever the player's totals or name change. Set its base URL in
-`src/leaderboard/config.ts` (`LEADERBOARD_URL`); while it is empty the game
-sends nothing and the leaderboard screen says it is not set up yet.
+The online leaderboard is a PocketBase server used as a plain key-value store
+through its default records API: no server code, one record per player,
+replaced whenever the player's totals or name change. Put the server's base
+URL in `src/leaderboard/config.ts` (`LEADERBOARD_URL`, for example
+`https://traintrack.pockethost.io`, no trailing slash). While it is empty the
+game sends nothing and the leaderboard screen says it is not set up yet.
 
-Every response must allow cross-origin calls, since the web build runs on
-another origin (the Claude artifact, for one):
+## Collection to create: `scores` (type Base)
 
-```
-Access-Control-Allow-Origin: *
-Access-Control-Allow-Methods: GET, PUT, OPTIONS
-Access-Control-Allow-Headers: Content-Type
-```
+| Field        | Type   | Meaning                                                     |
+| ------------ | ------ | ----------------------------------------------------------- |
+| `id`         | system | first 15 characters of `playerId`, set by the game          |
+| `playerId`   | Text   | the player's random id, 24 lowercase letters and digits     |
+| `name`       | Text   | 1 to 16 characters, chosen in the game's settings           |
+| `day`        | Text   | the player's local date `dayTickets` belongs to (`2026-11-06`) |
+| `stars`      | Number | campaign stars won in total                                 |
+| `levels`     | Number | levels beaten in total: campaign levels plus Inferno levels |
+| `tickets`    | Number | tickets earned in total (shopping does not lower it)        |
+| `dayTickets` | Number | tickets earned on `day`                                     |
 
-and `OPTIONS` requests must answer `204` with those headers.
+Keep the `id` field's default pattern (`^[a-z0-9]+$`, 15 characters): the game
+creates each record with its own id so it can update it later without
+looking it up.
 
-## Save a player — `PUT /scores/{playerId}`
+API rules, since players are not signed in:
 
-`playerId` is 16 to 32 lowercase letters and digits, made by the game once
-and kept for good. Body (JSON):
+| Rule   | Value                            |
+| ------ | -------------------------------- |
+| List   | empty (anyone)                   |
+| View   | empty (anyone)                   |
+| Create | empty (anyone)                   |
+| Update | empty (anyone)                   |
+| Delete | locked (superusers only), to tidy up |
+
+PocketBase allows calls from any origin by default, which the web build
+(the Claude artifact) needs; keep it that way.
+
+## What the game sends
+
+Save, with `{id}` = the first 15 characters of `playerId`:
+
+1. `PATCH /api/collections/scores/records/{id}` with the record as JSON.
+2. If that answers `404` (first time), `POST /api/collections/scores/records`
+   with the same JSON plus `"id": "{id}"`.
 
 ```json
 {
@@ -33,45 +57,23 @@ and kept for good. Body (JSON):
 }
 ```
 
-| Field        | Meaning                                                          |
-| ------------ | ---------------------------------------------------------------- |
-| `name`       | 1 to 16 characters, chosen in the game's settings                |
-| `day`        | the player's local date that `dayTickets` belongs to             |
-| `stars`      | campaign stars won in total                                      |
-| `levels`     | levels beaten in total: campaign levels plus Inferno levels      |
-| `tickets`    | tickets earned in total (shopping does not lower it)             |
-| `dayTickets` | tickets earned on `day`                                          |
+The game sends a record only while the player has a name, and at most once
+every couple of seconds.
 
-Store the body under the key `playerId`, replacing what was there. Answer
-`200` or `204`. The game sends a record only while the player has a name.
+Read a board:
 
-## Read a board — `GET /leaderboard?board=…&limit=50[&day=YYYY-MM-DD]`
-
-`board` is one of:
-
-| `board`   | Ranks by     | Players included                      |
-| --------- | ------------ | ------------------------------------- |
-| `stars`   | `stars`      | everyone                              |
-| `levels`  | `levels`     | everyone                              |
-| `tickets` | `tickets`    | everyone                              |
-| `day`     | `dayTickets` | only records whose `day` equals `day` |
-
-Answer `200` with the best `limit` players, best first:
-
-```json
-{
-  "entries": [
-    { "playerId": "k3f9a2x0q8m1z7c4v6b2n5t9", "name": "Bruno", "value": 42 }
-  ]
-}
+```
+GET /api/collections/scores/records?sort=-{field}&perPage=50&skipTotal=1&fields=playerId,name,{field}
 ```
 
-`value` is the ranked field for that board. The game drops malformed rows and
-re-sorts what it gets, so ordering mistakes on the server are harmless.
+with `{field}` = `stars`, `levels`, `tickets`, or `dayTickets` for today's
+board, which also adds `&filter=day='2026-11-06'`. The game reads `items`
+from the usual PocketBase list response, drops malformed rows and re-sorts
+what it gets.
 
 ## Notes
 
-- There is no authentication: anyone can write any record. Fine for playing
-  among friends; do not use it for anything that matters.
+- No authentication: anyone can write any record. Fine for playing among
+  friends; do not use it for anything that matters.
 - Names come from players: the game shows them as plain text, and so should
   anything else that displays them.
