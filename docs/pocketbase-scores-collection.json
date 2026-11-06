@@ -1,0 +1,96 @@
+[
+  {
+    "name": "scores",
+    "type": "base",
+    "system": false,
+    "listRule": "",
+    "viewRule": "",
+    "createRule": "",
+    "updateRule": "",
+    "deleteRule": null,
+    "fields": [
+      {
+        "name": "id",
+        "type": "text",
+        "system": true,
+        "primaryKey": true,
+        "required": true,
+        "presentable": false,
+        "hidden": false,
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "pattern": "^[a-z0-9]+$",
+        "min": 15,
+        "max": 15
+      },
+      {
+        "name": "name",
+        "type": "text",
+        "system": false,
+        "required": true,
+        "presentable": true,
+        "hidden": false,
+        "autogeneratePattern": "",
+        "pattern": "",
+        "min": 1,
+        "max": 16
+      },
+      {
+        "name": "day",
+        "type": "text",
+        "system": false,
+        "required": false,
+        "presentable": false,
+        "hidden": false,
+        "autogeneratePattern": "",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "min": 0,
+        "max": 10
+      },
+      {
+        "name": "stars",
+        "type": "number",
+        "system": false,
+        "required": false,
+        "presentable": false,
+        "hidden": false,
+        "onlyInt": true,
+        "min": 0,
+        "max": null
+      },
+      {
+        "name": "levels",
+        "type": "number",
+        "system": false,
+        "required": false,
+        "presentable": false,
+        "hidden": false,
+        "onlyInt": true,
+        "min": 0,
+        "max": null
+      },
+      {
+        "name": "tickets",
+        "type": "number",
+        "system": false,
+        "required": false,
+        "presentable": false,
+        "hidden": false,
+        "onlyInt": true,
+        "min": 0,
+        "max": null
+      },
+      {
+        "name": "dayTickets",
+        "type": "number",
+        "system": false,
+        "required": false,
+        "presentable": false,
+        "hidden": false,
+        "onlyInt": true,
+        "min": 0,
+        "max": null
+      }
+    ],
+    "indexes": []
+  }
+]

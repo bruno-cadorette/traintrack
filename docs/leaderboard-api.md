@@ -9,6 +9,19 @@ string to turn the online leaderboard off.
 
 ## Collection to create: `scores` (type Base)
 
+Quickest way: in the PocketBase dashboard (`/_/`), open Settings → Import
+collections, paste the contents of `docs/pocketbase-scores-collection.json`
+(PocketBase 0.23 or later), review and confirm. Leave "Delete missing
+collections" unchecked so nothing else on the server is touched. It creates
+the collection below with the API rules below.
+
+To check the server is ready, this must answer `200` with an `items` list
+(empty at first), not `404 Missing collection context`:
+
+```
+curl "https://leaderboard.miclamb.com/api/collections/scores/records?perPage=1"
+```
+
 | Field        | Type   | Meaning                                                     |
 | ------------ | ------ | ----------------------------------------------------------- |
 | `id`         | system | set by the game: the first 15 characters of its player id   |
