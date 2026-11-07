@@ -42,10 +42,10 @@ import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { TerrainIntroDialog } from '../game/components/TerrainIntro';
 import { getLocalDateKey } from '../game/daily';
 import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
-import { puzzleTerrains } from '../game/rules';
+import { indexForPosition, puzzleTerrains } from '../game/rules';
 import { playSound } from '../game/sounds';
 import { getCampaignTargetMs } from '../game/stars';
-import { GameAction, PuzzleDefinition } from '../game/types';
+import { emptyCell, GameAction, PuzzleDefinition, uncertainCell } from '../game/types';
 import { useGame } from '../game/useGame';
 import { TICKETS_PER_FREE, TICKETS_PER_WEEKLY } from '../game/wallet';
 import { getWeekMonday, getWeekNumber } from '../game/weekly';
@@ -526,6 +526,7 @@ function GameContent({
                 language={language}
                 look={look}
                 onCellPress={(index) => send({ type: 'paintCell', index })}
+                onCluePress={(axis, index) => send({ type: 'fillLine', axis, index })}
                 onDragPath={(indices) => send({ type: 'drawPath', indices, reverseErases: reverseDragErases })}
                 onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
                 onTrainArrived={() => setTrainArrived(true)}
@@ -546,6 +547,7 @@ function GameContent({
               language={language}
               onDragPath={(indices) => send({ type: 'drawPath', indices, reverseErases: reverseDragErases })}
               onCellPress={(index) => send({ type: 'paintCell', index })}
+              onCluePress={(axis, index) => send({ type: 'fillLine', axis, index })}
               onFixedRailPress={() => send({ type: 'selectTool', tool: 'rail' })}
               onTrainArrived={() => setTrainArrived(true)}
               puzzle={puzzle}
@@ -567,7 +569,20 @@ function GameContent({
             onHint={() => {
               playSound('hint', soundEnabled);
               game.markHintUsed();
-              setActiveHint(getMostObviousHint(puzzle, game.state.grid, language));
+              const hint = getMostObviousHint(puzzle, game.state.grid, language);
+              setActiveHint(hint);
+              // The hinted cell is marked so the hint stays on the board: "undecided"
+              // where a rail is sure to go, an X where the cell must stay empty.
+              if (hint.position && hint.cell) {
+                const index = indexForPosition(puzzle, hint.position);
+                if (game.state.grid[index]?.kind === 'unknown') {
+                  send({
+                    type: 'setCell',
+                    index,
+                    cell: hint.cell === 'rail' ? uncertainCell() : emptyCell(),
+                  });
+                }
+              }
             }}
             railShape={game.state.railShape}
             selectedTool={game.state.selectedTool}

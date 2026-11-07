@@ -188,4 +188,32 @@ describe('game reducer', () => {
       expect(state.selectedTool).toBe('rail');
     }
   });
+
+  it('marks empty the untouched cells of a line whose clue is met', () => {
+    const initial = createGameState(puzzle);
+    // Column 1 holds the imposed rail, which already meets its clue of 1.
+    const filled = gameReducer(initial, { type: 'fillLine', axis: 'column', index: 0 }, puzzle);
+
+    expect(filled.grid[3]?.kind).toBe('empty');
+    expect(filled.grid[6]?.kind).toBe('empty');
+    expect(filled.past).toHaveLength(1);
+    expect(gameReducer(filled, { type: 'undo' }, puzzle).grid[3]?.kind).toBe('unknown');
+  });
+
+  it('counts undecided marks when filling a line, and leaves them in place', () => {
+    let state = createGameState(puzzle);
+    state = gameReducer(state, { type: 'setCell', index: 1, cell: { kind: 'uncertain' } }, puzzle);
+    state = gameReducer(state, { type: 'fillLine', axis: 'column', index: 1 }, puzzle);
+
+    expect(state.grid[1]?.kind).toBe('uncertain');
+    expect(state.grid[4]?.kind).toBe('empty');
+    expect(state.grid[7]?.kind).toBe('empty');
+  });
+
+  it('leaves a line alone while its clue is not met', () => {
+    const initial = createGameState(puzzle);
+
+    expect(gameReducer(initial, { type: 'fillLine', axis: 'row', index: 0 }, puzzle)).toBe(initial);
+    expect(gameReducer(initial, { type: 'fillLine', axis: 'column', index: 1 }, puzzle)).toBe(initial);
+  });
 });

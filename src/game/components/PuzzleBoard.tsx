@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -44,6 +45,8 @@ type PuzzleBoardProps = {
   onCellPress: (index: number) => void;
   onFixedRailPress: () => void;
   onDragPath: (indices: number[]) => void;
+  /** A met clue was tapped: its line's untouched cells can be marked empty. */
+  onCluePress?: (axis: 'row' | 'column', index: number) => void;
   language?: AppLanguage;
   vibrationEnabled?: boolean;
   soundEnabled?: boolean;
@@ -157,6 +160,7 @@ export function PuzzleBoard({
   onCellPress,
   onFixedRailPress,
   onDragPath,
+  onCluePress,
   language = DEFAULT_LANGUAGE,
   vibrationEnabled = true,
   soundEnabled = true,
@@ -722,9 +726,21 @@ export function PuzzleBoard({
               </View>
               <View style={[styles.columnClues, { width: boardWidth }]}>
                 {puzzle.columnClues.map((clue, index) => (
-                  <View
+                  <Pressable
                     key={`column-clue-${index}`}
+                    accessibilityHint={
+                      analysis.columnCounts[index]?.status === 'match'
+                        ? t(language, 'clueFillHint')
+                        : undefined
+                    }
+                    disabled={
+                      trainRunning ||
+                      !onCluePress ||
+                      analysis.columnCounts[index]?.status !== 'match'
+                    }
+                    onPress={() => onCluePress?.('column', index)}
                     style={[styles.columnClueCell, { height: clueSize, width: cellSize }]}
+                    testID={`column-clue-${index}`}
                   >
                     <Text
                       accessibilityLabel={t(language, 'columnClueAccessibility', {
@@ -741,7 +757,7 @@ export function PuzzleBoard({
                     >
                       {clue}
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
               </View>
             </View>
@@ -759,7 +775,21 @@ export function PuzzleBoard({
             >
               {puzzle.rowClues.map((clue, row) => (
                 <View key={`row-${row}`} style={styles.boardRow}>
-                  <View style={[styles.rowClueCell, { height: cellSize, width: clueSize }]}>
+                  <Pressable
+                    accessibilityHint={
+                      analysis.rowCounts[row]?.status === 'match'
+                        ? t(language, 'clueFillHint')
+                        : undefined
+                    }
+                    disabled={
+                      trainRunning ||
+                      !onCluePress ||
+                      analysis.rowCounts[row]?.status !== 'match'
+                    }
+                    onPress={() => onCluePress?.('row', row)}
+                    style={[styles.rowClueCell, { height: cellSize, width: clueSize }]}
+                    testID={`row-clue-${row}`}
+                  >
                     <Text
                       accessibilityLabel={t(language, 'rowClueAccessibility', {
                         row: row + 1,
@@ -775,7 +805,7 @@ export function PuzzleBoard({
                     >
                       {clue}
                     </Text>
-                  </View>
+                  </Pressable>
                   <View style={styles.cellsRow}>
                     {Array.from({ length: puzzle.columns }, (_, column) => {
                       const index = row * puzzle.columns + column;

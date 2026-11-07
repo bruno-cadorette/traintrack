@@ -208,3 +208,33 @@ describe('PuzzleBoard drag drawing', () => {
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('PuzzleBoard clues', () => {
+  it('lets a met clue be tapped to fill its line, and not the others', () => {
+    const grid = createInitialGrid(puzzle);
+    const onCluePress = jest.fn();
+    const { getByTestId } = render(
+      <PuzzleBoard
+        analysis={analyzeGrid(puzzle, grid)}
+        grid={grid}
+        onCellPress={jest.fn()}
+        onCluePress={onCluePress}
+        onDragPath={jest.fn()}
+        onFixedRailPress={jest.fn()}
+        puzzle={puzzle}
+        selectedTool="rail"
+      />,
+    );
+
+    fireEvent.press(getByTestId('row-clue-0'));
+    fireEvent.press(getByTestId('column-clue-1'));
+    expect(onCluePress).not.toHaveBeenCalled();
+
+    fireEvent.press(getByTestId('column-clue-0'));
+    fireEvent.press(getByTestId('row-clue-1'));
+    expect(onCluePress.mock.calls).toEqual([
+      ['column', 0],
+      ['row', 1],
+    ]);
+  });
+});
