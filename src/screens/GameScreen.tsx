@@ -45,7 +45,7 @@ import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress'
 import { indexForPosition, puzzleTerrains } from '../game/rules';
 import { playSound } from '../game/sounds';
 import { getCampaignTargetMs } from '../game/stars';
-import { GameAction, PuzzleDefinition, uncertainCell } from '../game/types';
+import { emptyCell, GameAction, PuzzleDefinition, uncertainCell } from '../game/types';
 import { useGame } from '../game/useGame';
 import { TICKETS_PER_FREE, TICKETS_PER_WEEKLY } from '../game/wallet';
 import { getWeekMonday, getWeekNumber } from '../game/weekly';
@@ -571,11 +571,16 @@ function GameContent({
               game.markHintUsed();
               const hint = getMostObviousHint(puzzle, game.state.grid, language);
               setActiveHint(hint);
-              // A cell sure to hold track gets an "undecided" mark, so the hint stays on the board.
-              if (hint.position && hint.cell === 'rail') {
+              // The hinted cell is marked so the hint stays on the board: "undecided"
+              // where a rail is sure to go, an X where the cell must stay empty.
+              if (hint.position && hint.cell) {
                 const index = indexForPosition(puzzle, hint.position);
                 if (game.state.grid[index]?.kind === 'unknown') {
-                  send({ type: 'setCell', index, cell: uncertainCell() });
+                  send({
+                    type: 'setCell',
+                    index,
+                    cell: hint.cell === 'rail' ? uncertainCell() : emptyCell(),
+                  });
                 }
               }
             }}

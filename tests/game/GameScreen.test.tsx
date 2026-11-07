@@ -459,3 +459,38 @@ it('offers one more free play board with the same settings', () => {
   fireEvent.press(again.getByRole('button', { name: 'Changer les réglages' }));
   expect(navigation.navigate).toHaveBeenCalledWith('FreePlay');
 });
+
+it('marque d’un X la case que l’indice veut laisser vide', () => {
+  const state = createGameState(puzzle);
+  state.grid[1] = { kind: 'uncertain' };
+  state.grid[2] = { kind: 'uncertain' };
+  const dispatch = jest.fn();
+  mockedUseGame.mockReturnValue({
+    state,
+    analysis: analyzeGrid(puzzle, state.grid),
+    dispatch,
+    startedAtMs: Date.now(),
+    completionDurationMs: null,
+    hintUsed: false,
+    markHintUsed: jest.fn(),
+    campaignResult: null,
+    isReady: true,
+    canUndo: false,
+    canRedo: false,
+    hasStorageError: null,
+  });
+
+  const screen = render(
+    <GameScreen
+      navigation={navigation as never}
+      route={route as never}
+    />,
+  );
+
+  fireEvent.press(screen.getByRole('button', { name: 'Indice' }));
+
+  expect(screen.getByText('Cette case doit rester vide')).toBeTruthy();
+  expect(dispatch).toHaveBeenCalledWith(
+    expect.objectContaining({ type: 'setCell', cell: { kind: 'empty' } }),
+  );
+});
