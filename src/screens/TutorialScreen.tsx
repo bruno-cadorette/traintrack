@@ -19,9 +19,9 @@ import { GameBackdrop } from '../components/GameBackdrop';
 import { useDialogStyles } from '../components/dialogStyles';
 import { ChunkyCard, GameButton, Medallion } from '../components/GameMenu';
 import { getEquippedLook } from '../content/cosmetics';
-import { getHintAction, getMostObviousHint, PuzzleHint } from '../content/hints';
+import { getHintAction, getMostObviousHint } from '../content/hints';
 import { TUTORIAL_STEPS, TutorialStep } from '../content/tutorial';
-import { GameToolbox, HintDialog, IconButton } from '../game/components/GameControls';
+import { GameToolbox, IconButton } from '../game/components/GameControls';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { playSound } from '../game/sounds';
 import { useGame } from '../game/useGame';
@@ -53,7 +53,6 @@ function TutorialStepBoard({
   const { language, soundEnabled, vibrationEnabled } = progress.settings;
   const look = getEquippedLook(progress);
   const [trainArrived, setTrainArrived] = useState(false);
-  const [activeHint, setActiveHint] = useState<PuzzleHint | null>(null);
   const { width } = useWindowDimensions();
   const headerButtonSize = width < 380 ? 42 : 48;
   const contentWidth = Math.min(430, width - 32);
@@ -133,7 +132,6 @@ function TutorialStepBoard({
             onHint={() => {
               playSound('hint', soundEnabled);
               const hint = getMostObviousHint(step.puzzle, game.state.grid, language);
-              setActiveHint(hint);
               const action = getHintAction(step.puzzle, game.state.grid, hint);
               if (action) {
                 game.dispatch({ type: 'setCell', ...action });
@@ -147,12 +145,6 @@ function TutorialStepBoard({
           <Text style={styles.loadingText}>{t(language, 'loadingGame')}</Text>
         </View>
       )}
-
-      <HintDialog
-        hint={activeHint}
-        language={language}
-        onClose={() => setActiveHint(null)}
-      />
 
       <Modal
         accessibilityViewIsModal

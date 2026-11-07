@@ -28,7 +28,7 @@ import {
 } from '../content/freePlay';
 import { getHellPuzzleId, parseHellPuzzleId, TICKETS_PER_HELL } from '../content/hell';
 import { HELL_ACCENT, HellBackdrop } from '../components/HellTheme';
-import { getHintAction, getMostObviousHint, PuzzleHint } from '../content/hints';
+import { getHintAction, getMostObviousHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import {
   getUnlockedZones,
@@ -36,7 +36,7 @@ import {
   isCampaignPuzzleUnlocked,
   ZONE_UNLOCK_THRESHOLD,
 } from '../game/campaignProgress';
-import { GameToolbox, HintDialog, IconButton } from '../game/components/GameControls';
+import { GameToolbox, IconButton } from '../game/components/GameControls';
 import { HelpDialog, ResultDialog } from '../game/components/GameDialogs';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { TerrainIntroDialog } from '../game/components/TerrainIntro';
@@ -158,7 +158,6 @@ function GameContent({
   const [showResult, setShowResult] = useState(false);
   // The level only counts as finished once the train has run the whole track.
   const [trainArrived, setTrainArrived] = useState(false);
-  const [activeHint, setActiveHint] = useState<PuzzleHint | null>(null);
   const terrains = puzzleTerrains(puzzle);
   const unseenTerrain =
     terrains.find((terrain) => !preferences.progress.seenTerrains.includes(terrain)) ?? null;
@@ -569,9 +568,8 @@ function GameContent({
             onHint={() => {
               playSound('hint', soundEnabled);
               game.markHintUsed();
+              // No popup: the hint just acts on the board.
               const hint = getMostObviousHint(puzzle, game.state.grid, language);
-              setActiveHint(hint);
-              // A hint always leaves its mark on the board.
               const action = getHintAction(puzzle, game.state.grid, hint);
               if (action) {
                 send({ type: 'setCell', ...action });
@@ -620,13 +618,6 @@ function GameContent({
             />
           </View>
         </SettingsDialog>
-
-        <HintDialog
-          hint={activeHint}
-          language={language}
-          note={mode === 'campaign' ? t(language, 'hintStarNote') : undefined}
-          onClose={() => setActiveHint(null)}
-        />
 
         <ResultDialog
           accentColor={accent.face}

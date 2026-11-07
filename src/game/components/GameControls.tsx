@@ -1,12 +1,10 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { AppLanguage, t } from '../../app/locale';
 import { makeStyles, useColors } from '../../app/ThemeProvider';
-import { useDialogStyles } from '../../components/dialogStyles';
-import { ChunkyCard, ChunkyFrame, GameButton, Medallion } from '../../components/GameMenu';
-import { PuzzleHint } from '../../content/hints';
+import { ChunkyFrame } from '../../components/GameMenu';
 import { GameAction, GameTool } from '../types';
 import { RailArtwork } from './RailArtwork';
 
@@ -296,61 +294,6 @@ export function GameToolbox({
   );
 }
 
-export function HintDialog({
-  hint,
-  language,
-  note,
-  onClose,
-}: {
-  hint: PuzzleHint | null;
-  language: AppLanguage;
-  /** Extra line under the explanation, such as what the hint costs. */
-  note?: string;
-  onClose: () => void;
-}) {
-  const styles = useStyles();
-  const dialogStyles = useDialogStyles();
-  return (
-    <Modal
-      accessibilityViewIsModal
-      animationType="fade"
-      onRequestClose={onClose}
-      transparent
-      visible={hint !== null}
-    >
-      <View style={dialogStyles.modalBackdrop}>
-        <ChunkyCard style={dialogStyles.compactDialog}>
-          <View style={dialogStyles.header}>
-            <Medallion>
-              <HudIcon name="hint" size={28} />
-            </Medallion>
-            <Text style={dialogStyles.eyebrow}>{t(language, 'hintHeading')}</Text>
-            <Text style={dialogStyles.title}>{hint?.title}</Text>
-          </View>
-          <Text style={dialogStyles.text}>{hint?.explanation}</Text>
-          {note ? <Text style={styles.dialogNote}>{note}</Text> : null}
-          {hint?.position ? (
-            <View style={styles.hintTarget}>
-              <Text style={styles.hintTargetLabel}>{t(language, 'hintTarget')}</Text>
-              <Text style={styles.hintTargetValue}>
-                {t(language, 'hintPosition', {
-                  row: hint.position.row + 1,
-                  column: hint.position.column + 1,
-                })}
-              </Text>
-            </View>
-          ) : null}
-          <GameButton
-            accessibilityLabel={t(language, 'closeHint')}
-            label={t(language, 'continue')}
-            onPress={onClose}
-          />
-        </ChunkyCard>
-      </View>
-    </Modal>
-  );
-}
-
 const useStyles = makeStyles((c) => ({
   iconButtonFace: {
     alignItems: 'center',
@@ -419,34 +362,5 @@ const useStyles = makeStyles((c) => ({
   },
   disabled: {
     opacity: 0.45,
-  },
-  dialogNote: {
-    color: c.campaignEdge,
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 18,
-    textAlign: 'center',
-  },
-  hintTarget: {
-    alignItems: 'center',
-    backgroundColor: c.surface,
-    borderColor: c.settingsEdge,
-    borderRadius: 16,
-    borderWidth: 2,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 12,
-  },
-  hintTargetLabel: {
-    color: c.text,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 0.7,
-    opacity: 0.7,
-  },
-  hintTargetValue: {
-    color: c.accentText,
-    fontSize: 17,
-    fontWeight: '900',
   },
 }));
