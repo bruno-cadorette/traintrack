@@ -23,6 +23,12 @@ describe('campaign stars', () => {
     expect(getCampaignTargetMs({ rows: 9, columns: 9 })).toBe(263000);
   });
 
+  it('gives boards that need harder reasoning more time', () => {
+    expect(getCampaignTargetMs({ ...grid5, level: 1 })).toBe(70000);
+    expect(getCampaignTargetMs({ ...grid5, level: 2 })).toBe(95000);
+    expect(getCampaignTargetMs({ ...grid5, level: 3 })).toBe(120000);
+  });
+
   it('gives one star for finishing, one without hint and one under the target', () => {
     expect(computeCampaignStars(grid5, 60000, false).stars).toBe(3);
     expect(computeCampaignStars(grid5, 60000, true).stars).toBe(2);

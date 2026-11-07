@@ -1,5 +1,5 @@
 import { PuzzleDefinition } from '../game/types';
-import { generatePuzzleWithGround } from './generator';
+import { generateSolvablePuzzle } from './generator';
 
 /**
  * Hardcore mode, the Inferno: an endless climb of big plain boards, no
@@ -52,7 +52,7 @@ export function getGeneratedHellPuzzleById(puzzleId: string): PuzzleDefinition |
     return undefined;
   }
   const size = hellLevelSize(level);
-  const { puzzle } = generatePuzzleWithGround({
+  const { puzzle } = generateSolvablePuzzle({
     id: puzzleId,
     rows: size,
     columns: size,
