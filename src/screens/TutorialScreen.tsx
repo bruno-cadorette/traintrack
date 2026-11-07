@@ -134,7 +134,6 @@ function TutorialStepBoard({
               playSound('hint', soundEnabled);
               setActiveHint(getMostObviousHint(step.puzzle, game.state.grid, language));
             }}
-            railShape={game.state.railShape}
             selectedTool={game.state.selectedTool}
           />
         </>

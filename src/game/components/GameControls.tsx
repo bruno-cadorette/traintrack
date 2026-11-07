@@ -2,22 +2,13 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { AppLanguage, TranslationKey, t } from '../../app/locale';
+import { AppLanguage, t } from '../../app/locale';
 import { makeStyles, useColors } from '../../app/ThemeProvider';
 import { useDialogStyles } from '../../components/dialogStyles';
 import { ChunkyCard, ChunkyFrame, GameButton, Medallion } from '../../components/GameMenu';
 import { PuzzleHint } from '../../content/hints';
-import { GameAction, GameTool, RailShape } from '../types';
+import { GameAction, GameTool } from '../types';
 import { RailArtwork } from './RailArtwork';
-
-const SHAPE_LABEL_KEYS: Record<RailShape, TranslationKey> = {
-  horizontal: 'horizontal',
-  vertical: 'vertical',
-  'north-east': 'northEast',
-  'east-south': 'eastSouth',
-  'south-west': 'southWest',
-  'west-north': 'westNorth',
-};
 
 export type HudIconName = 'back' | 'help' | 'settings' | 'undo' | 'redo' | 'hint';
 
@@ -98,20 +89,14 @@ export function IconButton({
   );
 }
 
-function RailShapeIcon({
-  shape,
-  selected,
-}: {
-  shape: RailShape;
-  selected: boolean;
-}) {
+function RailToolIcon({ selected }: { selected: boolean }) {
   const c = useColors();
   return (
     <Svg height={26} viewBox="-8 -8 116 116" width={26}>
       <RailArtwork
         highlightColor={selected ? c.dailyFace : undefined}
         railColor={selected ? c.white : undefined}
-        shape={shape}
+        shape="east-south"
       />
     </Svg>
   );
@@ -122,12 +107,9 @@ function UtilityGlyph({
   kind,
 }: {
   color: string;
-  kind: 'uncertain' | 'empty' | 'erase';
+  kind: 'empty' | 'erase';
 }) {
   const styles = useStyles();
-  if (kind === 'uncertain') {
-    return <Text style={[styles.utilityMark, { color }]}>?</Text>;
-  }
 
   const path =
     kind === 'empty'
@@ -242,7 +224,6 @@ export function GameToolbox({
   language,
   onAction,
   onHint,
-  railShape,
   selectedTool,
 }: {
   canRedo: boolean;
@@ -250,7 +231,6 @@ export function GameToolbox({
   language: AppLanguage;
   onAction: (action: GameAction) => void;
   onHint: () => void;
-  railShape: RailShape;
   selectedTool: GameTool;
 }) {
   const c = useColors();
@@ -266,25 +246,11 @@ export function GameToolbox({
     >
       <View style={styles.toolRow}>
         <ToolButton
-          accessibilityLabel={t(language, 'railToolAccessibility', {
-            shape: t(language, SHAPE_LABEL_KEYS[railShape]),
-          })}
+          accessibilityLabel={t(language, 'railToolAccessibility')}
           caption={t(language, 'railCaption')}
-          icon={<RailShapeIcon selected={selectedTool === 'rail'} shape={railShape} />}
-          onPress={() => onAction({ type: 'cycleRailShape' })}
+          icon={<RailToolIcon selected={selectedTool === 'rail'} />}
+          onPress={() => onAction({ type: 'selectTool', tool: 'rail' })}
           selected={selectedTool === 'rail'}
-        />
-        <ToolButton
-          accessibilityLabel={t(language, 'uncertainToolAccessibility')}
-          caption={t(language, 'uncertainCaption')}
-          icon={
-            <UtilityGlyph
-              color={selectedTool === 'uncertain' ? c.white : c.campaignEdge}
-              kind="uncertain"
-            />
-          }
-          onPress={() => onAction({ type: 'selectTool', tool: 'uncertain' })}
-          selected={selectedTool === 'uncertain'}
         />
         <ToolButton
           accessibilityLabel={t(language, 'emptyToolAccessibility')}

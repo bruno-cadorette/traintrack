@@ -5,9 +5,7 @@ import {
   Grid,
   Direction,
   PuzzleDefinition,
-  RAIL_SHAPES,
   RailConnections,
-  RailShape,
 } from './types';
 import {
   countsTowardClue,
@@ -24,15 +22,6 @@ import {
   sameCell,
   sameConnections,
 } from './rules';
-
-export const SHAPE_CONNECTIONS: Record<RailShape, RailConnections> = {
-  horizontal: ['west', 'east'],
-  vertical: ['north', 'south'],
-  'north-east': ['north', 'east'],
-  'east-south': ['east', 'south'],
-  'south-west': ['south', 'west'],
-  'west-north': ['west', 'north'],
-};
 
 function cloneGrid(grid: Grid): Grid {
   return grid.map((cell) => {
@@ -82,14 +71,15 @@ function paintCell(
   const current = state.grid[index];
   let nextCell: CellState = current;
   if (state.selectedTool === 'rail') {
-    nextCell = {
-      kind: 'rail',
-      connections: SHAPE_CONNECTIONS[state.railShape],
-    };
+    // A tap only marks where track should go; a second tap takes the mark back.
+    // Laid track is left alone: strokes draw it, the eraser lifts it.
+    if (current?.kind === 'uncertain') {
+      nextCell = { kind: 'unknown' };
+    } else if (current?.kind === 'unknown' || current?.kind === 'empty') {
+      nextCell = { kind: 'uncertain' };
+    }
   } else if (state.selectedTool === 'empty') {
     nextCell = { kind: 'empty' };
-  } else if (state.selectedTool === 'uncertain') {
-    nextCell = { kind: 'uncertain' };
   } else if (state.selectedTool === 'erase') {
     nextCell = { kind: 'unknown' };
   }
@@ -346,7 +336,6 @@ export function createGameState(
     past: [],
     future: [],
     selectedTool: 'rail',
-    railShape: 'horizontal',
   };
 }
 
@@ -360,11 +349,6 @@ export function gameReducer(
       return state.selectedTool === action.tool
         ? state
         : { ...state, selectedTool: action.tool };
-    case 'cycleRailShape': {
-      const currentIndex = RAIL_SHAPES.indexOf(state.railShape);
-      const nextShape = RAIL_SHAPES[(currentIndex + 1) % RAIL_SHAPES.length];
-      return { ...state, railShape: nextShape, selectedTool: 'rail' };
-    }
     case 'paintCell':
       return paintCell(state, puzzle, action.index);
     case 'drawPath':

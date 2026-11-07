@@ -584,7 +584,6 @@ function GameContent({
                 }
               }
             }}
-            railShape={game.state.railShape}
             selectedTool={game.state.selectedTool}
           />
 

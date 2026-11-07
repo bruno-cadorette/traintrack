@@ -7,7 +7,10 @@ import * as rules from '../../src/game/rules';
 import { useGame } from '../../src/game/useGame';
 import { createEmptyProgress } from '../../src/storage/progressStorage';
 import { useProgress } from '../../src/state/ProgressProvider';
+import { railCell } from '../../src/game/types';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
+
+const HORIZONTAL = railCell(['west', 'east']);
 
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
@@ -87,7 +90,7 @@ describe('useGame', () => {
 
     act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
 
-    expect(result.current.state.grid[1]?.kind).toBe('rail');
+    expect(result.current.state.grid[1]?.kind).toBe('uncertain');
     expect(Haptics.impactAsync).toHaveBeenCalledWith(
       Haptics.ImpactFeedbackStyle.Light,
     );
@@ -103,8 +106,12 @@ describe('useGame', () => {
     act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
 
+    act(() => result.current.dispatch({ type: 'selectTool', tool: 'empty' }));
     act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
-    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
+
+    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
 
     act(() => {
       result.current.dispatch({ type: 'selectTool', tool: 'erase' });
@@ -112,7 +119,7 @@ describe('useGame', () => {
     });
 
     expect(result.current.state.grid[1]?.kind).toBe('unknown');
-    expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(3);
   });
 
   it('joue un son adapté à chaque action qui modifie la partie', async () => {
@@ -121,7 +128,7 @@ describe('useGame', () => {
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
     act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
-    expect(playSound).toHaveBeenLastCalledWith('place', true);
+    expect(playSound).toHaveBeenLastCalledWith('mark', true);
 
     act(() => result.current.dispatch({ type: 'undo' }));
     expect(playSound).toHaveBeenLastCalledWith('tap', true);
@@ -152,7 +159,7 @@ describe('useGame', () => {
     await waitFor(() => expect(result.current.isReady).toBe(true));
     act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
 
-    expect(playSound).toHaveBeenCalledWith('place', false);
+    expect(playSound).toHaveBeenCalledWith('mark', false);
   });
 
   it('respecte le réglage qui désactive la vibration', async () => {
@@ -205,7 +212,7 @@ describe('useGame', () => {
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
-    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
 
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
   });
@@ -268,7 +275,7 @@ describe('useGame', () => {
     await waitFor(() => expect(result.current.isReady).toBe(true));
     expect(result.current.startedAtMs).toBe(startedAtMs);
 
-    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
 
     expect(saveDailyDraft).toHaveBeenCalledWith(
       date,
@@ -329,9 +336,9 @@ describe('useGame', () => {
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
-    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
     now.mockReturnValue(15000);
-    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     expect(completeDaily).toHaveBeenCalledTimes(1);
     expect(completeDaily).toHaveBeenCalledWith(date, puzzle.id, 5000);
@@ -366,9 +373,9 @@ describe('useGame', () => {
       hintUsed: true,
     });
 
-    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
     now.mockReturnValue(110000);
-    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     // 40 s is under the 47 s target of a 3×3 board, but the hint costs a star.
     expect(completeCampaign).toHaveBeenCalledWith(puzzle.id, 2);
@@ -399,9 +406,9 @@ describe('useGame', () => {
     const { result } = renderHook(() => useGame({ mode: 'archive', puzzle, date }));
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
-    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
     expect(saveArchiveDraft).toHaveBeenCalledWith(date, puzzle.id, expect.any(Array), 20000);
-    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     expect(completeArchive).toHaveBeenCalledWith(date, puzzle.id, 0);
     expect(saveDailyDraft).not.toHaveBeenCalled();
@@ -433,11 +440,11 @@ describe('useGame', () => {
     expect(result.current.startedAtMs).toBe(100000 - 120000);
 
     now.mockReturnValue(105000);
-    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
     expect(saveWeeklyDraft).toHaveBeenCalledWith(week, puzzle.id, expect.any(Array), 125000);
 
     now.mockReturnValue(110000);
-    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     expect(completeWeekly).toHaveBeenCalledWith(week, puzzle.id, 130000);
     expect(result.current.completionDurationMs).toBe(130000);
@@ -467,9 +474,9 @@ describe('useGame', () => {
     expect(result.current.startedAtMs).toBe(42000);
 
     now.mockReturnValue(52000);
-    act(() => result.current.dispatch({ type: 'paintCell', index: 1 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
     expect(saveFreeDraft).toHaveBeenCalledWith(puzzle.id, expect.any(Array), 10000);
-    act(() => result.current.dispatch({ type: 'paintCell', index: 2 }));
+    act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     expect(completeFree).toHaveBeenCalledWith(puzzle.id);
     expect(result.current.completionDurationMs).toBe(10000);
