@@ -52,7 +52,6 @@ function createProgressContext() {
     setLanguage,
     setVibrationEnabled,
     setSoundEnabled,
-    setBoard3d: jest.fn(async () => true),
     setReverseDragErases: jest.fn(async () => true),
     setPlayerName: jest.fn(async () => true),
     setTicketDay: jest.fn(async () => true),
