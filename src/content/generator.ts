@@ -469,6 +469,7 @@ export function generatePuzzleWithRoute({
       forcedCells,
       ...placeTerrain(rows, columns, path, terrain, seed),
       ...(bridge ? { bridges: [bridge] } : {}),
+      solution: path,
     },
     route: path,
   };

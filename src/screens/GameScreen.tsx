@@ -28,7 +28,7 @@ import {
 } from '../content/freePlay';
 import { getHellPuzzleId, parseHellPuzzleId, TICKETS_PER_HELL } from '../content/hell';
 import { HELL_ACCENT, HellBackdrop } from '../components/HellTheme';
-import { getMostObviousHint, PuzzleHint } from '../content/hints';
+import { getHintAction, getMostObviousHint } from '../content/hints';
 import { getPuzzleById } from '../content/puzzles';
 import {
   getUnlockedZones,
@@ -36,16 +36,16 @@ import {
   isCampaignPuzzleUnlocked,
   ZONE_UNLOCK_THRESHOLD,
 } from '../game/campaignProgress';
-import { GameToolbox, HintDialog, IconButton } from '../game/components/GameControls';
+import { GameToolbox, IconButton } from '../game/components/GameControls';
 import { HelpDialog, ResultDialog } from '../game/components/GameDialogs';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { TerrainIntroDialog } from '../game/components/TerrainIntro';
 import { getLocalDateKey } from '../game/daily';
 import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
-import { indexForPosition, puzzleTerrains } from '../game/rules';
+import { puzzleTerrains } from '../game/rules';
 import { playSound } from '../game/sounds';
 import { getCampaignTargetMs } from '../game/stars';
-import { emptyCell, GameAction, PuzzleDefinition, uncertainCell } from '../game/types';
+import { GameAction, PuzzleDefinition } from '../game/types';
 import { useGame } from '../game/useGame';
 import { TICKETS_PER_FREE, TICKETS_PER_WEEKLY } from '../game/wallet';
 import { getWeekMonday, getWeekNumber } from '../game/weekly';
@@ -158,7 +158,6 @@ function GameContent({
   const [showResult, setShowResult] = useState(false);
   // The level only counts as finished once the train has run the whole track.
   const [trainArrived, setTrainArrived] = useState(false);
-  const [activeHint, setActiveHint] = useState<PuzzleHint | null>(null);
   const terrains = puzzleTerrains(puzzle);
   const unseenTerrain =
     terrains.find((terrain) => !preferences.progress.seenTerrains.includes(terrain)) ?? null;
@@ -569,22 +568,13 @@ function GameContent({
             onHint={() => {
               playSound('hint', soundEnabled);
               game.markHintUsed();
+              // No popup: the hint just acts on the board.
               const hint = getMostObviousHint(puzzle, game.state.grid, language);
-              setActiveHint(hint);
-              // The hinted cell is marked so the hint stays on the board: "undecided"
-              // where a rail is sure to go, an X where the cell must stay empty.
-              if (hint.position && hint.cell) {
-                const index = indexForPosition(puzzle, hint.position);
-                if (game.state.grid[index]?.kind === 'unknown') {
-                  send({
-                    type: 'setCell',
-                    index,
-                    cell: hint.cell === 'rail' ? uncertainCell() : emptyCell(),
-                  });
-                }
+              const action = getHintAction(puzzle, game.state.grid, hint);
+              if (action) {
+                send({ type: 'setCell', ...action });
               }
             }}
-            railShape={game.state.railShape}
             selectedTool={game.state.selectedTool}
           />
 
@@ -628,13 +618,6 @@ function GameContent({
             />
           </View>
         </SettingsDialog>
-
-        <HintDialog
-          hint={activeHint}
-          language={language}
-          note={mode === 'campaign' ? t(language, 'hintStarNote') : undefined}
-          onClose={() => setActiveHint(null)}
-        />
 
         <ResultDialog
           accentColor={accent.face}

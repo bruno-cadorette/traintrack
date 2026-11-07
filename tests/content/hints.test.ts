@@ -1,9 +1,9 @@
-import { createInitialGrid } from '../../src/game/rules';
+import { analyzeGrid, createInitialGrid, isFixedCell } from '../../src/game/rules';
 import { railCell } from '../../src/game/types';
-import { getMostObviousHint } from '../../src/content/hints';
+import type { CellState, PuzzleDefinition } from '../../src/game/types';
+import { getHintAction, getMostObviousHint } from '../../src/content/hints';
 import { getCampaignPuzzles } from '../../src/content/puzzles';
 import { findPuzzleSolutions } from '../../src/content/solutionValidator';
-import type { PuzzleDefinition } from '../../src/game/types';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
 
 const HINT_TEST_PUZZLES: readonly PuzzleDefinition[] = [
@@ -129,15 +129,85 @@ describe('puzzle hints', () => {
     expect(findPuzzleSolutions(puzzle, grid)).toHaveLength(0);
   });
 
-  it('warns when a drawn rail makes the clues impossible to satisfy', () => {
+  it('clears a drawn rail that makes the clues impossible to satisfy', () => {
     const puzzle = getPuzzle('unique-route');
     const grid = createInitialGrid(puzzle);
     grid[1] = railCell(['west', 'east']);
 
     const hint = getMostObviousHint(puzzle, grid);
 
-    expect(hint.title).toBe('Le trajet est bloqué');
-    expect(hint.explanation).toContain('ne laissent plus de chemin complet');
+    expect(hint.title).toBe('Cette case est à revoir');
+    expect(hint.position).toEqual({ row: 0, column: 1 });
+    expect(getHintAction(puzzle, grid, hint)).toEqual({ index: 1, cell: { kind: 'unknown' } });
+  });
+
+  it('follows the only two ways out of an undecided cell', () => {
+    const puzzle: PuzzleDefinition = {
+      id: 'corner',
+      rows: 4,
+      columns: 4,
+      rowClues: [2, 2, 2, 2],
+      columnClues: [2, 2, 2, 2],
+      entry: { position: { row: 0, column: 0 }, side: 'north' },
+      exit: { position: { row: 0, column: 3 }, side: 'north' },
+    };
+    const grid = createInitialGrid(puzzle);
+    // The bottom-left corner can only open up and to the right.
+    grid[12] = { kind: 'uncertain' };
+
+    const hint = getMostObviousHint(puzzle, grid);
+
+    expect(hint.mark).toEqual({ kind: 'uncertain' });
+    expect([{ row: 2, column: 0 }, { row: 3, column: 1 }]).toContainEqual(hint.position);
+    expect(hint.explanation).toContain('« À définir »');
+  });
+
+  it('lays the real rails once every cell of the route is marked', () => {
+    const puzzle = getPuzzle('full-line');
+    const grid = createInitialGrid(puzzle);
+    grid[1] = { kind: 'uncertain' };
+    grid[2] = { kind: 'uncertain' };
+    for (const index of [3, 4, 5, 6, 7, 8]) {
+      grid[index] = { kind: 'empty' };
+    }
+
+    const hint = getMostObviousHint(puzzle, grid);
+
+    expect(hint.mark?.kind).toBe('rail');
+    expect(getHintAction(puzzle, grid, hint)).toBeDefined();
+  });
+
+  it('always changes the board until the puzzle is solved, even from wrong marks', () => {
+    const kinds: CellState[] = [
+      { kind: 'uncertain' },
+      { kind: 'empty' },
+      railCell(['north', 'east']),
+    ];
+    const puzzles = [
+      ...getCampaignPuzzles().filter((_, index) => index % 40 === 7),
+      getPuzzle('unique-route'),
+    ];
+    for (const puzzle of puzzles) {
+      let grid = createInitialGrid(puzzle);
+      // A few wrong guesses spread over the board.
+      for (let index = 1; index < grid.length; index += 4) {
+        if (!isFixedCell(puzzle, index)) {
+          grid[index] = kinds[index % kinds.length]!;
+        }
+      }
+      let steps = 0;
+      while (!analyzeGrid(puzzle, grid).isSolved) {
+        const action = getHintAction(puzzle, grid, getMostObviousHint(puzzle, grid));
+        expect(action).toBeDefined();
+        if (!action || steps > grid.length * 6) {
+          break;
+        }
+        grid = [...grid];
+        grid[action.index] = action.cell;
+        steps += 1;
+      }
+      expect(analyzeGrid(puzzle, grid).isSolved).toBe(true);
+    }
   });
 
   it('explains how to finish a provisional rail using the unique route', () => {
@@ -203,13 +273,13 @@ describe('puzzle hints', () => {
     const grid = createInitialGrid(puzzle);
     const first = getMostObviousHint(puzzle, grid);
 
-    expect(first.cell).toBe('rail');
+    expect(first.mark).toEqual({ kind: 'uncertain' });
     expect(first.position).toEqual({ row: 0, column: 1 });
 
     grid[1] = { kind: 'uncertain' };
     const second = getMostObviousHint(puzzle, grid);
 
-    expect(second.cell).toBe('rail');
+    expect(second.mark).toEqual({ kind: 'uncertain' });
     expect(second.position).toEqual({ row: 0, column: 2 });
   });
 
@@ -220,6 +290,6 @@ describe('puzzle hints', () => {
     grid[2] = { kind: 'uncertain' };
     const hint = getMostObviousHint(puzzle, grid);
 
-    expect(hint.cell).toBe('empty');
+    expect(hint.mark).toEqual({ kind: 'empty' });
   });
 });

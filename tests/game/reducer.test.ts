@@ -12,10 +12,10 @@ describe('game reducer', () => {
     const undone = gameReducer(painted, { type: 'undo' }, puzzle);
     const redone = gameReducer(undone, { type: 'redo' }, puzzle);
 
-    expect(painted.grid[1]?.kind).toBe('rail');
+    expect(painted.grid[1]?.kind).toBe('uncertain');
     expect(unchanged.grid[0]?.kind).toBe('rail');
     expect(undone.grid[1]?.kind).toBe('unknown');
-    expect(redone.grid[1]?.kind).toBe('rail');
+    expect(redone.grid[1]?.kind).toBe('uncertain');
   });
 
   it('turns a path into rails and a directed placeholder at its end', () => {
@@ -160,33 +160,30 @@ describe('game reducer', () => {
     expect(analyzeGrid(puzzle, state.grid).railCount).toBe(1);
   });
 
-  it('supports an uncertain annotation without counting it as a rail', () => {
+  it('marks a tapped cell undecided with the rail tool, and takes the mark back on a second tap', () => {
     let state = createGameState(puzzle);
-    state = gameReducer(state, { type: 'selectTool', tool: 'uncertain' }, puzzle);
     state = gameReducer(state, { type: 'paintCell', index: 1 }, puzzle);
 
+    expect(state.selectedTool).toBe('rail');
     expect(state.grid[1]?.kind).toBe('uncertain');
     expect(analyzeGrid(puzzle, state.grid).railCount).toBe(1);
+
+    state = gameReducer(state, { type: 'paintCell', index: 1 }, puzzle);
+    expect(state.grid[1]?.kind).toBe('unknown');
   });
 
-  it('cycles through all six rail shapes and selects the rail tool', () => {
+  it('turns a crossed-out cell undecided, but leaves laid track to strokes and the eraser', () => {
     let state = createGameState(puzzle);
     state = gameReducer(state, { type: 'selectTool', tool: 'empty' }, puzzle);
+    state = gameReducer(state, { type: 'paintCell', index: 4 }, puzzle);
+    state = gameReducer(state, { type: 'selectTool', tool: 'rail' }, puzzle);
+    state = gameReducer(state, { type: 'paintCell', index: 4 }, puzzle);
+    expect(state.grid[4]?.kind).toBe('uncertain');
 
-    const expectedShapes = [
-      'vertical',
-      'north-east',
-      'east-south',
-      'south-west',
-      'west-north',
-      'horizontal',
-    ];
-
-    for (const shape of expectedShapes) {
-      state = gameReducer(state, { type: 'cycleRailShape' }, puzzle);
-      expect(state.railShape).toBe(shape);
-      expect(state.selectedTool).toBe('rail');
-    }
+    state = gameReducer(state, { type: 'drawPath', indices: [0, 1, 2] }, puzzle);
+    const laid = gameReducer(state, { type: 'paintCell', index: 1 }, puzzle);
+    expect(laid).toBe(state);
+    expect(gameReducer(state, { type: 'paintCell', index: 0 }, puzzle)).toBe(state);
   });
 
   it('marks empty the untouched cells of a line whose clue is met', () => {

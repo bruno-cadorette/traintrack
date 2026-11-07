@@ -60,7 +60,6 @@ function soundForAction(action: GameAction, next: GameState): SoundEffect | null
     case 'fillLine':
       return 'mark';
     case 'selectTool':
-    case 'cycleRailShape':
     case 'undo':
     case 'redo':
       return 'tap';

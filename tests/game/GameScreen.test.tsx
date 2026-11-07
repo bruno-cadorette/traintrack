@@ -160,7 +160,7 @@ it('ouvre la page de bilan après la victoire au défi quotidien', () => {
   expect(screen.queryByText('Partager mon temps')).toBeNull();
 });
 
-it('affiche le raisonnement de l’indice le plus évident', () => {
+it('pose l’action de l’indice sans ouvrir de fenêtre', () => {
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
   const dispatch = jest.fn();
@@ -188,18 +188,13 @@ it('affiche le raisonnement de l’indice le plus évident', () => {
 
   fireEvent.press(screen.getByRole('button', { name: 'Indice' }));
 
-  expect(screen.getByText('INDICE DE RAISONNEMENT')).toBeTruthy();
-  expect(screen.getByText(/3 rails pour 3 cases/)).toBeTruthy();
-  expect(screen.getByText('L1 · C2')).toBeTruthy();
-  // The cell the hint is sure about gets an "undecided" mark.
+  // The cell the hint is sure about gets an "undecided" mark, and that's all.
   expect(dispatch).toHaveBeenCalledWith({
     type: 'setCell',
     index: 1,
     cell: { kind: 'uncertain' },
   });
-
-  fireEvent.press(screen.getByRole('button', { name: 'Fermer l’indice' }));
-  expect(screen.queryByText('INDICE DE RAISONNEMENT')).toBeNull();
+  expect(screen.queryByText(/3 rails pour 3 cases/)).toBeNull();
 });
 
 it('ouvre les règles et les mouvements depuis le bouton d’aide', () => {
@@ -317,8 +312,6 @@ it('shows the stars earned on a campaign level and what each one needs', () => {
   expect(screen.getByText('/ 00:47')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Indice' }));
   expect(markHintUsed).toHaveBeenCalled();
-  expect(screen.getByText(/retire l’étoile « sans indice »/)).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Fermer l’indice' }));
 
   mockedUseGame.mockReturnValue({
     ...game,
@@ -489,7 +482,6 @@ it('marque d’un X la case que l’indice veut laisser vide', () => {
 
   fireEvent.press(screen.getByRole('button', { name: 'Indice' }));
 
-  expect(screen.getByText('Cette case doit rester vide')).toBeTruthy();
   expect(dispatch).toHaveBeenCalledWith(
     expect.objectContaining({ type: 'setCell', cell: { kind: 'empty' } }),
   );

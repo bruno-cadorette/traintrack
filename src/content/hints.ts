@@ -2,24 +2,31 @@ import {
   analyzeGrid,
   connectionsOf,
   countsTowardClue,
+  createInitialGrid,
   getTerrain,
   getTerrainMap,
   hasConnection,
   indexForPosition,
+  isFixedCell,
   isInside,
   isTrackCell,
+  lineIndices,
   move,
   oppositeDirection,
   positionForIndex,
   RuleViolationCode,
+  sameCell,
+  sameConnections,
 } from '../game/rules';
 import { AppLanguage, DEFAULT_LANGUAGE } from '../app/locale';
 import {
+  CellState,
   DIRECTIONS,
   Direction,
   Grid,
   Position,
   PuzzleDefinition,
+  RailConnections,
 } from '../game/types';
 import { findPuzzleSolutions, PuzzlePathStep } from './solutionValidator';
 
@@ -27,9 +34,33 @@ export type PuzzleHint = {
   title: string;
   explanation: string;
   position?: Position;
-  /** What the hinted cell is sure to hold, when the hint says so. */
-  cell?: 'rail' | 'empty';
+  /**
+   * What the hint puts on its cell: an "undecided" mark where track is sure
+   * to go, an X where the cell must stay empty, a rail once its way is known,
+   * or an empty cell to take a wrong mark back.
+   */
+  mark?: CellState;
 };
+
+const UNDECIDED: CellState = { kind: 'uncertain' };
+const CROSSED: CellState = { kind: 'empty' };
+const CLEARED: CellState = { kind: 'unknown' };
+
+/** The change a hint makes on the board, if it still changes anything. */
+export function getHintAction(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  hint: PuzzleHint,
+): { index: number; cell: CellState } | undefined {
+  if (!hint.position || !hint.mark || !isInside(puzzle, hint.position)) {
+    return undefined;
+  }
+  const index = indexForPosition(puzzle, hint.position);
+  if (isFixedCell(puzzle, index) || sameCell(grid[index], hint.mark)) {
+    return undefined;
+  }
+  return { index, cell: hint.mark };
+}
 
 type HintCandidate = {
   hint: PuzzleHint;
@@ -45,7 +76,9 @@ type ClueLine = {
 
 const HINT_PRIORITIES = {
   lineDeduction: 200,
+  deadEnd: 230,
   station: 240,
+  forcedNeighbors: 245,
   pathContinuation: 250,
   extremeClue: 300,
   singleUnknown: 400,
@@ -216,7 +249,7 @@ function getLineHintCandidates(
                 : 'This cell must stay empty',
           explanation,
           position,
-          cell: kind,
+          mark: kind === 'rail' ? UNDECIDED : CROSSED,
         },
         priority:
           (isSingleChoice ? HINT_PRIORITIES.singleUnknown : 0) +
@@ -283,7 +316,7 @@ function getRailConnectionHint(
                   ? `Le rail en ${currentLocation} est orienté vers ${localizedDirection}. Pour garder un chemin continu, la case ${nextLocation} doit aussi contenir un rail raccordé.`
                   : `The track at ${currentLocation} points ${localizedDirection}. To keep the path continuous, cell ${nextLocation} must also contain a connected track piece.`,
               position: nextPosition,
-              cell: 'rail',
+              mark: UNDECIDED,
             },
             priority: HINT_PRIORITIES.pathContinuation,
           };
@@ -362,7 +395,7 @@ function getPlaceholderHint(
             ? `Le rail provisoire en ${locationLabel(position, language)} arrive depuis ${directionLabel(cell.incoming, language)}. Il ne peut pas revenir sur ses pas et la seule case libre pour continuer est ${locationLabel(next.nextPosition, language)}.`
             : `The temporary track at ${locationLabel(position, language)} enters from ${directionLabel(cell.incoming, language)}. It cannot double back, and the only free cell to continue through is ${locationLabel(next.nextPosition, language)}.`,
         position: next.nextPosition,
-        cell: 'rail',
+        mark: UNDECIDED,
       },
       priority: HINT_PRIORITIES.pathContinuation,
     };
@@ -389,7 +422,7 @@ function getStationHint(
             ? `Le trajet doit passer par chaque gare. La case ${locationLabel(position, language)} contient donc forcément un rail.`
             : `The route must go through every station, so cell ${locationLabel(position, language)} is sure to hold a track piece.`,
         position,
-        cell: 'rail',
+        mark: UNDECIDED,
       },
       priority: HINT_PRIORITIES.station,
     };
@@ -397,23 +430,365 @@ function getStationHint(
   return undefined;
 }
 
+/** Whether the cell can still hold track that reaches its neighbor on that side. */
+function canReach(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  position: Position,
+  direction: Direction,
+): boolean {
+  const next = move(position, direction);
+  if (!isInside(puzzle, next)) {
+    return [puzzle.entry, puzzle.exit].some(
+      (endpoint) =>
+        endpoint.side === direction &&
+        endpoint.position.row === position.row &&
+        endpoint.position.column === position.column,
+    );
+  }
+  const neighbor = grid[indexForPosition(puzzle, next)];
+  if (!neighbor || neighbor.kind === 'empty') {
+    return false;
+  }
+  if (neighbor.kind === 'rail') {
+    return hasConnection(neighbor, oppositeDirection(direction));
+  }
+  if (neighbor.kind === 'placeholder') {
+    // Its one open end may still turn this way, unless ice keeps it straight.
+    return getTerrain(puzzle, indexForPosition(puzzle, next)) === 'ice'
+      ? neighbor.incoming === direction
+      : true;
+  }
+  return true;
+}
+
+/** The sides the track of a cell can leave through, ice keeping it straight. */
+function possibleSides(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  index: number,
+): Direction[] {
+  const position = positionForIndex(puzzle, index);
+  const sides = DIRECTIONS.filter((direction) =>
+    canReach(puzzle, grid, position, direction),
+  );
+  if (getTerrain(puzzle, index) === 'ice') {
+    return sides.filter((direction) => sides.includes(oppositeDirection(direction)));
+  }
+  return sides;
+}
+
+/**
+ * Track goes in and out of every cell it crosses. A cell sure to hold track
+ * with only two ways out forces both neighbors; a cell with fewer than two
+ * ways out can't hold any.
+ */
+function getNeighborHintCandidates(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  language: AppLanguage,
+): HintCandidate[] {
+  const candidates: HintCandidate[] = [];
+  for (const [index, cell] of grid.entries()) {
+    const position = positionForIndex(puzzle, index);
+    if (cell.kind === 'unknown') {
+      if (possibleSides(puzzle, grid, index).length < 2) {
+        candidates.push({
+          hint: {
+            title:
+              language === 'fr' ? 'Cette case est une impasse' : 'This cell is a dead end',
+            explanation:
+              language === 'fr'
+                ? `Un rail doit entrer et sortir de sa case. La case ${locationLabel(position, language)} n’a pas deux voisins par où le trajet pourrait passer : elle reste vide.`
+                : `Track has to enter and leave its cell. Cell ${locationLabel(position, language)} doesn’t have two neighbors the route could use, so it stays empty.`,
+            position,
+            mark: CROSSED,
+          },
+          priority: HINT_PRIORITIES.deadEnd,
+        });
+      }
+      continue;
+    }
+    if (cell.kind !== 'uncertain' && cell.kind !== 'crossing') {
+      continue;
+    }
+    const sides =
+      cell.kind === 'crossing' ? [...DIRECTIONS] : possibleSides(puzzle, grid, index);
+    if (cell.kind === 'uncertain' && sides.length !== 2) {
+      continue;
+    }
+    for (const direction of sides) {
+      const next = move(position, direction);
+      if (!isInside(puzzle, next) || !isUndecided(grid[indexForPosition(puzzle, next)])) {
+        continue;
+      }
+      const others = sides
+        .filter((side) => side !== direction)
+        .map((side) => directionLabel(side, language));
+      candidates.push({
+        hint: {
+          title: language === 'fr' ? 'Le trajet doit continuer' : 'The path must continue',
+          explanation:
+            cell.kind === 'crossing'
+              ? language === 'fr'
+                ? `Le trajet passe deux fois sur le pont en ${locationLabel(position, language)}, une fois dans chaque sens : ses quatre voisins portent un rail, dont la case ${locationLabel(next, language)}.`
+                : `The route goes over the bridge at ${locationLabel(position, language)} twice, once each way, so all four neighbors hold track, including cell ${locationLabel(next, language)}.`
+              : language === 'fr'
+                ? `La case ${locationLabel(position, language)} est marquée « À définir » : le trajet y passe. Elle ne peut s’ouvrir que vers ${directionLabel(direction, language)} et ${others[0]}, donc la case ${locationLabel(next, language)} porte aussi un rail.`
+                : `Cell ${locationLabel(position, language)} is marked “Undecided”, so the route goes through it. It can only open ${directionLabel(direction, language)} and ${others[0]}, so cell ${locationLabel(next, language)} holds track too.`,
+          position: next,
+          mark: UNDECIDED,
+        },
+        priority: HINT_PRIORITIES.forcedNeighbors,
+      });
+    }
+  }
+  return candidates;
+}
+
+const referenceRoutes = new WeakMap<PuzzleDefinition, readonly Position[] | null>();
+
+/**
+ * The route hints measure the board against: the one the generator drew, or
+ * for a small handmade board, the solver's. None for anything else.
+ */
+function getReferenceRoute(puzzle: PuzzleDefinition): readonly Position[] | undefined {
+  if (puzzle.solution) {
+    return puzzle.solution;
+  }
+  if (!referenceRoutes.has(puzzle)) {
+    let route: readonly Position[] | null = null;
+    if (puzzle.rows * puzzle.columns <= 25 && (puzzle.bridges?.length ?? 0) === 0) {
+      const [path] = findPuzzleSolutions(puzzle, createInitialGrid(puzzle), 1);
+      route = path ? path.map((step) => step.position) : null;
+    }
+    referenceRoutes.set(puzzle, route);
+  }
+  return referenceRoutes.get(puzzle) ?? undefined;
+}
+
+function sideToward(from: Position, to: Position): Direction | undefined {
+  return DIRECTIONS.find((direction) => {
+    const next = move(from, direction);
+    return next.row === to.row && next.column === to.column;
+  });
+}
+
+/** Cell index → what the reference route lays there. */
+function getRouteCells(
+  puzzle: PuzzleDefinition,
+  route: readonly Position[],
+): Map<number, CellState> {
+  const cells = new Map<number, CellState>();
+  route.forEach((position, step) => {
+    const index = indexForPosition(puzzle, position);
+    if (cells.has(index) || getTerrain(puzzle, index) === 'bridge') {
+      cells.set(index, { kind: 'crossing' });
+      return;
+    }
+    const previous = route[step - 1];
+    const next = route[step + 1];
+    const incoming = previous ? sideToward(position, previous) : puzzle.entry.side;
+    const outgoing = next ? sideToward(position, next) : puzzle.exit.side;
+    if (incoming && outgoing) {
+      cells.set(index, { kind: 'rail', connections: [incoming, outgoing] });
+    }
+  });
+  return cells;
+}
+
+/** Whether what the player put on a cell can't be part of the reference route. */
+function contradictsRoute(cell: CellState, expected: CellState | undefined): boolean {
+  if (!expected) {
+    return cell.kind === 'rail' || cell.kind === 'placeholder' || cell.kind === 'uncertain';
+  }
+  if (expected.kind !== 'rail') {
+    return false;
+  }
+  if (cell.kind === 'empty') {
+    return true;
+  }
+  if (cell.kind === 'rail') {
+    return !sameConnections(cell.connections, expected.connections);
+  }
+  if (cell.kind === 'placeholder') {
+    return !expected.connections.includes(cell.incoming);
+  }
+  return false;
+}
+
+function findContradiction(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  routeCells: Map<number, CellState>,
+  indices: readonly number[] = grid.map((_, index) => index),
+): number | undefined {
+  return indices.find((index) => {
+    const cell = grid[index];
+    return (
+      cell !== undefined &&
+      !isFixedCell(puzzle, index) &&
+      contradictsRoute(cell, routeCells.get(index))
+    );
+  });
+}
+
+function getContradictionHint(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  routeCells: Map<number, CellState>,
+  language: AppLanguage,
+): PuzzleHint | undefined {
+  const index = findContradiction(puzzle, grid, routeCells);
+  if (index === undefined) {
+    return undefined;
+  }
+  const position = positionForIndex(puzzle, index);
+  const cell = grid[index];
+  const crossedOut = cell?.kind === 'empty';
+  return {
+    title: language === 'fr' ? 'Cette case est à revoir' : 'This cell needs another look',
+    explanation: crossedOut
+      ? language === 'fr'
+        ? `La case ${locationLabel(position, language)} est barrée, mais le trajet doit y passer. La croix est retirée.`
+        : `Cell ${locationLabel(position, language)} is crossed out, but the route has to go through it. The X is removed.`
+      : language === 'fr'
+        ? `Ce qui est posé en ${locationLabel(position, language)} ne mène pas à la solution : le trajet n’y passe pas de cette façon. La case est effacée.`
+        : `What is on cell ${locationLabel(position, language)} doesn’t lead to the solution: the route doesn’t go through it that way. The cell is cleared.`,
+    position,
+    mark: CLEARED,
+  };
+}
+
+/** When no deduction is left, the reference route gives the next step away. */
+function getRouteHint(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  route: readonly Position[],
+  routeCells: Map<number, CellState>,
+  language: AppLanguage,
+): PuzzleHint | undefined {
+  const onRoute = route.find((position) =>
+    isUndecided(grid[indexForPosition(puzzle, position)]),
+  );
+  if (onRoute) {
+    return {
+      title: language === 'fr' ? 'Le trajet passe par ici' : 'The route goes through here',
+      explanation:
+        language === 'fr'
+          ? `Plus aucune déduction simple ne se présente. Pour débloquer la partie : le trajet passe par la case ${locationLabel(onRoute, language)}. Elle est marquée « À définir ».`
+          : `No simple deduction is left. To get you going: the route goes through cell ${locationLabel(onRoute, language)}. It is marked “Undecided”.`,
+      position: onRoute,
+      mark: UNDECIDED,
+    };
+  }
+
+  const offRoute = grid.findIndex(
+    (cell, index) => isUndecided(cell) && !routeCells.has(index),
+  );
+  if (offRoute >= 0) {
+    const position = positionForIndex(puzzle, offRoute);
+    return {
+      title: language === 'fr' ? 'Cette case doit rester vide' : 'This cell must stay empty',
+      explanation:
+        language === 'fr'
+          ? `Toutes les cases du trajet sont trouvées : la case ${locationLabel(position, language)} n’en fait pas partie et reste vide.`
+          : `Every cell of the route has been found: cell ${locationLabel(position, language)} isn’t one of them, so it stays empty.`,
+      position,
+      mark: CROSSED,
+    };
+  }
+
+  for (const position of route) {
+    const index = indexForPosition(puzzle, position);
+    const expected = routeCells.get(index);
+    if (
+      expected?.kind !== 'rail' ||
+      isFixedCell(puzzle, index) ||
+      sameCell(grid[index], expected)
+    ) {
+      continue;
+    }
+    const [first, second] = expected.connections as RailConnections;
+    return {
+      title: language === 'fr' ? 'Pose le rail' : 'Lay the track',
+      explanation:
+        language === 'fr'
+          ? `Toutes les cases du trajet sont trouvées. En ${locationLabel(position, language)}, le rail relie ${directionLabel(first, language)} et ${directionLabel(second, language)} : il est posé.`
+          : `Every cell of the route has been found. At ${locationLabel(position, language)}, the track links ${directionLabel(first, language)} and ${directionLabel(second, language)}: it is laid for you.`,
+      position,
+      mark: expected,
+    };
+  }
+  return undefined;
+}
+
+/** Takes back the cell a correction points to, saying so in the explanation. */
+function withClearedCell(
+  puzzle: PuzzleDefinition,
+  hint: PuzzleHint,
+  index: number | undefined,
+  language: AppLanguage,
+): PuzzleHint {
+  if (index === undefined) {
+    return hint;
+  }
+  const position = positionForIndex(puzzle, index);
+  return {
+    ...hint,
+    explanation: `${hint.explanation} ${
+      language === 'fr'
+        ? `La case ${locationLabel(position, language)} est effacée.`
+        : `Cell ${locationLabel(position, language)} is cleared.`
+    }`,
+    position,
+    mark: CLEARED,
+  };
+}
+
+/** A cell of the line that can be taken back: a wrong one if the route says so. */
+function clearableInLine(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  indices: readonly number[],
+  routeCells: Map<number, CellState> | undefined,
+): number | undefined {
+  if (routeCells) {
+    return findContradiction(puzzle, grid, routeCells, indices);
+  }
+  const clearable = indices.filter(
+    (index) => !isFixedCell(puzzle, index) && isCountedTrack(grid[index]),
+  );
+  return (
+    clearable.find((index) => grid[index]?.kind === 'uncertain') ?? clearable[0]
+  );
+}
+
 function getCorrectionHint(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
   analysis: ReturnType<typeof analyzeGrid>,
+  routeCells: Map<number, CellState> | undefined,
   language: AppLanguage,
 ): PuzzleHint | undefined {
   const exceededRow = analysis.rowCounts.find((count) => count.status === 'over');
   if (exceededRow) {
     const row = analysis.rowCounts.indexOf(exceededRow);
-    return {
-      title:
-        language === 'fr'
-          ? 'Un indice de ligne est dépassé'
-          : 'A row clue has been exceeded',
-      explanation:
-        language === 'fr'
-          ? `La ligne ${row + 1} contient ${railCountLabel(exceededRow.actual, language)}, alors que son indice en demande ${railCountLabel(exceededRow.target, language)}. Il y a trop de rails dans cette ligne : corrige-la avant de continuer.`
-          : `Row ${row + 1} contains ${railCountLabel(exceededRow.actual, language)}, but its clue calls for ${railCountLabel(exceededRow.target, language)}. There are too many track pieces in this row; adjust it before continuing.`,
-    };
+    return withClearedCell(
+      puzzle,
+      {
+        title:
+          language === 'fr'
+            ? 'Un indice de ligne est dépassé'
+            : 'A row clue has been exceeded',
+        explanation:
+          language === 'fr'
+            ? `La ligne ${row + 1} contient ${railCountLabel(exceededRow.actual, language)}, alors que son indice en demande ${railCountLabel(exceededRow.target, language)}. Il y a trop de rails dans cette ligne.`
+            : `Row ${row + 1} contains ${railCountLabel(exceededRow.actual, language)}, but its clue calls for ${railCountLabel(exceededRow.target, language)}. There are too many track pieces in this row.`,
+      },
+      clearableInLine(puzzle, grid, lineIndices(puzzle, 'row', row), routeCells),
+      language,
+    );
   }
 
   const exceededColumn = analysis.columnCounts.find(
@@ -421,16 +796,21 @@ function getCorrectionHint(
   );
   if (exceededColumn) {
     const column = analysis.columnCounts.indexOf(exceededColumn);
-    return {
-      title:
-        language === 'fr'
-          ? 'Un indice de colonne est dépassé'
-          : 'A column clue has been exceeded',
-      explanation:
-        language === 'fr'
-          ? `La colonne ${column + 1} contient ${railCountLabel(exceededColumn.actual, language)}, alors que son indice en demande ${railCountLabel(exceededColumn.target, language)}. Il y a trop de rails dans cette colonne : corrige-la avant de continuer.`
-          : `Column ${column + 1} contains ${railCountLabel(exceededColumn.actual, language)}, but its clue calls for ${railCountLabel(exceededColumn.target, language)}. There are too many track pieces in this column; adjust it before continuing.`,
-    };
+    return withClearedCell(
+      puzzle,
+      {
+        title:
+          language === 'fr'
+            ? 'Un indice de colonne est dépassé'
+            : 'A column clue has been exceeded',
+        explanation:
+          language === 'fr'
+            ? `La colonne ${column + 1} contient ${railCountLabel(exceededColumn.actual, language)}, alors que son indice en demande ${railCountLabel(exceededColumn.target, language)}. Il y a trop de rails dans cette colonne.`
+            : `Column ${column + 1} contains ${railCountLabel(exceededColumn.actual, language)}, but its clue calls for ${railCountLabel(exceededColumn.target, language)}. There are too many track pieces in this column.`,
+      },
+      clearableInLine(puzzle, grid, lineIndices(puzzle, 'column', column), routeCells),
+      language,
+    );
   }
 
   const violation = analysis.violations.find((item) => item.definite);
@@ -439,19 +819,27 @@ function getCorrectionHint(
   }
 
   const position = violation.position;
-  const location = position
-    ? language === 'fr'
-      ? ` Vérifie la case ${locationLabel(position, language)}.`
-      : ` Check cell ${locationLabel(position, language)}.`
-    : '';
-  return {
+  const hint: PuzzleHint = {
     title:
       language === 'fr'
         ? 'Une connexion est à corriger'
         : 'A connection needs to be fixed',
-    explanation: `${language === 'fr' ? violation.message : englishViolationMessage(violation.code)}${location}`,
-    ...(position ? { position } : {}),
+    explanation: language === 'fr' ? violation.message : englishViolationMessage(violation.code),
   };
+  // The cell at fault: a wrong one around the reported spot, or that spot itself.
+  let index: number | undefined;
+  if (position) {
+    const around = [position, ...DIRECTIONS.map((direction) => move(position, direction))]
+      .filter((candidate) => isInside(puzzle, candidate))
+      .map((candidate) => indexForPosition(puzzle, candidate));
+    index = routeCells
+      ? findContradiction(puzzle, grid, routeCells, around)
+      : around.find((candidate, order) => order === 0 && !isFixedCell(puzzle, candidate));
+  }
+  if (index === undefined && routeCells) {
+    index = findContradiction(puzzle, grid, routeCells);
+  }
+  return withClearedCell(puzzle, hint, index, language);
 }
 
 function englishViolationMessage(code: RuleViolationCode): string {
@@ -527,7 +915,7 @@ function getUniquePathHint(
           ? `Le rail provisoire en ${locationLabel(step.position, language)} arrive depuis ${directionLabel(cell.incoming, language)}. Comme cette case est la sortie, son autre connexion doit rejoindre l’extérieur du plateau vers ${directionLabel(direction, language)}.`
           : `The temporary track at ${locationLabel(step.position, language)} enters from ${directionLabel(cell.incoming, language)}. Since this cell is the exit, its other connection must lead off the board ${directionLabel(direction, language)}.`,
       position: nextStep?.position ?? step.position,
-      ...(nextStep ? { cell: 'rail' as const } : {}),
+      ...(nextStep ? { mark: UNDECIDED } : {}),
     };
   }
 
@@ -559,7 +947,7 @@ function getUniquePathHint(
         ? `La ligne ${step.position.row + 1} a encore besoin de ${railCountLabel(rowRemaining, language)}, et la colonne ${step.position.column + 1} de ${railCountLabel(columnRemaining, language)}. Les indices et la continuité du trajet ne laissent qu’un seul chemin complet : si la case ${locationLabel(step.position, language)} restait vide, l’entrée ne pourrait plus rejoindre la sortie.`
         : `Row ${step.position.row + 1} still needs ${railCountLabel(rowRemaining, language)}, and column ${step.position.column + 1} needs ${railCountLabel(columnRemaining, language)}. The clues and path continuity leave only one complete route: if cell ${locationLabel(step.position, language)} stayed empty, the entrance could not reach the exit.`,
     position: step.position,
-    cell: 'rail',
+    mark: UNDECIDED,
   };
 }
 
@@ -579,58 +967,66 @@ export function getMostObviousHint(
     };
   }
 
-  const correction = getCorrectionHint(analysis, language);
-  if (correction) {
+  // A hint always acts on the board: the first one that still changes a cell wins.
+  const acts = (hint: PuzzleHint | undefined): hint is PuzzleHint =>
+    hint !== undefined && getHintAction(puzzle, grid, hint) !== undefined;
+  const route = getReferenceRoute(puzzle);
+  const routeCells = route ? getRouteCells(puzzle, route) : undefined;
+
+  const correction = getCorrectionHint(puzzle, grid, analysis, routeCells, language);
+  if (acts(correction)) {
     return correction;
+  }
+  // Deductions drawn from a wrong mark would be wrong too, so it goes first.
+  const contradiction = routeCells
+    ? getContradictionHint(puzzle, grid, routeCells, language)
+    : undefined;
+  if (acts(contradiction)) {
+    return contradiction;
   }
 
   const directCandidates = [
     ...getLineHintCandidates(puzzle, grid, language),
+    ...getNeighborHintCandidates(puzzle, grid, language),
     getRailConnectionHint(puzzle, grid, language),
     getPlaceholderHint(puzzle, grid, language),
     getStationHint(puzzle, grid, language),
-  ].filter((candidate): candidate is HintCandidate => candidate !== undefined);
+  ].filter(
+    (candidate): candidate is HintCandidate =>
+      candidate !== undefined && acts(candidate.hint),
+  );
   directCandidates.sort((first, second) => second.priority - first.priority);
   const directHint = directCandidates[0]?.hint;
-
-  // The solver can't follow a route over a bridge, and larger boards take too long.
-  if (puzzle.rows * puzzle.columns > 16 || (puzzle.bridges?.length ?? 0) > 0) {
-    return directHint ?? {
-      title: language === 'fr' ? 'Compare les contraintes' : 'Compare the constraints',
-      explanation:
-        language === 'fr'
-          ? 'Compare les cases encore possibles de chaque ligne et colonne avec son indice pour réduire les choix et poursuivre le trajet.'
-          : 'Compare the undecided cells in each row and column with its clue to narrow the choices and continue the route.',
-    };
-  }
-
-  const solutions = findPuzzleSolutions(puzzle, grid, 2);
-  if (solutions.length === 0) {
-    return getUnsatisfiableHint(language);
-  }
-
   if (directHint) {
     return directHint;
   }
 
-  if (solutions.length === 1) {
-    return getUniquePathHint(puzzle, grid, solutions[0] ?? [], language) ?? {
-      title:
-        language === 'fr'
-          ? 'Le trajet est presque terminé'
-          : 'The path is nearly complete',
-      explanation:
-        language === 'fr'
-          ? 'Les rails posés respectent les indices. Suis leurs connexions pour rejoindre la sortie sans créer de détour ni de branche.'
-          : 'The placed track pieces satisfy the clues. Follow their connections to reach the exit without creating a detour or branch.',
-    };
+  // Small boards without bridges: the solver can tell which cell is forced, and why.
+  if (puzzle.rows * puzzle.columns <= 16 && (puzzle.bridges?.length ?? 0) === 0) {
+    const solutions = findPuzzleSolutions(puzzle, grid, 2);
+    if (solutions.length === 0 && !routeCells) {
+      return getUnsatisfiableHint(language);
+    }
+    if (solutions.length === 1) {
+      const unique = getUniquePathHint(puzzle, grid, solutions[0] ?? [], language);
+      if (acts(unique)) {
+        return unique;
+      }
+    }
   }
 
-  return {
+  const routeHint = route && routeCells
+    ? getRouteHint(puzzle, grid, route, routeCells, language)
+    : undefined;
+  if (acts(routeHint)) {
+    return routeHint;
+  }
+
+  return correction ?? {
     title: language === 'fr' ? 'Compare les contraintes' : 'Compare the constraints',
     explanation:
       language === 'fr'
-        ? 'Plusieurs trajets restent possibles. Repère la ligne ou la colonne qui a le moins de cases indéterminées, puis vérifie combien de rails son indice réclame encore.'
-        : 'Several routes are still possible. Find the row or column with the fewest undecided cells, then check how many more track pieces its clue requires.',
+        ? 'Repère la ligne ou la colonne qui a le moins de cases indéterminées, puis vérifie combien de rails son indice réclame encore.'
+        : 'Find the row or column with the fewest undecided cells, then check how many more track pieces its clue requires.',
   };
 }

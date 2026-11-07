@@ -92,9 +92,15 @@ export type PuzzleDefinition = {
   stations?: readonly Position[];
   ice?: readonly Position[];
   bridges?: readonly Position[];
+  /**
+   * The route the clues were counted from, entry first (a bridge appears
+   * twice). Hints fall back on it when no deduction is left.
+   */
+  solution?: readonly Position[];
 };
 
-export type GameTool = 'rail' | 'empty' | 'uncertain' | 'erase';
+/** Rail: a tap marks the cell "undecided", a stroke lays track. */
+export type GameTool = 'rail' | 'empty' | 'erase';
 
 export type GameState = {
   puzzleId: string;
@@ -103,12 +109,10 @@ export type GameState = {
   past: Grid[];
   future: Grid[];
   selectedTool: GameTool;
-  railShape: RailShape;
 };
 
 export type GameAction =
   | { type: 'selectTool'; tool: GameTool }
-  | { type: 'cycleRailShape' }
   | { type: 'paintCell'; index: number }
   | {
       type: 'drawPath';
