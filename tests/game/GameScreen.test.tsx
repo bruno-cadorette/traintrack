@@ -163,10 +163,11 @@ it('ouvre la page de bilan après la victoire au défi quotidien', () => {
 it('affiche le raisonnement de l’indice le plus évident', () => {
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
+  const dispatch = jest.fn();
   mockedUseGame.mockReturnValue({
     state,
     analysis,
-    dispatch: jest.fn(),
+    dispatch,
     startedAtMs: Date.now(),
     completionDurationMs: null,
     hintUsed: false,
@@ -190,6 +191,12 @@ it('affiche le raisonnement de l’indice le plus évident', () => {
   expect(screen.getByText('INDICE DE RAISONNEMENT')).toBeTruthy();
   expect(screen.getByText(/3 rails pour 3 cases/)).toBeTruthy();
   expect(screen.getByText('L1 · C2')).toBeTruthy();
+  // The cell the hint is sure about gets an "undecided" mark.
+  expect(dispatch).toHaveBeenCalledWith({
+    type: 'setCell',
+    index: 1,
+    cell: { kind: 'uncertain' },
+  });
 
   fireEvent.press(screen.getByRole('button', { name: 'Fermer l’indice' }));
   expect(screen.queryByText('INDICE DE RAISONNEMENT')).toBeNull();

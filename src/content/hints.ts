@@ -1,6 +1,7 @@
 import {
   analyzeGrid,
   connectionsOf,
+  countsTowardClue,
   getTerrain,
   getTerrainMap,
   hasConnection,
@@ -26,6 +27,8 @@ export type PuzzleHint = {
   title: string;
   explanation: string;
   position?: Position;
+  /** What the hinted cell is sure to hold, when the hint says so. */
+  cell?: 'rail' | 'empty';
 };
 
 type HintCandidate = {
@@ -75,16 +78,17 @@ function axisLabel(axis: ClueLine['axis'], language: AppLanguage): string {
   return axis;
 }
 
+/** Counts toward the clues, as on the board: "undecided" marks included. */
 function isCountedTrack(cell: Grid[number] | undefined): boolean {
-  return (
-    cell?.kind === 'rail' ||
-    cell?.kind === 'placeholder' ||
-    cell?.kind === 'crossing'
-  );
+  return countsTowardClue(cell);
 }
 
+/**
+ * A cell nothing is said about yet. A cell marked "undecided" already holds
+ * the player's (or a previous hint's) bet on a rail, so hints look past it.
+ */
 function isUndecided(cell: Grid[number] | undefined): boolean {
-  return cell?.kind === 'unknown' || cell?.kind === 'uncertain';
+  return cell?.kind === 'unknown';
 }
 
 function locationLabel(
@@ -212,6 +216,7 @@ function getLineHintCandidates(
                 : 'This cell must stay empty',
           explanation,
           position,
+          cell: kind,
         },
         priority:
           (isSingleChoice ? HINT_PRIORITIES.singleUnknown : 0) +
@@ -278,6 +283,7 @@ function getRailConnectionHint(
                   ? `Le rail en ${currentLocation} est orienté vers ${localizedDirection}. Pour garder un chemin continu, la case ${nextLocation} doit aussi contenir un rail raccordé.`
                   : `The track at ${currentLocation} points ${localizedDirection}. To keep the path continuous, cell ${nextLocation} must also contain a connected track piece.`,
               position: nextPosition,
+              cell: 'rail',
             },
             priority: HINT_PRIORITIES.pathContinuation,
           };
@@ -325,6 +331,7 @@ function getPlaceholderHint(
       const nextCell = grid[nextIndex];
       if (
         isUndecided(nextCell) ||
+        nextCell?.kind === 'uncertain' ||
         (nextCell?.kind === 'placeholder' &&
           nextCell.incoming === oppositeDirection(direction)) ||
         (isTrackCell(nextCell) &&
@@ -355,6 +362,7 @@ function getPlaceholderHint(
             ? `Le rail provisoire en ${locationLabel(position, language)} arrive depuis ${directionLabel(cell.incoming, language)}. Il ne peut pas revenir sur ses pas et la seule case libre pour continuer est ${locationLabel(next.nextPosition, language)}.`
             : `The temporary track at ${locationLabel(position, language)} enters from ${directionLabel(cell.incoming, language)}. It cannot double back, and the only free cell to continue through is ${locationLabel(next.nextPosition, language)}.`,
         position: next.nextPosition,
+        cell: 'rail',
       },
       priority: HINT_PRIORITIES.pathContinuation,
     };
@@ -381,6 +389,7 @@ function getStationHint(
             ? `Le trajet doit passer par chaque gare. La case ${locationLabel(position, language)} contient donc forcément un rail.`
             : `The route must go through every station, so cell ${locationLabel(position, language)} is sure to hold a track piece.`,
         position,
+        cell: 'rail',
       },
       priority: HINT_PRIORITIES.station,
     };
@@ -518,6 +527,7 @@ function getUniquePathHint(
           ? `Le rail provisoire en ${locationLabel(step.position, language)} arrive depuis ${directionLabel(cell.incoming, language)}. Comme cette case est la sortie, son autre connexion doit rejoindre l’extérieur du plateau vers ${directionLabel(direction, language)}.`
           : `The temporary track at ${locationLabel(step.position, language)} enters from ${directionLabel(cell.incoming, language)}. Since this cell is the exit, its other connection must lead off the board ${directionLabel(direction, language)}.`,
       position: nextStep?.position ?? step.position,
+      ...(nextStep ? { cell: 'rail' as const } : {}),
     };
   }
 
@@ -549,6 +559,7 @@ function getUniquePathHint(
         ? `La ligne ${step.position.row + 1} a encore besoin de ${railCountLabel(rowRemaining, language)}, et la colonne ${step.position.column + 1} de ${railCountLabel(columnRemaining, language)}. Les indices et la continuité du trajet ne laissent qu’un seul chemin complet : si la case ${locationLabel(step.position, language)} restait vide, l’entrée ne pourrait plus rejoindre la sortie.`
         : `Row ${step.position.row + 1} still needs ${railCountLabel(rowRemaining, language)}, and column ${step.position.column + 1} needs ${railCountLabel(columnRemaining, language)}. The clues and path continuity leave only one complete route: if cell ${locationLabel(step.position, language)} stayed empty, the entrance could not reach the exit.`,
     position: step.position,
+    cell: 'rail',
   };
 }
 

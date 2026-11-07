@@ -55,6 +55,8 @@ type Board3DProps = {
   onCellPress: (index: number) => void;
   onFixedRailPress: () => void;
   onDragPath: (indices: number[]) => void;
+  /** A met clue was tapped: its line's untouched cells can be marked empty. */
+  onCluePress?: (axis: 'row' | 'column', index: number) => void;
   /** Campaign zone whose scenery to use, 0 to 4. */
   zoneIndex: number;
   width: number;
@@ -149,6 +151,7 @@ export function Board3D({
   onCellPress,
   onFixedRailPress,
   onDragPath,
+  onCluePress,
   zoneIndex,
   width,
   height,
@@ -627,6 +630,14 @@ export function Board3D({
 
   const clueFont = Math.max(14, Math.min(24, (width / (puzzle.columns + 1.5)) * 0.42));
 
+  // Only a met clue takes the tap; the others let it through to the board.
+  const clueHandler = (axis: 'row' | 'column', index: number) => {
+    const counts = axis === 'row' ? analysis.rowCounts : analysis.columnCounts;
+    return onCluePress && !trainRunning && counts[index]?.status === 'match'
+      ? () => onCluePress(axis, index)
+      : undefined;
+  };
+
   return (
     <View style={[styles.frame, { backgroundColor: frame?.edge ?? c.ribbonDark }]}>
       <View style={[styles.face, { backgroundColor: frame?.face ?? c.ribbon }]}>
@@ -647,10 +658,11 @@ export function Board3D({
         >
           <GLView onContextCreate={onContextCreate} style={{ height, width }} />
           {cluePositions ? (
-            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
               {cluePositions.columns.map((position, column) => (
                 <Text
                   key={`c${column}`}
+                  onPress={clueHandler('column', column)}
                   style={[styles.clue, { color: clueColor(c, analysis.columnCounts[column]?.status ?? 'under'), fontSize: clueFont, left: position.x - 20, top: position.y - clueFont * 0.72 }]}
                 >
                   {puzzle.columnClues[column]}
@@ -659,6 +671,7 @@ export function Board3D({
               {cluePositions.rows.map((position, row) => (
                 <Text
                   key={`r${row}`}
+                  onPress={clueHandler('row', row)}
                   style={[styles.clue, { color: clueColor(c, analysis.rowCounts[row]?.status ?? 'under'), fontSize: clueFont, left: position.x - 20, top: position.y - clueFont * 0.72 }]}
                 >
                   {puzzle.rowClues[row]}

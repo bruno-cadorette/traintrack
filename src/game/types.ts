@@ -117,6 +117,8 @@ export type GameAction =
       reverseErases?: boolean;
     }
   | { type: 'setCell'; index: number; cell: CellState }
+  /** A row or column whose clue is met: its untouched cells are marked empty. */
+  | { type: 'fillLine'; axis: 'row' | 'column'; index: number }
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'restart' }

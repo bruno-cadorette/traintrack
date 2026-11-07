@@ -10,12 +10,14 @@ import {
   RailShape,
 } from './types';
 import {
+  countsTowardClue,
   createInitialGrid,
   getTerrain,
   hasConnection,
   indexForPosition,
   isRailCell,
   isFixedCell,
+  lineIndices,
   normalizeGrid,
   oppositeDirection,
   positionForIndex,
@@ -303,6 +305,34 @@ export function drawPathGrid(
   return gridsEqual(grid, nextGrid) ? grid : nextGrid;
 }
 
+/**
+ * Marks empty every untouched cell of a row or column whose clue is already
+ * met. A line still short of, or over, its clue is left as it is.
+ */
+export function fillLineGrid(
+  puzzle: PuzzleDefinition,
+  grid: Grid,
+  axis: 'row' | 'column',
+  line: number,
+): Grid {
+  const clues = axis === 'row' ? puzzle.rowClues : puzzle.columnClues;
+  const clue = clues[line];
+  if (clue === undefined) {
+    return grid;
+  }
+  const indices = lineIndices(puzzle, axis, line);
+  if (indices.filter((index) => countsTowardClue(grid[index])).length !== clue) {
+    return grid;
+  }
+  const nextGrid = cloneGrid(grid);
+  for (const index of indices) {
+    if (nextGrid[index]?.kind === 'unknown' && !isFixedCell(puzzle, index)) {
+      nextGrid[index] = { kind: 'empty' };
+    }
+  }
+  return gridsEqual(grid, nextGrid) ? grid : nextGrid;
+}
+
 export function createGameState(
   puzzle: PuzzleDefinition,
   savedGrid?: unknown,
@@ -356,6 +386,8 @@ export function gameReducer(
       nextGrid[action.index] = action.cell;
       return applyGrid(state, nextGrid);
     }
+    case 'fillLine':
+      return applyGrid(state, fillLineGrid(puzzle, state.grid, action.axis, action.index));
     case 'undo': {
       const previous = state.past[state.past.length - 1];
       if (!previous) {

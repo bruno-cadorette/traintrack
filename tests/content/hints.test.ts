@@ -197,4 +197,29 @@ describe('puzzle hints', () => {
       expect(hint.title).not.toBe('Le trajet est bloqué');
     }
   });
+
+  it('tells which hinted cells are sure to hold a rail, and moves past undecided marks', () => {
+    const puzzle = getPuzzle('full-line');
+    const grid = createInitialGrid(puzzle);
+    const first = getMostObviousHint(puzzle, grid);
+
+    expect(first.cell).toBe('rail');
+    expect(first.position).toEqual({ row: 0, column: 1 });
+
+    grid[1] = { kind: 'uncertain' };
+    const second = getMostObviousHint(puzzle, grid);
+
+    expect(second.cell).toBe('rail');
+    expect(second.position).toEqual({ row: 0, column: 2 });
+  });
+
+  it('counts undecided marks toward a line when looking for cells to leave empty', () => {
+    const puzzle = getPuzzle('full-line');
+    const grid = createInitialGrid(puzzle);
+    grid[1] = { kind: 'uncertain' };
+    grid[2] = { kind: 'uncertain' };
+    const hint = getMostObviousHint(puzzle, grid);
+
+    expect(hint.cell).toBe('empty');
+  });
 });

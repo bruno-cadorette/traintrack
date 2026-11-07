@@ -35,6 +35,7 @@ function changesGrid(action: GameAction): boolean {
     action.type === 'paintCell' ||
     action.type === 'drawPath' ||
     action.type === 'setCell' ||
+    action.type === 'fillLine' ||
     action.type === 'undo' ||
     action.type === 'redo' ||
     action.type === 'restart'
@@ -56,6 +57,8 @@ function soundForAction(action: GameAction, next: GameState): SoundEffect | null
   switch (action.type) {
     case 'paintCell':
       return soundForCell(next.grid[action.index]);
+    case 'fillLine':
+      return 'mark';
     case 'selectTool':
     case 'cycleRailShape':
     case 'undo':
@@ -243,7 +246,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       // Feedback goes out before the grid analysis so the click lands with the
       // haptic instead of trailing it.
       const { soundEnabled, vibrationEnabled } = progress.progress.settings;
-      if (action.type === 'paintCell') {
+      if (action.type === 'paintCell' || action.type === 'fillLine') {
         playLightHaptic(vibrationEnabled);
       }
       const effect = soundForAction(action, next);

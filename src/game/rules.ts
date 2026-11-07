@@ -421,27 +421,55 @@ function clueCount(actual: number, target: number): ClueCount {
   };
 }
 
+/** Track laid for good or half laid: the cells the route is made of. */
+function isLaidTrack(cell: CellState | undefined): boolean {
+  return cell?.kind === 'rail' || cell?.kind === 'placeholder' || cell?.kind === 'crossing';
+}
+
+/**
+ * Whether the cell counts toward its row and column clues: laid track, and
+ * cells marked "undecided", which the player expects to hold track.
+ */
+export function countsTowardClue(cell: CellState | undefined): boolean {
+  return isLaidTrack(cell) || cell?.kind === 'uncertain';
+}
+
+/**
+ * Cells counted toward each row and column clue, undecided marks included.
+ * `total` only counts laid track, the cells the route has to pass through.
+ */
 export function countRails(
   puzzle: Pick<PuzzleDefinition, 'rows' | 'columns'>,
   grid: Grid,
 ): { rows: number[]; columns: number[]; total: number } {
   const rows = Array.from({ length: puzzle.rows }, () => 0);
   const columns = Array.from({ length: puzzle.columns }, () => 0);
+  let total = 0;
 
   grid.forEach((cell, index) => {
-    if (cell.kind !== 'rail' && cell.kind !== 'placeholder' && cell.kind !== 'crossing') {
+    if (!countsTowardClue(cell)) {
       return;
     }
     const position = positionForIndex(puzzle, index);
     rows[position.row] += 1;
     columns[position.column] += 1;
+    if (isLaidTrack(cell)) {
+      total += 1;
+    }
   });
 
-  return {
-    rows,
-    columns,
-    total: rows.reduce((sum, count) => sum + count, 0),
-  };
+  return { rows, columns, total };
+}
+
+/** Cell indices of one row or column, in order. */
+export function lineIndices(
+  puzzle: Pick<PuzzleDefinition, 'rows' | 'columns'>,
+  axis: 'row' | 'column',
+  line: number,
+): number[] {
+  return axis === 'row'
+    ? Array.from({ length: puzzle.columns }, (_, column) => line * puzzle.columns + column)
+    : Array.from({ length: puzzle.rows }, (_, row) => row * puzzle.columns + line);
 }
 
 function violation(

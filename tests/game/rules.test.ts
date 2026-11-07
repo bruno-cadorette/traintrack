@@ -80,4 +80,25 @@ describe('puzzle rules', () => {
       'Une entrée ou une sortie doit ouvrir vers l’extérieur.',
     );
   });
+
+  it('counts an undecided cell toward its clues, but not as laid track', () => {
+    const grid = createInitialGrid(puzzle);
+    grid[1] = { kind: 'uncertain' };
+    grid[2] = { kind: 'uncertain' };
+    const analysis = analyzeGrid(puzzle, grid);
+
+    expect(analysis.railCount).toBe(1);
+    expect(analysis.rowCounts[0]).toEqual({ actual: 3, target: 3, status: 'match' });
+    expect(analysis.columnCounts[1]?.status).toBe('match');
+    expect(analysis.isSolved).toBe(false);
+  });
+
+  it('flags a line whose undecided cells go past its clue', () => {
+    const grid = createInitialGrid(puzzle);
+    grid[3] = { kind: 'uncertain' };
+    const analysis = analyzeGrid(puzzle, grid);
+
+    expect(analysis.rowCounts[1]?.status).toBe('over');
+    expect(analysis.columnCounts[0]?.status).toBe('over');
+  });
 });
