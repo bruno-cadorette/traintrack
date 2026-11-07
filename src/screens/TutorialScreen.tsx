@@ -19,7 +19,7 @@ import { GameBackdrop } from '../components/GameBackdrop';
 import { useDialogStyles } from '../components/dialogStyles';
 import { ChunkyCard, GameButton, Medallion } from '../components/GameMenu';
 import { getEquippedLook } from '../content/cosmetics';
-import { getMostObviousHint, PuzzleHint } from '../content/hints';
+import { getHintAction, getMostObviousHint, PuzzleHint } from '../content/hints';
 import { TUTORIAL_STEPS, TutorialStep } from '../content/tutorial';
 import { GameToolbox, HintDialog, IconButton } from '../game/components/GameControls';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
@@ -132,7 +132,12 @@ function TutorialStepBoard({
             onAction={game.dispatch}
             onHint={() => {
               playSound('hint', soundEnabled);
-              setActiveHint(getMostObviousHint(step.puzzle, game.state.grid, language));
+              const hint = getMostObviousHint(step.puzzle, game.state.grid, language);
+              setActiveHint(hint);
+              const action = getHintAction(step.puzzle, game.state.grid, hint);
+              if (action) {
+                game.dispatch({ type: 'setCell', ...action });
+              }
             }}
             selectedTool={game.state.selectedTool}
           />

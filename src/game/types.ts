@@ -92,6 +92,11 @@ export type PuzzleDefinition = {
   stations?: readonly Position[];
   ice?: readonly Position[];
   bridges?: readonly Position[];
+  /**
+   * The route the clues were counted from, entry first (a bridge appears
+   * twice). Hints fall back on it when no deduction is left.
+   */
+  solution?: readonly Position[];
 };
 
 /** Rail: a tap marks the cell "undecided", a stroke lays track. */
