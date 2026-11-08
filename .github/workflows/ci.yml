@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Typecheck et tests
+  build:
+    name: Tests et index.html
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -26,53 +26,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  bundle:
-    name: Bundle Android et web
-    needs: check
-    runs-on: ubuntu-latest
-    env:
-      # GitHub Pages sert le site sous https://<compte>.github.io/<depot>/
-      WEB_BASE_URL: /${{ github.event.repository.name }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
-
-      - name: Bundle Android
-        run: npx expo export --platform android --output-dir dist/android
-
-      - name: Bundle web
-        run: npx expo export --platform web --output-dir dist/web
+      - name: Jeu complet dans un seul index.html
+        run: npm run build:html
 
       - uses: actions/upload-artifact@v4
         with:
-          name: traintrack-bundle-${{ github.sha }}
-          path: dist
+          name: index.html
+          path: dist/index.html
           retention-days: 30
-
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist/web
-
-  deploy:
-    name: Mise en ligne sur GitHub Pages
-    needs: bundle
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
