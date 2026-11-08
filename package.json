@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
+    "build:html": "expo export --platform web --output-dir dist/web && node scripts/build-single-html.mjs dist/web dist/index.html",
     "build:dev": "npx eas-cli build -p android --profile development",
     "build:preview": "npx eas-cli build -p android --profile preview",
     "build:store": "npx eas-cli build -p android --profile production",
