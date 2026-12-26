@@ -5,7 +5,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$(dirname "$HERE")"
-SRC="${TRAINTRACK_WORKTREE:-$HERE/../.checkout}"
+SRC="${TRAINTRACK_WORKTREE:-$OUT/.checkout}"
 JARS="${ANDROID_JARS:-$OUT/confirmation/MC-8/android-jars}"
 EXECUTOR="$SRC/node_modules/@react-native-async-storage/async-storage/android/src/main/java/com/reactnativecommunity/asyncstorage/SerialExecutor.java"
 BUILD="$(mktemp -d)"

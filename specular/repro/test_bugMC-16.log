@@ -1,0 +1,223 @@
+$ repro/test_bugMC-16_run.sh
+[control]   2.68s  player: name is now "Ann"
+[control]   4.66s  app  -> #1 PATCH name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[control]   4.67s  app  <- #1 404
+[control]   4.67s  app  -> #2 POST name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[control]   4.67s  app  <- #2 200
+[control]   4.69s  server record: name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[control]   6.16s  player: level 1 solved
+[control]   8.07s  app  -> #3 PATCH name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[control]   8.07s  app  <- #3 200
+[control]   8.09s  server record: name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[control]  10.15s  player: level 2 solved
+[control]  12.13s  app  -> #4 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[control]  12.13s  app  <- #4 200
+[control]  12.14s  server record: name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[control]  12.15s  everything is answered; waiting 15 s more in the running app
+[control]  27.15s  submissions sent during the wait: 0
+[control]  27.15s  newest state the app sent : name=Ann stars=6 levels=2 tickets=80 dayTickets=80 (answer: 200)
+[control]  27.15s  server record             : name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[control]  28.75s  another player's screen   : {"stars":"1. Ann, 6","levels":"1. Ann, 2","tickets":"1. Ann, 80","dayTickets":"1. Ann, 80"}
+[control]  30.97s  app  -> #5 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[control]  30.97s  app  <- #5 200
+[control]  31.70s  after closing and reopening the app the record is the newest again
+[control]  31.70s  RESULT record is current
+[control] exit 0
+
+[wins]   2.30s  player: name is now "Ann"
+[wins]   4.26s  app  -> #1 PATCH name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[wins]   4.26s  app  <- #1 404
+[wins]   4.26s  app  -> #2 POST name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[wins]   4.26s  app  <- #2 200
+[wins]   4.28s  server record: name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[wins]   5.46s  player: level 1 solved
+[wins]   6.97s  -- connection lost (packets to and from the server are dropped)
+[wins]   7.36s  app  -> #3 PATCH name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[wins]   9.42s  player: level 2 solved
+[wins]  10.96s  -- connection back
+[wins]  11.40s  app  -> #4 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[wins]  11.40s  app  <- #4 200
+[wins]  11.41s  server record: name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[wins]  13.84s  app  <- #3 200
+[wins]  13.84s  everything is answered; waiting 15 s more in the running app
+[wins]  13.84s  server record: name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[wins]  28.84s  submissions sent during the wait: 0
+[wins]  28.84s  newest state the app sent : name=Ann stars=6 levels=2 tickets=80 dayTickets=80 (answer: 200)
+[wins]  28.84s  server record             : name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[wins]  30.53s  another player's screen   : {"stars":"1. Ann, 3","levels":"1. Ann, 1","tickets":"1. Ann, 50","dayTickets":"1. Ann, 50"}
+[wins]  32.70s  app  -> #5 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[wins]  32.70s  app  <- #5 200
+[wins]  32.70s  server record: name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[wins]  33.42s  after closing and reopening the app the record is the newest again
+[wins]  33.42s  RESULT OLDER SUBMISSION WON
+[wins] exit 0
+
+[name]   2.47s  player: name is now "Ann"
+[name]   4.45s  app  -> #1 PATCH name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[name]   4.45s  app  <- #1 404
+[name]   4.45s  app  -> #2 POST name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[name]   4.45s  app  <- #2 200
+[name]   4.47s  server record: name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[name]   4.51s  player: name is now "Anna"
+[name]   6.02s  -- connection lost (packets to and from the server are dropped)
+[name]   6.51s  app  -> #3 PATCH name=Anna stars=0 levels=0 tickets=0 dayTickets=0
+[name]   8.75s  player: name is now "Bob"
+[name]  10.28s  -- connection back
+[name]  10.75s  app  -> #4 PATCH name=Bob stars=0 levels=0 tickets=0 dayTickets=0
+[name]  10.75s  app  <- #4 200
+[name]  10.76s  server record: name=Bob stars=0 levels=0 tickets=0 dayTickets=0
+[name]  13.10s  app  <- #3 200
+[name]  13.11s  everything is answered; waiting 15 s more in the running app
+[name]  13.12s  server record: name=Anna stars=0 levels=0 tickets=0 dayTickets=0
+[name]  28.11s  submissions sent during the wait: 0
+[name]  28.11s  newest state the app sent : name=Bob stars=0 levels=0 tickets=0 dayTickets=0 (answer: 200)
+[name]  28.11s  server record             : name=Anna stars=0 levels=0 tickets=0 dayTickets=0
+[name]  29.68s  another player's screen   : {"stars":"1. Anna, 0","levels":"1. Anna, 0","tickets":"1. Anna, 0","dayTickets":"1. Anna, 0"}
+[name]  30.93s  the player's own screen   : {"stars":"1. Bob (toi), 0","levels":"1. Bob (toi), 0","tickets":"1. Bob (toi), 0","dayTickets":"1. Bob (toi), 0"}
+[name]  33.07s  app  -> #5 PATCH name=Bob stars=0 levels=0 tickets=0 dayTickets=0
+[name]  33.07s  app  <- #5 200
+[name]  33.09s  server record: name=Bob stars=0 levels=0 tickets=0 dayTickets=0
+[name]  33.78s  after closing and reopening the app the record is the newest again
+[name]  33.78s  RESULT OLDER SUBMISSION WON
+[name] exit 0
+
+[late]   2.93s  player: name is now "Ann"
+[late]   4.94s  app  -> #1 PATCH name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[late]   4.96s  app  <- #1 404
+[late]   4.96s  app  -> #2 POST name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[late]   4.98s  app  <- #2 200
+[late]   5.01s  server record: name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[late]   6.32s  player: level 1 solved
+[late]   8.25s  -- the hop holds this PATCH for 12 s
+[late]   8.25s  app  -> #3 PATCH name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[late]  10.29s  player: level 2 solved
+[late]  12.28s  app  -> #4 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[late]  12.28s  server record: name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[late]  12.28s  app  <- #4 200
+[late]  18.25s  app  <- #3 net::ERR_ABORTED
+[late]  20.25s  -- the hop now delivers the held PATCH to the server
+[late]  20.26s  server record: name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[late]  20.27s  everything is answered; waiting 15 s more in the running app
+[late]  35.27s  submissions sent during the wait: 0
+[late]  35.27s  newest state the app sent : name=Ann stars=6 levels=2 tickets=80 dayTickets=80 (answer: 200)
+[late]  35.27s  server record             : name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[late]  36.72s  another player's screen   : {"stars":"1. Ann, 3","levels":"1. Ann, 1","tickets":"1. Ann, 50","dayTickets":"1. Ann, 50"}
+[late]  38.84s  app  -> #5 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[late]  38.85s  app  <- #5 200
+[late]  38.86s  server record: name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[late]  39.56s  after closing and reopening the app the record is the newest again
+[late]  39.56s  RESULT OLDER SUBMISSION WON
+[late] exit 0
+
+MC-16: control correct, older submission won in every disturbed run
+
+$ EXPECT=fixed WEB_DIR=/tmp/mc16/web-fixed repro/test_bugMC-16_run.sh
+[control]   2.67s  player: name is now "Ann"
+[control]   4.67s  app  -> #1 PATCH name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[control]   4.67s  app  <- #1 404
+[control]   4.67s  app  -> #2 POST name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[control]   4.67s  app  <- #2 200
+[control]   4.68s  server record: name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[control]   6.12s  player: level 1 solved
+[control]   8.04s  app  -> #3 PATCH name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[control]   8.04s  app  <- #3 200
+[control]   8.05s  server record: name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[control]  10.14s  player: level 2 solved
+[control]  12.12s  app  -> #4 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[control]  12.13s  app  <- #4 200
+[control]  12.13s  everything is answered; waiting 15 s more in the running app
+[control]  12.14s  server record: name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[control]  27.13s  submissions sent during the wait: 0
+[control]  27.13s  newest state the app sent : name=Ann stars=6 levels=2 tickets=80 dayTickets=80 (answer: 200)
+[control]  27.13s  server record             : name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[control]  28.74s  another player's screen   : {"stars":"1. Ann, 6","levels":"1. Ann, 2","tickets":"1. Ann, 80","dayTickets":"1. Ann, 80"}
+[control]  31.02s  app  -> #5 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[control]  31.03s  app  <- #5 200
+[control]  31.75s  after closing and reopening the app the record is the newest again
+[control]  31.75s  RESULT record is current
+[control] exit 0
+
+[wins]   2.63s  player: name is now "Ann"
+[wins]   4.63s  app  -> #1 PATCH name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[wins]   4.64s  app  <- #1 404
+[wins]   4.64s  app  -> #2 POST name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[wins]   4.64s  app  <- #2 200
+[wins]   4.66s  server record: name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[wins]   6.09s  player: level 1 solved
+[wins]   7.60s  -- connection lost (packets to and from the server are dropped)
+[wins]   8.00s  app  -> #3 PATCH name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[wins]  10.06s  player: level 2 solved
+[wins]  11.60s  -- connection back
+[wins]  12.04s  app  -> #4 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[wins]  12.05s  app  <- #4 200
+[wins]  12.07s  server record: name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[wins]  14.47s  app  <- #3 404
+[wins]  14.47s  app  -> #5 POST name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[wins]  14.47s  app  <- #5 400
+[wins]  14.48s  everything is answered; waiting 15 s more in the running app
+[wins]  29.48s  submissions sent during the wait: 0
+[wins]  29.48s  newest state the app sent : name=Ann stars=6 levels=2 tickets=80 dayTickets=80 (answer: 200)
+[wins]  29.48s  server record             : name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[wins]  31.08s  another player's screen   : {"stars":"1. Ann, 6","levels":"1. Ann, 2","tickets":"1. Ann, 80","dayTickets":"1. Ann, 80"}
+[wins]  33.27s  app  -> #6 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[wins]  33.27s  app  <- #6 200
+[wins]  33.98s  after closing and reopening the app the record is the newest again
+[wins]  33.98s  RESULT record is current
+[wins] exit 0
+
+[name]   2.64s  player: name is now "Ann"
+[name]   4.63s  app  -> #1 PATCH name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[name]   4.63s  app  <- #1 404
+[name]   4.64s  app  -> #2 POST name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[name]   4.64s  app  <- #2 200
+[name]   4.65s  server record: name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[name]   4.69s  player: name is now "Anna"
+[name]   6.21s  -- connection lost (packets to and from the server are dropped)
+[name]   6.68s  app  -> #3 PATCH name=Anna stars=0 levels=0 tickets=0 dayTickets=0
+[name]   8.92s  player: name is now "Bob"
+[name]  10.46s  -- connection back
+[name]  10.92s  app  -> #4 PATCH name=Bob stars=0 levels=0 tickets=0 dayTickets=0
+[name]  10.92s  app  <- #4 200
+[name]  10.93s  server record: name=Bob stars=0 levels=0 tickets=0 dayTickets=0
+[name]  13.24s  app  <- #3 404
+[name]  13.24s  app  -> #5 POST name=Anna stars=0 levels=0 tickets=0 dayTickets=0
+[name]  13.24s  app  <- #5 400
+[name]  13.26s  everything is answered; waiting 15 s more in the running app
+[name]  28.26s  submissions sent during the wait: 0
+[name]  28.26s  newest state the app sent : name=Bob stars=0 levels=0 tickets=0 dayTickets=0 (answer: 200)
+[name]  28.26s  server record             : name=Bob stars=0 levels=0 tickets=0 dayTickets=0
+[name]  29.83s  another player's screen   : {"stars":"1. Bob, 0","levels":"1. Bob, 0","tickets":"1. Bob, 0","dayTickets":"1. Bob, 0"}
+[name]  31.06s  the player's own screen   : {"stars":"1. Bob (toi), 0","levels":"1. Bob (toi), 0","tickets":"1. Bob (toi), 0","dayTickets":"1. Bob (toi), 0"}
+[name]  33.25s  app  -> #6 PATCH name=Bob stars=0 levels=0 tickets=0 dayTickets=0
+[name]  33.25s  app  <- #6 200
+[name]  33.96s  after closing and reopening the app the record is the newest again
+[name]  33.96s  RESULT record is current
+[name] exit 0
+
+[late]   2.59s  player: name is now "Ann"
+[late]   4.59s  app  -> #1 PATCH name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[late]   4.59s  app  <- #1 404
+[late]   4.59s  app  -> #2 POST name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[late]   4.59s  app  <- #2 200
+[late]   4.61s  server record: name=Ann stars=0 levels=0 tickets=0 dayTickets=0
+[late]   6.01s  player: level 1 solved
+[late]   7.95s  -- the hop holds this PATCH for 12 s
+[late]   7.96s  app  -> #3 PATCH name=Ann stars=3 levels=1 tickets=50 dayTickets=50
+[late]  10.01s  player: level 2 solved
+[late]  12.00s  app  -> #4 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[late]  12.00s  app  <- #4 200
+[late]  12.02s  server record: name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[late]  17.95s  app  <- #3 net::ERR_ABORTED
+[late]  19.95s  -- the hop now delivers the held PATCH to the server
+[late]  23.98s  everything is answered; waiting 15 s more in the running app
+[late]  38.98s  submissions sent during the wait: 0
+[late]  38.98s  newest state the app sent : name=Ann stars=6 levels=2 tickets=80 dayTickets=80 (answer: 200)
+[late]  38.98s  server record             : name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[late]  40.42s  another player's screen   : {"stars":"1. Ann, 6","levels":"1. Ann, 2","tickets":"1. Ann, 80","dayTickets":"1. Ann, 80"}
+[late]  42.56s  app  -> #5 PATCH name=Ann stars=6 levels=2 tickets=80 dayTickets=80
+[late]  42.56s  app  <- #5 200
+[late]  43.28s  after closing and reopening the app the record is the newest again
+[late]  43.28s  RESULT record is current
+[late] exit 0
+
+MC-16: with the fix the record is current in every run

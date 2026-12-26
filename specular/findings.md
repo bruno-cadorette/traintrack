@@ -12,20 +12,20 @@
 | MC-8 | [A write that never settles blocks every later save without a message](confirmation/MC-8/report.md) | env limited |
 | MC-9 | [One failed read at launch means nothing is saved for the whole session](confirmation/MC-9/report.md) | reproduced |
 | MC-10 | [A confirmed import cannot be stored after an unreadable load](confirmation/MC-10/report.md) | reproduced |
-| MC-11 | A change made while the save is loading is lost | not tested yet |
-| MC-12 | Tickets earned by the first change of a new day are missing from today's total | not tested yet |
-| MC-13 | Setting the date back and forth resets today's tickets | not tested yet |
-| MC-14 | After midnight in the foreground, reminders are planned for the wrong day | not tested yet |
-| MC-15 | An archive screen drawn yesterday credits a past day to the streak | not tested yet |
-| MC-16 | An older score submission can win while the client believes the newest was sent | not tested yet |
-| MC-17 | A failed score submission is not sent again until something changes | not tested yet |
-| MC-18 | Two overlapping first submissions leave the older values on the server | not tested yet |
-| MC-19 | Clearing the name leaves the old public record on the leaderboard | not tested yet |
-| MC-20 | Overlapping reminder syncs leave outdated or duplicate notifications | not tested yet |
+| MC-11 | [A change made while the save is loading is lost](confirmation/MC-11/report.md) | reproduced |
+| MC-12 | [Tickets earned by the first change of a new day are missing from today's total](confirmation/MC-12/report.md) | reproduced |
+| MC-13 | [Setting the date back and forth resets today's tickets](confirmation/MC-13/report.md) | reproduced |
+| MC-14 | [After midnight in the foreground, reminders are planned for the wrong day](confirmation/MC-14/report.md) | reproduced |
+| MC-15 | [An archive screen drawn yesterday credits a past day to the streak](confirmation/MC-15/report.md) | reproduced |
+| MC-16 | [An older score submission can win while the client believes the newest was sent](confirmation/MC-16/report.md) | reproduced |
+| MC-17 | [A failed score submission is not sent again until something changes](confirmation/MC-17/report.md) | reproduced |
+| MC-18 | [Two overlapping first submissions leave the older values on the server](confirmation/MC-18/report.md) | reproduced |
+| MC-19 | [Clearing the name leaves the old public record on the leaderboard](confirmation/MC-19/report.md) | reproduced |
+| MC-20 | [Overlapping reminder syncs leave outdated or duplicate notifications](confirmation/MC-20/report.md) | reproduced |
 | MC-21 | Time away from the app counts as play time | not tested yet |
-| MC-22 | Time since the last move is forgotten when a game is left | not tested yet |
-| CR-D-3 | Confirming Reset after a daily is solved saves a new draft for the completed day | not tested yet |
-| CR-D-8 | The settings dialog writes the pre-import name over the imported one | not tested yet |
+| MC-22 | [Time since the last move is forgotten when a game is left](confirmation/MC-22/report.md) | reproduced |
+| CR-D-3 | [Confirming Reset after a daily is solved saves a new draft for the completed day](confirmation/CR-D-3/report.md) | reproduced |
+| CR-D-8 | [The settings dialog writes the pre-import name over the imported one](confirmation/CR-D-8/report.md) | reproduced |
 | CR-D-9 | An older copy of a transferred save overwrites the newer leaderboard record | not tested yet |
 | CR-D-10 | Importing a save with reminders on schedules nothing without permission | not tested yet |
 | CR-D-11 | An import drops unreadable entries and still reports success | not tested yet |

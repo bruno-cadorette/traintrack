@@ -1,0 +1,45 @@
+$ repro/test_bugMC-14_run.sh
+source: cef87827ebebcf609c45ca4ea4c9c02cfe150f19, changed files under src/ and App.tsx: 0
+    --- (a) today, opened after midnight, is solved BUG: the reminder of the solved day still rings
+    2026-10-13 23:50  reminders on; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-14 00:05  solved the puzzle of 2026-10-14; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-14 00:05  app goes to background; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-14 18:00  >> NOTIFICATION "Un nouveau trajet est prêt. Garde ta série en vie !" (that day's puzzle solved: true)
+    expected: no notification on 2026-10-14; actual: 1
+    --- (a) today, opened after midnight, is solved CONTROL: same steps, but the app was resumed after midnight: it does not ring
+    2026-10-13 23:50  reminders on; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-13 23:50  app goes to background; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-14 00:04  app goes to active; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00, 2026-10-20 18:00
+    2026-10-14 00:05  solved the puzzle of 2026-10-14; queue: 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00, 2026-10-20 18:00
+    2026-10-14 00:05  app goes to background; queue: 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00, 2026-10-20 18:00
+    --- (b) yesterday's puzzle is finished after midnight BUG: the new, unsolved day gets no reminder, and the streak is lost
+    2026-10-13 23:50  reminders on; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-14 00:05  still playing 2026-10-13; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-14 00:05  solved the puzzle of 2026-10-13; queue: 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00, 2026-10-20 18:00
+    2026-10-14 00:05  app goes to background; queue: 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00, 2026-10-20 18:00
+    expected: a notification on 2026-10-14 at 18:00 (4-day streak at stake); actual: none
+    2026-10-15 18:00  >> NOTIFICATION "Série de 4 jours en jeu : relie les rails avant minuit !" (that day's puzzle solved: false)
+    the first reminder comes on 2026-10-15, promises a 4-day streak; the streak is 0
+    --- (b) yesterday's puzzle is finished after midnight CONTROL: same puzzle finished before midnight: the next day rings
+    2026-10-13 23:50  reminders on; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-13 23:55  solved the puzzle of 2026-10-13; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-13 23:55  app goes to background; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-14 18:00  >> NOTIFICATION "Série de 4 jours en jeu : relie les rails avant minuit !" (that day's puzzle solved: false)
+    --- (b) yesterday's puzzle is finished after midnight MASK CHECK: only reopening the app before the hour repairs the queue
+    2026-10-13 23:50  reminders on; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00
+    2026-10-14 01:00  app goes to background; queue: 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00, 2026-10-20 18:00
+    2026-10-14 09:00  app goes to active; queue: 2026-10-14 18:00, 2026-10-15 18:00, 2026-10-16 18:00, 2026-10-17 18:00, 2026-10-18 18:00, 2026-10-19 18:00, 2026-10-20 18:00
+PASS Android tests/bugMC-14_reminder_wrong_day.test.tsx
+  (a) today, opened after midnight, is solved
+    ✓ BUG: the reminder of the solved day still rings (668 ms)
+    ✓ CONTROL: same steps, but the app was resumed after midnight: it does not ring (430 ms)
+  (b) yesterday's puzzle is finished after midnight
+    ✓ BUG: the new, unsolved day gets no reminder, and the streak is lost (672 ms)
+    ✓ CONTROL: same puzzle finished before midnight: the next day rings (555 ms)
+    ✓ MASK CHECK: only reopening the app before the hour repairs the queue (594 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        3.761 s, estimated 5 s
+exit 0
