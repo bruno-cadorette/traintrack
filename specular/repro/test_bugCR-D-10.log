@@ -1,0 +1,196 @@
+source: cef87827ebebcf609c45ca4ea4c9c02cfe150f19, modified src files: 0
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../../../../../../../../..<checkout>/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugCR-D-10_import_reminder.test.tsx:21:1)
+
+
+[android] FEATURES.dailyReminders=true
+
+[android] CONTROL permission already granted
+  device A, switch turned on by hand                         switch=ON  prompts=1 syncs=2 scheduled=7 warning=false
+  device B, after import                                     switch=ON  prompts=0 syncs=2 scheduled=7 warning=false
+
+[android] BUG permission never asked
+  device A, switch turned on by hand                         switch=ON  prompts=1 syncs=2 scheduled=7 warning=false
+  device B, before import                                    switch=OFF prompts=0 syncs=1 scheduled=0 warning=false
+  device B, after import                                     switch=ON  prompts=0 syncs=2 scheduled=0 warning=false
+  player picks another reminder hour                         switch=ON  prompts=0 syncs=3 scheduled=0 warning=false
+  app resumed on 2026-12-11                                  switch=ON  prompts=0 syncs=4 scheduled=0 warning=false
+  app resumed on 2026-12-12                                  switch=ON  prompts=0 syncs=5 scheduled=0 warning=false
+  app resumed on 2026-12-13                                  switch=ON  prompts=0 syncs=6 scheduled=0 warning=false
+  app killed and started again on 2026-12-14                 switch=ON  prompts=0 syncs=7 scheduled=0 warning=false
+  observed after 5 days: {"switchOn":true,"prompts":0,"scheduled":0,"warning":false}
+
+[android] BUG permission granted later in the system settings
+  device A, switch turned on by hand                         switch=ON  prompts=1 syncs=2 scheduled=7 warning=false
+  device B, after import                                     switch=ON  prompts=0 syncs=2 scheduled=0 warning=false
+  permission granted in system settings, resumed same day    switch=ON  prompts=0 syncs=2 scheduled=0 warning=false
+  resumed the next day                                       switch=ON  prompts=0 syncs=3 scheduled=7 warning=false
+  scheduled: same day=0, next day=7
+
+[android] WORKAROUND off then on
+  device A, switch turned on by hand                         switch=ON  prompts=1 syncs=2 scheduled=7 warning=false
+  device B, after import                                     switch=ON  prompts=0 syncs=2 scheduled=0 warning=false
+  switched off and on again                                  switch=ON  prompts=1 syncs=4 scheduled=7 warning=false
+FAIL Android tests/test_bugCR-D-10_import_reminder.test.tsx (12.043 s)
+  ✓ environment: a phone build with reminders available (5 ms)
+  ✓ control: the same import on a phone that already allows notifications (2773 ms)
+  ✕ BUG: import with reminders on, permission never asked, player keeps playing for days (3400 ms)
+  ✕ BUG: permission then granted in the system settings, app resumed the same day (2286 ms)
+  ✓ workaround: switching off and on again asks for the permission (2088 ms)
+
+  ● BUG: import with reminders on, permission never asked, player keeps playing for days
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      243 |   expect(
+      244 |     !observed.switchOn || observed.scheduled > 0 || observed.prompts > 0 || observed.warning,
+    > 245 |   ).toBe(true);
+          |     ^
+      246 | });
+      247 |
+      248 | it('BUG: permission then granted in the system settings, app resumed the same day', async () => {
+
+      at Object.toBe (tests/test_bugCR-D-10_import_reminder.test.tsx:245:5)
+      at asyncGeneratorStep (../../../../../../../../..<checkout>/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../..<checkout>/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● BUG: permission then granted in the system settings, app resumed the same day
+
+    expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      264 |   report('resumed the next day', screen);
+      265 |   log(`  scheduled: same day=${sameDay}, next day=${mockPhone.scheduled.length}`);
+    > 266 |   expect(sameDay).toBeGreaterThan(0);
+          |                   ^
+      267 | });
+      268 |
+      269 | it('workaround: switching off and on again asks for the permission', async () => {
+
+      at Object.toBeGreaterThan (tests/test_bugCR-D-10_import_reminder.test.tsx:266:19)
+      at asyncGeneratorStep (../../../../../../../../..<checkout>/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../..<checkout>/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 3 passed, 5 total
+Snapshots:   0 total
+Time:        12.123 s
+Ran all test suites matching /tests\/test_bugCR-D-10_import_reminder.test.tsx/i.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+== android: expected bug observations: 2/2, BUG tests failing: 2/2, other failures: 0, tests passing: 3/5
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../../../../../../../../..<checkout>/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugCR-D-10_import_reminder.test.tsx:21:1)
+
+
+[ios] FEATURES.dailyReminders=true
+
+[ios] CONTROL permission already granted
+  device A, switch turned on by hand                         switch=ON  prompts=1 syncs=2 scheduled=7 warning=false
+  device B, after import                                     switch=ON  prompts=0 syncs=2 scheduled=7 warning=false
+
+[ios] BUG permission never asked
+  device A, switch turned on by hand                         switch=ON  prompts=1 syncs=2 scheduled=7 warning=false
+  device B, before import                                    switch=OFF prompts=0 syncs=1 scheduled=0 warning=false
+  device B, after import                                     switch=ON  prompts=0 syncs=2 scheduled=0 warning=false
+  player picks another reminder hour                         switch=ON  prompts=0 syncs=3 scheduled=0 warning=false
+  app resumed on 2026-12-11                                  switch=ON  prompts=0 syncs=4 scheduled=0 warning=false
+  app resumed on 2026-12-12                                  switch=ON  prompts=0 syncs=5 scheduled=0 warning=false
+  app resumed on 2026-12-13                                  switch=ON  prompts=0 syncs=6 scheduled=0 warning=false
+  app killed and started again on 2026-12-14                 switch=ON  prompts=0 syncs=7 scheduled=0 warning=false
+  observed after 5 days: {"switchOn":true,"prompts":0,"scheduled":0,"warning":false}
+
+[ios] BUG permission granted later in the system settings
+  device A, switch turned on by hand                         switch=ON  prompts=1 syncs=2 scheduled=7 warning=false
+  device B, after import                                     switch=ON  prompts=0 syncs=2 scheduled=0 warning=false
+  permission granted in system settings, resumed same day    switch=ON  prompts=0 syncs=2 scheduled=0 warning=false
+  resumed the next day                                       switch=ON  prompts=0 syncs=3 scheduled=7 warning=false
+  scheduled: same day=0, next day=7
+
+[ios] WORKAROUND off then on
+  device A, switch turned on by hand                         switch=ON  prompts=1 syncs=2 scheduled=7 warning=false
+  device B, after import                                     switch=ON  prompts=0 syncs=2 scheduled=0 warning=false
+  switched off and on again                                  switch=ON  prompts=1 syncs=4 scheduled=7 warning=false
+FAIL iOS tests/test_bugCR-D-10_import_reminder.test.tsx (11.726 s)
+  ✓ environment: a phone build with reminders available (3 ms)
+  ✓ control: the same import on a phone that already allows notifications (2777 ms)
+  ✕ BUG: import with reminders on, permission never asked, player keeps playing for days (3341 ms)
+  ✕ BUG: permission then granted in the system settings, app resumed the same day (2222 ms)
+  ✓ workaround: switching off and on again asks for the permission (2066 ms)
+
+  ● BUG: import with reminders on, permission never asked, player keeps playing for days
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      243 |   expect(
+      244 |     !observed.switchOn || observed.scheduled > 0 || observed.prompts > 0 || observed.warning,
+    > 245 |   ).toBe(true);
+          |     ^
+      246 | });
+      247 |
+      248 | it('BUG: permission then granted in the system settings, app resumed the same day', async () => {
+
+      at Object.toBe (tests/test_bugCR-D-10_import_reminder.test.tsx:245:5)
+      at asyncGeneratorStep (../../../../../../../../..<checkout>/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../..<checkout>/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● BUG: permission then granted in the system settings, app resumed the same day
+
+    expect(received).toBeGreaterThan(expected)
+
+    Expected: > 0
+    Received:   0
+
+      264 |   report('resumed the next day', screen);
+      265 |   log(`  scheduled: same day=${sameDay}, next day=${mockPhone.scheduled.length}`);
+    > 266 |   expect(sameDay).toBeGreaterThan(0);
+          |                   ^
+      267 | });
+      268 |
+      269 | it('workaround: switching off and on again asks for the permission', async () => {
+
+      at Object.toBeGreaterThan (tests/test_bugCR-D-10_import_reminder.test.tsx:266:19)
+      at asyncGeneratorStep (../../../../../../../../..<checkout>/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../../../../../../../..<checkout>/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 3 passed, 5 total
+Snapshots:   0 total
+Time:        11.8 s
+Ran all test suites matching /tests\/test_bugCR-D-10_import_reminder.test.tsx/i.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+== ios: expected bug observations: 2/2, BUG tests failing: 2/2, other failures: 0, tests passing: 3/5
+RESULT: BUG REPRODUCED

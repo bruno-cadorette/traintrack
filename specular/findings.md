@@ -22,23 +22,23 @@
 | MC-18 | [Two overlapping first submissions leave the older values on the server](confirmation/MC-18/report.md) | reproduced |
 | MC-19 | [Clearing the name leaves the old public record on the leaderboard](confirmation/MC-19/report.md) | reproduced |
 | MC-20 | [Overlapping reminder syncs leave outdated or duplicate notifications](confirmation/MC-20/report.md) | reproduced |
-| MC-21 | Time away from the app counts as play time | not tested yet |
+| MC-21 | [Time away from the app counts as play time](confirmation/MC-21/report.md) | reproduced |
 | MC-22 | [Time since the last move is forgotten when a game is left](confirmation/MC-22/report.md) | reproduced |
 | CR-D-3 | [Confirming Reset after a daily is solved saves a new draft for the completed day](confirmation/CR-D-3/report.md) | reproduced |
 | CR-D-8 | [The settings dialog writes the pre-import name over the imported one](confirmation/CR-D-8/report.md) | reproduced |
-| CR-D-9 | An older copy of a transferred save overwrites the newer leaderboard record | not tested yet |
-| CR-D-10 | Importing a save with reminders on schedules nothing without permission | not tested yet |
-| CR-D-11 | An import drops unreadable entries and still reports success | not tested yet |
-| CR-D-17 | The recovery warning disappears at start-up and the original save is overwritten | not tested yet |
-| CR-D-18 | Invalid values in newer save fields are reset without a warning | not tested yet |
-| CR-D-19 | A failed save is not shown on the shop and several other screens | not tested yet |
-| CR-D-20 | On the web, a second tab overwrites the progress of the first | not tested yet |
-| CR-D-25 | Setting the clock back during a game records a best time of zero | not tested yet |
-| CR-D-30 | A failed load creates an extra public leaderboard record | not tested yet |
-| CR-D-31 | A player outside the first 50 is always shown as number 51 | not tested yet |
-| CR-D-32 | A stalled response body leaves the leaderboard loading without end | not tested yet |
-| CR-D-34 | The streak reminder promises a streak that is already lost | not tested yet |
-| CR-D-35 | Reminders ring at the wrong local hour after a time zone change | not tested yet |
+| CR-D-9 | [An older copy of a transferred save overwrites the newer leaderboard record](confirmation/CR-D-9/report.md) | reproduced |
+| CR-D-10 | [Importing a save with reminders on schedules nothing without permission](confirmation/CR-D-10/report.md) | reproduced |
+| CR-D-11 | [An import drops unreadable entries and still reports success](confirmation/CR-D-11/report.md) | reproduced |
+| CR-D-17 | [The recovery warning disappears at start-up and the original save is overwritten](confirmation/CR-D-17/report.md) | false positive |
+| CR-D-18 | [Invalid values in newer save fields are reset without a warning](confirmation/CR-D-18/report.md) | false positive |
+| CR-D-19 | [A failed save is not shown on the shop and several other screens](confirmation/CR-D-19/report.md) | reproduced |
+| CR-D-20 | [On the web, a second tab overwrites the progress of the first](confirmation/CR-D-20/report.md) | reproduced |
+| CR-D-25 | [Setting the clock back during a game records a best time of zero](confirmation/CR-D-25/report.md) | reproduced |
+| CR-D-30 | [A failed load creates an extra public leaderboard record](confirmation/CR-D-30/report.md) | reproduced |
+| CR-D-31 | [A player outside the first 50 is always shown as number 51](confirmation/CR-D-31/report.md) | reproduced |
+| CR-D-32 | [A stalled response body leaves the leaderboard loading without end](confirmation/CR-D-32/report.md) | reproduced |
+| CR-D-34 | [The streak reminder promises a streak that is already lost](confirmation/CR-D-34/report.md) | reproduced |
+| CR-D-35 | [Reminders ring at the wrong local hour after a time zone change](confirmation/CR-D-35/report.md) | reproduced |
 | CR-D-38 | A solved daily pays again when replayed from the archive | not tested yet |
 | CR-D-39 | Replaying a beaten weekly or hell board announces tickets that are not paid | not tested yet |
 | CR-D-40 | Replaying a level after a hint gives different stars depending on how it is reopened | not tested yet |

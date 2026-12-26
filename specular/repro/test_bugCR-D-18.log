@@ -1,0 +1,45 @@
+
+[L0-a] writer = current build, 72 random sessions over 6 modes
+  stored texts checked: 1359, solved: 55, app restarts: 25, load warnings: 0
+  newer fields stored with a real value: archiveBestTimes, archiveDraft, campaignStars, freeDraft, freeSolves, hellCleared, hellDraft, playerId, ticketDay, weeklyBestTimes, weeklyDraft
+  stored texts holding a value the loader drops: 0 
+[L0-b] writer = earlier builds of the app, reader = current loader
+  0f31d61: checked 298, solved 10, newer fields written 3, dropped values: 0 
+  2263b25: checked 298, solved 10, newer fields written 3, dropped values: 0 
+  2cbbbd9: checked 300, solved 13, newer fields written 11, dropped values: 0 
+  3a75e0a: checked 298, solved 10, newer fields written 3, dropped values: 0 
+  4069137: checked 303, solved 10, newer fields written 7, dropped values: 0 
+  7ce2e30: checked 298, solved 9, newer fields written 5, dropped values: 0 
+  c87ac83: checked 301, solved 8, newer fields written 9, dropped values: 0 
+  ff53adb: checked 298, solved 10, newer fields written 3, dropped values: 0 
+[L0-c] cut-short stored text: 1357 prefixes, loaded without a warning: 0
+[L0-c] save codes with one altered character: accepted 1930 (content differs in 1327); stored text the loader would drop from afterwards: 0
+[control] L0 check applied to 11 hand-edited saves: reports 11; to the unedited save: reports 0
+[L2] stored text edited by hand, then app start and one ordinary change
+  campaignStars: {"campaign-001":7} -> stored after next change {}; warning: none
+  archiveDraft: {"date":"2026-12-01","grid":"x"} -> stored after next change null; warning: none
+  archiveBestTimes: {"2026-12-02":"5000"} -> stored after next change {}; warning: none
+  weeklyDraft: {"week":"2026-W99"} -> stored after next change null; warning: none
+  weeklyBestTimes: {"2026-W50":"90000"} -> stored after next change {}; warning: none
+  freeDraft: {"puzzleId":"free-6x6-n-abc","grid":"x"} -> stored after next change null; warning: none
+  freeSolves: {"6x6":"7"} -> stored after next change {}; warning: none
+  hellCleared: "12" -> stored after next change 0; warning: none
+  hellDraft: {"puzzleId":"hell-13","grid":"x"} -> stored after next change null; warning: none
+  ticketDay: {"date":"hier","startTickets":40} -> stored after next change null; warning: none
+  playerId: "NOT VALID" -> stored after next change null; warning: none
+  controls (original fields):
+  dailyBestTimes: {"2026-12-02":"5000"} -> stored after next change {}; warning: Certaines données locales invalides ont été ignorées.
+  campaignDrafts: {"a":{"puzzleId":"a","grid":"x"}} -> stored after next change {}; warning: Certaines données locales invalides ont été ignorées.
+  completedCampaignIds: "x" -> stored after next change []; warning: Certaines données locales invalides ont été ignorées.
+PASS tests/repro_CR-D-18/test_bugCR-D-18_newer_fields_silent_reset.test.tsx (5.747 s)
+  CR-D-18
+    ✓ L0-a current build: play never stores a value the loader drops (1011 ms)
+    ✓ L0-b earlier builds: the current loader keeps everything they stored (1404 ms)
+    ✓ L0-c a cut-short write or an altered save code cannot leave such a value in storage (2690 ms)
+    ✓ L2 (state injection, no producer): hand-edited values are reset with no warning (10 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       4 passed, 4 total
+Snapshots:   0 total
+Time:        5.826 s, estimated 11 s
+Ran all test suites matching /tests\/repro_CR-D-18\/test_bugCR-D-18/i.

@@ -1,0 +1,28 @@
+--- a/src/state/DailyReminderSync.tsx
++++ b/src/state/DailyReminderSync.tsx
+@@ -14,6 +14,8 @@
+ export function DailyReminderSync() {
+   const { isLoading, progress } = useProgress();
+   const [today, setToday] = useState(() => getLocalDateKey(new Date()));
++  // Reminders are queued at absolute times: another UTC offset means another hour.
++  const [utcOffset, setUtcOffset] = useState(() => new Date().getTimezoneOffset());
+   const { language, reminderEnabled, reminderHour } = progress.settings;
+   const todayDone = Boolean(progress.completedDaily[today]);
+   const streak = getDailyProgressSummary(
+@@ -26,6 +28,7 @@
+     const subscription = AppState.addEventListener('change', (status) => {
+       if (status === 'active') {
+         setToday(getLocalDateKey(new Date()));
++        setUtcOffset(new Date().getTimezoneOffset());
+       }
+     });
+     return () => subscription.remove();
+@@ -42,7 +45,7 @@
+       streak,
+       todayDone,
+     });
+-  }, [isLoading, language, reminderEnabled, reminderHour, streak, today, todayDone]);
++  }, [isLoading, language, reminderEnabled, reminderHour, streak, today, todayDone, utcOffset]);
+ 
+   return null;
+ }

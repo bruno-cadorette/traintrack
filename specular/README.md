@@ -4,7 +4,7 @@ Résultats d'un run de [Specular](https://github.com/specular-org/Specular) 1.7.
 
 - **Version analysée :** `e2d8cde`
 - **Portée :** progression, file de sauvegarde, parties, import, synchronisation du classement et rappels (voir [`guidance.md`](guidance.md))
-- **État au 26 décembre 2026 :** 41 problèmes candidats, dont 23 testés sur le vrai code. 22 sont reproduits et 1 (MC-8) dépend d'une panne que rien dans l'app ne semble provoquer. Les 18 autres ne sont pas encore testés : ce sont des soupçons, pas des bugs confirmés.
+- **État au 26 décembre 2026 :** 41 problèmes candidats, dont 37 testés sur le vrai code. 34 sont reproduits, 2 sont de fausses alertes (CR-D-17 et CR-D-18) et 1 (MC-8) dépend d'une panne que rien dans l'app ne semble provoquer. Les 4 autres ne sont pas encore testés : ce sont des soupçons, pas des bugs confirmés.
 
 La liste complète est dans [`findings.md`](findings.md), avec un rapport par problème testé.
 

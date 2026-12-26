@@ -1,0 +1,35 @@
+Chromium 159.0.8154.112, app from confirmation/CR-D-20/worktree
+
+[HARM-1 setting in old tab] tab 1 and tab 2 are open; nothing is won yet
+[HARM-1 setting in old tab] tab 1 wins level 1      -> localStorage completed=["campaign-01"] stars={"campaign-01":2} sound=true
+[HARM-1 setting in old tab] tab 2 turns sound off   -> localStorage completed=[] stars={} sound=false
+[HARM-1 setting in old tab] any save warning shown?    tab 1: false, tab 2: false
+[HARM-1 setting in old tab] all tabs closed, reopened -> localStorage completed=[] stars={} sound=false
+[HARM-1 setting in old tab] campaign map shows 0/250; Niveau 1, grille 3 par 3, JOUER
+=> HARM-1 setting in old tab: PROGRESS LOST (bug triggered)
+
+[HARM-2 both tabs play] tab 1 wins levels 1, 2  -> localStorage completed=["campaign-01","campaign-02"] stars={"campaign-01":2,"campaign-02":2} sound=true
+[HARM-2 both tabs play] leaderboard record      -> {"id":"uhdgjfxkymv6np8","stars":4,"levels":2,"tickets":60}
+[HARM-2 both tabs play] tab 2 wins level 3      -> localStorage completed=["campaign-03"] stars={"campaign-03":2} sound=true
+[HARM-2 both tabs play] leaderboard record      -> {"id":"uhdgjfxkymv6np8","stars":2,"levels":1,"tickets":40}   (3 levels were won)
+[HARM-2 both tabs play] tab 1 turns sound off   -> localStorage completed=["campaign-01","campaign-02"] stars={"campaign-01":2,"campaign-02":2} sound=false
+[HARM-2 both tabs play] all tabs closed, reopened -> campaign map shows 2/250; Niveau 1, grille 3 par 3, VICTOIRE | Niveau 2, grille 3 par 4, VICTOIRE | Niveau 3, grille 4 par 3, JOUER
+[HARM-2 both tabs play] leaderboard record      -> {"id":"uhdgjfxkymv6np8","stars":4,"levels":2,"tickets":60}
+=> HARM-2 both tabs play: PROGRESS LOST (bug triggered)
+
+[HARM-1 on dist/index.html (file://)] tab 1 and tab 2 are open; nothing is won yet
+[HARM-1 on dist/index.html (file://)] tab 1 wins level 1      -> localStorage completed=["campaign-01"] stars={"campaign-01":2} sound=true
+[HARM-1 on dist/index.html (file://)] tab 2 turns sound off   -> localStorage completed=[] stars={} sound=false
+[HARM-1 on dist/index.html (file://)] any save warning shown?    tab 1: false, tab 2: false
+[HARM-1 on dist/index.html (file://)] all tabs closed, reopened -> localStorage completed=[] stars={} sound=false
+[HARM-1 on dist/index.html (file://)] campaign map shows 0/250; Niveau 1, grille 3 par 3, JOUER
+=> HARM-1 on dist/index.html (file://): PROGRESS LOST (bug triggered)
+
+[CONTROL-A one tab] one tab: win, sound off, reopen -> completed=["campaign-01"] stars={"campaign-01":2} sound=false; map 1/250; Niveau 1, grille 3 par 3, VICTOIRE
+=> CONTROL-A one tab: progress kept (as expected)
+
+[CONTROL-B tab opened after] tab 2 opened after the win, sound off, reopen -> completed=["campaign-01"] stars={"campaign-01":2} sound=false; map 1/250; Niveau 1, grille 3 par 3, VICTOIRE
+=> CONTROL-B tab opened after: progress kept (as expected)
+
+BUG TRIGGERED: CR-D-20
+exit code 0
