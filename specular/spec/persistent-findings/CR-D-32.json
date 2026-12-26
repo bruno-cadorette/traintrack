@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "id": "CR-D-32",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "A stalled response body leaves the leaderboard loading with no error and no Retry",
+  "cause": "request() clears its 10 s abort timer once the response headers arrive; fetchLeaderboard then awaits response.json() with no time limit.",
+  "trigger": "The player opens the leaderboard; headers and the start of the body arrive, then the rest of the body stalls on an open connection.",
+  "consequence": "LeaderboardScreen stays on its loading text with no Retry button until the player changes tab or reopens the screen.",
+  "sites": [
+    "src/leaderboard/api.ts:request",
+    "src/leaderboard/api.ts:fetchLeaderboard"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "fetch resolves when the headers arrive (observed in Chrome; read in Expo 57's native fetch source, not run on a device).",
+    "The connection stays open while the body is stalled; a connection that closes or errors ends the wait in the browser."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/leaderboard/api.ts",
+      "start": "const TIMEOUT_MS = 10_000;",
+      "end": "function baseUrlOrThrow(baseUrl: string): string {",
+      "sha256": "9c235f185843b044f726befa7a99917fcd3389e872d1f5918f110c37199873cf"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/api.ts",
+      "start": "export async function fetchLeaderboard(",
+      "end": "  return parseEntries(body, field).slice(0, LEADERBOARD_LIMIT);",
+      "sha256": "fb0dc1cba5e4ed2a0fa13c31ea8316d6e2b2c6f6fd34fb151d8dad87cd7022ac"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/LeaderboardScreen.tsx",
+      "start": "const SLOW_MS = 5000;",
+      "end": "    const own =",
+      "sha256": "bc89616aa79ee69689642ecab0c539bb94f7be8588de2a69f805f2bfccd5a756"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-32.md",
+      "path": "spec/persistent-findings/evidence/CR-D-32/spec/finding-confirmation/CR-D-32.md",
+      "sha256": "f3a422ff67c2703783f8795e36eb6d155edcb2c642050917245efa2ab03b64f1"
+    },
+    {
+      "original": "confirmation/CR-D-32/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-32/confirmation/CR-D-32/investigation.md",
+      "sha256": "9617293382657e72a1f9495eccec66f527741678a730a292676c20197d6b6615"
+    },
+    {
+      "original": "repro/test_bugCR-D-32_stalled_body.cjs",
+      "path": "spec/persistent-findings/evidence/CR-D-32/repro/test_bugCR-D-32_stalled_body.cjs",
+      "sha256": "460a07180ac18262e36d3db82419a0ae91f9097398f0fc36380921178b5da3b2"
+    },
+    {
+      "original": "repro/test_bugCR-D-32_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-32/repro/test_bugCR-D-32_run.sh",
+      "sha256": "4749e69ecb41a3cccb5d90ad799439d724e4f113ef9f204174f3953616831835"
+    },
+    {
+      "original": "repro/test_bugCR-D-32_fix.patch",
+      "path": "spec/persistent-findings/evidence/CR-D-32/repro/test_bugCR-D-32_fix.patch",
+      "sha256": "b8d5784734769c1b1017b85f7d5b574412756f3b1a676972b8d6952b7fd2243e"
+    },
+    {
+      "original": "repro/test_bugCR-D-32.log",
+      "path": "spec/persistent-findings/evidence/CR-D-32/repro/test_bugCR-D-32.log",
+      "sha256": "a4f8bce14706f42c36d0bc2dec766e616f91ab1ffbd644254ecc02bc42026fd3"
+    }
+  ]
+}

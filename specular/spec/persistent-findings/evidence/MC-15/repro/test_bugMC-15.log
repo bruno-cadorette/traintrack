@@ -1,0 +1,77 @@
+checkout cef8782, changed product files: 0
+
+=== jest, whole app (exit 0)
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugMC-15_stale_archive_day.test.tsx:16:1)
+
+[MC-15] open over midnight, before: {"now":"2026-12-25","completedDaily":["2026-12-21","2026-12-22","2026-12-23"],"archiveBestTimes":[],"currentStreak":0,"earnedTickets":195}
+[MC-15] the 24th is still labelled "Aujourd’hui" on the 25th: true
+[MC-15] game opened as: "daily"
+[MC-15] open over midnight, after: {"now":"2026-12-25","completedDaily":["2026-12-21","2026-12-22","2026-12-23","2026-12-24"],"archiveBestTimes":[],"currentStreak":4,"earnedTickets":220}
+[MC-15] tickets paid: 25
+[MC-15] statistics page after a restart: "Série actuelle : 4 jours"
+[MC-15] after a restart: {"now":"2026-12-25","completedDaily":["2026-12-21","2026-12-22","2026-12-23","2026-12-24"],"archiveBestTimes":[],"currentStreak":4,"earnedTickets":220}
+[MC-15] resumed, before: {"now":"2026-12-25","completedDaily":["2026-12-21","2026-12-22","2026-12-23"],"archiveBestTimes":[],"currentStreak":0,"earnedTickets":195}
+[MC-15] AppState listeners while the archive is open: 2
+[MC-15] resumed, after: {"now":"2026-12-25","completedDaily":["2026-12-21","2026-12-22","2026-12-23","2026-12-24"],"archiveBestTimes":[],"currentStreak":4,"earnedTickets":220}
+[MC-15] control, before: {"now":"2026-12-25","completedDaily":["2026-12-21","2026-12-22","2026-12-23"],"archiveBestTimes":[],"currentStreak":0,"earnedTickets":195}
+[MC-15] control, after: {"now":"2026-12-25","completedDaily":["2026-12-21","2026-12-22","2026-12-23"],"archiveBestTimes":["2026-12-24"],"currentStreak":0,"earnedTickets":205}
+[MC-15] control, tickets paid: 10
+[MC-15] control, statistics page: "Série actuelle : 0 jours"
+[MC-15] control, the home menu opens: "daily-2026-12-25"
+PASS tests/test_bugMC-15_stale_archive_day.test.tsx (11.13 s)
+  MC-15
+    ✓ BUG, left open over midnight: the finished day is solved as a daily (2811 ms)
+    ✓ BUG, resumed the next morning: coming to the foreground does not refresh it (3264 ms)
+    ✓ CONTROL, archive opened after midnight: same day, same solve, no streak (2252 ms)
+    ✓ CONTROL, home menu left open over midnight: it moves to the new day (1503 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       4 passed, 4 total
+Snapshots:   0 total
+Time:        11.211 s
+Ran all test suites matching /tests\/test_bugMC-15_stale_archive_day.test.tsx/i.
+
+=== Chrome, web build (exit 0)
+[2.3 s] played 2026-12-21
+[3.3 s] played 2026-12-22
+[4.5 s] played 2026-12-23
+[7.7 s] done: 4. LIMIT: a redraw after midnight hides the bug (automatic dark mode)
+[10.0 s] done: 2. BUG: device asleep overnight on the archive
+[10.7 s] done: 1. BUG: archive left open over midnight
+[10.7 s] done: 3. CONTROL: same night, archive closed and opened again after midnight
+1. BUG: archive left open over midnight
+  clock Fri Dec 25 2026 00:00 | save {"completedDaily":["2026-12-21","2026-12-22","2026-12-23"],"archiveBestTimes":[]}
+  ok   the 24th is still marked as today on the 25th
+  save after the solve {"completedDaily":["2026-12-21","2026-12-22","2026-12-23","2026-12-24"],"archiveBestTimes":[]}
+  statistics after a reload at 09:00 on the 25th: "Série actuelle : 4 jours"
+  ok   the past day is stored as solved on its day
+  ok   the streak shown is 4
+2. BUG: device asleep overnight on the archive
+  clock Fri Dec 25 2026 08:00
+  ok   the 24th is still marked as today after waking up
+  save after the solve {"completedDaily":["2026-12-21","2026-12-22","2026-12-23","2026-12-24"],"archiveBestTimes":[]}
+  ok   the past day is stored as solved on its day
+3. CONTROL: same night, archive closed and opened again after midnight
+  save after the solve {"completedDaily":["2026-12-21","2026-12-22","2026-12-23"],"archiveBestTimes":["2026-12-24"]}
+  statistics after a reload at 09:00 on the 25th: "Série actuelle : 0 jours"
+  ok   the past day is stored as an archive solve
+  ok   the streak shown is 0
+4. LIMIT: a redraw after midnight hides the bug (automatic dark mode)
+  ["2026-12-24 : Aujourd’hui"] -> ["2026-12-24 : à jouer","2026-12-25 : Aujourd’hui"]
+  ok   stale until the redraw
+  ok   right after the redraw
+all checks passed: MC-15 reproduced in the browser

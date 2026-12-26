@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "id": "CR-D-31",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "A player outside the first 50 is always shown as number 51 on the leaderboard",
+  "cause": "LeaderboardScreen appends the player's own row to the 50 fetched rows and shows its position in that list as the rank; the client never asks the server for the player's real rank or for a total.",
+  "trigger": "More than 51 named players on a board, and a player ranked 52nd or lower opens it (for example a new player who has just picked a name).",
+  "consequence": "The screen and its accessibility label give the player rank 51 whatever the real rank is; it does not move as the player climbs from 121st to 52nd.",
+  "sites": [
+    "src/screens/LeaderboardScreen.tsx:withOwnEntry",
+    "src/screens/LeaderboardScreen.tsx:renderBody"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "fetchLeaderboard returns at most 50 rows with no rank and no total (perPage=50, skipTotal=1).",
+    "No other code corrects or qualifies the number shown on the player's own row.",
+    "The number is right when the real rank is 51 or better."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/screens/LeaderboardScreen.tsx",
+      "start": "export function withOwnEntry(",
+      "end": "const SLOW_MS = 5000;",
+      "sha256": "d2f2242045db9a7b4c56808b91dc9d484866a0315bd853525311c20eef8da08f"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/LeaderboardScreen.tsx",
+      "start": "    const own =",
+      "end": "              <Text style={styles.value}>{entry.value}</Text>",
+      "sha256": "f0f4ca8402190ab0dd5be8a7c207032e52f381260f7d956e4211b236f964d04b"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/api.ts",
+      "start": "const TIMEOUT_MS = 10_000;",
+      "end": "export const LEADERBOARD_LIMIT = 50;",
+      "sha256": "b01d8da8afbef711ae71160ac4ce4bfb33181b1c1b88fe5719989feb31bfa97e"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/api.ts",
+      "start": "function parseEntries(body: unknown, field: keyof LeaderboardStats): LeaderboardEntry[] {",
+      "end": "  return parseEntries(body, field).slice(0, LEADERBOARD_LIMIT);",
+      "sha256": "1722ce660ddaa3367a78882d27b113ac5d8fdd546f6cfe8564b17d40fb77e2da"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-31.md",
+      "path": "spec/persistent-findings/evidence/CR-D-31/spec/finding-confirmation/CR-D-31.md",
+      "sha256": "bc67c194d7bd1a0fb68bfa5645ccb75ba67eec399f825cfaa8ba0bdb67a9c979"
+    },
+    {
+      "original": "confirmation/CR-D-31/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-31/confirmation/CR-D-31/investigation.md",
+      "sha256": "ed540cb153c222f4c1e50a12859d6c96c203f7823b7bd13ee2a211208da90c54"
+    },
+    {
+      "original": "confirmation/CR-D-31/shots/others-200.png",
+      "path": "spec/persistent-findings/evidence/CR-D-31/confirmation/CR-D-31/shots/others-200.png",
+      "sha256": "b9091b1d62ff4609ab971a1eec50d85baae092ce8167b314d69a02a3b4af019c"
+    },
+    {
+      "original": "repro/test_bugCR-D-31.log",
+      "path": "spec/persistent-findings/evidence/CR-D-31/repro/test_bugCR-D-31.log",
+      "sha256": "bd705c76950a0e1a00963d4e6447cff15df3f9c55580c680543ae2b6393beef8"
+    },
+    {
+      "original": "repro/test_bugCR-D-31_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-31/repro/test_bugCR-D-31_run.sh",
+      "sha256": "0bd1faab3f43a2650f6e71117d337e2d9ef926e2879833874350be9b4734f881"
+    },
+    {
+      "original": "repro/test_bugCR-D-31_server.cjs",
+      "path": "spec/persistent-findings/evidence/CR-D-31/repro/test_bugCR-D-31_server.cjs",
+      "sha256": "171cc4dc6c5b3f7f63223f4dbc41845ccf15f002c3ea899a45c49de0df65962c"
+    },
+    {
+      "original": "repro/test_bugCR-D-31_rank_always_51.cjs",
+      "path": "spec/persistent-findings/evidence/CR-D-31/repro/test_bugCR-D-31_rank_always_51.cjs",
+      "sha256": "7883b2e36762659a2b7692bd7874ae563a2b4f21f1b8306cc370f7f3d6139a24"
+    },
+    {
+      "original": "repro/test_bugCR-D-31_climbing_the_board.test.tsx",
+      "path": "spec/persistent-findings/evidence/CR-D-31/repro/test_bugCR-D-31_climbing_the_board.test.tsx",
+      "sha256": "77ca8132446deeea42bbbb70cf10962f4897d04301d7f25aa88b513738c100b3"
+    }
+  ]
+}

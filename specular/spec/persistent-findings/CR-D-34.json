@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "id": "CR-D-34",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "The streak reminder promises a streak that is already lost",
+  "cause": "syncDailyReminders puts the streak text on the first planned reminder. When today is skipped because the reminder hour has passed, that reminder is tomorrow's, after the last day that could save the streak.",
+  "trigger": "With a streak alive and today's puzzle unsolved, the app is opened after the reminder hour, the puzzle is not solved, and the app is not opened again before the next day's reminder.",
+  "consequence": "The phone shows that an N-day streak is on the line until midnight, while the app counts a streak of 0 and solving the puzzle gives 1.",
+  "sites": [
+    "src/app/reminders.ts:syncDailyReminders"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "Reminders are switched on in an Android or iOS development or store build; they are off in Expo Go and on the web.",
+    "Opening the app the next day before the reminder hour replaces the wrong text.",
+    "Solving a past day from the archive does not repair the streak."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/app/reminders.ts",
+      "sha256": "334178f21743dca89520254c28986c7bb7a97c6cb4c5547dc45ade87498e109e"
+    },
+    {
+      "root": "source",
+      "path": "src/state/DailyReminderSync.tsx",
+      "sha256": "77ee930775fa50b4b2f6e53b742995e76a00c42c734f2707892f8bfb805a8dd0"
+    },
+    {
+      "root": "source",
+      "path": "src/app/features.ts",
+      "sha256": "b70918c4f26a5e1390234ae339505e5c479720bb82b1cc293e4cfe860030ac7b"
+    },
+    {
+      "root": "source",
+      "path": "src/game/dailyProgress.ts",
+      "start": "export function getDailyProgressSummary(",
+      "end": "  return { days, currentStreak, bestTimeMs };",
+      "sha256": "454e354f6e419c81c1f8dde2c73dd5716d12028b8cb6289d9e14fc2e79a9417a"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const completeDaily = useCallback(",
+      "end": "  const saveWeeklyDraft = useCallback(",
+      "sha256": "81b16161084d5112c87dd85ceef99ed04ecfd33930de112f3133c2b42c9333f2"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-34.md",
+      "path": "spec/persistent-findings/evidence/CR-D-34/spec/finding-confirmation/CR-D-34.md",
+      "sha256": "947c892e5879c53cd12491326996144dfff0b5568d9069c6a872d792fdef7434"
+    },
+    {
+      "original": "confirmation/CR-D-34/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-34/confirmation/CR-D-34/investigation.md",
+      "sha256": "776986f6d52c72c51ec9ffc2a39ca994012b3de8b85298d2d1ea4698bc9d7ff2"
+    },
+    {
+      "original": "repro/test_bugCR-D-34_lost_streak_reminder.test.tsx",
+      "path": "spec/persistent-findings/evidence/CR-D-34/repro/test_bugCR-D-34_lost_streak_reminder.test.tsx",
+      "sha256": "af51901fe26c1938e7544b1076207125d259f3f2c2804123dbe80815a288d2c7"
+    },
+    {
+      "original": "repro/test_bugCR-D-34_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-34/repro/test_bugCR-D-34_run.sh",
+      "sha256": "eea6cbe43e5bebcaf1924194909c35999a9f8452426b9619617be92c131a1c83"
+    },
+    {
+      "original": "repro/test_bugCR-D-34_fix.patch",
+      "path": "spec/persistent-findings/evidence/CR-D-34/repro/test_bugCR-D-34_fix.patch",
+      "sha256": "59e3491f4156ce027ff53b8188f7dffe84ded940538493fcb9efdc94ef720b75"
+    },
+    {
+      "original": "repro/test_bugCR-D-34.log",
+      "path": "spec/persistent-findings/evidence/CR-D-34/repro/test_bugCR-D-34.log",
+      "sha256": "28bb19656b72f4e964520fbaccf0ff1c01a3c54ca04e80476d48c65b6b7e4b15"
+    },
+    {
+      "original": "repro/test_bugCR-D-34_fixed.log",
+      "path": "spec/persistent-findings/evidence/CR-D-34/repro/test_bugCR-D-34_fixed.log",
+      "sha256": "239fc3da94b6e106a43db5d1a68c65ed53392efe0832721d609909a8e6239a38"
+    }
+  ]
+}

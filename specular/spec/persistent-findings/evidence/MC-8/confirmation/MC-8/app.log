@@ -1,0 +1,22 @@
+    | after play: screen=DailySummary native writes=1 answered=0 message=false
+    | one hour later: heartbeat ticks=3600 leaderboard bodies sent=[{"name":"Testeur","day":"2026-11-02","stars":0,"levels":0,"tickets":105,"dayTickets":105}] native writes=1 message=false
+    | disk: sound=true vibration=true today solved=false draft=false unchanged=true
+    | after restart: "Puzzle du jour" opens Game, message=false
+PASS Android tests/test_bugMC-8_write_never_settles.test.tsx
+
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 1 passed, 4 total
+Snapshots:   0 total
+Time:        4.571 s, estimated 7 s
+    | a move in the new process: native writes=1 disk: sound=true vibration=true today solved=false draft=true
+    | healthy: native writes=4 message=false disk: sound=false vibration=false today solved=true draft=false
+    | rejected: message=true disk: sound=true vibration=true today solved=false draft=false
+    | next write: message=false disk: sound=false vibration=false today solved=false draft=false
+PASS Android tests/test_bugMC-8_write_never_settles.test.tsx (5.674 s)
+
+Test Suites: 1 passed, 1 total
+Tests:       1 skipped, 3 passed, 4 total
+Snapshots:   0 total
+Time:        5.765 s, estimated 7 s
+    | slow, before the answer: native writes=1 message=false disk: sound=true vibration=true today solved=false draft=false
+    | slow, after the answer: native writes=2 message=false disk: sound=false vibration=false today solved=true draft=false

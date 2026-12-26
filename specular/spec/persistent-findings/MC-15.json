@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "id": "MC-15",
+  "status": "REPRODUCED",
+  "source": "model-checking",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Archive screen kept open over midnight opens the finished day as a daily and credits it to the streak",
+  "cause": "DailyArchiveScreen computes today only during render and openDay compares the tapped day with that stale value; completeDaily never checks the date.",
+  "trigger": "Leave the archive screen open over midnight, or resume the app on it the next day, then tap the day still marked as today and solve it.",
+  "consequence": "completedDaily is filled for a day that is over: the streak is repaired or extended (4 shown instead of 0) and 25 tickets are paid instead of 10, permanently.",
+  "sites": [
+    "src/screens/DailyArchiveScreen.tsx:DailyArchiveScreen",
+    "src/state/ProgressProvider.tsx:completeDaily"
+  ],
+  "actions": [
+    "Midnight",
+    "OpenDaily",
+    "InitSession",
+    "Move"
+  ],
+  "invariants": [
+    "StreakOnlyFromTheDay"
+  ],
+  "premises": [
+    "The archive screen is not redrawn between midnight and the tap; a theme switch, a width change or the month arrows would refresh the day.",
+    "The app process survives until the tap; a restart opens Home.",
+    "No component commits progress at midnight or on resume while the archive is open."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/screens/DailyArchiveScreen.tsx",
+      "start": "export function DailyArchiveScreen({ navigation }: Props) {",
+      "end": "const useStyles = makeStyles((c) => ({",
+      "sha256": "7e87895fe1796b851fa8e0f836d324645e592f162e0f01920119d6b1603d7b7c"
+    },
+    {
+      "root": "source",
+      "path": "src/game/useGame.ts",
+      "start": "  const recordCompletion = useCallback(() => {",
+      "end": "  const dispatch = useCallback(",
+      "sha256": "25f926264bbe8bfd5b909988c4b72b8986bd0b90888509aad4a7d14068c97a74"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const completeDaily = useCallback(",
+      "end": "  const saveArchiveDraft = useCallback(",
+      "sha256": "ac1271933286dd6bca36445c45b808888271cca49268a02ea41df30b314439ad"
+    },
+    {
+      "root": "source",
+      "path": "src/game/dailyProgress.ts",
+      "start": "export function getDailyProgressSummary(",
+      "end": "export function formatDailyTime(durationMs: number): string {",
+      "sha256": "7fc89bd6a0d487e4d2343aa717609256b7c8fdae2c13520bc2927fb1be6bc896"
+    },
+    {
+      "root": "source",
+      "path": "src/game/wallet.ts",
+      "start": "export function getEarnedTickets(progress: WalletProgress): number {",
+      "end": "export function getSpentTickets(ownedCosmetics: readonly string[]): number {",
+      "sha256": "34943e5cc37dd0aa190454d6a3d9bae2dd10b632b7c645d24f645263e3871ed3"
+    },
+    {
+      "root": "source",
+      "path": "src/game/archive.ts",
+      "start": "export function getArchiveDayStatus(",
+      "end": "export function getArchiveMonth(",
+      "sha256": "327a219ab2803469cb1a9796839562ed9c522e3dcc41807d15c3bca81aab7d39"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/LeaderboardSync.tsx",
+      "sha256": "852bee3f48292c49eda62bd504256ccdf62cd796f676792bde354dc3c58ba82f"
+    },
+    {
+      "root": "source",
+      "path": "src/state/DailyReminderSync.tsx",
+      "sha256": "77ee930775fa50b4b2f6e53b742995e76a00c42c734f2707892f8bfb805a8dd0"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "sha256": "11189408235ec483b1aae1e93047d03fd01eb47bedf76cff30809f324dcb0f82"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC.tla",
+      "sha256": "f658b968171074b1895286428c89082fd394316e18495b66217ef7ebf4e4365b"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC_hunt_s5_streak.cfg",
+      "sha256": "727438d1d2adda604d9340fab91fc01646b970de0a1ec3180d6455e258d8b673"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/MC-15.md",
+      "path": "spec/persistent-findings/evidence/MC-15/spec/finding-confirmation/MC-15.md",
+      "sha256": "db5472bf093263ed1410f06784d61b7f871a715653c7c374c6a2056eb8342346"
+    },
+    {
+      "original": "confirmation/MC-15/investigation.md",
+      "path": "spec/persistent-findings/evidence/MC-15/confirmation/MC-15/investigation.md",
+      "sha256": "7ba6891491019ed78bdebd9c0c2477b9294055d689f9e26637655280824eba91"
+    },
+    {
+      "original": "spec/output/MC_hunt_s5_streak_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-15/spec/output/MC_hunt_s5_streak_bfs.out",
+      "sha256": "8af705fdae75b4af8575d6c6fe03de5714d06e041ba96c6781b9e1a5c6a6e173"
+    },
+    {
+      "original": "repro/test_bugMC-15_run.sh",
+      "path": "spec/persistent-findings/evidence/MC-15/repro/test_bugMC-15_run.sh",
+      "sha256": "b1a5e061320e35429eba10d3d8d6ffe4b9923cefc02d05f7c198b68f84c341e5"
+    },
+    {
+      "original": "repro/test_bugMC-15_stale_archive_day.test.tsx",
+      "path": "spec/persistent-findings/evidence/MC-15/repro/test_bugMC-15_stale_archive_day.test.tsx",
+      "sha256": "88c1c28b7f12e44ff4493c440b3429e1f6b75fa5e4a84c1288ca8fea20d9a4c9"
+    },
+    {
+      "original": "repro/test_bugMC-15_browser.mjs",
+      "path": "spec/persistent-findings/evidence/MC-15/repro/test_bugMC-15_browser.mjs",
+      "sha256": "74496e97a2cb4d25975da0a50fc1239b07f3bce609011a27735d124fe0fcb9b9"
+    },
+    {
+      "original": "repro/test_bugMC-15.log",
+      "path": "spec/persistent-findings/evidence/MC-15/repro/test_bugMC-15.log",
+      "sha256": "7bdd17209e8c74a72dd3e4dea67f6d06d14a5fc5b9adfadf6ce35bc90f970e5a"
+    }
+  ]
+}

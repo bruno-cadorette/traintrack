@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "id": "CR-D-11",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "An import drops unreadable entries and still reports success",
+  "cause": "importSaveCode reads parsed.recovered only to refuse other versions and does not return it, parseProgress leaves unknown fields out without setting recovered, and SaveTransfer then shows the plain success message.",
+  "trigger": "A player imports, in Settings, a code holding entries this build cannot read: a code from a build with other saved fields under the same PROGRESS_VERSION, or a damaged code that is still valid JSON.",
+  "consequence": "The dropped entries are missing from the save that replaces the device's own, the player reads 'Game imported!', and no later start mentions it.",
+  "sites": [
+    "src/storage/saveCode.ts:importSaveCode",
+    "src/components/SaveTransfer.tsx:runImport",
+    "src/storage/progressStorage.ts:parseProgress"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "Save codes carry no checksum and PROGRESS_VERSION is not raised when saved fields change.",
+    "On upstream main at e2d8cde no two builds with save codes differ in saved fields; the cross-build case uses the unmerged branch ccr-85c2254f-lb8htw (c077a6316), which drops settings.board3d.",
+    "In the damaged-code case the test changes one look-alike character of a real exported code; the run used the most costly of the 28 changes that dropped entries."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/storage/saveCode.ts",
+      "start": "export function importSaveCode(code: string): SaveCodeResult {",
+      "end": "  return { ok: true, document: parsed.document };",
+      "sha256": "539d8da857a8c42a573bb1173650c8928ee38201f68a2ae3ed2cd30ecb4792a4"
+    },
+    {
+      "root": "source",
+      "path": "src/components/SaveTransfer.tsx",
+      "start": "  const runImport = () => {",
+      "end": "  return (",
+      "sha256": "0fc050dc3a5ef9a83bc606442b536936af25f6e1d5daf08b172f5dfb2b07fe96"
+    },
+    {
+      "root": "source",
+      "path": "src/storage/progressStorage.ts",
+      "start": "export function parseProgress(value: unknown): {",
+      "end": "export async function loadProgress(",
+      "sha256": "18e123a3503e5a08560f87ed2dbc3722146ad03c1b1d611c010c1a08e24ddbf6"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const replaceProgress = useCallback(",
+      "end": "  const setPlayerId = useCallback(",
+      "sha256": "2a7c0fcc9c29eec750bf4ca5273ba7ea73b03aea67a224d6c25dde087f0c474f"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-11.md",
+      "path": "spec/persistent-findings/evidence/CR-D-11/spec/finding-confirmation/CR-D-11.md",
+      "sha256": "1cb36d7d8f619679a0b5da5dad3b965c97a77c3464460133d3b8a66e51054f8d"
+    },
+    {
+      "original": "confirmation/CR-D-11/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-11/confirmation/CR-D-11/investigation.md",
+      "sha256": "c333379204f37efb67d2c1bcb5446458b7c99bd4f7deaa3f7b6c39fbd587dc00"
+    },
+    {
+      "original": "repro/test_bugCR-D-11_silent_import_loss.test.tsx",
+      "path": "spec/persistent-findings/evidence/CR-D-11/repro/test_bugCR-D-11_silent_import_loss.test.tsx",
+      "sha256": "cb321707203b0056f6a6143d3e8d0a14db071e4d983b39bc021e9d35e2b693a5"
+    },
+    {
+      "original": "repro/test_bugCR-D-11_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-11/repro/test_bugCR-D-11_run.sh",
+      "sha256": "28470afda915f6364c62b3257851bc6276776aa02868cef3e9a77bd8ed58be56"
+    },
+    {
+      "original": "repro/test_bugCR-D-11.log",
+      "path": "spec/persistent-findings/evidence/CR-D-11/repro/test_bugCR-D-11.log",
+      "sha256": "c0f6b067e85a972201bb8bbc799914ffa998af33bbbf7ed5f9788125b1450434"
+    }
+  ]
+}

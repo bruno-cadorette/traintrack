@@ -1,0 +1,44 @@
+[23:40:37] day 1 solved, its summary shows
+           stack: Home > DailySummary(2026-11-02)
+           stored dailyDraft: null
+[23:40:38] pressed "Menu"
+           stack: Home > DailySummary(2026-11-02) > Home
+           stored dailyDraft: null
+[00:07:49] after midnight: played 8 moves of day 2
+           stack: Home > DailySummary(2026-11-02) > Home > Game(daily 2026-11-03)
+           stored dailyDraft: { date: 2026-11-03, cells played: 8, started: 00:05:00 }
+[00:07:50] Back: menu says "En cours" for today
+           stack: Home > DailySummary(2026-11-02) > Home
+           stored dailyDraft: { date: 2026-11-03, cells played: 8, started: 00:05:00 }
+[00:07:51] Back again: the summary of day 1 shows, today still saved
+           stack: Home > DailySummary(2026-11-02)
+           stored dailyDraft: { date: 2026-11-03, cells played: 8, started: 00:05:00 }
+[00:07:52] pressed "Rejouer"; no move made
+           stack: Home > Game(archive 2026-11-02)
+           stored dailyDraft: { date: 2026-11-03, cells played: 8, started: 00:05:00 }
+FAIL Android tests/test_bugMC-2_replay_erases_today.12665.test.tsx (31.46 s)
+  ● MC-2: Replay on the summary of day 1 erases the board of day 2
+
+    expect(received).toBeNull()
+
+    Received: {"date": "2026-11-03", "grid": [{"connections": ["south", "west"], "kind": "rail"}, {"kind": "empty"}, {"kind": "empty"}, {"kind": "empty"}, {"kind": "empty"}, {"kind": "empty"}, {"kind": "uncertain"}, {"kind": "unknown"}, {"kind": "unknown"}, {"kind": "unknown"}, …], "puzzleId": "daily-2026-11-03", "startedAtMs": 1793664300000}
+
+      200 |   await tap('hint');
+      201 |   await step('PROBE: one move made in the replay');
+    > 202 |   expect((await stored()).dailyDraft).toBeNull();
+          |                                       ^
+      203 |   expect((await stored()).completedDaily[DAY2]).toBeUndefined();
+      204 |
+      205 |   // Is it repaired later? Leave the replay untouched and wait.
+
+      at Object.toBeNull (tests/test_bugMC-2_replay_erases_today.12665.test.tsx:202:39)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 skipped, 2 total
+Snapshots:   0 total
+Time:        32.132 s
+[00:07:53] PROBE: one move made in the replay
+           stack: Home > Game(archive 2026-11-02)
+           stored dailyDraft: { date: 2026-11-03, cells played: 8, started: 00:05:00 }

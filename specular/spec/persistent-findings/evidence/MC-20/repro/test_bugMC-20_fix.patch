@@ -1,0 +1,34 @@
+diff --git a/src/app/reminders.ts b/src/app/reminders.ts
+index a10c880..7622498 100644
+--- a/src/app/reminders.ts
++++ b/src/app/reminders.ts
+@@ -71,8 +71,27 @@ export type ReminderPlan = {
+   streak: number;
+ };
+ 
+-/** Replaces every scheduled reminder with the plan's upcoming ones. */
+-export async function syncDailyReminders(plan: ReminderPlan, now = new Date()): Promise<void> {
++/** Number of syncs asked for so far, and the end of the last one queued. */
++let latestSync = 0;
++let syncQueue: Promise<void> = Promise.resolve();
++
++/**
++ * Replaces every scheduled reminder with the plan's upcoming ones. Syncs run one
++ * at a time, so one never clears the queue while another is still filling it,
++ * and a plan that a newer one has replaced is skipped.
++ */
++export function syncDailyReminders(plan: ReminderPlan, now = new Date()): Promise<void> {
++  latestSync += 1;
++  const sync = latestSync;
++  syncQueue = syncQueue.then(async () => {
++    if (sync === latestSync) {
++      await replaceReminders(plan, now);
++    }
++  });
++  return syncQueue;
++}
++
++async function replaceReminders(plan: ReminderPlan, now: Date): Promise<void> {
+   if (!remindersSupported()) {
+     return;
+   }

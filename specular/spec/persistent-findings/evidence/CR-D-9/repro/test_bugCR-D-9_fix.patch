@@ -1,0 +1,63 @@
+--- a/src/leaderboard/api.ts
++++ b/src/leaderboard/api.ts
+@@ -107,8 +107,26 @@
+   return `${base}/api/collections/${SCORES_COLLECTION}/records`;
+ }
+ 
++type StoredFields = Omit<ScoreSubmission, 'playerId'>;
++
+ /**
+- * Saves the player's record, replacing the previous values: updates it, or
++ * Totals never go down in one game, so a lower one comes from an older copy of
++ * a transferred save: keep the higher of what is stored and what is sent.
++ */
++function mergeTotals(sent: StoredFields, stored: unknown): StoredFields {
++  const record = (stored && typeof stored === 'object' ? stored : {}) as Partial<StoredFields>;
++  const best = (field: keyof LeaderboardStats) =>
++    Math.max(sent[field], typeof record[field] === 'number' ? record[field] : 0);
++  const storedDay = typeof record.day === 'string' ? record.day : '';
++  const day = storedDay > sent.day ? { day: storedDay, dayTickets: record.dayTickets ?? 0 } : {
++    day: sent.day,
++    dayTickets: storedDay === sent.day ? best('dayTickets') : sent.dayTickets,
++  };
++  return { ...sent, stars: best('stars'), levels: best('levels'), tickets: best('tickets'), ...day };
++}
++
++/**
++ * Saves the player's record without ever lowering its totals: updates it, or
+  * creates it under its fixed id the first time.
+  */
+ export async function submitScore(
+@@ -118,13 +136,11 @@
+   const base = baseUrlOrThrow(baseUrl);
+   const { playerId, ...fields } = submission;
+   const id = scoreRecordId(playerId);
+-  // Only the collection's own fields: the player is known by the record id.
+-  const init = {
+-    headers: { 'Content-Type': 'application/json' },
+-    body: JSON.stringify(fields),
+-  };
++  const headers = { 'Content-Type': 'application/json' };
++  const url = `${recordsUrl(base)}/${id}`;
++  let stored: unknown;
+   try {
+-    await request(`${recordsUrl(base)}/${id}`, { ...init, method: 'PATCH' }, fetchImpl);
++    stored = await (await request(url, { method: 'GET' }, fetchImpl)).json();
+   } catch (error) {
+     // PocketBase answers 404 for a record that does not exist yet.
+     if (!(error instanceof LeaderboardError) || error.status !== 404) {
+@@ -132,10 +148,13 @@
+     }
+     await request(
+       recordsUrl(base),
+-      { ...init, method: 'POST', body: JSON.stringify({ id, ...fields }) },
++      { headers, method: 'POST', body: JSON.stringify({ id, ...fields }) },
+       fetchImpl,
+     );
++    return;
+   }
++  const body = JSON.stringify(mergeTotals(fields, stored));
++  await request(url, { headers, method: 'PATCH', body }, fetchImpl);
+ }
+ 
+ function parseEntries(body: unknown, field: keyof LeaderboardStats): LeaderboardEntry[] {

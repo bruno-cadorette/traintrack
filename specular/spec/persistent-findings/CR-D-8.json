@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "id": "CR-D-8",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Leaving the untouched name field after an import writes the pre-import name over the imported one",
+  "cause": "SettingsDialog keeps the name in local state that is reset only when the dialog opens, and its blur handler saves that draft unconditionally. An import from the same dialog changes the saved name without refreshing the draft.",
+  "trigger": "Import a save from the settings dialog, then focus the name field in the same dialog and leave it without typing.",
+  "consequence": "The pre-import name is stored over the imported name and sent to the imported player's leaderboard record. An empty old name erases the imported name and stops leaderboard submissions.",
+  "sites": [
+    "src/components/SettingsDialog.tsx:SettingsDialog"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "The import section is part of the settings dialog, and a finished import leaves the dialog open.",
+    "The platform text input reports blur when it loses focus, whether or not its text changed."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/components/SettingsDialog.tsx",
+      "start": "  const savedName = progress.progress.settings.playerName;",
+      "end": "  }, [visible]);",
+      "sha256": "9f3027b870d9013875a8fca4fc9bc3173adb5104db9414f327241330a7d94166"
+    },
+    {
+      "root": "source",
+      "path": "src/components/SettingsDialog.tsx",
+      "start": "                onBlur={saveName}",
+      "end": "                value={nameDraft}",
+      "sha256": "da27e46574aeb8b04ecfb4c073649a728dbf329ab511942d2833b474fea809a4"
+    },
+    {
+      "root": "source",
+      "path": "src/components/SettingsDialog.tsx",
+      "start": "              <SaveTransfer language={language} />",
+      "end": "              <SaveTransfer language={language} />",
+      "sha256": "26da7c88034e87a5197d6230140acd9c7a782bc5650f36715806f19f1855a333"
+    },
+    {
+      "root": "source",
+      "path": "src/components/SaveTransfer.tsx",
+      "start": "  const runImport = () => {",
+      "end": "  return (",
+      "sha256": "0fc050dc3a5ef9a83bc606442b536936af25f6e1d5daf08b172f5dfb2b07fe96"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const setPlayerName = useCallback(",
+      "end": "  const setPlayerId = useCallback(",
+      "sha256": "14acf168b05c4bede51a13ab660400bfd8f19f873fbe93d01a19500df53f88d9"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/LeaderboardSync.tsx",
+      "start": "  const name = document.settings.playerName;",
+      "end": "  const key = submission ? JSON.stringify(submission) : null;",
+      "sha256": "8d0d1040839c6cfb3aece8bd0fc12934a5fbbd480c8c63d8c74d5f5badce5271"
+    },
+    {
+      "root": "source",
+      "path": "src/storage/progressStorage.ts",
+      "start": "export function normalizePlayerName(value: unknown): string {",
+      "end": "function parseAppSettings(value: unknown): {",
+      "sha256": "9e803abc8fa3faec891dbb2c28306d97f1cf4bc40275c5f4349d8d018bc3e838"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-8.md",
+      "path": "spec/persistent-findings/evidence/CR-D-8/spec/finding-confirmation/CR-D-8.md",
+      "sha256": "3ab9c2165c70537590eedd41c660d271500f2a768f08f6b162eaec9eb2b7bf81"
+    },
+    {
+      "original": "confirmation/CR-D-8/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-8/confirmation/CR-D-8/investigation.md",
+      "sha256": "8be642d3b26cef22a5a631208298c1c7c8acfa3de9de977726cfbd305caa4bbd"
+    },
+    {
+      "original": "repro/test_bugCR-D-8_browser.mjs",
+      "path": "spec/persistent-findings/evidence/CR-D-8/repro/test_bugCR-D-8_browser.mjs",
+      "sha256": "ba54c335be9175c76d7d50bbad23ba84fb22f46494a42334714aaad9eafddf95"
+    },
+    {
+      "original": "repro/test_bugCR-D-8_stale_name.test.tsx",
+      "path": "spec/persistent-findings/evidence/CR-D-8/repro/test_bugCR-D-8_stale_name.test.tsx",
+      "sha256": "e8ce41121a783ab127e74125e7e6476a87653e274870828b65bf89d29b875f00"
+    },
+    {
+      "original": "repro/test_bugCR-D-8_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-8/repro/test_bugCR-D-8_run.sh",
+      "sha256": "ee4734b69ce07f6b0acc27935d4738b0fc7da63e8ba6cf6096f89705615e93d3"
+    },
+    {
+      "original": "repro/test_bugCR-D-8.log",
+      "path": "spec/persistent-findings/evidence/CR-D-8/repro/test_bugCR-D-8.log",
+      "sha256": "29ab848a675dee4b122734bc798cba29391a813029c827e45fe265e035f56e4a"
+    },
+    {
+      "original": "repro/test_bugCR-D-8_fix.patch",
+      "path": "spec/persistent-findings/evidence/CR-D-8/repro/test_bugCR-D-8_fix.patch",
+      "sha256": "6ad42a72a74dcf91f1b525773d59bc3ae39490a9e017357bffd7613cc7498819"
+    },
+    {
+      "original": "repro/test_bugCR-D-8_fixed.log",
+      "path": "spec/persistent-findings/evidence/CR-D-8/repro/test_bugCR-D-8_fixed.log",
+      "sha256": "60c31897c208f838a4d3f3c1263fd7951b637fd0379b4f3b198da854ed5e6c70"
+    }
+  ]
+}

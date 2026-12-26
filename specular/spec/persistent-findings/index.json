@@ -1,0 +1,664 @@
+{
+  "CR-D-10": {
+    "id": "CR-D-10",
+    "title": "Importing a save with reminders on never asks for notification permission, so none is scheduled",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:replaceProgress",
+      "src/components/SaveTransfer.tsx:runImport",
+      "src/app/reminders.ts:syncDailyReminders",
+      "src/state/DailyReminderSync.tsx:DailyReminderSync"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "replaceProgress copies settings.reminderEnabled from the imported save, but the permission is requested only when the switch is turned on by hand; syncDailyReminders then returns silently, and the sync effect does not depend on the permissi"
+  },
+  "CR-D-11": {
+    "id": "CR-D-11",
+    "title": "An import drops unreadable entries and still reports success",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/storage/saveCode.ts:importSaveCode",
+      "src/components/SaveTransfer.tsx:runImport",
+      "src/storage/progressStorage.ts:parseProgress"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "importSaveCode reads parsed.recovered only to refuse other versions and does not return it, parseProgress leaves unknown fields out without setting recovered, and SaveTransfer then shows the plain success message."
+  },
+  "CR-D-19": {
+    "id": "CR-D-19",
+    "title": "A failed save is not shown on the shop, so an unsaved purchase looks successful",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/screens/ShopScreen.tsx:ShopScreen",
+      "src/state/ProgressProvider.tsx:commit"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "ShopScreen drops the false returned by buyCosmetic and equipCosmetic and never renders storageError, while commit has already put the unsaved change in the React state."
+  },
+  "CR-D-20": {
+    "id": "CR-D-20",
+    "title": "On the web, a second open tab overwrites the first tab's progress with its older copy",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:commit",
+      "src/storage/progressStorage.ts:writeAfter"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "Each tab loads the progress document once and then saves its whole in-memory copy, with no storage listener, revision check or merge; the write queue only orders writes inside one tab."
+  },
+  "CR-D-25": {
+    "id": "CR-D-25",
+    "title": "Setting the clock back during a game records a best time of zero",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/game/useGame.ts:elapsedNow",
+      "src/game/dailyProgress.ts:updateDailyBestTime",
+      "src/state/ProgressProvider.tsx:completeWeekly"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "useGame measures a game as Date.now() minus its start and clamps negative values to 0; the best-time updates accept 0 and then never replace it."
+  },
+  "CR-D-3": {
+    "id": "CR-D-3",
+    "title": "Reset confirmed after the daily summary opens saves a draft for the finished day, so the next replay starts with its clock already running",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/screens/GameScreen.tsx:confirmRestart",
+      "src/game/useGame.ts:dispatch"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "The Reset confirmation outlives GameScreen and keeps its dispatch; useGame's dispatch checks only the session key, so an unmounted game restarts and saves a daily draft."
+  },
+  "CR-D-30": {
+    "id": "CR-D-30",
+    "title": "A failed load creates an extra public leaderboard record",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/leaderboard/LeaderboardSync.tsx:LeaderboardSync",
+      "src/storage/progressStorage.ts:loadProgress"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "LeaderboardSync checks only isLoading, so after a failed read it gives the empty in-memory document a new random player id and submits it; the provider does not expose that the document cannot be stored."
+  },
+  "CR-D-31": {
+    "id": "CR-D-31",
+    "title": "A player outside the first 50 is always shown as number 51 on the leaderboard",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/screens/LeaderboardScreen.tsx:withOwnEntry",
+      "src/screens/LeaderboardScreen.tsx:renderBody"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "LeaderboardScreen appends the player's own row to the 50 fetched rows and shows its position in that list as the rank; the client never asks the server for the player's real rank or for a total."
+  },
+  "CR-D-32": {
+    "id": "CR-D-32",
+    "title": "A stalled response body leaves the leaderboard loading with no error and no Retry",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/leaderboard/api.ts:request",
+      "src/leaderboard/api.ts:fetchLeaderboard"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "request() clears its 10 s abort timer once the response headers arrive; fetchLeaderboard then awaits response.json() with no time limit."
+  },
+  "CR-D-34": {
+    "id": "CR-D-34",
+    "title": "The streak reminder promises a streak that is already lost",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/app/reminders.ts:syncDailyReminders"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "syncDailyReminders puts the streak text on the first planned reminder. When today is skipped because the reminder hour has passed, that reminder is tomorrow's, after the last day that could save the streak."
+  },
+  "CR-D-35": {
+    "id": "CR-D-35",
+    "title": "Daily reminders ring at the wrong local hour after a time zone change",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/DailyReminderSync.tsx:DailyReminderSync",
+      "src/app/reminders.ts:syncDailyReminders"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "Reminders are queued at absolute instants (DATE triggers) and the DailyReminderSync effect depends on the local date and settings but not on the time zone."
+  },
+  "CR-D-38": {
+    "id": "CR-D-38",
+    "title": "A solved daily puzzle pays again when the same day is replayed from the archive",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/game/wallet.ts:getEarnedTickets",
+      "src/screens/DailyArchiveScreen.tsx:openDay",
+      "src/game/achievements.ts:historian"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "getEarnedTickets and the Historian achievement count every key of archiveBestTimes, without leaving out days already paid through completedDaily, and the archive screen opens solved days as archive games."
+  },
+  "CR-D-39": {
+    "id": "CR-D-39",
+    "title": "Replaying a beaten weekly, hell or free board announces tickets that are not paid",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/screens/GameScreen.tsx:176-184",
+      "src/screens/GameScreen.tsx:307-313",
+      "src/screens/GameScreen.tsx:330-354"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "GameScreen reads its 'already won' flags once, when the screen mounts, and restartPuzzle does not refresh them before the next result message is built."
+  },
+  "CR-D-40": {
+    "id": "CR-D-40",
+    "title": "Resetting a won campaign level keeps the old hint flag, so a hint-free replay is denied its no-hint star",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/game/useGame.ts:dispatch",
+      "src/game/useGame.ts:recordCompletion",
+      "src/state/ProgressProvider.tsx:completeCampaign"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "The restart action starts a new game (completion guard, timer, result) but keeps hintUsedRef from the game already won, and saves it into the new draft."
+  },
+  "CR-D-41": {
+    "id": "CR-D-41",
+    "title": "A typed leaderboard name is lost when the settings dialog closes without a blur event (Android: Continue, backdrop, Back; web: Escape)",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/components/SettingsDialog.tsx:SettingsDialog"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "SettingsDialog calls setPlayerName only from the text field's onBlur and onSubmitEditing; onClose never saves the typed text, and removing the Modal does not deliver a blur event to React."
+  },
+  "CR-D-8": {
+    "id": "CR-D-8",
+    "title": "Leaving the untouched name field after an import writes the pre-import name over the imported one",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/components/SettingsDialog.tsx:SettingsDialog"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "SettingsDialog keeps the name in local state that is reset only when the dialog opens, and its blur handler saves that draft unconditionally. An import from the same dialog changes the saved name without refreshing the draft."
+  },
+  "CR-D-9": {
+    "id": "CR-D-9",
+    "title": "Opening an older copy of a transferred save lowers the newer leaderboard record",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:replaceProgress",
+      "src/leaderboard/LeaderboardSync.tsx:LeaderboardSync",
+      "src/leaderboard/api.ts:submitScore"
+    ],
+    "actions": [],
+    "invariants": [],
+    "reusable": true,
+    "cause": "replaceProgress adopts the imported playerId, so two copies share one record. LeaderboardSync forgets what it sent at every launch and sends its totals again, and submitScore overwrites the record without comparing it."
+  },
+  "MC-1": {
+    "id": "MC-1",
+    "title": "A game screen left in the stack overwrites the newer draft of its mode",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/game/useGame.ts:saveDraft",
+      "src/screens/GameScreen.tsx:resultBackAction",
+      "src/screens/TutorialScreen.tsx:178"
+    ],
+    "actions": [
+      "OpenMenu",
+      "Back",
+      "Move"
+    ],
+    "invariants": [
+      "SlotKeepsNewestGame"
+    ],
+    "reusable": true,
+    "cause": "navigate() pushes menus over a mounted game screen, and useGame.saveDraft writes the old session's grid into the mode's single draft slot without checking what the slot holds."
+  },
+  "MC-10": {
+    "id": "MC-10",
+    "title": "A confirmed import is never stored after a load that failed",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:commit",
+      "src/state/ProgressProvider.tsx:replaceProgress",
+      "src/storage/progressStorage.ts:loadProgress"
+    ],
+    "actions": [
+      "HydrateReadFail",
+      "HydrateApply",
+      "Import"
+    ],
+    "invariants": [
+      "ConfirmedImportCanBeStored"
+    ],
+    "reusable": true,
+    "cause": "canPersistRef is set only by the load at mount. After a rejected read, an unparsable document or another version it stays false, and replaceProgress goes through the same commit check, so saveProgress is never called."
+  },
+  "MC-11": {
+    "id": "MC-11",
+    "title": "A setting changed while the save is loading is undone without a message",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:139",
+      "src/state/ProgressProvider.tsx:157",
+      "src/screens/HomeScreen.tsx:398"
+    ],
+    "actions": [
+      "HydrateRead",
+      "SetPreference",
+      "HydrateApply"
+    ],
+    "invariants": [
+      "HydrationKeepsCommits"
+    ],
+    "reusable": true,
+    "cause": "hydrateProgress replaces progressRef and the React state with the loaded document without looking at commits made before it. commit returns false during loading, sets no error, and the settings dialog ignores the result."
+  },
+  "MC-12": {
+    "id": "MC-12",
+    "title": "Tickets earned by the first change of a new day are missing from today's total",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/leaderboard/LeaderboardSync.tsx:23",
+      "src/leaderboard/stats.ts:26"
+    ],
+    "actions": [
+      "Midnight",
+      "BuyCosmetic",
+      "EffTicketDay"
+    ],
+    "invariants": [
+      "DayTicketsExact"
+    ],
+    "reusable": true,
+    "cause": "LeaderboardSync starts the ticket day in an effect that runs only after a document change, and uses getEarnedTickets of the document that already contains that change as the day's start value."
+  },
+  "MC-13": {
+    "id": "MC-13",
+    "title": "Today's leaderboard tickets start over when the local date goes back over midnight",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/leaderboard/LeaderboardSync.tsx:LeaderboardSync",
+      "src/state/ProgressProvider.tsx:setTicketDay"
+    ],
+    "actions": [
+      "EffTicketDay",
+      "DateStepBack"
+    ],
+    "invariants": [
+      "DayTicketsExact"
+    ],
+    "reusable": true,
+    "cause": "The save keeps one ticketDay, and LeaderboardSync overwrites it whenever its date differs from the local date, also when the date goes back."
+  },
+  "MC-14": {
+    "id": "MC-14",
+    "title": "After midnight in the foreground, daily reminders are planned for the wrong day",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/DailyReminderSync.tsx:DailyReminderSync",
+      "src/app/reminders.ts:getReminderDates"
+    ],
+    "actions": [
+      "Midnight",
+      "EffReminder",
+      "ScheduleDone"
+    ],
+    "invariants": [
+      "ReminderDayAgrees",
+      "NoReminderMissing"
+    ],
+    "reusable": true,
+    "cause": "DailyReminderSync keeps today in state and refreshes it only on AppState active, while syncDailyReminders applies todayDone to the current date. After midnight in the foreground the flag and the date belong to different days."
+  },
+  "MC-15": {
+    "id": "MC-15",
+    "title": "Archive screen kept open over midnight opens the finished day as a daily and credits it to the streak",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/screens/DailyArchiveScreen.tsx:DailyArchiveScreen",
+      "src/state/ProgressProvider.tsx:completeDaily"
+    ],
+    "actions": [
+      "Midnight",
+      "OpenDaily",
+      "InitSession",
+      "Move"
+    ],
+    "invariants": [
+      "StreakOnlyFromTheDay"
+    ],
+    "reusable": true,
+    "cause": "DailyArchiveScreen computes today only during render and openDay compares the tapped day with that stale value; completeDaily never checks the date."
+  },
+  "MC-16": {
+    "id": "MC-16",
+    "title": "An older score submission can overwrite a newer one while the app believes the newest is stored",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/leaderboard/LeaderboardSync.tsx:46",
+      "src/leaderboard/api.ts:114",
+      "src/leaderboard/api.ts:52"
+    ],
+    "actions": [
+      "TimerFires",
+      "ServerHandles",
+      "ClientSees",
+      "ClientTimeout"
+    ],
+    "invariants": [
+      "BelievedCurrentIsCurrent"
+    ],
+    "reusable": true,
+    "cause": "LeaderboardSync starts each submission without waiting for the one before and marks its key as sent at once; the request carries nothing that lets the server refuse an older one that arrives later."
+  },
+  "MC-17": {
+    "id": "MC-17",
+    "title": "A failed leaderboard submission is not sent again until a ranked value, the name or the day changes, or the app is launched again",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/leaderboard/LeaderboardSync.tsx:46-60"
+    ],
+    "actions": [
+      "EffSubmit",
+      "TimerFires",
+      "NetworkFails",
+      "ClientTimeout"
+    ],
+    "invariants": [
+      "RecordConverges"
+    ],
+    "reusable": true,
+    "cause": "The send effect of LeaderboardSync depends on the submission key alone. When submitScore rejects, the catch handler only resets lastSentRef; a ref write causes no render, the key is unchanged, so the effect does not run again and nothing el"
+  },
+  "MC-18": {
+    "id": "MC-18",
+    "title": "Two overlapping first submissions leave the older name or totals on the leaderboard",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/leaderboard/api.ts:submitScore",
+      "src/leaderboard/LeaderboardSync.tsx:LeaderboardSync"
+    ],
+    "actions": [
+      "MCTimerFires",
+      "MCServerHandles",
+      "MCClientSees"
+    ],
+    "invariants": [
+      "RecordConverges"
+    ],
+    "reusable": true,
+    "cause": "submitScore creates the record with POST after a 404 and has no way back to PATCH when the create is refused because an earlier overlapping submission already created it. LeaderboardSync lets submissions overlap and does not resend a failed"
+  },
+  "MC-19": {
+    "id": "MC-19",
+    "title": "Clearing the name leaves the old public record on the leaderboard",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/leaderboard/LeaderboardSync.tsx:LeaderboardSync",
+      "src/screens/LeaderboardScreen.tsx:LeaderboardScreen"
+    ],
+    "actions": [
+      "SetPlayerName",
+      "EffSubmit"
+    ],
+    "invariants": [
+      "NoNameNoRecord"
+    ],
+    "reusable": true,
+    "cause": "LeaderboardSync builds a submission only while a name is set, so emptying the name sends nothing, and the client has no other call that removes or blanks the record."
+  },
+  "MC-2": {
+    "id": "MC-2",
+    "title": "Replaying an older daily from its summary erases today's daily draft",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:prepareDailySession",
+      "src/game/useGame.ts:useGame",
+      "src/screens/DailySummaryScreen.tsx:DailySummaryScreen"
+    ],
+    "actions": [
+      "MCReplayDaily",
+      "MCInitSession"
+    ],
+    "invariants": [
+      "NoOpeningDropsNewerDraft"
+    ],
+    "reusable": true,
+    "cause": "prepareDailySession clears the single dailyDraft slot whenever the stored draft has another date, without checking which date is newer, and the summary's Replay opens a past day in 'daily' mode."
+  },
+  "MC-20": {
+    "id": "MC-20",
+    "title": "Overlapping reminder syncs leave outdated or duplicate notifications",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/app/reminders.ts:syncDailyReminders",
+      "src/state/DailyReminderSync.tsx:DailyReminderSync"
+    ],
+    "actions": [
+      "EffReminder",
+      "CancelDone",
+      "SetReminder",
+      "ScheduleDone"
+    ],
+    "invariants": [
+      "ScheduledMatchesPlan"
+    ],
+    "reusable": true,
+    "cause": "syncDailyReminders cancels every reminder, awaits the permission and the Android channel, then schedules the plan it was called with. DailyReminderSync starts it on each plan change without waiting for the previous call, and nothing drops a"
+  },
+  "MC-21": {
+    "id": "MC-21",
+    "title": "Time away from the app counts as play time on a mounted campaign or weekly board",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/game/useGame.ts:109",
+      "src/game/useGame.ts:156"
+    ],
+    "actions": [
+      "GoAway",
+      "Tick",
+      "Resume",
+      "Move"
+    ],
+    "invariants": [
+      "NoTimeTooLong"
+    ],
+    "reusable": true,
+    "cause": "useGame measures play time as Date.now() minus a virtual start set when the session opens; nothing moves that start while the app is in the background or another screen covers the board."
+  },
+  "MC-22": {
+    "id": "MC-22",
+    "title": "Time since the last move is forgotten when a game is left",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/game/useGame.ts:161",
+      "src/game/useGame.ts:109"
+    ],
+    "actions": [
+      "InitSession",
+      "Back",
+      "Move",
+      "Tick"
+    ],
+    "invariants": [
+      "NoTimeTooShort"
+    ],
+    "reusable": true,
+    "cause": "useGame stores elapsedMs/startedAtMs only in saveDraft, which runs on grid changes and campaign hints. Leaving the screen saves nothing, so session initialization restarts the clock from the last move, or from zero when there was none."
+  },
+  "MC-3": {
+    "id": "MC-3",
+    "title": "Completing an older daily erases today's draft",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:completeDaily"
+    ],
+    "actions": [
+      "Move",
+      "OpenDaily",
+      "OpenMenu",
+      "Back",
+      "Midnight"
+    ],
+    "invariants": [
+      "NoCompletionDropsOtherDraft"
+    ],
+    "reusable": true,
+    "cause": "completeDaily writes dailyDraft: null without comparing the stored draft's date and puzzle with the completed board."
+  },
+  "MC-4": {
+    "id": "MC-4",
+    "title": "Importing a save inside an open game leaves that game running, and its next move overwrites the imported draft",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:replaceProgress",
+      "src/game/useGame.ts:useGame",
+      "src/screens/GameScreen.tsx:GameContent"
+    ],
+    "actions": [
+      "Import",
+      "InitSession",
+      "Move"
+    ],
+    "invariants": [
+      "ImportIsolation"
+    ],
+    "reusable": true,
+    "cause": "replaceProgress commits the imported document without ending mounted games. useGame's init effect returns early because the session key (mode and puzzle or date) is unchanged, so the grid, start time and hint flag of the replaced save stay "
+  },
+  "MC-5": {
+    "id": "MC-5",
+    "title": "Undo and Redo on a won board bring its draft back",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/game/useGame.ts:281",
+      "src/game/useGame.ts:184",
+      "src/screens/GameScreen.tsx:563"
+    ],
+    "actions": [
+      "Move",
+      "Undo",
+      "Redo"
+    ],
+    "invariants": [
+      "NoDraftForSolvedBoard"
+    ],
+    "reusable": true,
+    "cause": "useGame.dispatch saves a draft for every unsolved grid even after the win, and recordCompletion returns early on the second solve because completionRequestedRef is still true, so nothing removes that draft."
+  },
+  "MC-6": {
+    "id": "MC-6",
+    "title": "A solved free play board is counted and paid again after another free board is solved",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/state/ProgressProvider.tsx:completeFree"
+    ],
+    "actions": [
+      "OpenFree",
+      "OpenMenu",
+      "Move",
+      "Back",
+      "Restart"
+    ],
+    "invariants": [
+      "FreeBoardCountedOnce"
+    ],
+    "reusable": true,
+    "cause": "completeFree remembers only the last solved free board (freeLastSolvedId), so solving any other free board makes an earlier one count again."
+  },
+  "MC-7": {
+    "id": "MC-7",
+    "title": "A provider remount loses a waiting change and then erases it from storage",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/storage/progressStorage.ts:loadProgress",
+      "src/storage/progressStorage.ts:saveProgress",
+      "src/state/ProgressProvider.tsx:hydrateProgress"
+    ],
+    "actions": [
+      "Remount",
+      "HydrateRead",
+      "HydrateApply",
+      "SetPreference",
+      "StartWrite",
+      "FinishWrite"
+    ],
+    "invariants": [
+      "AcknowledgedIsKept",
+      "DiskNeverOlder"
+    ],
+    "reusable": true,
+    "cause": "The write queue is module-level and survives a remount of ProgressProvider, but loadProgress reads storage without waiting for it. The new provider starts from an older document and bases every later write on it."
+  },
+  "MC-8": {
+    "id": "MC-8",
+    "title": "A write that never settles blocks every later save without a message",
+    "status": "ENV_LIMITED",
+    "sites": [
+      "src/storage/progressStorage.ts:writeAfter",
+      "src/storage/progressStorage.ts:saveProgress",
+      "src/state/ProgressProvider.tsx:commit"
+    ],
+    "actions": [
+      "HangWrite",
+      "StartWrite",
+      "SetPreference"
+    ],
+    "invariants": [
+      "SaveSettlesOrTold"
+    ],
+    "reusable": true,
+    "cause": "writeAfter awaits the previous AsyncStorage.setItem with no timeout, and commit reports an error only after saveProgress settles."
+  },
+  "MC-9": {
+    "id": "MC-9",
+    "title": "One failed read at launch means nothing is saved for the whole session",
+    "status": "REPRODUCED",
+    "sites": [
+      "src/storage/progressStorage.ts:566",
+      "src/state/ProgressProvider.tsx:132",
+      "src/state/ProgressProvider.tsx:157"
+    ],
+    "actions": [
+      "HydrateReadFail",
+      "HydrateApply"
+    ],
+    "invariants": [
+      "SaveSettlesOrTold"
+    ],
+    "reusable": true,
+    "cause": "loadProgress runs once per launch. When getItem rejects, canPersistRef stays false for the life of the provider, so commit returns before saveProgress for every later change; callers discard the false result and nothing reads the save again"
+  }
+}

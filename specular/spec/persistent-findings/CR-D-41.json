@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "id": "CR-D-41",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "A typed leaderboard name is lost when the settings dialog closes without a blur event (Android: Continue, backdrop, Back; web: Escape)",
+  "cause": "SettingsDialog calls setPlayerName only from the text field's onBlur and onSubmitEditing; onClose never saves the typed text, and removing the Modal does not deliver a blur event to React.",
+  "trigger": "Type a leaderboard name and close the dialog while the field still has focus: Continue, backdrop or Back on Android, Escape on the web.",
+  "consequence": "The name is not stored, the field is empty on reopening, and LeaderboardSync never sends the player's record; no message is shown.",
+  "sites": [
+    "src/components/SettingsDialog.tsx:SettingsDialog"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "React Native 0.86.3 Android: taps outside a text field do not move native focus, and events for unmounted views are dropped.",
+    "Reproduced end to end in Chrome with Escape; the Android routes were reproduced with the real Android bundle on a modelled native host, not on a device."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/components/SettingsDialog.tsx",
+      "start": "export function SettingsDialog({",
+      "end": "const useStyles = makeStyles((c) => ({",
+      "sha256": "e92aa5424558ee3d638786aee054a499c18d1517b3d794209ebb5e27e65331a9"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const setPlayerName = useCallback(",
+      "end": "  const setTicketDay = useCallback(",
+      "sha256": "3d729fcc344b78027ca83b143ce714c4544a16bd5ee6a0caf72c9becb57c9b1f"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/LeaderboardSync.tsx",
+      "sha256": "852bee3f48292c49eda62bd504256ccdf62cd796f676792bde354dc3c58ba82f"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/LeaderboardScreen.tsx",
+      "sha256": "c60db5f18e22419bdeade4855f566548ed6b4c2d2db4e1df840eb85e96371ddf"
+    },
+    {
+      "root": "source",
+      "path": "package.json",
+      "sha256": "f85faaacb877946ebf630dd2573cbe5925c3a377aab58380c56605f1ecdddc6d"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-41.md",
+      "path": "spec/persistent-findings/evidence/CR-D-41/spec/finding-confirmation/CR-D-41.md",
+      "sha256": "af55cc38c466fe11297de9b857975ef5c9e619b916ba62b8a72bf1120b67d4dc"
+    },
+    {
+      "original": "confirmation/CR-D-41/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-41/confirmation/CR-D-41/investigation.md",
+      "sha256": "fa4cf5885521892ff9830ab4a4d1d2a7370826b233ee5dd6faba4557f54dffe3"
+    },
+    {
+      "original": "repro/test_bugCR-D-41_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-41/repro/test_bugCR-D-41_run.sh",
+      "sha256": "104465b914fb5a59b0d6f0809320e06bf2946ec4f6f1a3b7298d954d34051638"
+    },
+    {
+      "original": "repro/test_bugCR-D-41_chrome.cjs",
+      "path": "spec/persistent-findings/evidence/CR-D-41/repro/test_bugCR-D-41_chrome.cjs",
+      "sha256": "ce4eb54f1664c6df534cca55949e520d45c256e55c2ec648d9df5221ea462214"
+    },
+    {
+      "original": "repro/test_bugCR-D-41_android_host.cjs",
+      "path": "spec/persistent-findings/evidence/CR-D-41/repro/test_bugCR-D-41_android_host.cjs",
+      "sha256": "df85c86dabcf9ab89aca07741cfe9e05c7ae7ad7b67eeb588052d8fb5688dd65"
+    },
+    {
+      "original": "repro/test_bugCR-D-41.log",
+      "path": "spec/persistent-findings/evidence/CR-D-41/repro/test_bugCR-D-41.log",
+      "sha256": "f7546831de8b08afcb3566994f00cf2520c27f425fe910d209dbf5c88d6bee64"
+    },
+    {
+      "original": "repro/test_bugCR-D-41_fix.patch",
+      "path": "spec/persistent-findings/evidence/CR-D-41/repro/test_bugCR-D-41_fix.patch",
+      "sha256": "6e0b0bc262f6fc4953ea888adac1e55d04ccf10bbc1749e2f8c593ec89633db3"
+    },
+    {
+      "original": "repro/test_bugCR-D-41_fixed.log",
+      "path": "spec/persistent-findings/evidence/CR-D-41/repro/test_bugCR-D-41_fixed.log",
+      "sha256": "4b9d59acd8938820b3286639e5542af97475e3191e6f74223624c65cbc07d792"
+    }
+  ]
+}

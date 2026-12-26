@@ -1,0 +1,26 @@
+$ SRC=<copy of cef8782 with proposed-fix.patch> repro/test_bugMC-12_run.sh
+# The BUG tests assert the wrong values, so with the fix they must fail; the controls must pass.
+[MC-12] purchase after midnight
+        total at midnight 200, total now 220 => really earned today: 20
+        app "Today" board: 20   server record: day=2026-12-16 tickets=220 dayTickets=20
+[MC-12] daily (4×4) in one stroke
+        total at midnight 200, total now 305 => really earned today: 105
+        app "Today" board: 105   server record: day=2026-12-16 tickets=305 dayTickets=105
+[MC-12] campaign level finished at 00:03
+        really earned today: 20   server record: day=2026-12-16 tickets=220 dayTickets=20
+[MC-12] control: neutral change first
+        total at midnight 200, total now 220 => really earned today: 20
+        app "Today" board: 20   server record: day=2026-12-16 tickets=220 dayTickets=20
+[MC-12] control: restarted after midnight
+        total at midnight 200, total now 220 => really earned today: 20
+        app "Today" board: 20   server record: day=2026-12-16 tickets=220 dayTickets=20
+[MC-12] control: daily in two strokes
+        total at midnight 200, total now 305 => really earned today: 105
+        app "Today" board: 105   server record: day=2026-12-16 tickets=305 dayTickets=105
+    ✕ counterexample: app open over midnight, then a first purchase (+20 "New look") (2239 ms)
+    ✕ app resumed in the morning, daily drawn in one stroke; still wrong after more play and a restart (1098 ms)
+    ✕ campaign level left one stroke from the end in the evening, finished after midnight (873 ms)
+    ✓ a change that earns nothing comes first (sound switched off), then the purchase (815 ms)
+    ✓ the app is restarted after midnight, then the purchase (1035 ms)
+    ✓ the same daily drawn in two strokes (1177 ms)
+Tests:       3 failed, 3 passed, 6 total

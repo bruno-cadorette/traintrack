@@ -1,0 +1,45 @@
+[CR-D-19] A shop before purchase       : ["730 billets","Cuivre, 120 billets"]
+[CR-D-19] A failed writes              : 2
+[CR-D-19] A shop after failed purchase : ["630 billets","Cuivre, équipé"]
+[CR-D-19] A alerts raised by the app   : 1 (1 = the purchase confirmation only)
+[CR-D-19] A save warning on the shop   : {"visible":0,"anywhere":1}
+[CR-D-19] A stored ownedCosmetics      : []
+[CR-D-19] A shop after restart         : ["730 billets","Cuivre, 120 billets"]
+[CR-D-19] A save warning after restart : {"visible":0,"anywhere":0}
+[CR-D-19] A RESULT silent = true  lost = true
+[CR-D-19] B shop after one failed write: ["Étincelles, équipé"]
+[CR-D-19] B save warning on the shop   : {"visible":0,"anywhere":1}
+[CR-D-19] B shop after restart         : ["Étincelles, 200 billets"]
+[CR-D-19] B RESULT silent = true  lost = true
+  ✕ A. shows a purchase as done while it was not stored, and loses it at the next start (3600 ms)
+  ✕ B. one failed write is enough when no later change saves the document again (1936 ms)
+Tests:       2 failed, 5 skipped, 7 total
+[CR-D-19] C shop after failed equip    : ["Acier, équipé","Cuivre, possédé"]
+[CR-D-19] C save warning on the shop   : {"visible":0,"anywhere":1}
+[CR-D-19] C shop after restart         : ["Acier, possédé","Cuivre, équipé"]
+[CR-D-19] C RESULT silent = true  lost = true
+[CR-D-19] F on free play = true  writes pending when leaving = 1
+[CR-D-19] F draft offered to resume    : true  save warning: {"visible":0,"anywhere":1}
+[CR-D-19] F RESULT silent = true  lost = true
+  ✕ C. shows an equipped item as put on while the change was not stored (3319 ms)
+  ✕ F. (Level 1, slow write) a move whose save fails after the player left the game for free play (1982 ms)
+Tests:       2 failed, 5 skipped, 7 total
+[CR-D-19] D warning on shop / on home  : {"visible":0,"anywhere":1} / {"visible":1,"anywhere":1}
+[CR-D-19] D warning on other screens   : {"DailyArchive":0,"Stats":0,"FreePlay":0,"Leaderboard":0} (-1 = button not found)
+[CR-D-19] D back on home               : {"visible":1,"anywhere":1}
+[CR-D-19] G stored after one failure   : ["rail-copper"]
+[CR-D-19] G shop after restart         : ["Cuivre, équipé"]
+[CR-D-19] E shop after restart         : ["630 billets","Cuivre, équipé"]
+  ✓ D. control: the provider knows, and Home shows the same failure once the player goes back (3180 ms)
+  ✓ G. limit: after a first purchase, the badge banner saves again, so one failed write heals (1977 ms)
+  ✓ E. control: with working storage the same purchase survives a restart (1070 ms)
+Tests:       4 skipped, 3 passed, 7 total
+[CR-D-19 chrome] shop before purchase       : ["730 billets","Cuivre, 120 billets"]
+[CR-D-19 chrome] browser error at the quota : QuotaExceededError: Failed to execute 'setItem' on 'Storage': Setting the value of 'other-app-17' exceeded the quota.
+[CR-D-19 chrome] shop after purchase        : ["630 billets","Cuivre, équipé"]
+[CR-D-19 chrome] warning on screen (shop)   : false
+[CR-D-19 chrome] stored ownedCosmetics      : []
+[CR-D-19 chrome] shop after reopening       : ["730 billets","Cuivre, 120 billets"]
+[CR-D-19 chrome] control, warning on home   : true
+[CR-D-19 chrome] RESULT silent = true  lost = true => BUG REPRODUCED
+OVERALL: bug present

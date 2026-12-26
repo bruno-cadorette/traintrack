@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "id": "MC-17",
+  "status": "REPRODUCED",
+  "source": "model-checking",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "A failed leaderboard submission is not sent again until a ranked value, the name or the day changes, or the app is launched again",
+  "cause": "The send effect of LeaderboardSync depends on the submission key alone. When submitScore rejects, the catch handler only resets lastSentRef; a ref write causes no render, the key is unchanged, so the effect does not run again and nothing else retries.",
+  "trigger": "A player with a name renames themselves or earns tickets, and the single request sent 2 seconds later fails (offline, dropped connection, 5xx, or the 10 s timeout). The network then works, and the player makes no other ranked change.",
+  "consequence": "Every other player reads the old name or total on the leaderboard for as long as nothing changes, while the player's own screen shows the right value. Tickets of the day missed this way never reach that day's Today board if the app is next launched on another day. A new player whose creating request fails is on no board.",
+  "sites": [
+    "src/leaderboard/LeaderboardSync.tsx:46-60"
+  ],
+  "actions": [
+    "EffSubmit",
+    "TimerFires",
+    "NetworkFails",
+    "ClientTimeout"
+  ],
+  "invariants": [
+    "RecordConverges"
+  ],
+  "premises": [
+    "LeaderboardSync is the only caller of submitScore, and submitScore has no retry of its own.",
+    "No online, foreground or periodic handler sends the record.",
+    "The leaderboard is configured and the player has a name.",
+    "A later ranked change or a new launch does send the current record; the Today board keeps one day per player."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/leaderboard/LeaderboardSync.tsx",
+      "sha256": "852bee3f48292c49eda62bd504256ccdf62cd796f676792bde354dc3c58ba82f"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/api.ts",
+      "sha256": "37aedfeae0dd7b1c13eb419fe7d932e5acf8a7a2f4c74265e461c522aab6fad8"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/stats.ts",
+      "sha256": "35268af57aaac1bb419380cec39abafd9f146e785ede753565291589d89951f1"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/LeaderboardScreen.tsx",
+      "start": "export function withOwnEntry(",
+      "end": "/** After this long without an answer, say the server is slow (the request keeps going). */",
+      "sha256": "7e42ca7974f7e44906c7383a20d3bf3c032a35c609368140804e40a85d106a39"
+    },
+    {
+      "root": "source",
+      "path": "App.tsx",
+      "sha256": "7677c85c513b3d01599860062db882f0e13ea5d6e7485cd26d0a11447cdf8bf3"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "start": "\\* LeaderboardSync.tsx:50-57.  Timers do not run in the background.",
+      "end": "\\* First launch on day d.",
+      "sha256": "78b748547995d92e0faad3927512fa4953e637dffb255ed6f8da13e30948e924"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "start": "RecordConverges == <>[](lbKey /= NoKey => OnServer(lbKey))",
+      "end": "RecordConverges == <>[](lbKey /= NoKey => OnServer(lbKey))",
+      "sha256": "405c4b891bb2bb463f64807f306cf6cebfe4c46aed4e244f2593b56b3043331b"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC_hunt_s6_failure_live.cfg",
+      "sha256": "d9c00b5e68c5660ed05b090425ea9ab99092038ddb2529c588730df8314459b9"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/MC-17.md",
+      "path": "spec/persistent-findings/evidence/MC-17/spec/finding-confirmation/MC-17.md",
+      "sha256": "1e20f0c89c9aa2b115dac6a83b3387fac16c6c705aa6acad73de4f705ee34185"
+    },
+    {
+      "original": "confirmation/MC-17/investigation.md",
+      "path": "spec/persistent-findings/evidence/MC-17/confirmation/MC-17/investigation.md",
+      "sha256": "baa755d1c5a3ecd7e885d71e6a6116f6a73177f196d26945a778bfeb02dece07"
+    },
+    {
+      "original": "confirmation/MC-17/jest.log",
+      "path": "spec/persistent-findings/evidence/MC-17/confirmation/MC-17/jest.log",
+      "sha256": "b18d435b35c009e92159a4fad34fed7c96e8a7a899bbe5ab94c2fb99af801f70"
+    },
+    {
+      "original": "confirmation/MC-17/browser.log",
+      "path": "spec/persistent-findings/evidence/MC-17/confirmation/MC-17/browser.log",
+      "sha256": "bcd7627e65ca54709769af4d005be0e39ac027c21ef165ed6f170d1227637c47"
+    },
+    {
+      "original": "confirmation/MC-17/suggested-fix.patch",
+      "path": "spec/persistent-findings/evidence/MC-17/confirmation/MC-17/suggested-fix.patch",
+      "sha256": "e04d7bfbecebf3a9ac2fe3c1f9f1db3ad3850b9b2d4ecf185851886ef7123a31"
+    },
+    {
+      "original": "confirmation/MC-17/shots/1-ann-sees.png",
+      "path": "spec/persistent-findings/evidence/MC-17/confirmation/MC-17/shots/1-ann-sees.png",
+      "sha256": "0422074c2863dfd124a488e6c632a4796554a5ab750a48aaaac5185d918f4a7a"
+    },
+    {
+      "original": "confirmation/MC-17/shots/2-lou-sees.png",
+      "path": "spec/persistent-findings/evidence/MC-17/confirmation/MC-17/shots/2-lou-sees.png",
+      "sha256": "d6617a9c43813105c143e9deb14864fef4073ab9c887f31e0a95586e467469b4"
+    },
+    {
+      "original": "spec/output/MC_hunt_s6_failure_live_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-17/spec/output/MC_hunt_s6_failure_live_bfs.out",
+      "sha256": "2f3176e115e12047780d218ac3a40f2d4528dcfba27eb728f02091983bab2466"
+    },
+    {
+      "original": "repro/test_bugMC-17_run.sh",
+      "path": "spec/persistent-findings/evidence/MC-17/repro/test_bugMC-17_run.sh",
+      "sha256": "bed9d029ed6800e4d705080882ee7353dfa1167bfde314fe88b737c0229060b4"
+    },
+    {
+      "original": "repro/test_bugMC-17_net.py",
+      "path": "spec/persistent-findings/evidence/MC-17/repro/test_bugMC-17_net.py",
+      "sha256": "d61cbfc05251c43a630de9f105bc7ffd22d396a7470c06713edac0af34015671"
+    },
+    {
+      "original": "repro/test_bugMC-17_never_retried.test.tsx",
+      "path": "spec/persistent-findings/evidence/MC-17/repro/test_bugMC-17_never_retried.test.tsx",
+      "sha256": "59452e4f1abaef6e6a31faa7863da62a648f8511bf25568251a37a3d752e34ae"
+    },
+    {
+      "original": "repro/test_bugMC-17_browser.mjs",
+      "path": "spec/persistent-findings/evidence/MC-17/repro/test_bugMC-17_browser.mjs",
+      "sha256": "e6266b72447e942058853e46cc84354a2a778a7cce6c61695d9fa2176ece931c"
+    }
+  ]
+}

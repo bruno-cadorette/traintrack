@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "id": "MC-3",
+  "status": "REPRODUCED",
+  "source": "model-checking",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Completing an older daily erases today's draft",
+  "cause": "completeDaily writes dailyDraft: null without comparing the stored draft's date and puzzle with the completed board.",
+  "trigger": "Yesterday's daily stays mounted under a second menu (Help > replay tutorial > Menu); after midnight today's daily is started, the player goes back and finishes yesterday's board in one stroke.",
+  "consequence": "Today's grid and start time are deleted from memory and storage; the menu says today's puzzle is still to play and it opens empty at 00:00.",
+  "sites": [
+    "src/state/ProgressProvider.tsx:completeDaily"
+  ],
+  "actions": [
+    "Move",
+    "OpenDaily",
+    "OpenMenu",
+    "Back",
+    "Midnight"
+  ],
+  "invariants": [
+    "NoCompletionDropsOtherDraft"
+  ],
+  "premises": [
+    "React Navigation 7 navigate('Home') pushes a second Home, so the older Game screen stays mounted.",
+    "The first grid change after going back solves the old board; a partial move would overwrite the shared slot through saveDailyDraft instead.",
+    "Going back past the second Home needs a system back action (Android back button in the test)."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const completeDaily = useCallback(",
+      "end": "  const saveArchiveDraft = useCallback(",
+      "sha256": "ac1271933286dd6bca36445c45b808888271cca49268a02ea41df30b314439ad"
+    },
+    {
+      "root": "source",
+      "path": "src/game/useGame.ts",
+      "sha256": "9de3ea0b4247903119efe251bc76445a5d8cbf5ae6858e02600e97cd70346336"
+    },
+    {
+      "root": "source",
+      "path": "src/app/navigation.tsx",
+      "sha256": "fb88b5e277dff5c23c3b2722d87bd3aba1d1b25434741675fa2ab3bb337e8f28"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/TutorialScreen.tsx",
+      "sha256": "0c6714f83f4af4f2a4113b7771d53649a6f31d1c6d89bf9dd1fe9a845e10cafa"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/HomeScreen.tsx",
+      "sha256": "e6369344928524bb5cc3dc356c3a319e35fc4c1f151b87b45cfb2c4d4edb9deb"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "sha256": "11189408235ec483b1aae1e93047d03fd01eb47bedf76cff30809f324dcb0f82"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC.tla",
+      "sha256": "f658b968171074b1895286428c89082fd394316e18495b66217ef7ebf4e4365b"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC_hunt_s2_daily_complete.cfg",
+      "sha256": "980f6558450eb2a30610366e3331a44c9c76e890c230959ca73861a7fc1f1ab0"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/MC-3.md",
+      "path": "spec/persistent-findings/evidence/MC-3/spec/finding-confirmation/MC-3.md",
+      "sha256": "c99b7042cb9752ab71ab18e3075aa45fd775bde783cd9ad563d9b191e793bb11"
+    },
+    {
+      "original": "confirmation/MC-3/investigation.md",
+      "path": "spec/persistent-findings/evidence/MC-3/confirmation/MC-3/investigation.md",
+      "sha256": "6548abab375e3a40694783ceaf767d01ae5eac98e669c31f2336e5fae6b8747a"
+    },
+    {
+      "original": "confirmation/MC-3/repro-original.log",
+      "path": "spec/persistent-findings/evidence/MC-3/confirmation/MC-3/repro-original.log",
+      "sha256": "4c27b8ccfd5c68fad5d05b24d8ac266521bdb10359c31c244b090e14e9962b4b"
+    },
+    {
+      "original": "confirmation/MC-3/repro-fixed.log",
+      "path": "spec/persistent-findings/evidence/MC-3/confirmation/MC-3/repro-fixed.log",
+      "sha256": "0794bae6576bb1fa5e41514b32b9e3fa3635470a3233a4e1c52f20438a185888"
+    },
+    {
+      "original": "confirmation/MC-3/fix-control.patch",
+      "path": "spec/persistent-findings/evidence/MC-3/confirmation/MC-3/fix-control.patch",
+      "sha256": "c29fa0e46a4d771d29e82a49abc8150e1b5ef75a80c5dcf2474dfe4e903cdac5"
+    },
+    {
+      "original": "repro/test_bugMC-3_old_daily_erases_today.sh",
+      "path": "spec/persistent-findings/evidence/MC-3/repro/test_bugMC-3_old_daily_erases_today.sh",
+      "sha256": "3700c35436a55a6d1f2efc9e1b7a238607cfb33e20938bfcbf4e7959f9873065"
+    },
+    {
+      "original": "repro/test_bugMC-3_old_daily_erases_today.test.tsx",
+      "path": "spec/persistent-findings/evidence/MC-3/repro/test_bugMC-3_old_daily_erases_today.test.tsx",
+      "sha256": "e9dbd9909284f72c152b8ab55627b0dbe8271d5384f61f1621c9b76185cae9d5"
+    },
+    {
+      "original": "spec/output/MC_hunt_s2_daily_complete_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-3/spec/output/MC_hunt_s2_daily_complete_bfs.out",
+      "sha256": "4d4c8565ee03df04e3ef8f5e89105347036b2fb8eb246973f78f19c8b656fc1f"
+    },
+    {
+      "original": "traces/old_daily_completes.ndjson",
+      "path": "spec/persistent-findings/evidence/MC-3/traces/old_daily_completes.ndjson",
+      "sha256": "cc7b836878d9c11ceb37e1048fa0b59d7f96dc2a4e754ed3983748cc547b1ab3"
+    }
+  ]
+}

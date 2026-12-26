@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "id": "MC-2",
+  "status": "REPRODUCED",
+  "source": "model-checking",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Replaying an older daily from its summary erases today's daily draft",
+  "cause": "prepareDailySession clears the single dailyDraft slot whenever the stored draft has another date, without checking which date is newer, and the summary's Replay opens a past day in 'daily' mode.",
+  "trigger": "Solve day 1's daily, press Menu, pass midnight, start day 2's daily, go Back twice to day 1's summary, press Replay.",
+  "consequence": "Day 2's saved grid and start time are erased from memory and storage as soon as the replay opens; the menu and the daily game then show an untouched board.",
+  "sites": [
+    "src/state/ProgressProvider.tsx:prepareDailySession",
+    "src/game/useGame.ts:useGame",
+    "src/screens/DailySummaryScreen.tsx:DailySummaryScreen"
+  ],
+  "actions": [
+    "MCReplayDaily",
+    "MCInitSession"
+  ],
+  "invariants": [
+    "NoOpeningDropsNewerDraft"
+  ],
+  "premises": [
+    "The app process stays alive from day 1's summary until the replay; the navigation stack is not persisted.",
+    "React Navigation 7 pushes a new Home on navigate('Home') instead of returning to the existing one, so the summary stays in the stack.",
+    "The player can go back from the second Home (Android back key, iOS swipe); the web build has no such control.",
+    "Only one unfinished daily draft is stored."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const prepareDailySession = useCallback(",
+      "end": "  const saveArchiveDraft = useCallback(",
+      "sha256": "d32b50b3e4d8b1ed957dc70570a070fd1f2c7c38c9600f5378ad8fdcd01443f0"
+    },
+    {
+      "root": "source",
+      "path": "src/game/useGame.ts",
+      "start": "  const sessionKey = `${mode}:${isDateMode ? date ?? '' : puzzle.id}`;",
+      "end": "  const recordCompletion = useCallback(() => {",
+      "sha256": "af6440538561d945be3cf1095facf166321626bdb1a456f43783accfbb834201"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/DailySummaryScreen.tsx",
+      "start": "          <View style={styles.actions}>",
+      "end": "                  label={t(language, 'menu')}",
+      "sha256": "3846c816e522fe08592b074f2bd84a9d8a9f978dbd72b251a42870298f7c88cc"
+    },
+    {
+      "root": "source",
+      "path": "src/app/navigation.tsx",
+      "sha256": "fb88b5e277dff5c23c3b2722d87bd3aba1d1b25434741675fa2ab3bb337e8f28"
+    },
+    {
+      "root": "source",
+      "path": "package-lock.json",
+      "start": "    \"node_modules/@react-navigation/routers\": {",
+      "end": "      \"resolved\": \"https://registry.npmjs.org/@react-navigation/routers/-/routers-7.6.4.tgz\",",
+      "sha256": "066d5bec74e291a2b007de18a3894d86654edcfed4b8aa91bc7285e169d45faf"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "sha256": "11189408235ec483b1aae1e93047d03fd01eb47bedf76cff30809f324dcb0f82"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC.tla",
+      "sha256": "f658b968171074b1895286428c89082fd394316e18495b66217ef7ebf4e4365b"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC_hunt_s2_daily_open.cfg",
+      "sha256": "3a3670c2044e3f818e7f20f9025d934038cf7e57ef728ebc8688cc71558e274e"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/MC-2.md",
+      "path": "spec/persistent-findings/evidence/MC-2/spec/finding-confirmation/MC-2.md",
+      "sha256": "563ac03833db9aa373cc0a664e675794bf894b7a22915c2df792e833be8c1914"
+    },
+    {
+      "original": "confirmation/MC-2/investigation.md",
+      "path": "spec/persistent-findings/evidence/MC-2/confirmation/MC-2/investigation.md",
+      "sha256": "cd58d2ba298aeef0738cca4c035f7120ad356063351c37bacb18d87054da6bdf"
+    },
+    {
+      "original": "spec/output/MC_hunt_s2_daily_open_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-2/spec/output/MC_hunt_s2_daily_open_bfs.out",
+      "sha256": "3dee11acbacbe6493edb8c03b76ae405323cf60f3e36a28dc5cea92eb7cf34a3"
+    },
+    {
+      "original": "repro/test_bugMC-2_run.sh",
+      "path": "spec/persistent-findings/evidence/MC-2/repro/test_bugMC-2_run.sh",
+      "sha256": "7a5d403024f1278ac7f74c3427f5fb69f529fabce94aaf6b002d41cfb4ff5eb7"
+    },
+    {
+      "original": "repro/test_bugMC-2_replay_erases_today.test.tsx",
+      "path": "spec/persistent-findings/evidence/MC-2/repro/test_bugMC-2_replay_erases_today.test.tsx",
+      "sha256": "fe1906e7fab3fec99e2339c995edfcf1626f6ae8620f69c8694469830e1ae13c"
+    },
+    {
+      "original": "confirmation/MC-2/repro_bug.log",
+      "path": "spec/persistent-findings/evidence/MC-2/confirmation/MC-2/repro_bug.log",
+      "sha256": "71ca96d899faa4f52d34ec9a45ee35bcb929a887dfa41a52c482a8d7792913bd"
+    },
+    {
+      "original": "confirmation/MC-2/repro_control.log",
+      "path": "spec/persistent-findings/evidence/MC-2/confirmation/MC-2/repro_control.log",
+      "sha256": "c0baec3de97423dd64277c4de202f34e79e94d19325ad51ad6a16fcb38c99ee1"
+    },
+    {
+      "original": "confirmation/MC-2/fixA_probe.log",
+      "path": "spec/persistent-findings/evidence/MC-2/confirmation/MC-2/fixA_probe.log",
+      "sha256": "a6eaf0c2a66fc9af658e9dfd70e474a67a1aa2a3bf75012d6c714571b54288e8"
+    },
+    {
+      "original": "confirmation/MC-2/fixB_probe.log",
+      "path": "spec/persistent-findings/evidence/MC-2/confirmation/MC-2/fixB_probe.log",
+      "sha256": "71a805e039d0a8e532acb409bdb249f83cc91a689174e933fd6d51924f70b6b4"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+source: cef87827ebebcf609c45ca4ea4c9c02cfe150f19, changed files under src/ and App.tsx: 0
+   6.0 s  server: PATCH {"name":"Ann","day":"2026-12-25","stars":0,"levels":0,"tickets":0,"dayTickets":0} -> 404
+   6.0 s  server: POST {"id":"79ezykh6x06md9a","name":"Ann","day":"2026-12-25","stars":0,"levels":0,"tickets":0,"dayTickets":0} -> 200
+  14.0 s  server: PATCH {"name":"Lou","day":"2026-12-25","stars":0,"levels":0,"tickets":0,"dayTickets":0} -> 404
+  14.0 s  server: POST {"id":"dar9x0lbv0vohn6","name":"Lou","day":"2026-12-25","stars":0,"levels":0,"tickets":0,"dayTickets":0} -> 200
+  18.0 s  Ann goes offline (navigator.onLine = false)
+  19.4 s  Ann solves the daily puzzle; it is saved on her device
+  21.3 s  Ann's browser: PATCH {"name":"Ann","day":"2026-12-25","stars":0,"levels":0,"tickets":105,"dayTickets":105} failed, net::ERR_INTERNET_DISCONNECTED
+  23.9 s  Ann is online again (navigator.onLine = true, "online" events: 1); failed so far: PATCH
+ 113.9 s  91 s later: 0 saves reached the server, page timers ran 90 times
+ 116.7 s  Ann opens the Today board and reads: 1. Ann (toi), 105 | 2. Lou, 0
+ 123.4 s  Lou opens the Today board and reads: 1. Ann, 0 | 2. Lou (toi), 0
+ 125.5 s  server: PATCH {"name":"Ann","day":"2026-12-25","stars":0,"levels":0,"tickets":105,"dayTickets":105} -> 200
+ 125.9 s  control: Ann reloads the page
+ 132.6 s  Lou opens the Today board and reads: 1. Ann, 105 | 2. Lou (toi), 0
+ 132.6 s  REPRODUCED: with a working network, Ann's 105 tickets were missing from the board until she reloaded

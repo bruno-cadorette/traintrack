@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "id": "CR-D-35",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Daily reminders ring at the wrong local hour after a time zone change",
+  "cause": "Reminders are queued at absolute instants (DATE triggers) and the DailyReminderSync effect depends on the local date and settings but not on the time zone.",
+  "trigger": "The phone changes time zone and the app returns to the foreground in the same process, on the same local date, with settings and daily status unchanged.",
+  "consequence": "The queued reminders ring at the old zone's hour: 12:00 instead of 18:00 after Paris to New York, 01:00 instead of 20:00 after New York to London.",
+  "sites": [
+    "src/state/DailyReminderSync.tsx:DailyReminderSync",
+    "src/app/reminders.ts:syncDailyReminders"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "expo-notifications DATE triggers fire at the absolute timestamp and are not moved on a time zone change.",
+    "Reminders are enabled in development and store builds on Android and iOS.",
+    "Reproduced under Node, which re-reads the zone at once; Hermes may keep the old offset for longer, checked on its cache code only, not on a device."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/state/DailyReminderSync.tsx",
+      "sha256": "77ee930775fa50b4b2f6e53b742995e76a00c42c734f2707892f8bfb805a8dd0"
+    },
+    {
+      "root": "source",
+      "path": "src/app/reminders.ts",
+      "sha256": "334178f21743dca89520254c28986c7bb7a97c6cb4c5547dc45ade87498e109e"
+    },
+    {
+      "root": "source",
+      "path": "src/app/features.ts",
+      "sha256": "b70918c4f26a5e1390234ae339505e5c479720bb82b1cc293e4cfe860030ac7b"
+    },
+    {
+      "root": "source",
+      "path": "src/storage/progressStorage.ts",
+      "start": "  /** Local hour of the daily reminder, one of REMINDER_HOURS. */",
+      "end": "  /** Day or night look, or follow the phone. */",
+      "sha256": "2f2db0712429156ba9f9229eadf6698cc66a7288ef11ea8c6e1511743991b85c"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-35.md",
+      "path": "spec/persistent-findings/evidence/CR-D-35/spec/finding-confirmation/CR-D-35.md",
+      "sha256": "5a6acb905980ca8b0df1bf9e194a5fc1726995ab9939ecf1c57c33f608e48b99"
+    },
+    {
+      "original": "confirmation/CR-D-35/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-35/confirmation/CR-D-35/investigation.md",
+      "sha256": "4bf0077727c8b12776bca62d0dc9d0e005003ddfd716c8335ea6db2801788789"
+    },
+    {
+      "original": "confirmation/CR-D-35/hermes-src/DateCache.cpp",
+      "path": "spec/persistent-findings/evidence/CR-D-35/confirmation/CR-D-35/hermes-src/DateCache.cpp",
+      "sha256": "e2515fe563b43ef3cfb8fd32dd17bd36dcaa2c8a3f12fde0ed769d44b1fa285c"
+    },
+    {
+      "original": "confirmation/CR-D-35/hermes-src/DateCache.h",
+      "path": "spec/persistent-findings/evidence/CR-D-35/confirmation/CR-D-35/hermes-src/DateCache.h",
+      "sha256": "c31009a589267348f38040823873132d6b4212153b87e86cfe77ecfbe85730ee"
+    },
+    {
+      "original": "repro/test_bugCR-D-35_reminder_hour_after_timezone.test.tsx",
+      "path": "spec/persistent-findings/evidence/CR-D-35/repro/test_bugCR-D-35_reminder_hour_after_timezone.test.tsx",
+      "sha256": "3e8abbc6668101b9583ef8597a96736d922851798765a5f302304587ef5ed6ea"
+    },
+    {
+      "original": "repro/test_bugCR-D-35_tz_env.js",
+      "path": "spec/persistent-findings/evidence/CR-D-35/repro/test_bugCR-D-35_tz_env.js",
+      "sha256": "7122887ec2acd6415ed70ff6ba9418ff1a307005df67762384a3ebe3d3234ca8"
+    },
+    {
+      "original": "repro/test_bugCR-D-35_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-35/repro/test_bugCR-D-35_run.sh",
+      "sha256": "4559e9782f894a9fce22c1ea8a8b5c14357d55f5a5c6a3be8e9e57222b676cc3"
+    },
+    {
+      "original": "repro/test_bugCR-D-35_fix.patch",
+      "path": "spec/persistent-findings/evidence/CR-D-35/repro/test_bugCR-D-35_fix.patch",
+      "sha256": "ba1e472116dff8b68ea6dd64be6d768fe3e3adc5f9fba4fd0803cfac0f7a3b90"
+    },
+    {
+      "original": "repro/test_bugCR-D-35_hermes_cache.cpp",
+      "path": "spec/persistent-findings/evidence/CR-D-35/repro/test_bugCR-D-35_hermes_cache.cpp",
+      "sha256": "23d003777ba794f05e8cee772efcb012d1a8e8ceeb65db8081e89c35b8627ca1"
+    },
+    {
+      "original": "repro/test_bugCR-D-35_hermes_cache.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-35/repro/test_bugCR-D-35_hermes_cache.sh",
+      "sha256": "661b0ad34280002b390195195f6db0b7f61f14712d7b01f56b9f251d63e8a50e"
+    },
+    {
+      "original": "repro/test_bugCR-D-35.log",
+      "path": "spec/persistent-findings/evidence/CR-D-35/repro/test_bugCR-D-35.log",
+      "sha256": "0c1864d9eac1f774531b22967dc2e41421be4d787266841abfade4c8cc32d4fd"
+    }
+  ]
+}

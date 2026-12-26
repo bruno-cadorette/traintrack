@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "id": "MC-21",
+  "status": "REPRODUCED",
+  "source": "model-checking",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Time away from the app counts as play time on a mounted campaign or weekly board",
+  "cause": "useGame measures play time as Date.now() minus a virtual start set when the session opens; nothing moves that start while the app is in the background or another screen covers the board.",
+  "trigger": "Open a weekly or campaign board, lay some rails, send the app to the background (or replay the tutorial from Help), come back to the same mounted board and solve it.",
+  "consequence": "The absence is stored in weeklyBestTimes and shown on the home screen; a campaign level solved within its target time loses the under-target star and its 10 tickets.",
+  "sites": [
+    "src/game/useGame.ts:109",
+    "src/game/useGame.ts:156"
+  ],
+  "actions": [
+    "GoAway",
+    "Tick",
+    "Resume",
+    "Move"
+  ],
+  "invariants": [
+    "NoTimeTooLong"
+  ],
+  "premises": [
+    "The process survives the absence; after a kill, or after leaving with the Back button, the time away is not counted.",
+    "Daily and archive games count wall time on purpose and are not included.",
+    "The recorded value stays until the player solves the same board again in a shorter time.",
+    "No AppState, visibility or focus listener outside useGame adjusts the game clock."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/game/useGame.ts",
+      "start": "export function useGame({ mode, puzzle, date }: UseGameOptions) {",
+      "end": "  }, [date, elapsedNow, isTimed, mode, progress, puzzle]);",
+      "sha256": "81a99f1c041eb7380174ef08d85bf68b807c2daf8e1328bd8ec21a54a3e66b71"
+    },
+    {
+      "root": "source",
+      "path": "src/game/stars.ts",
+      "sha256": "3c1318df261486b20fa18a3ba6425b1c80e772614707b642caf7ef2e56e5761f"
+    },
+    {
+      "root": "source",
+      "path": "src/app/navigation.tsx",
+      "sha256": "fb88b5e277dff5c23c3b2722d87bd3aba1d1b25434741675fa2ab3bb337e8f28"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/GameScreen.tsx",
+      "start": "        <HelpDialog",
+      "end": "          visible={showHelp}",
+      "sha256": "79d55e3348a2d1cb8673ae3e24cfb151347297c521e40bc166a0607a947a0643"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const completeWeekly = useCallback(",
+      "end": "  const saveFreeDraft = useCallback(",
+      "sha256": "dbfa945965b5b89ec6cc4ddbb582dcce3d0ccbf07788257bfa58e41999d2abd6"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const completeCampaign = useCallback(",
+      "end": "  const saveDailyDraft = useCallback(",
+      "sha256": "7366f8d2719077ecc5601a9c2f597d416d87d9d1e722f75aa0429115b1799962"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "start": "GoAway ==",
+      "end": "Tick ==",
+      "sha256": "31dd8aeb9a58ae937c6daea7effdcadb630d939145854cc64b5b1c1628265155"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "start": "NoTimeTooLong == \"timeLong\" \\notin viol",
+      "end": "NoTimeTooLong == \"timeLong\" \\notin viol",
+      "sha256": "d03b1b3d94c4748d039680e567d7a4bb6c2df155a3721f7c536547d721cfe03c"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC_hunt_s8_time_long.cfg",
+      "sha256": "0fcd5bdd5ef5a03af15299b477f91b2e6d61d488573acb833523d650af06a0f6"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/MC-21.md",
+      "path": "spec/persistent-findings/evidence/MC-21/spec/finding-confirmation/MC-21.md",
+      "sha256": "8971650e01d9c869a49baf74baa94dc7f6b51b09615a272204287acbc4069d9c"
+    },
+    {
+      "original": "confirmation/MC-21/investigation.md",
+      "path": "spec/persistent-findings/evidence/MC-21/confirmation/MC-21/investigation.md",
+      "sha256": "a608b8052d6145d7e682bf1fe047ffeddc7622639859acd669418960f3818ef4"
+    },
+    {
+      "original": "repro/test_bugMC-21_run.sh",
+      "path": "spec/persistent-findings/evidence/MC-21/repro/test_bugMC-21_run.sh",
+      "sha256": "e774e1f81c187cf21f73e543542e41705cb6068bc68a77844a8886535359fadc"
+    },
+    {
+      "original": "repro/test_bugMC-21_away_counts_as_play.mjs",
+      "path": "spec/persistent-findings/evidence/MC-21/repro/test_bugMC-21_away_counts_as_play.mjs",
+      "sha256": "e8b5d0f6416ac2450725ba43141979f8c9fdb48a4ddfc572402ee250a9a2a021"
+    },
+    {
+      "original": "repro/test_bugMC-21_away_counts_as_play.test.tsx",
+      "path": "spec/persistent-findings/evidence/MC-21/repro/test_bugMC-21_away_counts_as_play.test.tsx",
+      "sha256": "1e73de18af26569ff99bf7537f9b5249403f6c043534afcc4afbdd666bd56471"
+    },
+    {
+      "original": "repro/test_bugMC-21.log",
+      "path": "spec/persistent-findings/evidence/MC-21/repro/test_bugMC-21.log",
+      "sha256": "282d85c63d3ba619df77058e9675caf932e04ac2de2b5e37f2c0bc8885ff09a8"
+    },
+    {
+      "original": "repro/test_bugMC-21_fix.patch",
+      "path": "spec/persistent-findings/evidence/MC-21/repro/test_bugMC-21_fix.patch",
+      "sha256": "b4fa6c8ab9af3ecaf6bb1de66a6705757e706067c83ce52689ec6513b319e4d4"
+    },
+    {
+      "original": "spec/output/MC_hunt_s8_time_long_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-21/spec/output/MC_hunt_s8_time_long_bfs.out",
+      "sha256": "ab41e39e9c5be483be906d6ef0f62cd00c70648383e4f53ed949cdbd55a85b75"
+    },
+    {
+      "original": "traces/clock_runs_while_away.ndjson",
+      "path": "spec/persistent-findings/evidence/MC-21/traces/clock_runs_while_away.ndjson",
+      "sha256": "a7955bb239c10e544393b115670196277a259f3cbc2cdc4a7e90489b8a160214"
+    }
+  ]
+}

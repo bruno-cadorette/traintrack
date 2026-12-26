@@ -1,0 +1,72 @@
+=== healthy: session of Friday 2026-11-06
+  [disk] before: {"dailies":["11-02","11-03","11-04","11-05"],"weeklies":[],"earnedTickets":160}
+  [device] probe through the same AsyncStorage, right after launch: write and read back OK
+  [screen] at launch (Home): storage notice = []
+  [screen] menu (Home): storage notice = []
+  [screen] daily board (Game): storage notice = []
+  [screen] daily won (DailySummary): storage notice = []
+  [screen] weekly result dialog says: "Défi de la semaine relevé ! +100 tickets. Un nouveau défi arrive lundi."
+  [screen] menu after both wins (Home): storage notice = []
+  [device] probe through the same AsyncStorage, after both wins: write and read back OK
+  [device] probe through the same AsyncStorage, 20 minutes later: write and read back OK
+  [screen] menu 20 minutes later (Home): storage notice = []
+  [device] calls for the save: {"reads":1,"failedReads":0,"writes":135,"failedWrites":0}
+  [disk] at exit: {"dailies":["11-02","11-03","11-04","11-05","11-06"],"weeklies":["2026-W45"],"earnedTickets":345}
+  [disk] save identical to the one before the session: false
+=== healthy: relaunch on Saturday 2026-11-07, storage healthy
+  [screen] menu (Home): storage notice = []
+  [screen] weekly ticket: "Semaine 45 · Terminé · Temps : 00:00"
+  [screen] statistics around the current streak: ["5 jours","Série actuelle","5 jours"]
+  [disk] {"dailies":["11-02","11-03","11-04","11-05","11-06"],"weeklies":["2026-W45"],"earnedTickets":345}
+  RESULT kept
+=== writes_fail_then_recover: session of Friday 2026-11-06
+  [disk] before: {"dailies":["11-02","11-03","11-04","11-05"],"weeklies":[],"earnedTickets":160}
+  [device] probe through the same AsyncStorage, right after launch: write and read back OK
+  [screen] at launch (Home): storage notice = []
+  [screen] menu (Home): storage notice = []
+  [screen] daily board (Game): storage notice = []
+  [screen] daily won (DailySummary): storage notice = ["La dernière modification n’a pas pu être sauvegardée."]
+  [device] storage works again from here on
+  [screen] weekly result dialog says: "Défi de la semaine relevé ! +100 tickets. Un nouveau défi arrive lundi."
+  [screen] menu after both wins (Home): storage notice = []
+  [device] probe through the same AsyncStorage, after both wins: write and read back OK
+  [device] probe through the same AsyncStorage, 20 minutes later: write and read back OK
+  [screen] menu 20 minutes later (Home): storage notice = []
+  [device] calls for the save: {"reads":1,"failedReads":0,"writes":82,"failedWrites":53}
+  [disk] at exit: {"dailies":["11-02","11-03","11-04","11-05","11-06"],"weeklies":["2026-W45"],"earnedTickets":345}
+  [disk] save identical to the one before the session: false
+=== writes_fail_then_recover: relaunch on Saturday 2026-11-07, storage healthy
+  [screen] menu (Home): storage notice = []
+  [screen] weekly ticket: "Semaine 45 · Terminé · Temps : 00:00"
+  [screen] statistics around the current streak: ["5 jours","Série actuelle","5 jours"]
+  [disk] {"dailies":["11-02","11-03","11-04","11-05","11-06"],"weeklies":["2026-W45"],"earnedTickets":345}
+  RESULT kept
+=== read_fails_once: session of Friday 2026-11-06
+  [disk] before: {"dailies":["11-02","11-03","11-04","11-05"],"weeklies":[],"earnedTickets":160}
+  [device] read of the save failed: database is locked
+  [device] storage works again from here on
+  [device] probe through the same AsyncStorage, right after launch: write and read back OK
+  [screen] at launch (Tutorial): storage notice = []
+  [screen] menu (Home): storage notice = ["La progression locale est indisponible pour le moment."]
+  [screen] daily board (Game): storage notice = ["La progression locale est indisponible pour le moment."]
+  [screen] daily won (DailySummary): storage notice = ["La progression locale est indisponible pour le moment."]
+  [screen] weekly result dialog says: "Défi de la semaine relevé ! +100 tickets. Un nouveau défi arrive lundi."
+  [screen] menu after both wins (Home): storage notice = ["La progression locale est indisponible pour le moment."]
+  [device] probe through the same AsyncStorage, after both wins: write and read back OK
+  [device] probe through the same AsyncStorage, 20 minutes later: write and read back OK
+  [screen] menu 20 minutes later (Home): storage notice = ["La progression locale est indisponible pour le moment."]
+  [device] calls for the save: {"reads":0,"failedReads":1,"writes":0,"failedWrites":0}
+  [disk] at exit: {"dailies":["11-02","11-03","11-04","11-05"],"weeklies":[],"earnedTickets":160}
+  [disk] save identical to the one before the session: true
+=== read_fails_once: relaunch on Saturday 2026-11-07, storage healthy
+  [screen] menu (Home): storage notice = []
+  [screen] weekly ticket: "Semaine 45 · À jouer · 2 jours restants"
+  [screen] statistics around the current streak: ["0 jours","Série actuelle","4 jours"]
+  [disk] {"dailies":["11-02","11-03","11-04","11-05"],"weeklies":[],"earnedTickets":160}
+  RESULT lost: daily puzzle of 2026-11-06, weekly challenge 2026-W45
+
+wins of the session still there after the relaunch:
+  healthy: yes
+  writes_fail_then_recover: yes
+  read_fails_once: no
+MC-9 REPRODUCED

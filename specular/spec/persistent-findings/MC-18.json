@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "id": "MC-18",
+  "status": "REPRODUCED",
+  "source": "model-checking",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Two overlapping first submissions leave the older name or totals on the leaderboard",
+  "cause": "submitScore creates the record with POST after a 404 and has no way back to PATCH when the create is refused because an earlier overlapping submission already created it. LeaderboardSync lets submissions overlap and does not resend a failed one.",
+  "trigger": "A new player's name or totals change again at least 2 s after the first change, while the first submission's PATCH and POST are still under way on a slow link.",
+  "consequence": "The server keeps the older name or totals. Other players see them until the player's next change or app launch; a day's tickets can be missing from that day's board for good.",
+  "sites": [
+    "src/leaderboard/api.ts:submitScore",
+    "src/leaderboard/LeaderboardSync.tsx:LeaderboardSync"
+  ],
+  "actions": [
+    "MCTimerFires",
+    "MCServerHandles",
+    "MCClientSees"
+  ],
+  "invariants": [
+    "RecordConverges"
+  ],
+  "premises": [
+    "PocketBase answers 404 to PATCH on a missing record and 400 to POST with an existing id (checked with v0.40.6).",
+    "The older POST reaches the server before the newer one. With changes 3 s apart this happened at a 1200 ms round trip and not at 800 ms.",
+    "Nothing else resends: only a new submission key or a new mount of LeaderboardSync does."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/leaderboard/api.ts",
+      "start": "async function request(",
+      "end": "function parseEntries(body: unknown, field: keyof LeaderboardStats): LeaderboardEntry[] {",
+      "sha256": "49ccdbce90d44577a9422ef0b5429efbf1083bf72f532e11ae7dc30f72185412"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/LeaderboardSync.tsx",
+      "sha256": "852bee3f48292c49eda62bd504256ccdf62cd796f676792bde354dc3c58ba82f"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/stats.ts",
+      "sha256": "35268af57aaac1bb419380cec39abafd9f146e785ede753565291589d89951f1"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/LeaderboardScreen.tsx",
+      "start": "export function withOwnEntry(",
+      "end": "  const retry = useCallback(() => setAttempt((count) => count + 1), []);",
+      "sha256": "920d3781aa7e2a88800b3f41250922dfe8c256b73af2bf0e3825d3ca56fdd013"
+    },
+    {
+      "root": "source",
+      "path": "docs/leaderboard-api.md",
+      "sha256": "9e14dd994f6be74a325424f58e0bbbbe8cd9ae8fcc101f84225522c83b7b2611"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "sha256": "11189408235ec483b1aae1e93047d03fd01eb47bedf76cff30809f324dcb0f82"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC.tla",
+      "sha256": "f658b968171074b1895286428c89082fd394316e18495b66217ef7ebf4e4365b"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC_hunt_s6_first_live.cfg",
+      "sha256": "555000ed40b867f34daf1124424a7227e03dd5d4ad79711cc2e7dfb0f7f3602a"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/MC-18.md",
+      "path": "spec/persistent-findings/evidence/MC-18/spec/finding-confirmation/MC-18.md",
+      "sha256": "a6d651deef8897b0b04d843601da74731d7fb02fda2f5f618c1ec70270fcc557"
+    },
+    {
+      "original": "confirmation/MC-18/investigation.md",
+      "path": "spec/persistent-findings/evidence/MC-18/confirmation/MC-18/investigation.md",
+      "sha256": "7f5b541b42d74e55deba12822a61f6dbe7d6ab5f0d06fe13aa40b4e7b7fd205d"
+    },
+    {
+      "original": "repro/test_bugMC-18_first_submission_race.mjs",
+      "path": "spec/persistent-findings/evidence/MC-18/repro/test_bugMC-18_first_submission_race.mjs",
+      "sha256": "a5bb511bdcdd89676e95cd183c82b8c45185a98543a1a7fdc940de913e98a3f5"
+    },
+    {
+      "original": "repro/test_bugMC-18_run.sh",
+      "path": "spec/persistent-findings/evidence/MC-18/repro/test_bugMC-18_run.sh",
+      "sha256": "9ecb94281dbd52744412250ace56dd2ba15e3c9b7a8ff598513dd92191dd320d"
+    },
+    {
+      "original": "repro/test_bugMC-18.log",
+      "path": "spec/persistent-findings/evidence/MC-18/repro/test_bugMC-18.log",
+      "sha256": "6cb546d105db90d018f38d6c263508b1779b2a45d439292a4d5ff5576fb1180c"
+    },
+    {
+      "original": "spec/output/MC_hunt_s6_first_live_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-18/spec/output/MC_hunt_s6_first_live_bfs.out",
+      "sha256": "48e7b39e1ed26769dcd4e80fcc473c85be5aa5316b69d9e350b45291ecc68358"
+    }
+  ]
+}

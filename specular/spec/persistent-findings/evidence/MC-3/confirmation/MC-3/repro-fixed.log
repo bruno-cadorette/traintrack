@@ -1,0 +1,51 @@
+checkout: copy without git, changed app files: 
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../..<checkout>/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/repro_mc3/test_bugMC-3_old_daily_erases_today.test.tsx:16:1)
+
+[23:50 half of day 1 drawn]
+   screens: Home > Game(2026-11-02)
+   stored:  dailyDraft={date 2026-11-02, rails 7, startedAt 23:50:00} completedDaily=[]
+[after midnight, half of day 2 drawn]
+   screens: Home > Game(2026-11-02) > Tutorial > Home > Game(2026-11-03)
+   stored:  dailyDraft={date 2026-11-03, rails 9, startedAt 00:05:00} completedDaily=[]
+   menu says about day 2: En cours
+[back on day 1, nothing drawn]
+   screens: Home > Game(2026-11-02)
+   stored:  dailyDraft={date 2026-11-03, rails 9, startedAt 00:05:00} completedDaily=[]
+[23:50 half of day 1 drawn]
+   screens: Home > Game(2026-11-02)
+   stored:  dailyDraft={date 2026-11-02, rails 7, startedAt 23:50:00} completedDaily=[]
+[after midnight, half of day 2 drawn]
+   screens: Home > Game(2026-11-02) > Tutorial > Home > Game(2026-11-03)
+   stored:  dailyDraft={date 2026-11-03, rails 9, startedAt 00:05:00} completedDaily=[]
+   menu says about day 2: En cours
+[day 1 finished in one stroke]
+   screens: Home > Game(2026-11-02)
+   stored:  dailyDraft={date 2026-11-03, rails 9, startedAt 00:05:00} completedDaily=["2026-11-02"]
+[app restarted, day 2 opened again]
+   screens: Home > Game(2026-11-03)
+   stored:  dailyDraft={date 2026-11-03, rails 9, startedAt 00:05:00} completedDaily=["2026-11-02"]
+   menu says about day 2: En cours; board opens at "Temps écoulé : 05:00"
+   expected dailyDraft: 2026-11-03, rails 9
+PASS Android tests/repro_mc3/test_bugMC-3_old_daily_erases_today.test.tsx (40.357 s)
+  ✓ control: going back to the old board without finishing it keeps the draft of today (6270 ms)
+  ✓ MC-3: finishing the old board keeps the draft of today (5309 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        40.88 s
+Ran all test suites within paths "tests/repro_mc3/test_bugMC-3_old_daily_erases_today.test.tsx".

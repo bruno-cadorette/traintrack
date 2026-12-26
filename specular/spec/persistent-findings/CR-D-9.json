@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "id": "CR-D-9",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Opening an older copy of a transferred save lowers the newer leaderboard record",
+  "cause": "replaceProgress adopts the imported playerId, so two copies share one record. LeaderboardSync forgets what it sent at every launch and sends its totals again, and submitScore overwrites the record without comparing it.",
+  "trigger": "Export on copy A, import on copy B, play on copy B, then open copy A without playing.",
+  "consequence": "Other players see the older, lower totals and rank until copy B is restarted or its totals change; copy B keeps showing its newer total. The former record of copy B stays on the board as a duplicate.",
+  "sites": [
+    "src/state/ProgressProvider.tsx:replaceProgress",
+    "src/leaderboard/LeaderboardSync.tsx:LeaderboardSync",
+    "src/leaderboard/api.ts:submitScore"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "The player has a leaderboard name and uses two copies of the game with separate saves, which the export and import feature is made for.",
+    "App.tsx mounts LeaderboardSync for the whole session.",
+    "The server is PocketBase with the open rules of docs/leaderboard-api.md and Delete locked."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/leaderboard/LeaderboardSync.tsx",
+      "sha256": "852bee3f48292c49eda62bd504256ccdf62cd796f676792bde354dc3c58ba82f"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/stats.ts",
+      "sha256": "35268af57aaac1bb419380cec39abafd9f146e785ede753565291589d89951f1"
+    },
+    {
+      "root": "source",
+      "path": "src/storage/saveCode.ts",
+      "sha256": "0325696d506177b65c4216f40a4e3af807ed0e54cb78b3e1d4e8e907b81d36cf"
+    },
+    {
+      "root": "source",
+      "path": "src/components/SaveTransfer.tsx",
+      "sha256": "c32f2fc44cd7ddeef7123d778249ca424921f9d9989f52df799461f3551fe3f4"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const replaceProgress = useCallback(",
+      "end": "  const setPlayerId = useCallback(",
+      "sha256": "2a7c0fcc9c29eec750bf4ca5273ba7ea73b03aea67a224d6c25dde087f0c474f"
+    },
+    {
+      "root": "source",
+      "path": "src/leaderboard/api.ts",
+      "start": "export function scoreRecordId(playerId: string): string {",
+      "end": "function parseEntries(body: unknown, field: keyof LeaderboardStats): LeaderboardEntry[] {",
+      "sha256": "1d0fa505102354f5b78090f361acb23dfe637b7f2e590b771b646535a7bf0ad2"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/LeaderboardScreen.tsx",
+      "start": "export function withOwnEntry(",
+      "end": "/** After this long without an answer, say the server is slow (the request keeps going). */",
+      "sha256": "7e42ca7974f7e44906c7383a20d3bf3c032a35c609368140804e40a85d106a39"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-9.md",
+      "path": "spec/persistent-findings/evidence/CR-D-9/spec/finding-confirmation/CR-D-9.md",
+      "sha256": "2396f4f1a9a3fa5243b8e05b0b8ff63b0d1981e4d1883baca27c5fa0cdadec78"
+    },
+    {
+      "original": "confirmation/CR-D-9/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-9/confirmation/CR-D-9/investigation.md",
+      "sha256": "6d4ef3eee4f6ec91e895a680d768e49572cca915733ba3b01ed77dc7e5ba9e4a"
+    },
+    {
+      "original": "confirmation/CR-D-9/board_before.png",
+      "path": "spec/persistent-findings/evidence/CR-D-9/confirmation/CR-D-9/board_before.png",
+      "sha256": "1e83114a76622e9f93682ae6d99d27385b4f0d74c2721316c41570195bdd0edd"
+    },
+    {
+      "original": "confirmation/CR-D-9/board_after.png",
+      "path": "spec/persistent-findings/evidence/CR-D-9/confirmation/CR-D-9/board_after.png",
+      "sha256": "3d049af33924dc0908aff88a41ba80a8729cd3096eb71af303bbd5c67aaeb13c"
+    },
+    {
+      "original": "confirmation/CR-D-9/board_on_copy_B.png",
+      "path": "spec/persistent-findings/evidence/CR-D-9/confirmation/CR-D-9/board_on_copy_B.png",
+      "sha256": "344008f06b02f07adffb200b1f712903bf4e1857e5d3c770962ea54fab6ea345"
+    },
+    {
+      "original": "repro/test_bugCR-D-9_older_copy.mjs",
+      "path": "spec/persistent-findings/evidence/CR-D-9/repro/test_bugCR-D-9_older_copy.mjs",
+      "sha256": "a6187c697256e0c502660e5b1b00ede032839b0b5f45d16fc63a962af5ec4af5"
+    },
+    {
+      "original": "repro/test_bugCR-D-9_routes.test.ts",
+      "path": "spec/persistent-findings/evidence/CR-D-9/repro/test_bugCR-D-9_routes.test.ts",
+      "sha256": "ad9a2c0a558c7c0924d94bf93193560ef89410225fd352188a7981b3356d4663"
+    },
+    {
+      "original": "repro/test_bugCR-D-9_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-9/repro/test_bugCR-D-9_run.sh",
+      "sha256": "40df54284b9da7c729a79a85dc437c8cbbeb74823e1eff6182971d827a782752"
+    },
+    {
+      "original": "repro/test_bugCR-D-9_fix.patch",
+      "path": "spec/persistent-findings/evidence/CR-D-9/repro/test_bugCR-D-9_fix.patch",
+      "sha256": "9f2b5608b570d09a2159ae21e39e351002154d84af6c0bcd3bdf6d1ef49ac0c6"
+    },
+    {
+      "original": "repro/test_bugCR-D-9.log",
+      "path": "spec/persistent-findings/evidence/CR-D-9/repro/test_bugCR-D-9.log",
+      "sha256": "2bf4138da3d5a256aa787c46f3c2df973297fbd3cb130ca0d81df70ce1e3ae4e"
+    }
+  ]
+}

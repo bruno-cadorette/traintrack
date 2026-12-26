@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "id": "CR-D-39",
+  "status": "REPRODUCED",
+  "source": "code-review",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Replaying a beaten weekly, hell or free board announces tickets that are not paid",
+  "cause": "GameScreen reads its 'already won' flags once, when the screen mounts, and restartPuzzle does not refresh them before the next result message is built.",
+  "trigger": "Beat the weekly challenge or a hell level, press Rejouer in the result dialog and win again; in free play, close the dialog, reset the level in the settings and win again.",
+  "consequence": "The result dialog announces +100, +50 or +5 tickets again although the wallet does not change. The balance itself stays correct.",
+  "sites": [
+    "src/screens/GameScreen.tsx:176-184",
+    "src/screens/GameScreen.tsx:307-313",
+    "src/screens/GameScreen.tsx:330-354"
+  ],
+  "actions": [],
+  "invariants": [],
+  "premises": [
+    "restartPuzzle keeps the same GameScreen mounted, so useState initializers do not run again.",
+    "completeWeekly, completeHell and completeFree pay a board once."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/screens/GameScreen.tsx",
+      "start": "  // What was already won before this game: a replay only keeps the better time,",
+      "end": "  const targetMs = mode === 'campaign' ? getCampaignTargetMs(puzzle) : null;",
+      "sha256": "f1196c725567a5a1450928a74d77f2e6a2463f56c194d97a8a1ae30c9603cdf6"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/GameScreen.tsx",
+      "start": "  const restartPuzzle = () => {",
+      "end": "              : campaignResultMessage;",
+      "sha256": "9f7cb75bd4795a93be1cbe958b49013632824ea9a0f5177df66caac8ac777d77"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/GameScreen.tsx",
+      "start": "        <ResultDialog",
+      "end": "          visible={showResult}",
+      "sha256": "0c3ae6845abac9bf402220b19e8f000bd34822bf73be6a4947da76ddfc38a8b0"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const completeWeekly = useCallback(",
+      "end": "  const setReminder = useCallback(",
+      "sha256": "e3fd8b5b6277d2730ff70cd4107f04ddb6bd5bc113988229d549094fcefb11e5"
+    },
+    {
+      "root": "source",
+      "path": "src/game/useGame.ts",
+      "start": "  const recordCompletion = useCallback(() => {",
+      "end": "  /** A hint costs the campaign's no-hint star, even if the level is restarted. */",
+      "sha256": "11c2b271287b5e46596a9bb61a05b44532e057075b779d5efd24f9999aac21a6"
+    },
+    {
+      "root": "source",
+      "path": "src/game/wallet.ts",
+      "sha256": "c9f8bc568cf645cf6ebab7faf999799ff7b3f51107fbe7d71423cd5d21ff9016"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/CR-D-39.md",
+      "path": "spec/persistent-findings/evidence/CR-D-39/spec/finding-confirmation/CR-D-39.md",
+      "sha256": "caeb67457c2771aa59fcad5366fbcffd5154ba47946f3ef2ccc1afc74ca58ac9"
+    },
+    {
+      "original": "confirmation/CR-D-39/investigation.md",
+      "path": "spec/persistent-findings/evidence/CR-D-39/confirmation/CR-D-39/investigation.md",
+      "sha256": "e5832c9426034ed5993220e1f5b95582439becadb0cbc6d51de0d1eec59fa88b"
+    },
+    {
+      "original": "repro/test_bugCR-D-39_replay_tickets.test.tsx",
+      "path": "spec/persistent-findings/evidence/CR-D-39/repro/test_bugCR-D-39_replay_tickets.test.tsx",
+      "sha256": "f1ad105bec3b3ae7e834af3d118287b00b59077ee0665b54442bab3a1c3d4efc"
+    },
+    {
+      "original": "repro/test_bugCR-D-39_run.sh",
+      "path": "spec/persistent-findings/evidence/CR-D-39/repro/test_bugCR-D-39_run.sh",
+      "sha256": "804f5b8aaf4462050dbc1c8f903d6ee78fa97aa2018d3cb77bc5b5735f81afe9"
+    },
+    {
+      "original": "repro/test_bugCR-D-39.log",
+      "path": "spec/persistent-findings/evidence/CR-D-39/repro/test_bugCR-D-39.log",
+      "sha256": "f85267ac8aa8efed7c9e803cd095ece476344d2c939c8a4919e7959509a3b6a0"
+    },
+    {
+      "original": "repro/test_bugCR-D-39_fix.patch",
+      "path": "spec/persistent-findings/evidence/CR-D-39/repro/test_bugCR-D-39_fix.patch",
+      "sha256": "15841e755e4a98c7f52924054d027d2c48343efbed5bb43ba193f8fbe06a743d"
+    },
+    {
+      "original": "repro/test_bugCR-D-39_fixed.log",
+      "path": "spec/persistent-findings/evidence/CR-D-39/repro/test_bugCR-D-39_fixed.log",
+      "sha256": "8a0187baca9a3c12229c15ffa4789f8f6494af1085b89cddbade13d2d5260edd"
+    }
+  ]
+}

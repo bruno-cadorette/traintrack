@@ -39,7 +39,7 @@
 | CR-D-32 | [A stalled response body leaves the leaderboard loading without end](confirmation/CR-D-32/report.md) | reproduced |
 | CR-D-34 | [The streak reminder promises a streak that is already lost](confirmation/CR-D-34/report.md) | reproduced |
 | CR-D-35 | [Reminders ring at the wrong local hour after a time zone change](confirmation/CR-D-35/report.md) | reproduced |
-| CR-D-38 | A solved daily pays again when replayed from the archive | not tested yet |
-| CR-D-39 | Replaying a beaten weekly or hell board announces tickets that are not paid | not tested yet |
-| CR-D-40 | Replaying a level after a hint gives different stars depending on how it is reopened | not tested yet |
-| CR-D-41 | On Android, a typed leaderboard name is lost when the dialog is closed | not tested yet |
+| CR-D-38 | [A solved daily pays again when replayed from the archive](confirmation/CR-D-38/report.md) | reproduced |
+| CR-D-39 | [Replaying a beaten weekly or hell board announces tickets that are not paid](confirmation/CR-D-39/report.md) | reproduced |
+| CR-D-40 | [Replaying a level after a hint gives different stars depending on how it is reopened](confirmation/CR-D-40/report.md) | reproduced |
+| CR-D-41 | [On Android, a typed leaderboard name is lost when the dialog is closed](confirmation/CR-D-41/report.md) | reproduced |

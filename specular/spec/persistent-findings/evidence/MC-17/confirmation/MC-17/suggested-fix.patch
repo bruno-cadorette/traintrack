@@ -1,0 +1,45 @@
+diff --git a/src/leaderboard/LeaderboardSync.tsx b/src/leaderboard/LeaderboardSync.tsx
+index 340c361..8fb10ee 100644
+--- a/src/leaderboard/LeaderboardSync.tsx
++++ b/src/leaderboard/LeaderboardSync.tsx
+@@ -8,6 +8,9 @@ import { getLeaderboardStats, newPlayerId } from './stats';
+ 
+ /** Waits this long after the last change so a burst of wins sends one update. */
+ const SEND_DELAY_MS = 2000;
++/** A failed send is tried again after this long, then twice as long each time. */
++const FIRST_RETRY_MS = 15_000;
++const MAX_RETRY_MS = 10 * 60_000;
+ 
+ /**
+  * Keeps the player's leaderboard record up to date: gives the player an id,
+@@ -47,16 +50,26 @@ export function LeaderboardSync() {
+     if (!key || key === lastSentRef.current) {
+       return undefined;
+     }
+-    const timer = setTimeout(() => {
++    let timer: ReturnType<typeof setTimeout>;
++    let retryMs = FIRST_RETRY_MS;
++    let current = true;
++    const send = () => {
+       lastSentRef.current = key;
+       submitScore(JSON.parse(key)).catch(() => {
+-        // Sent again with the next change; a failed send never retries in a loop.
+         if (lastSentRef.current === key) {
+           lastSentRef.current = null;
+         }
++        if (current) {
++          timer = setTimeout(send, retryMs);
++          retryMs = Math.min(retryMs * 2, MAX_RETRY_MS);
++        }
+       });
+-    }, SEND_DELAY_MS);
+-    return () => clearTimeout(timer);
++    };
++    timer = setTimeout(send, SEND_DELAY_MS);
++    return () => {
++      current = false;
++      clearTimeout(timer);
++    };
+   }, [key]);
+ 
+   return null;

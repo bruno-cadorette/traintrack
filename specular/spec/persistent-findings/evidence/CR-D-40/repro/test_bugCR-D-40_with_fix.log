@@ -1,0 +1,47 @@
+== source: cef8782, modified source files: 0 ==
+== candidate fix applied to a temporary copy ==
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../..<checkout>/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugCR-D-40_hint_flag_after_win.test.tsx:14:1)
+
+    path A: win with hint -> back to campaign -> reopen -> solve without hint
+      1st solve, hint used       : card=2/3 [finished ✓, no hint ✗, under target ✓] | stored stars=2 tickets=40 leaderboard stars=2
+      2nd solve, NO hint, reopened: card=3/3 [finished ✓, no hint ✓, under target ✓] | stored stars=3 tickets=50 leaderboard stars=3
+    path B: win with hint -> reset in place -> solve without hint
+      1st solve, hint used       : card=2/3 [finished ✓, no hint ✗, under target ✓] | stored stars=2 tickets=40 leaderboard stars=2
+      draft written by the reset: hintUsed=undefined
+      2nd solve, NO hint, reset   : card=3/3 [finished ✓, no hint ✓, under target ✓] | stored stars=3 tickets=50 leaderboard stars=3
+    path C: win with hint -> reset in place -> quit app -> relaunch -> solve without hint
+      1st solve, hint used       : card=2/3 [finished ✓, no hint ✗, under target ✓] | stored stars=2 tickets=40 leaderboard stars=2
+      draft on disk after quitting: hintUsed=undefined
+      2nd solve, NO hint, relaunch: card=3/3 [finished ✓, no hint ✓, under target ✓] | stored stars=3 tickets=50 leaderboard stars=3
+    control 1: win without hint -> reset in place -> solve without hint
+      2nd solve, NO hint, reset   : card=3/3 [finished ✓, no hint ✓, under target ✓] | stored stars=3 tickets=50 leaderboard stars=3
+    control 2: hint -> reset before finishing -> solve without another hint
+      1st solve, hint before reset: card=2/3 [finished ✓, no hint ✗, under target ✓] | stored stars=2 tickets=40 leaderboard stars=2
+PASS tests/test_bugCR-D-40_hint_flag_after_win.test.tsx (29.715 s)
+  CR-D-40: second, hint-free solve of a level first won with a hint
+    ✓ path A (reference): leave, reopen from the map, solve without a hint (3469 ms)
+    ✓ path B: reset in place, solve without a hint (2142 ms)
+    ✓ path C: reset in place, quit the app, relaunch, solve without a hint (3303 ms)
+    ✓ control: same in-place reset after a hint-free win (2212 ms)
+    ✓ control: documented rule, a hint still costs the star when an UNFINISHED level is reset (2126 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        30.308 s
+Ran all test suites matching /tests\/test_bugCR-D-40_hint_flag_after_win.test.tsx/i.
+exit code: 0

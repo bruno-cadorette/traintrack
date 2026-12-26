@@ -1,0 +1,126 @@
+source: cef8782, 0 changed source file(s)
+=== jest (exit 1)
+FAIL tests/bugCR-D-8.test.tsx (8.863 s)
+  ✓ control: the imported name stays when the field is not touched (4443 ms)
+  ✓ control: the imported name stays when the dialog was reopened first (89 ms)
+  ✕ leaving the untouched name field after an import keeps the imported name (95 ms)
+  ✕ the same without an old name keeps the player on the leaderboard (51 ms)
+
+  ● leaving the untouched name field after an import keeps the imported name
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+        "hellCleared": 3,
+    -   "name": "Alice",
+    +   "name": "Bob",
+        "playerId": "alicealicealicealice1234",
+        "sent": Array [
+    -     "alicealicealice=Alice",
+    +     "alicealicealice=Bob",
+        ],
+      }
+
+      119 |   fireEvent(field(), 'focus');
+      120 |   fireEvent(field(), 'blur');
+    > 121 |   expect(await outcome()).toEqual(KEPT);
+          |                           ^
+      122 | });
+      123 |
+      124 | it('the same without an old name keeps the player on the leaderboard', async () => {
+
+      at Object.toEqual (tests/bugCR-D-8.test.tsx:121:27)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● the same without an old name keeps the player on the leaderboard
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 4
+    + Received  + 2
+
+      Object {
+        "hellCleared": 3,
+    -   "name": "Alice",
+    +   "name": "",
+        "playerId": "alicealicealicealice1234",
+    -   "sent": Array [
+    -     "alicealicealice=Alice",
+    -   ],
+    +   "sent": Array [],
+      }
+
+      126 |   fireEvent(field(), 'focus');
+      127 |   fireEvent(field(), 'blur');
+    > 128 |   expect(await outcome()).toEqual(KEPT);
+          |                           ^
+      129 | });
+      130 |
+
+      at Object.toEqual (tests/bugCR-D-8.test.tsx:128:27)
+      at asyncGeneratorStep (node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 passed, 4 total
+Snapshots:   0 total
+Time:        9.136 s
+Ran all test suites matching /tests\/bugCR-D-8.test.tsx/i.
+=== browser (exit 1)
+device A: name Alice, export
+  stored {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"}, save code of 1076 characters
+  ok   leaderboard record of A: "Alice"
+
+control 1: import, close without touching the name field
+  device B before the import: {"name":"Bob","playerId":"9jjum84ipv9x0jw5jlz4d30u"}
+  ok   stored right after the import: {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"}
+  ok   stored after closing and reloading the app: {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"}
+  leaderboard writes after the import: [{"method":"PATCH","id":"9606t9un0uo8o73","name":"Alice","status":200}]
+  ok   name on Alice's leaderboard record: "Alice"
+  ok   leaderboard screen asks for a name: false
+
+control 2: import, close, reopen, click the name field, close
+  device B before the import: {"name":"Bob","playerId":"9yj5mw1oxk0eu8kbuwnmkf8m"}
+  ok   stored right after the import: {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"}
+  ok   name field after the import: "Alice"
+  ok   stored after closing and reloading the app: {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"}
+  leaderboard writes after the import: [{"method":"PATCH","id":"9606t9un0uo8o73","name":"Alice","status":200}]
+  ok   name on Alice's leaderboard record: "Alice"
+  ok   leaderboard screen asks for a name: false
+
+trigger 1: import, click the name field, close (old name Bob)
+  device B before the import: {"name":"Bob","playerId":"4u5hl8dvqvobgsbyagrtic8k"}
+  ok   stored right after the import: {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"}
+  DIFF name field after the import: "Bob" (expected "Alice")
+  DIFF stored after closing and reloading the app: {"name":"Bob","playerId":"9606t9un0uo8o738flxcjkis"} (expected {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"})
+  leaderboard writes after the import: [{"method":"PATCH","id":"9606t9un0uo8o73","name":"Bob","status":200}]
+  DIFF name on Alice's leaderboard record: "Bob" (expected "Alice")
+  ok   leaderboard screen asks for a name: false
+
+trigger 2: import, click the name field, close (no old name)
+  device B before the import: {"name":"","playerId":"f95drot2byrrhm9iplyg6wxx"}
+  ok   stored right after the import: {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"}
+  DIFF name field after the import: "" (expected "Alice")
+  DIFF stored after closing and reloading the app: {"name":"","playerId":"9606t9un0uo8o738flxcjkis"} (expected {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"})
+  leaderboard writes after the import: []
+  ok   name on Alice's leaderboard record: "Alice"
+  DIFF leaderboard screen asks for a name: true (expected false)
+
+trigger 3: import, Tab through the dialog past the name field, close
+  device B before the import: {"name":"Bob","playerId":"c0zxi2p8uv4mv8gipagtgzeg"}
+  ok   stored right after the import: {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"}
+  5 Tab presses from the end of the import to the element after the name field
+  DIFF stored after closing and reloading the app: {"name":"Bob","playerId":"9606t9un0uo8o738flxcjkis"} (expected {"name":"Alice","playerId":"9606t9un0uo8o738flxcjkis"})
+  leaderboard writes after the import: [{"method":"PATCH","id":"9606t9un0uo8o73","name":"Bob","status":200}]
+  DIFF name on Alice's leaderboard record: "Bob" (expected "Alice")
+  ok   leaderboard screen asks for a name: false
+
+8 difference(s) from the expected behaviour
+
+real	0m15.673s
+user	0m11.838s
+sys	0m1.075s

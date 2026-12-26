@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "id": "MC-5",
+  "status": "REPRODUCED",
+  "source": "model-checking",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "Undo and Redo on a won board bring its draft back",
+  "cause": "useGame.dispatch saves a draft for every unsolved grid even after the win, and recordCompletion returns early on the second solve because completionRequestedRef is still true, so nothing removes that draft.",
+  "trigger": "Win a board, then press Undo and Redo while the train runs or after closing the result dialog. Changing the won board and pressing Undo does the same.",
+  "consequence": "The finished board is saved as a draft and opens again almost solved, also after an app restart. A daily replay keeps the old clock, and free play offers the finished trip again and can pay it twice.",
+  "sites": [
+    "src/game/useGame.ts:281",
+    "src/game/useGame.ts:184",
+    "src/screens/GameScreen.tsx:563"
+  ],
+  "actions": [
+    "Move",
+    "Undo",
+    "Redo"
+  ],
+  "invariants": [
+    "NoDraftForSolvedBoard"
+  ],
+  "premises": [
+    "The toolbox stays active on a won board while no dialog covers it.",
+    "completionRequestedRef is reset only by a new session or by Restart.",
+    "In hell mode the stale draft is stored but the menu does not offer the cleared level again."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/game/useGame.ts",
+      "sha256": "9de3ea0b4247903119efe251bc76445a5d8cbf5ae6858e02600e97cd70346336"
+    },
+    {
+      "root": "source",
+      "path": "src/game/reducer.ts",
+      "start": "    case 'undo': {",
+      "end": "    case 'restart': {",
+      "sha256": "e53f9a6ed7726cef2777c41b275cb511c356ab3fde8ea82d4d9704b43d085bc8"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/GameScreen.tsx",
+      "start": "          <GameToolbox",
+      "end": "            selectedTool={game.state.selectedTool}",
+      "sha256": "4594d3982b5c97e5a659963738225668a954b500b8757b8b6c3d7deda113ac49"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const saveCampaignDraft = useCallback(",
+      "end": "  const setReminder = useCallback(",
+      "sha256": "247644275ec7fb5ed7c85d5632b7d9138f2ce1d6f63c575730c6357adc83da28"
+    },
+    {
+      "root": "source",
+      "path": "src/screens/FreePlayScreen.tsx",
+      "sha256": "e7c0dadd0ea855efbf289ba4b9abd345cc4fbface9880ae1e24c9918e35eecd4"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "sha256": "11189408235ec483b1aae1e93047d03fd01eb47bedf76cff30809f324dcb0f82"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC.tla",
+      "sha256": "f658b968171074b1895286428c89082fd394316e18495b66217ef7ebf4e4365b"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC_hunt_s1_won_board.cfg",
+      "sha256": "910fa73920c2be448d8e34dbd3f271b4c441a2a43d29255d8b700cf1849b1fd1"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/MC-5.md",
+      "path": "spec/persistent-findings/evidence/MC-5/spec/finding-confirmation/MC-5.md",
+      "sha256": "90b7f46ab60c318746e5afc45e03f29fcceca9a10ee97e2d8d7171aeb63a8737"
+    },
+    {
+      "original": "confirmation/MC-5/investigation.md",
+      "path": "spec/persistent-findings/evidence/MC-5/confirmation/MC-5/investigation.md",
+      "sha256": "1c6f806828140ba7437f9ef39f497526df093ef978cb8b7343477d08662203bd"
+    },
+    {
+      "original": "spec/output/MC_hunt_s1_won_board_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-5/spec/output/MC_hunt_s1_won_board_bfs.out",
+      "sha256": "4b335a431cf8f9c76ba471cde7aecb9991c9950d1cb3a2ef173c6b73f9105396"
+    },
+    {
+      "original": "repro/test_bugMC-5_undo_redo_won_board.test.tsx",
+      "path": "spec/persistent-findings/evidence/MC-5/repro/test_bugMC-5_undo_redo_won_board.test.tsx",
+      "sha256": "ac72e579aa2f1f955b089d4723bd90d49612268c73d6fb36b3a18589f8f027d3"
+    },
+    {
+      "original": "repro/test_bugMC-5_run.sh",
+      "path": "spec/persistent-findings/evidence/MC-5/repro/test_bugMC-5_run.sh",
+      "sha256": "7ffcf9945ae9aba5e26d8cdbbb56a33e747f3eeb5d24b1ed231014e8a2bb281f"
+    },
+    {
+      "original": "repro/test_bugMC-5.log",
+      "path": "spec/persistent-findings/evidence/MC-5/repro/test_bugMC-5.log",
+      "sha256": "3c94b7e46d42aad554cbd9c21e41fcf49c966b9225968ab78b06e6f05d568c99"
+    }
+  ]
+}

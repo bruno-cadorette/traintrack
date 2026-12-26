@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "id": "MC-10",
+  "status": "REPRODUCED",
+  "source": "model-checking",
+  "origin_run": "traintrack-opus56-xhigh",
+  "source_revision": "cef87827ebebcf609c45ca4ea4c9c02cfe150f19",
+  "reusable": true,
+  "title": "A confirmed import is never stored after a load that failed",
+  "cause": "canPersistRef is set only by the load at mount. After a rejected read, an unparsable document or another version it stays false, and replaceProgress goes through the same commit check, so saveProgress is never called.",
+  "trigger": "The stored progress cannot be loaded at launch; the player imports a save code in the settings and confirms Remplacer.",
+  "consequence": "The imported save and all later progress live in memory only and are gone at the next launch, although storage takes writes. With an unreadable stored document this repeats at every launch until the app's data is cleared outside the game. The player is told the import was not saved.",
+  "sites": [
+    "src/state/ProgressProvider.tsx:commit",
+    "src/state/ProgressProvider.tsx:replaceProgress",
+    "src/storage/progressStorage.ts:loadProgress"
+  ],
+  "actions": [
+    "HydrateReadFail",
+    "HydrateApply",
+    "Import"
+  ],
+  "invariants": [
+    "ConfirmedImportCanBeStored"
+  ],
+  "premises": [
+    "The storage read rejects once, or the stored text is damaged or of another version; no in-app action that damages the text was found.",
+    "No other code path writes, resets or removes the stored key.",
+    "The refusal is shown to the player but nothing retries it."
+  ],
+  "dependencies": [
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "    const hydrateProgress = async () => {",
+      "end": "    void hydrateProgress();",
+      "sha256": "bb7ff1f86d734ad839d03f613504ff989dd68aa79a9d457ac286c20017353f54"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const commit = useCallback(",
+      "end": "  const saveCampaignDraft = useCallback(",
+      "sha256": "20d04873e7f892e4a75e1e99f7c8dd472b7b63b63bc420a8433830257adecdad"
+    },
+    {
+      "root": "source",
+      "path": "src/state/ProgressProvider.tsx",
+      "start": "  const replaceProgress = useCallback(",
+      "end": "  const setPlayerId = useCallback(",
+      "sha256": "2a7c0fcc9c29eec750bf4ca5273ba7ea73b03aea67a224d6c25dde087f0c474f"
+    },
+    {
+      "root": "source",
+      "path": "src/storage/progressStorage.ts",
+      "start": "export async function loadProgress(",
+      "end": "export function serializeProgress(document: ProgressDocument): string {",
+      "sha256": "0d3e957e5d3fd487d085da43d6d1fddbd834e0c3c71b3a9755e464dbf5012c0d"
+    },
+    {
+      "root": "source",
+      "path": "src/components/SaveTransfer.tsx",
+      "sha256": "c32f2fc44cd7ddeef7123d778249ca424921f9d9989f52df799461f3551fe3f4"
+    },
+    {
+      "root": "work",
+      "path": "spec/base.tla",
+      "sha256": "11189408235ec483b1aae1e93047d03fd01eb47bedf76cff30809f324dcb0f82"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC.tla",
+      "sha256": "f658b968171074b1895286428c89082fd394316e18495b66217ef7ebf4e4365b"
+    },
+    {
+      "root": "work",
+      "path": "spec/MC_hunt_s4_load.cfg",
+      "sha256": "f2a3e74ea563485a2559aae2b9793d439544542bb4ec743c87b5721e1e0e523a"
+    }
+  ],
+  "evidence": [
+    {
+      "original": "spec/finding-confirmation/MC-10.md",
+      "path": "spec/persistent-findings/evidence/MC-10/spec/finding-confirmation/MC-10.md",
+      "sha256": "630b019d42e60f81bf6c383035869f26864368eb54bb9ee96978315ed7b8c4c9"
+    },
+    {
+      "original": "confirmation/MC-10/investigation.md",
+      "path": "spec/persistent-findings/evidence/MC-10/confirmation/MC-10/investigation.md",
+      "sha256": "f1bb8ff5dde6c1548df5c64c7c0e55a28a90b5083b9dae960deabaccc13badf5"
+    },
+    {
+      "original": "repro/test_bugMC-10_import_not_stored.mjs",
+      "path": "spec/persistent-findings/evidence/MC-10/repro/test_bugMC-10_import_not_stored.mjs",
+      "sha256": "e230f7d8047529121ea32c4b27750d2920707705a212dfd6841adafe7e1da6c5"
+    },
+    {
+      "original": "repro/test_bugMC-10_import_not_stored.test.tsx",
+      "path": "spec/persistent-findings/evidence/MC-10/repro/test_bugMC-10_import_not_stored.test.tsx",
+      "sha256": "6200c314cc832fc060da6089d2528873dbf715741c72afd1fc5a93688b590b7a"
+    },
+    {
+      "original": "repro/test_bugMC-10_run.sh",
+      "path": "spec/persistent-findings/evidence/MC-10/repro/test_bugMC-10_run.sh",
+      "sha256": "ce16f01e8895ac44d5681db505724977059880496e0f3dc9f2b72a1159b517f6"
+    },
+    {
+      "original": "repro/test_bugMC-10.log",
+      "path": "spec/persistent-findings/evidence/MC-10/repro/test_bugMC-10.log",
+      "sha256": "b65a141c2ec6b4f2d40109ac6dd46ba86c247fdafd9a04e0122d6c64be2a1957"
+    },
+    {
+      "original": "spec/output/MC_hunt_s4_load_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-10/spec/output/MC_hunt_s4_load_bfs.out",
+      "sha256": "0e11914a890578ff2edba20f9bf34657c205e8d44ca6d444f8d6cf4737387f8b"
+    },
+    {
+      "original": "spec/output/MC_var_s4_bad_save_bfs.out",
+      "path": "spec/persistent-findings/evidence/MC-10/spec/output/MC_var_s4_bad_save_bfs.out",
+      "sha256": "0becdc31690f4851918740461510bf4364e262fe99a9f8f9ea817d892d3674a0"
+    }
+  ]
+}
