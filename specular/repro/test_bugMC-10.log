@@ -1,0 +1,69 @@
+##### source cef8782, src/ unmodified
+##### browser (exit 0)
+save code made by playing level 1 on another device: 1124 characters, map shows "1 / 250 stations visitées"
+
+== CONTROL (level 0): normal load, then import
+   message: "Partie importée !"; storage calls {"reads":1,"rejected":0,"writes":2}
+   after a restart: map "1 / 250 stations visitées", stored ids ["campaign-01"]
+   [ok]   import stored and still there after a restart
+
+== READ REJECTED ONCE, nothing stored yet (the counterexample)
+   launch 1: warning "La progression locale est indisponible pour le moment."; stored ids null
+   import confirmed with Remplacer: "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil."
+   map in this session: "1 / 250 stations visitées"
+   then solved level 4: map "2 / 250 stations visitées"
+   storage calls for the save: {"reads":1,"rejected":1,"writes":0}; storage takes a write of the same size: true
+   launch 2, reads work again: warning null, map "0 / 250 stations visitées", stored ids []
+   [ok]   BUG: no write was even tried after the confirmed import
+   [ok]   BUG: storage was working and still holds the old content
+   [ok]   BUG: imported level 1 and new level 4 are gone after a restart
+
+== READ REJECTED ONCE, device has its own save (levels 2 and 3 solved)
+   launch 1: warning "La progression locale est indisponible pour le moment."; stored ids ["campaign-02","campaign-03"]
+   import confirmed with Remplacer: "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil."
+   map in this session: "1 / 250 stations visitées"
+   then solved level 4: map "2 / 250 stations visitées"
+   storage calls for the save: {"reads":1,"rejected":1,"writes":0}; storage takes a write of the same size: true
+   launch 2, reads work again: warning null, map "2 / 250 stations visitées", stored ids ["campaign-02","campaign-03"]
+   [ok]   BUG: no write was even tried after the confirmed import
+   [ok]   BUG: storage was working and still holds the old content
+   [ok]   BUG: imported level 1 and new level 4 are gone after a restart
+
+== UNREADABLE STORED DOCUMENT, 3 launches, import confirmed each time
+   launch 1: warning "La progression locale est illisible et n’a pas été remplacée.", map "0 / 250 stations visitées"; import: "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil."; writes 0; stored text unchanged: true
+   launch 2: warning "La progression locale est illisible et n’a pas été remplacée.", map "0 / 250 stations visitées"; import: "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil."; writes 0; stored text unchanged: true
+   launch 3: warning "La progression locale est illisible et n’a pas été remplacée.", map "0 / 250 stations visitées"; import: "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil."; writes 0; stored text unchanged: true
+   [ok]   BUG: refused at every launch (3/3), no write tried
+   after clearing the site data: import "Partie importée !", restart, map "1 / 250 stations visitées"
+   [ok]   same import is stored once the data is cleared by hand
+
+== INCOMPATIBLE STORED DOCUMENT, 2 launches, import confirmed each time
+   launch 1: warning "Les données locales ne sont pas compatibles avec cette version.", map "0 / 250 stations visitées"; import: "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil."; writes 0; stored text unchanged: true
+   launch 2: warning "Les données locales ne sont pas compatibles avec cette version.", map "0 / 250 stations visitées"; import: "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil."; writes 0; stored text unchanged: true
+   [ok]   BUG: refused at every launch (2/2), no write tried
+   after clearing the site data: import "Partie importée !", restart, map "1 / 250 stations visitées"
+   [ok]   same import is stored once the data is cleared by hand
+
+RESULT: MC-10 reproduced (every check above holds)
+##### component (exit 0)
+  console.log
+    read rejected once: message "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil.", setItem calls 0, stored nothing
+
+      at log (tests/test_bugMC-10_import_not_stored.test.tsx:105:11)
+
+  console.log
+    unreadable document: message "Partie chargée, mais elle n’a pas pu être enregistrée sur cet appareil.", setItem calls 0, stored the damaged text, unchanged
+
+      at log (tests/test_bugMC-10_import_not_stored.test.tsx:105:11)
+
+PASS tests/test_bugMC-10_import_not_stored.test.tsx
+  ✓ level 1, slow read only: the import is stored (410 ms)
+  ✓ a failed WRITE of the import heals: the next change stores it (85 ms)
+  ✓ after read rejected once, the confirmed import is never written (101 ms)
+  ✓ after unreadable document, the confirmed import is never written (69 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       4 passed, 4 total
+Snapshots:   0 total
+Time:        1.533 s, estimated 15 s
+Ran all test suites matching /tests\/test_bugMC-10_import_not_stored.test.tsx/i.

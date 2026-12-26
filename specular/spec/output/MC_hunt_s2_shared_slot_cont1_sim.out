@@ -1,0 +1,92 @@
+================================
+TLC Simulation Mode
+================================
+Spec File:       MC.tla
+Config File:     run.cfg
+Memory Limit:    1200M
+Off-heap Memory: 300M
+Workers:         1
+Timeout:         30 minutes
+--- Simulation Settings ---
+Trace Count:     999999999
+Trace File:      (not saved)
+Sim Depth:       200
+Log File:        sim_MC_20261225_205450.log
+================================
+Executing Command:
+java -XX:+UseParallelGC -Dtlc2.tool.fp.FPSet.impl=tlc2.tool.fp.OffHeapDiskFPSet -XX:MaxDirectMemorySize=300M -Xmx1200M -Xms1200M -cp <specular-runtime>/lib/CommunityModules-deps.jar:<specular-runtime>/lib/tla2tools.jar tlc2.TLC -config run.cfg MC.tla -workers 1 -deadlock -simulate num=999999999 -depth 200 -metadir /tmp/tlc-states-tnCcyI 
+
+TLC resource budget (Specular run):
+  memory source: user config (8G)
+  external memory use: not included in this configured run bound
+  memory limit: 8 GiB
+  active TLC reserved before request: 0 bytes (this agent: 0 bytes)
+  this request: 1.46 GiB (heap 1.17 GiB + off-heap 300 MiB)
+  remaining before request: 8 GiB
+  remaining after admission: 6.54 GiB
+  worker limit: unbounded (report only)
+  active TLC workers before request: 0 (this agent: 0)
+  this request workers: 1 (1)
+  result: admitted
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=45143 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+TLC2 Version 2026.12.24.201134 (rev: cc8aa01)
+Running Random Simulation with seed -5820887504348485542 with 1 worker on 4 cores with 1150MB heap and 300MB offheap memory [pid: 11612] (Linux 6.18.44-fc-v5705 amd64, Ubuntu 21.0.13.1 64bit).
+Parsing file /tmp/val/run/MC_hunt_s2_shared_slot_cont1_sim/MC.tla
+Parsing file /tmp/val/run/MC_hunt_s2_shared_slot_cont1_sim/base.tla
+Parsing file /tmp/tlc-3328488958009788222/_TLCTrace.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-3328488958009788222/Integers.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-3328488958009788222/Sequences.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-3328488958009788222/FiniteSets.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-3328488958009788222/TLC.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-3328488958009788222/Naturals.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-3328488958009788222/TLCExt.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module base
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module MC
+Linting of module base
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module MC
+Starting... (2026-12-25 20:54:51)
+Computed 1 initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 20:54:51.
+Progress: 387170 states checked, 9839 traces generated (trace length: mean=43, var(x)=189, sd=14)
+Progress: 900314 states checked, 22893 traces generated (trace length: mean=43, var(x)=189, sd=14)
+Progress: 1365756 states checked, 34749 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 1780277 states checked, 45280 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 2208791 states checked, 56172 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 2678757 states checked, 68168 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 3124916 states checked, 79521 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 3608414 states checked, 91916 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 4081371 states checked, 103993 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 4545013 states checked, 115815 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 5007236 states checked, 127585 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 5466201 states checked, 139288 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 5974820 states checked, 152279 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 6437692 states checked, 164025 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 6872635 states checked, 175117 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 7341016 states checked, 187026 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 7878234 states checked, 200764 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 8308638 states checked, 211707 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 8827263 states checked, 224921 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 9325083 states checked, 237639 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 9884320 states checked, 251991 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 10442891 states checked, 266255 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 10983525 states checked, 280009 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 11547200 states checked, 294377 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 12149291 states checked, 309801 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 12691072 states checked, 323616 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 13280159 states checked, 338627 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 13755809 states checked, 350715 traces generated (trace length: mean=43, var(x)=188, sd=14)
+Progress: 14304151 states checked, 364675 traces generated (trace length: mean=43, var(x)=188, sd=14)
+
+================================
+⚠ Timed out
+================================
