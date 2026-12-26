@@ -1,0 +1,190 @@
+diff --git a/src/leaderboard/LeaderboardSync.tsx b/src/leaderboard/LeaderboardSync.tsx
+index 340c361..d769bcc 100644
+--- a/src/leaderboard/LeaderboardSync.tsx
++++ b/src/leaderboard/LeaderboardSync.tsx
+@@ -17,11 +17,13 @@ const SEND_DELAY_MS = 2000;
+ export function LeaderboardSync() {
+   const progress = useProgress();
+   const lastSentRef = useRef<string | null>(null);
+-  const { isLoading, setPlayerId, setTicketDay } = progress;
++  const { isLoading, canPersist, setPlayerId, setTicketDay } = progress;
++  // Without a readable save the player's real id and totals are unknown.
++  const isReady = !isLoading && canPersist;
+   const document = progress.progress;
+ 
+   useEffect(() => {
+-    if (isLoading) {
++    if (!isReady) {
+       return;
+     }
+     if (!document.playerId) {
+@@ -31,14 +33,14 @@ export function LeaderboardSync() {
+     if (document.ticketDay?.date !== today) {
+       void setTicketDay(today, getEarnedTickets(document));
+     }
+-  }, [document, isLoading, setPlayerId, setTicketDay]);
++  }, [document, isReady, setPlayerId, setTicketDay]);
+ 
+   const name = document.settings.playerName;
+   const playerId = document.playerId;
+   const day = getLocalDateKey();
+   const stats = getLeaderboardStats(document, day);
+   const submission =
+-    !isLoading && playerId && name && isLeaderboardConfigured()
++    isReady && playerId && name && isLeaderboardConfigured()
+       ? { playerId, name, day, ...stats }
+       : null;
+   const key = submission ? JSON.stringify(submission) : null;
+diff --git a/src/state/ProgressProvider.tsx b/src/state/ProgressProvider.tsx
+index d95c81d..8f0c7ba 100644
+--- a/src/state/ProgressProvider.tsx
++++ b/src/state/ProgressProvider.tsx
+@@ -36,6 +36,8 @@ export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
+ type ProgressContextValue = {
+   progress: ProgressDocument;
+   isLoading: boolean;
++  /** False when the save could not be read: nothing here will be stored. */
++  canPersist: boolean;
+   storageError: string | null;
+   saveCampaignDraft: (
+     puzzleId: string,
+@@ -127,6 +129,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+   const [storageError, setStorageError] = useState<string | null>(null);
+   const progressRef = useRef(progress);
+   const canPersistRef = useRef(false);
++  const [canPersist, setCanPersist] = useState(false);
+   const mountedRef = useRef(true);
+ 
+   useEffect(() => {
+@@ -139,6 +142,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       progressRef.current = result.document;
+       setProgress(result.document);
+       canPersistRef.current = result.canPersist;
++      setCanPersist(result.canPersist);
+       setStorageError(result.warning ?? null);
+       setIsLoading(false);
+     };
+@@ -587,6 +591,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+     () => ({
+       progress,
+       isLoading,
++      canPersist,
+       storageError,
+       saveCampaignDraft,
+       completeCampaign,
+@@ -659,6 +664,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       completeCampaign,
+       completeDaily,
+       isLoading,
++      canPersist,
+       markTutorialSeen,
+       markTerrainSeen,
+       prepareDailySession,
+diff --git a/tests/CampaignScreen.test.tsx b/tests/CampaignScreen.test.tsx
+index 786fa63..435d050 100644
+--- a/tests/CampaignScreen.test.tsx
++++ b/tests/CampaignScreen.test.tsx
+@@ -21,6 +21,7 @@ beforeEach(() => {
+   mockedUseProgress.mockReturnValue({
+     progress,
+     isLoading: false,
++    canPersist: true,
+     storageError: null,
+     saveCampaignDraft: jest.fn(async () => true),
+     completeCampaign: jest.fn(async () => true),
+diff --git a/tests/DailySummaryScreen.test.tsx b/tests/DailySummaryScreen.test.tsx
+index fe32f07..052ba95 100644
+--- a/tests/DailySummaryScreen.test.tsx
++++ b/tests/DailySummaryScreen.test.tsx
+@@ -41,6 +41,7 @@ beforeEach(() => {
+   mockedUseProgress.mockReturnValue({
+     progress,
+     isLoading: false,
++    canPersist: true,
+     storageError: null,
+     saveCampaignDraft: jest.fn(async () => true),
+     completeCampaign: jest.fn(async () => true),
+diff --git a/tests/HomeScreen.test.tsx b/tests/HomeScreen.test.tsx
+index 403075a..4552700 100644
+--- a/tests/HomeScreen.test.tsx
++++ b/tests/HomeScreen.test.tsx
+@@ -31,6 +31,7 @@ function createProgressContext(
+   return {
+     progress,
+     isLoading: false,
++    canPersist: true,
+     storageError: null,
+     saveCampaignDraft: jest.fn(async () => true),
+     completeCampaign: jest.fn(async () => true),
+diff --git a/tests/StampBookScreen.test.tsx b/tests/StampBookScreen.test.tsx
+index 752d639..24217be 100644
+--- a/tests/StampBookScreen.test.tsx
++++ b/tests/StampBookScreen.test.tsx
+@@ -18,6 +18,7 @@ const today = getLocalDateKey(new Date());
+ function mockProgress(progress: ProgressDocument) {
+   mockedUseProgress.mockReturnValue({
+     isLoading: false,
++    canPersist: true,
+     progress,
+   } as unknown as ReturnType<typeof useProgress>);
+ }
+diff --git a/tests/achievements.test.tsx b/tests/achievements.test.tsx
+index 3726ed6..9eb888d 100644
+--- a/tests/achievements.test.tsx
++++ b/tests/achievements.test.tsx
+@@ -25,6 +25,7 @@ const markAchievementsSeen = jest.fn(async () => true);
+ function mockProgress(progress: ProgressDocument) {
+   mockedUseProgress.mockReturnValue({
+     isLoading: false,
++    canPersist: true,
+     markAchievementsSeen,
+     progress,
+   } as unknown as ReturnType<typeof useProgress>);
+diff --git a/tests/game/GameScreen.test.tsx b/tests/game/GameScreen.test.tsx
+index 3390733..2da38a6 100644
+--- a/tests/game/GameScreen.test.tsx
++++ b/tests/game/GameScreen.test.tsx
+@@ -39,6 +39,7 @@ function createProgressContext() {
+   return {
+     progress: createEmptyProgress(),
+     isLoading: false,
++    canPersist: true,
+     storageError: null,
+     saveCampaignDraft: jest.fn(async () => true),
+     completeCampaign: jest.fn(async () => true),
+diff --git a/tests/game/useGame.test.tsx b/tests/game/useGame.test.tsx
+index ea6873e..98db47f 100644
+--- a/tests/game/useGame.test.tsx
++++ b/tests/game/useGame.test.tsx
+@@ -34,6 +34,7 @@ beforeEach(() => {
+   mockedUseProgress.mockReturnValue({
+     progress: createEmptyProgress(),
+     isLoading: false,
++    canPersist: true,
+     storageError: null,
+     saveCampaignDraft: jest.fn(async () => true),
+     completeCampaign: jest.fn(async () => true),
+@@ -168,6 +169,7 @@ describe('useGame', () => {
+     mockedUseProgress.mockReturnValue({
+       progress,
+       isLoading: false,
++      canPersist: true,
+       storageError: null,
+       saveCampaignDraft: jest.fn(async () => true),
+       completeCampaign: jest.fn(async () => true),
+@@ -224,6 +226,7 @@ describe('useGame', () => {
+     mockedUseProgress.mockReturnValue({
+       progress: createEmptyProgress(),
+       isLoading: false,
++      canPersist: true,
+       storageError: null,
+       saveCampaignDraft: jest.fn(async () => true),
+       completeCampaign: jest.fn(async () => true),
+@@ -292,6 +295,7 @@ describe('useGame', () => {
+     mockedUseProgress.mockReturnValue({
+       progress: createEmptyProgress(),
+       isLoading: false,
++      canPersist: true,
+       storageError: null,
+       saveCampaignDraft: jest.fn(async () => true),
+       completeCampaign: jest.fn(async () => true),

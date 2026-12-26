@@ -1,0 +1,4 @@
+CPU  1x slower, 8 launches: loading menu in the page 8/8, for 16.4 to 25.7 ms (at most 2 frame(s)); clicks that arrived while loading: 7; changes lost: 0
+CPU  6x slower, 8 launches: loading menu in the page 8/8, for 96.0 to 166.9 ms (at most 1 frame(s)); clicks that arrived while loading: 8; changes lost: 0
+CPU 20x slower, 4 launches: loading menu in the page 4/4, for 392.2 to 573.0 ms (at most 1 frame(s)); clicks that arrived while loading: 4; changes lost: 0
+RESULT: no change lost on the web at level 0

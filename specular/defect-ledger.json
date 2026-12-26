@@ -1,0 +1,587 @@
+{
+  "defects": [
+    {
+      "id": "D-1",
+      "location": [
+        "src/game/useGame.ts:281-285",
+        "src/game/useGame.ts:184-187",
+        "src/screens/GameScreen.tsx:563-579"
+      ],
+      "trigger": "Any saved mode: solve a board; press Undo while the train runs (or after closing the result dialog with Android Back / web Escape); press Redo.",
+      "wrong_behavior": "Undo saves an unsolved draft. Redo solves the board again, but recordCompletion returns early because completionRequestedRef is still true, so the draft stays in the document and on disk. The finished board is offered again almost solved (free play shows Resume; daily Replay opens with 11 of 12 rails laid).",
+      "evidence": "Only the complete* functions remove a draft and they are not called a second time. TrainRun.tsx:230 says the finished grid must not be edited under the train, but it only covers the board; the toolbox stays enabled. Probe: draft present after Undo+Redo in all six modes. ARCHITECTURE.md:222.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 1",
+      "known": null
+    },
+    {
+      "id": "D-2",
+      "location": [
+        "src/state/ProgressProvider.tsx:326-343"
+      ],
+      "trigger": "Free play: solve board A (6x6 or larger), choose 'Change settings', solve board B, go back to A's screen (still in the stack), reset it and solve A again. By reading also: resume A's returned draft (D-1) after solving B in one stroke.",
+      "wrong_behavior": "freeSolves counts A a second time and pays 5 more tickets; it can be repeated by alternating A and B.",
+      "evidence": "Only the last solved id is remembered (freeLastSolvedId, line 331), while line 81 promises 'once, whatever the number of replays'. tests/freePlayProgress.test.tsx only covers solving the same board twice in a row. Probe: freeSolves 2 -> 3, tickets 10 -> 15.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 1",
+      "known": null
+    },
+    {
+      "id": "D-3",
+      "location": [
+        "src/screens/GameScreen.tsx:315-320",
+        "src/game/useGame.ts:263-285"
+      ],
+      "trigger": "Daily: open Settings > Reset while the train of a solved board runs, leave the confirmation open until the daily summary replaces the game screen, then confirm.",
+      "wrong_behavior": "The unmounted game's restart still runs and saves a new daily draft for the day that was just completed.",
+      "evidence": "The alert callback keeps the old dispatch; dispatch only checks the session key, not whether the screen is still mounted. Probe: dailyDraft null before the confirmation, set to the completed date after it.",
+      "category": "protocol",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-4",
+      "location": [
+        "src/screens/GameScreen.tsx:417-436",
+        "src/game/useGame.ts:161-181",
+        "src/state/ProgressProvider.tsx:227-237",
+        "src/state/ProgressProvider.tsx:260-351"
+      ],
+      "trigger": "Solve archive day 20, press 'Back to the archive', open day 19, make moves, go back, press the archive's own back button (it lands on the solved day-20 board), press Undo. Same with an unsolved board left under Help > Tutorial > Menu, and with hell and weekly boards.",
+      "wrong_behavior": "The old screen's board replaces the newer draft in the mode's single slot (daily, archive, weekly, free, hell), or an older grid replaces a newer one of the same campaign level. The newer progress is lost without notice.",
+      "evidence": "React Navigation 7.6.4 navigate() pushes a new screen unless the target is the current one (StackRouter.tsx:369), so old GameScreens stay mounted; save*Draft never compares with what the slot holds. Probes: archiveDraft 19 -> 20, hellDraft hell-2 -> hell-1, campaign draft 7 marks -> 4, weekly draft recreated after the week was completed.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 2",
+      "known": null
+    },
+    {
+      "id": "D-5",
+      "location": [
+        "src/screens/DailySummaryScreen.tsx:550",
+        "src/game/useGame.ts:151-153",
+        "src/state/ProgressProvider.tsx:213-225"
+      ],
+      "trigger": "Solve day D, press Menu (pushes a second Home). On D+1, with the process still alive, start the daily and go back; press system Back once more to reach D's summary; press Replay.",
+      "wrong_behavior": "prepareDailySession(D) sets dailyDraft to null as soon as the replay opens, so today's grid and start time are erased before any move.",
+      "evidence": "prepareDailySession drops any draft with another date, also a newer one. ARCHITECTURE.md:208 only allows a new date to replace an older draft. Probe in the real App: draft D+1 present, null after Replay.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 2",
+      "known": null
+    },
+    {
+      "id": "D-6",
+      "location": [
+        "src/state/ProgressProvider.tsx:239-258"
+      ],
+      "trigger": "Two daily games are alive (D left under Tutorial > Menu, D+1 opened from the new Home and played). Go back to D and finish it with a single move.",
+      "wrong_behavior": "completeDaily(D) clears dailyDraft although it holds D+1's draft, so today's progress is lost.",
+      "evidence": "dailyDraft: null is unconditional (line 244); completeArchive, completeWeekly, completeFree and completeHell all check that the draft matches first (lines 274-277, 301-304, 329, 356). By reading.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 2",
+      "known": null
+    },
+    {
+      "id": "D-7",
+      "location": [
+        "src/game/useGame.ts:104-107",
+        "src/game/useGame.ts:161-208",
+        "src/state/ProgressProvider.tsx:516-523",
+        "src/screens/GameScreen.tsx:611"
+      ],
+      "trigger": "Open a game and play; Settings (inside the game) > Import > Replace; close the dialog; make one move, ask a hint, or finish the board.",
+      "wrong_behavior": "The pre-import grid, start time and hint flag are written over the imported draft of that slot, and a solve made on the old board is credited to the imported save. One move on a level of a locked zone also opens that zone in the imported save. An old hell level is not counted although the result promises tickets.",
+      "evidence": "replaceProgress neither ends nor re-initialises the mounted session: the init effect returns when initializedSessionRef equals sessionKey. campaignProgress.ts:46-51 counts a draft as zone progress. Probes: imported draft 9 marks -> 4 with hintUsed true; zones [T,F,F,F,F] -> [T,F,F,T,F].",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 3",
+      "known": null
+    },
+    {
+      "id": "D-8",
+      "location": [
+        "src/components/SettingsDialog.tsx:137-149",
+        "src/components/SettingsDialog.tsx:203-205"
+      ],
+      "trigger": "Import a save from the settings dialog, then touch the name field in the same dialog and leave it without typing.",
+      "wrong_behavior": "The field still holds the pre-import name and its blur handler writes it over the imported name; an empty old name erases the imported one, and the player is no longer sent to the leaderboard.",
+      "evidence": "nameDraft is reset only when the dialog's visible prop changes. Probe: imported 'Alice', blur saves 'Bob' under the imported playerId.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-9",
+      "location": [
+        "src/state/ProgressProvider.tsx:516-523",
+        "src/leaderboard/LeaderboardSync.tsx:19",
+        "src/leaderboard/LeaderboardSync.tsx:46-60"
+      ],
+      "trigger": "Export on copy A, import on copy B, play on B, then simply open A again (both copies stay installed).",
+      "wrong_behavior": "A sends its older totals two seconds after launch and replaces B's newer record; B believes the record is current. B's former record also stays on the board under its old player id.",
+      "evidence": "Both copies use the imported playerId and the submission carries no version or maximum. Probe: record 90 stars -> 3 on launch of the older copy. The orphaned record is by reading.",
+      "category": "protocol",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-10",
+      "location": [
+        "src/state/ProgressProvider.tsx:516-523",
+        "src/app/reminders.ts:82-84",
+        "src/components/SettingsDialog.tsx:151-167"
+      ],
+      "trigger": "Import a save that has reminders on into a device that has not granted notification permission.",
+      "wrong_behavior": "The switch shows reminders on, permission is never requested and nothing is scheduled; granting it in the system settings and resuming the same day still schedules nothing.",
+      "evidence": "Permission is requested only when the switch is turned on by hand, and the sync effect does not depend on the permission. Probe: enabled true, queued 0, requested 0.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-11",
+      "location": [
+        "src/storage/saveCode.ts:110-116",
+        "src/components/SaveTransfer.tsx:63-91",
+        "src/storage/progressStorage.ts:17"
+      ],
+      "trigger": "Import a code that contains entries this build cannot read, for example one made by a newer build with extra fields (fields were added without raising PROGRESS_VERSION).",
+      "wrong_behavior": "The entries are dropped and the player only sees 'Game imported!'. Copying the save back to the newer build then loses those fields.",
+      "evidence": "importSaveCode ignores parsed.recovered; unknown fields do not even set it. The same loss at start-up shows a warning (progressStorage.ts:557-559). Probe: unknown field dropped with recovered false.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-12",
+      "location": [
+        "src/state/ProgressProvider.tsx:132-151",
+        "src/storage/progressStorage.ts:563-568",
+        "src/storage/progressStorage.ts:610-668"
+      ],
+      "trigger": "The provider is mounted again in the same JS runtime (Android recreates the activity, for example after a font-size, display-size or language change) while one write is in flight and a newer snapshot waits.",
+      "wrong_behavior": "The new provider reads the older document. The waiting snapshot is written afterwards, but the next commit is based on the older one and erases it. The first caller had received true and no error is shown.",
+      "evidence": "loadProgress does not wait for the module-level writeQueue. ReactDelegate.kt:164-165 and 344-347 stop the surface on destroy while the JS instance survives, and Expo's manifest template does not list locale, density or fontScale in configChanges. Probe with a serial storage: memory [1], disk [1,2], disk [1] after the next commit. Not run on a device.",
+      "category": "concurrency",
+      "verification": "MC",
+      "scenario": "Scenario 4",
+      "known": null
+    },
+    {
+      "id": "D-13",
+      "location": [
+        "src/storage/progressStorage.ts:621-637",
+        "src/storage/progressStorage.ts:653-657",
+        "src/state/ProgressProvider.tsx:161-174"
+      ],
+      "trigger": "One AsyncStorage.setItem promise never settles.",
+      "wrong_behavior": "Every later snapshot merges into a waiting entry that is never written, storageError stays null and the import dialog gives no answer, so the player keeps playing without being told that nothing is stored.",
+      "evidence": "The queue has no timeout and commit reports only settled writes. Probe: five completions and one import pending, error null, disk unchanged after the storage had recovered.",
+      "category": "concurrency",
+      "verification": "MC",
+      "scenario": "Scenario 4",
+      "known": null
+    },
+    {
+      "id": "D-14",
+      "location": [
+        "src/state/ProgressProvider.tsx:157-159",
+        "src/storage/progressStorage.ts:586-601",
+        "src/state/ProgressProvider.tsx:516-523"
+      ],
+      "trigger": "The stored document is unreadable JSON or has another version; the player imports a valid code and confirms 'Replace'.",
+      "wrong_behavior": "The import is kept in memory only. It is lost on exit, and the same happens at every launch until the app's data is cleared; the game offers no way out.",
+      "evidence": "canPersistRef is set once at hydration and never becomes true again, even for a confirmed replacement. The player is told it was not saved. Probe: replaceProgress returns false and the raw document is unchanged, for both cases.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 4",
+      "known": null
+    },
+    {
+      "id": "D-15",
+      "location": [
+        "src/storage/progressStorage.ts:566-576",
+        "src/state/ProgressProvider.tsx:132-159"
+      ],
+      "trigger": "AsyncStorage.getItem rejects once at launch (a passing error) and storage works again a moment later.",
+      "wrong_behavior": "Nothing played in that session is stored: there is no second read, every commit returns false, and the message only says that local progress is temporarily unavailable. All completions of the session are lost at exit.",
+      "evidence": "Refusing to overwrite is intended (ARCHITECTURE.md:226), but no path retries the load. commit skips saveProgress while canPersistRef is false (line 157). Probe covers the failed read; the loss follows from the code.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 4",
+      "known": null
+    },
+    {
+      "id": "D-16",
+      "location": [
+        "src/state/ProgressProvider.tsx:139-143",
+        "src/state/ProgressProvider.tsx:153-159",
+        "src/screens/HomeScreen.tsx:371-406"
+      ],
+      "trigger": "A setting is changed while the document is still loading. Needs a slow getItem and a visible menu (the native splash normally covers it, SplashGate.tsx:16-20; the web build reads localStorage at once).",
+      "wrong_behavior": "Hydration replaces progressRef without looking at commits made before it: the change disappears and no error is shown.",
+      "evidence": "commit returns false before hydration and callers ignore it. The settings, shop, archive, statistics and leaderboard buttons are not disabled while loading, unlike the play buttons. Probe: setSoundEnabled false -> true after hydration, storageError null.",
+      "category": "concurrency",
+      "verification": "MC",
+      "scenario": "Scenario 4",
+      "known": null
+    },
+    {
+      "id": "D-17",
+      "location": [
+        "src/state/ProgressProvider.tsx:163-167",
+        "src/leaderboard/LeaderboardSync.tsx:24-34"
+      ],
+      "trigger": "Launch with a partly invalid save on a new local day.",
+      "wrong_behavior": "The sync effect commits at once (ticket day), which overwrites the original document with the cleaned one and clears the 'some data was ignored' warning before the player can read it. No copy of the original is kept.",
+      "evidence": "Every successful save clears any message that does not contain 'indisponible'. Probe: storageError null -> warning -> null within the start-up renders.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-18",
+      "location": [
+        "src/storage/progressStorage.ts:521-555"
+      ],
+      "trigger": "The save holds an invalid value in a newer field (campaignStars, archiveDraft, archiveBestTimes, weeklyDraft, weeklyBestTimes, freeDraft, freeSolves, hellCleared, hellDraft, ticketDay, playerId).",
+      "wrong_behavior": "The value is replaced by its default without setting recovered, so no warning is shown and the loss is saved with the next change.",
+      "evidence": "Only the original fields update recovered (lines 466-506). Probe: hellCleared '12' becomes 0 without a warning of its own.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-19",
+      "location": [
+        "src/screens/ShopScreen.tsx:222-239",
+        "src/state/ProgressProvider.tsx:169-174"
+      ],
+      "trigger": "A purchase or another change fails to save while the player is on the shop, free play, archive, statistics or leaderboard screen.",
+      "wrong_behavior": "Nothing on that screen says that the change was not stored; a failed purchase looks successful until the player reaches another screen.",
+      "evidence": "storageError is shown only by Home, Campaign, DailySummary and Game, and the shop ignores the result of buyCosmetic and equipCosmetic. By reading.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-20",
+      "location": [
+        "src/state/ProgressProvider.tsx:128",
+        "src/storage/progressStorage.ts:633-636"
+      ],
+      "trigger": "Web only, two tabs of the same build open: play in tab 1, then change anything in tab 2.",
+      "wrong_behavior": "Tab 2 writes its whole older document over tab 1's progress, and both tabs keep overwriting the same leaderboard record.",
+      "evidence": "Each tab holds its own document, nothing listens to the storage event and the write does not compare versions. Outside the one-instance assumption: needs two tabs. By reading.",
+      "category": "concurrency",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-21",
+      "location": [
+        "src/leaderboard/LeaderboardSync.tsx:23-34",
+        "src/leaderboard/stats.ts:26-32"
+      ],
+      "trigger": "The app stays alive past midnight and the first document change of the new day is the one that earns tickets: a small daily drawn in one stroke, a board left one move from the end, or a first shop purchase.",
+      "wrong_behavior": "startTickets is computed from the document that already contains the win, so those tickets are missing from today's total (dayTickets 0) on the game's screen and on the server.",
+      "evidence": "The new day is noticed only in an effect that runs after a document change; opening a game commits nothing unless an older daily draft exists. Probe in the real App: one-stroke 4x4 daily earns 105 tickets, dayTickets 0; with one ordinary move first it is right.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 5",
+      "known": null
+    },
+    {
+      "id": "D-22",
+      "location": [
+        "src/leaderboard/LeaderboardSync.tsx:30-33",
+        "src/state/ProgressProvider.tsx:505-514"
+      ],
+      "trigger": "The local date goes back over midnight and forward again (time zone or clock change), with any document change on each date.",
+      "wrong_behavior": "The start of the day is taken again, and everything earned earlier on that date disappears from today's total.",
+      "evidence": "Only one day is stored and any different date resets it. ARCHITECTURE.md:206 accepts clock changes only for an application without a leaderboard. Probe: dayTickets 50 -> 0.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 5",
+      "known": null
+    },
+    {
+      "id": "D-23",
+      "location": [
+        "src/state/DailyReminderSync.tsx:16-18",
+        "src/state/DailyReminderSync.tsx:25-45",
+        "src/app/reminders.ts:36-39"
+      ],
+      "trigger": "The app stays in the foreground over midnight. (a) Solve the new day's puzzle; or (b) finish yesterday's puzzle.",
+      "wrong_behavior": "(a) Nothing is synced and today's reminder fires although today is solved. (b) todayDone is true for yesterday but is applied to the new date, so today's reminder is removed although today is unsolved.",
+      "evidence": "today changes only on the AppState 'active' event, while syncDailyReminders uses the real current time. HomeScreen has a midnight timer, this component does not. Probes: (a) no sync call and the reminder stays, (b) first reminder moves to the next day.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 5",
+      "known": null
+    },
+    {
+      "id": "D-24",
+      "location": [
+        "src/screens/DailyArchiveScreen.tsx:182",
+        "src/screens/DailyArchiveScreen.tsx:193-205"
+      ],
+      "trigger": "Leave the archive screen open over midnight (or resume the app on it the next day) and tap the day still marked as today.",
+      "wrong_behavior": "A past day opens in daily mode: solving it adds a streak day and 25 tickets instead of an archive result of 10. The real current day stays unavailable until the screen renders again.",
+      "evidence": "today is read only during render, with no timer or AppState listener, and neither useGame nor completeDaily checks the date at opening. Probe at 00:10: route mode daily for yesterday, completedDaily filled.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 5",
+      "known": null
+    },
+    {
+      "id": "D-25",
+      "location": [
+        "src/game/useGame.ts:156-159",
+        "src/game/dailyProgress.ts:24-32"
+      ],
+      "trigger": "Set the device clock back past the start of a daily, archive or weekly game, then solve it.",
+      "wrong_behavior": "The duration is clamped to 0 and stored as a best time that can never be beaten; for a daily it also unlocks the under-a-minute achievement (60 tickets).",
+      "evidence": "updateDailyBestTime accepts 0. Time zone changes alone do not cause it (Date.now is UTC). Probe: dailyBestTimes 0, 105 tickets.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-26",
+      "location": [
+        "src/leaderboard/LeaderboardSync.tsx:46-60",
+        "src/leaderboard/api.ts:114-139"
+      ],
+      "trigger": "A submission is slow; the player wins again; the second PATCH is applied first and the older one after it. Same when the older request reaches the 10 s client timeout and the server applies it later.",
+      "wrong_behavior": "The server keeps the older name or totals while lastSentRef holds the newer ones, so the client never sends again until the next change or launch.",
+      "evidence": "A second send starts while the first is in flight; there is no sequence number, single-flight rule or read-back, and aborting does not undo a request the server received. Probes: server 3 stars, client 6, no further request in one hour (both variants).",
+      "category": "concurrency",
+      "verification": "MC",
+      "scenario": "Scenario 6",
+      "known": null
+    },
+    {
+      "id": "D-27",
+      "location": [
+        "src/leaderboard/LeaderboardSync.tsx:50-60"
+      ],
+      "trigger": "The last submission fails (offline, timeout, 5xx), then the network comes back and the player changes nothing that is ranked.",
+      "wrong_behavior": "The record stays old: resetting the ref does not run the effect again, and nothing else retries.",
+      "evidence": "The effect depends only on key. The comment at line 53 ('Sent again with the next change') shows that this is a choice, but it contradicts the component's stated goal (lines 12-14) and the expected convergence. Probe: no request in six hours, even after a draft save.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 6",
+      "known": null
+    },
+    {
+      "id": "D-28",
+      "location": [
+        "src/leaderboard/api.ts:126-138"
+      ],
+      "trigger": "First submission ever: PATCH A gets 404 and its POST is slow; name or totals change; PATCH B also gets 404; POST A is applied before POST B.",
+      "wrong_behavior": "POST B is refused because the id exists, the failure is not retried (D-27) and the server keeps the older values.",
+      "evidence": "Only a 404 has a fallback; a refused create does not go back to PATCH. The 400 answer is PocketBase's unique-id rule as mocked. Probe: server 'Bruno', client 'Lou', four requests in total.",
+      "category": "concurrency",
+      "verification": "MC",
+      "scenario": "Scenario 6",
+      "known": null
+    },
+    {
+      "id": "D-29",
+      "location": [
+        "src/leaderboard/LeaderboardSync.tsx:40-44",
+        "src/screens/LeaderboardScreen.tsx:128-140"
+      ],
+      "trigger": "A player with a submitted record clears their name in the settings.",
+      "wrong_behavior": "Nothing is sent, so the old name and totals stay public, although the setting says 'Leave empty to stay off it'. The player's own screen shows their old row together with the invitation to pick a name.",
+      "evidence": "The submission is null without a name and the server's delete rule is locked (docs/leaderboard-api.md:36). locale.ts:159,589; progressStorage.ts:104. Probe: record still 'Bruno', no request.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 6",
+      "known": null
+    },
+    {
+      "id": "D-30",
+      "location": [
+        "src/leaderboard/LeaderboardSync.tsx:23-44",
+        "src/storage/progressStorage.ts:566-576"
+      ],
+      "trigger": "The saved progress cannot be read at launch and the player types a name (the leaderboard screen invites them to).",
+      "wrong_behavior": "A new random player id with zero totals is sent, creating a second public record; each such launch adds another one.",
+      "evidence": "The sync only waits for isLoading; it does not check that the document was loaded or can be stored. Probe: two launches, two different record ids, both with 0 stars.",
+      "category": "protocol",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-31",
+      "location": [
+        "src/screens/LeaderboardScreen.tsx:49-55",
+        "src/screens/LeaderboardScreen.tsx:138-140"
+      ],
+      "trigger": "Open a board on which the player is outside the first 50.",
+      "wrong_behavior": "The player is shown as number 51 whatever their real rank is.",
+      "evidence": "The own row is appended to the 50 fetched rows and the rank is its position in that list. Probe: '51. Bruno (you), 0'.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-32",
+      "location": [
+        "src/leaderboard/api.ts:59-79",
+        "src/leaderboard/api.ts:189-197"
+      ],
+      "trigger": "The server answers with headers, then the response body stalls.",
+      "wrong_behavior": "The board stays on loading without end; that state has no Retry button.",
+      "evidence": "The 10 s timer is cleared when the headers arrive, before response.json() is awaited. Probe: still pending after ten minutes.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-33",
+      "location": [
+        "src/app/reminders.ts:75-109",
+        "src/state/DailyReminderSync.tsx:34-45"
+      ],
+      "trigger": "The reminder plan changes twice within one native cancel/permission/channel round trip: two hour choices, or an hour choice followed by switching reminders off.",
+      "wrong_behavior": "Both syncs cancel before either schedules: 14 reminders at two different hours, or 7 reminders left although the setting is off.",
+      "evidence": "Syncs are started without waiting for the previous one and never check that their plan is still the latest. The next sync or launch repairs it. Probe with 80 ms native calls and changes 40 ms apart: 14 queued, then 7 queued with reminders off.",
+      "category": "concurrency",
+      "verification": "MC",
+      "scenario": "Scenario 7",
+      "known": null
+    },
+    {
+      "id": "D-34",
+      "location": [
+        "src/app/reminders.ts:93-101"
+      ],
+      "trigger": "A streak is alive, today is unsolved, and the app is opened after the reminder hour.",
+      "wrong_behavior": "The next reminder is tomorrow's and says the streak is on the line, but if it fires unchanged today was missed and the streak is already lost.",
+      "evidence": "The streak text goes to index 0 of the dates, not to the last day on which the streak can still be saved. Probe: '4-day streak' text on a day whose streak would be 0.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-35",
+      "location": [
+        "src/state/DailyReminderSync.tsx:25-45",
+        "src/app/reminders.ts:91-107"
+      ],
+      "trigger": "The device changes time zone while the process stays alive and the local date stays the same.",
+      "wrong_behavior": "Reminders keep their old absolute time and ring at another local hour until the date or a setting changes.",
+      "evidence": "Dates are absolute and the effect does not depend on the time zone. By reading.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-36",
+      "location": [
+        "src/game/useGame.ts:109-130",
+        "src/game/useGame.ts:156-159"
+      ],
+      "trigger": "Campaign, weekly, free or hell: leave the app in the background, or open another screen over the game, then go on playing the same mounted board.",
+      "wrong_behavior": "The time away counts as play time: a weekly best time of eight hours, or a lost under-target star in the campaign.",
+      "evidence": "The clock is Date.now() minus a virtual start and nothing pauses it, although line 119 says that only the time actually spent on the board counts. Probe: 8 h gap recorded as 28,799,800 ms.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 8",
+      "known": null
+    },
+    {
+      "id": "D-37",
+      "location": [
+        "src/game/useGame.ts:161-181",
+        "src/game/useGame.ts:109-138"
+      ],
+      "trigger": "Open a board, study it without a move (or stop after the last move), leave, open it again and solve.",
+      "wrong_behavior": "The time since the last saved move is dropped, so the recorded time is too short: weekly and daily best times, the under-target star and the under-a-minute achievement can be gained wrongly.",
+      "evidence": "elapsedMs and startedAtMs are written only with a grid change; nothing is saved on opening or leaving. Probes: ten minutes of study then a one-stroke solve recorded as 50 ms (weekly); the daily start resets to the time of reopening.",
+      "category": "protocol",
+      "verification": "MC",
+      "scenario": "Scenario 8",
+      "known": null
+    },
+    {
+      "id": "D-38",
+      "location": [
+        "src/game/wallet.ts:40-47",
+        "src/screens/DailyArchiveScreen.tsx:193-205"
+      ],
+      "trigger": "Solve a daily puzzle; on a later day tap the same (solved) day in the archive and solve it again.",
+      "wrong_behavior": "The same puzzle pays 25 tickets as a daily and 10 more as an archive puzzle, and also counts towards the archive achievement.",
+      "evidence": "wallet.ts:30-32 says that replaying a level never pays twice, but archiveBestTimes is counted without checking completedDaily. It may be intended (the shop lists both rewards). Probe: 45 -> 55 tickets.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-39",
+      "location": [
+        "src/screens/GameScreen.tsx:176-184",
+        "src/screens/GameScreen.tsx:330-354"
+      ],
+      "trigger": "Beat the weekly challenge or a hell level, press Replay in the result dialog and win again.",
+      "wrong_behavior": "The dialog announces the tickets again (+100 or +50) although nothing more is paid.",
+      "evidence": "The 'already beaten' flags are read once when the screen mounts and restart does not refresh them. Probes: message repeated, gain 0.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-40",
+      "location": [
+        "src/game/useGame.ts:263-272",
+        "src/game/useGame.ts:299-312",
+        "src/state/ProgressProvider.tsx:194-209"
+      ],
+      "trigger": "Finish a campaign level with a hint. Then either reset it in place and solve it without a hint, or leave, open it again and solve it without a hint.",
+      "wrong_behavior": "The same second attempt gets two stars in the first case and three in the second.",
+      "evidence": "restart keeps hintUsedRef after a completed game, while completeCampaign removes the draft that holds the flag. The comment at line 299 explains the restart only for an unfinished level. Probe: 2 stars after reset, 3 after reopening.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    },
+    {
+      "id": "D-41",
+      "location": [
+        "src/components/SettingsDialog.tsx:203-205",
+        "src/components/SettingsDialog.tsx:319-323"
+      ],
+      "trigger": "Android: type a leaderboard name and close the dialog with Continue, the backdrop or Back, without pressing the keyboard's Done key.",
+      "wrong_behavior": "The name is not saved and the field is empty the next time; the player stays off the leaderboard without knowing why.",
+      "evidence": "The name is saved only on blur or submit. The button is outside the ScrollView, and React Native's Modal renders null at once on Android when hidden (Modal.js). Probe: closed without a blur event, name ''. The native part is by reading; web and iOS probably blur first.",
+      "category": "low-level",
+      "verification": "CR",
+      "scenario": null,
+      "known": null
+    }
+  ]
+}

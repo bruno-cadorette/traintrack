@@ -1,0 +1,2701 @@
+================================
+TLC Model Checking Mode
+================================
+Spec File:       MC.tla
+Config File:     run.cfg
+Memory Limit:    1200M
+Off-heap Memory: 700M
+Workers:         1
+Timeout:         30 minutes
+--- Model Checking Settings ---
+Depth Limit:     0
+Checkpoint:      0 minutes
+Log File:        mc_MC_20261225_202155.log
+================================
+Executing Command:
+java -XX:+UseParallelGC -Dtlc2.tool.fp.FPSet.impl=tlc2.tool.fp.OffHeapDiskFPSet -XX:MaxDirectMemorySize=700M -Xmx1200M -Xms1200M -cp <specular-runtime>/lib/CommunityModules-deps.jar:<specular-runtime>/lib/tla2tools.jar tlc2.TLC -config run.cfg MC.tla -workers 1 -deadlock -metadir /tmp/tlc-states-VYo8zH 
+
+TLC resource budget (Specular run):
+  memory source: user config (8G)
+  external memory use: not included in this configured run bound
+  memory limit: 8 GiB
+  active TLC reserved before request: 3.71 GiB (this agent: 3.71 GiB)
+  this request: 1.86 GiB (heap 1.17 GiB + off-heap 700 MiB)
+  remaining before request: 4.29 GiB
+  remaining after admission: 2.43 GiB
+  worker limit: unbounded (report only)
+  active TLC workers before request: 2 (this agent: 2)
+  this request workers: 1 (1)
+  result: admitted
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40535 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+TLC2 Version 2026.12.24.201134 (rev: cc8aa01)
+Running breadth-first search Model-Checking with fp 72 and seed -7662506943697092615 with 1 worker on 4 cores with 1150MB heap and 700MB offheap memory [pid: 550] (Linux 6.18.44-fc-v5705 amd64, Ubuntu 21.0.13.1 64bit, OffHeapDiskFPSet, DiskStateQueue).
+Parsing file /tmp/val/run/MC_hunt_s4_remount_cont2/MC.tla
+Parsing file /tmp/val/run/MC_hunt_s4_remount_cont2/base.tla
+Parsing file /tmp/tlc-10855048747558420067/_TLCTrace.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-10855048747558420067/Integers.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-10855048747558420067/Sequences.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-10855048747558420067/FiniteSets.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-10855048747558420067/TLC.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-10855048747558420067/Naturals.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-10855048747558420067/TLCExt.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module base
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module MC
+Linting of module base
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module MC
+Starting... (2026-12-25 20:21:55)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-25 20:21:56.
+Error: Invariant AcknowledgedIsKept is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {},
+  pid |-> 0,
+  tday |-> [date |-> 0, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 1
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = << [ doc |->
+         [ earn |-> <<0>>,
+           chg |-> {},
+           pid |-> 0,
+           tday |-> [date |-> 0, start |-> 0],
+           name |-> "",
+           stars |-> <<0>>,
+           remOn |-> FALSE,
+           draft |->
+               [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+           best |-> [daily |-> <<-1>>],
+           hell |-> 0,
+           freeN |-> 0,
+           freeLast |-> 0,
+           shop |-> 0,
+           pref |-> 0,
+           remHour |-> 18,
+           ep |-> 0,
+           freeIds |-> {} ],
+     err |-> "none",
+     st |-> "reading",
+     can |-> FALSE ] >>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = TRUE
+/\ cnt = [ name |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = FALSE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 0
+/\ dirty = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+
+State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {},
+  pid |-> 0,
+  tday |-> [date |-> 0, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 1
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = << [ doc |->
+         [ earn |-> <<0>>,
+           chg |-> {0},
+           pid |-> 80,
+           tday |-> [date |-> 1, start |-> 0],
+           name |-> "",
+           stars |-> <<0>>,
+           remOn |-> FALSE,
+           draft |->
+               [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+           best |-> [daily |-> <<-1>>],
+           hell |-> 0,
+           freeN |-> 0,
+           freeLast |-> 0,
+           shop |-> 0,
+           pref |-> 0,
+           remHour |-> 18,
+           ep |-> 0,
+           freeIds |-> {} ],
+     err |-> "none",
+     st |-> "read",
+     can |-> TRUE ] >>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = TRUE
+/\ cnt = [ name |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = FALSE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 0
+/\ dirty = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+
+State 3: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 1
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 0
+/\ dirty = TRUE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+
+State 4: <MCRender line 139, col 22 to line 139, col 44 of module MC>
+/\ effq = <<"reminder">>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 1
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 0
+/\ dirty = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+
+State 5: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 1
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 0
+/\ dirty = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+
+State 6: <MCSetPreference line 180, col 20 to line 180, col 82 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0, 1},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 1,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> TRUE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 1
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 1,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 1},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> TRUE,
+  who |-> {1},
+  cur |-> TRUE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 1
+/\ dirty = TRUE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+
+State 7: <MCRemount line 201, col 20 to line 201, col 77 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {},
+  pid |-> 0,
+  tday |-> [date |-> 0, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 2
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = << [ doc |->
+         [ earn |-> <<0>>,
+           chg |-> {},
+           pid |-> 0,
+           tday |-> [date |-> 0, start |-> 0],
+           name |-> "",
+           stars |-> <<0>>,
+           remOn |-> FALSE,
+           draft |->
+               [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+           best |-> [daily |-> <<-1>>],
+           hell |-> 0,
+           freeN |-> 0,
+           freeLast |-> 0,
+           shop |-> 0,
+           pref |-> 0,
+           remHour |-> 18,
+           ep |-> 0,
+           freeIds |-> {} ],
+     err |-> "none",
+     st |-> "reading",
+     can |-> FALSE ] >>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = TRUE
+/\ cnt = [ name |-> 0,
+  pref |-> 1,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 1,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = FALSE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 1},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> TRUE,
+  who |-> {1},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 1
+/\ dirty = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+
+State 8: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {},
+  pid |-> 0,
+  tday |-> [date |-> 0, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 2
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = << [ doc |->
+         [ earn |-> <<0>>,
+           chg |-> {0},
+           pid |-> 80,
+           tday |-> [date |-> 1, start |-> 0],
+           name |-> "",
+           stars |-> <<0>>,
+           remOn |-> FALSE,
+           draft |->
+               [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+           best |-> [daily |-> <<-1>>],
+           hell |-> 0,
+           freeN |-> 0,
+           freeLast |-> 0,
+           shop |-> 0,
+           pref |-> 0,
+           remHour |-> 18,
+           ep |-> 0,
+           freeIds |-> {} ],
+     err |-> "none",
+     st |-> "read",
+     can |-> TRUE ] >>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = TRUE
+/\ cnt = [ name |-> 0,
+  pref |-> 1,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 1,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = FALSE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 1},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> TRUE,
+  who |-> {1},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 1
+/\ dirty = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+
+State 9: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 2
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 1,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 1,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 1},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> TRUE,
+  who |-> {1},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 1
+/\ dirty = TRUE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+
+State 10: <MCRender line 139, col 22 to line 139, col 44 of module MC>
+/\ effq = <<"reminder">>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 2
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 1,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 1,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 1},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> TRUE,
+  who |-> {1},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 1
+/\ dirty = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+
+State 11: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 2
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 1,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 1,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 1},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> TRUE,
+  who |-> {1},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 1
+/\ dirty = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+
+State 12: <MCSetPreference line 180, col 20 to line 180, col 82 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0, 2},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 1,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> TRUE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 2
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 2,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 1,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 2},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> TRUE,
+  who |-> {1, 2},
+  cur |-> TRUE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 2
+/\ dirty = TRUE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+
+State 13: <MCStartWrite line 135, col 22 to line 135, col 48 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 2},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> TRUE,
+  who |-> {1, 2},
+  cur |-> TRUE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0, 2},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 1,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "pending", live |-> TRUE, mnt |-> TRUE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 2
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 2,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 1,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 2
+/\ dirty = TRUE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+
+State 14: <MCFinishWrite line 136, col 22 to line 136, col 49 of module MC>
+/\ effq = <<>>
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ref = [ earn |-> <<0>>,
+  chg |-> {0, 2},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |-> [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  best |-> [daily |-> <<-1>>],
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  shop |-> 0,
+  pref |-> 1,
+  remHour |-> 18,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = << [ep |-> 0, st |-> "ok", live |-> TRUE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "ok", live |-> TRUE, mnt |-> TRUE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE],
+   [ep |-> 0, st |-> "new", live |-> FALSE, mnt |-> FALSE] >>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ timer = [ on |-> FALSE,
+  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
+/\ reqs = <<>>
+/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ready |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     latched |-> FALSE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [daily |-> [board |-> 0, t |-> 0]]
+/\ gen = 2
+/\ remToday = 1
+/\ err = "none"
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0, 2},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 1,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 2,
+  hour |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 1,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  import |-> 0,
+  other |-> 0,
+  buy |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ waiting = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE ]
+/\ ui = [ doc |->
+      [ earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [daily |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+        best |-> [daily |-> <<-1>>],
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  day |-> 1,
+  rday |-> 1 ]
+/\ clock = 0
+/\ nchg = 2
+/\ dirty = TRUE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+
+254 states generated, 167 distinct states found, 38 states left on queue.
+The depth of the complete state graph search is 14.
+Finished in 00s at (2026-12-25 20:21:56)
+Trace exploration spec path: ./MC_TTrace_1798230115.tla
+
+================================
+⚠ Invariant violation found!
+Please check log: mc_MC_20261225_202155.log
+================================
