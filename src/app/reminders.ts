@@ -67,12 +67,31 @@ export type ReminderPlan = {
   hour: number;
   language: AppLanguage;
   todayDone: boolean;
-  /** Current daily streak, mentioned in the first reminder while it is at stake. */
+  /** Current daily streak, mentioned on the last day that can still save it. */
   streak: number;
 };
 
-/** Replaces every scheduled reminder with the plan's upcoming ones. */
-export async function syncDailyReminders(plan: ReminderPlan, now = new Date()): Promise<void> {
+/** Number of syncs asked for so far, and the end of the last one queued. */
+let latestSync = 0;
+let syncQueue: Promise<void> = Promise.resolve();
+
+/**
+ * Replaces every scheduled reminder with the plan's upcoming ones. Syncs run one
+ * at a time, so one never clears the queue while another is still filling it,
+ * and a plan that a newer one has replaced is skipped.
+ */
+export function syncDailyReminders(plan: ReminderPlan, now = new Date()): Promise<void> {
+  latestSync += 1;
+  const sync = latestSync;
+  syncQueue = syncQueue.then(async () => {
+    if (sync === latestSync) {
+      await replaceReminders(plan, now);
+    }
+  });
+  return syncQueue;
+}
+
+async function replaceReminders(plan: ReminderPlan, now: Date): Promise<void> {
   if (!remindersSupported()) {
     return;
   }
@@ -89,13 +108,19 @@ export async function syncDailyReminders(plan: ReminderPlan, now = new Date()): 
       });
     }
     const dates = getReminderDates(now, plan.hour, plan.todayDone);
+    // The last day that can still save the streak: tomorrow once today is solved, else today.
+    const lastChance = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + (plan.todayDone ? 1 : 0),
+    ).toDateString();
     await Promise.all(
-      dates.map((date, index) =>
+      dates.map((date) =>
         Notifications.scheduleNotificationAsync({
           content: {
             title: t(plan.language, 'reminderTitle'),
             body:
-              index === 0 && plan.streak > 0
+              plan.streak > 0 && date.toDateString() === lastChance
                 ? t(plan.language, 'reminderStreakBody', { streak: plan.streak })
                 : t(plan.language, 'reminderBody'),
           },

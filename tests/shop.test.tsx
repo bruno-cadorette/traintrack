@@ -71,6 +71,17 @@ describe('catalog and wallet', () => {
     expect(getTicketBalance(progress)).toBe(175 + 20 - 120);
   });
 
+  it('does not pay a second time for a daily puzzle replayed from the archive', () => {
+    const progress = createEmptyProgress();
+    progress.completedDaily = { '2026-09-25': 'x' };
+    progress.dailyBestTimes = { '2026-09-25': 300000 };
+    const earned = getEarnedTickets(progress);
+    progress.archiveBestTimes = { '2026-09-25': 200000 };
+    expect(getEarnedTickets(progress)).toBe(earned);
+    progress.archiveBestTimes['2026-09-24'] = 200000;
+    expect(getEarnedTickets(progress)).toBe(earned + 10);
+  });
+
   it('only draws items the player owns', () => {
     const progress = {
       equippedTrain: 'train-gold',
@@ -215,6 +226,18 @@ describe('ShopScreen', () => {
       (alert.mock.calls[1]![2] as AlertButton[]).find(({ text }) => text === 'Acheter')!.onPress!();
     });
     expect(await screen.findByRole('button', { name: 'Cœurs, équipé' })).toBeTruthy();
+    alert.mockRestore();
+  });
+
+  it('tells the player that a purchase was not saved', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const screen = await renderShop();
+    fireEvent.press(screen.getByRole('button', { name: 'Diesel, 400 billets' }));
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('disk full'));
+    await act(async () => {
+      (alert.mock.calls[0]![2] as AlertButton[]).find(({ text }) => text === 'Acheter')!.onPress!();
+    });
+    expect(screen.getByText(/n’a pas pu être sauvegardée/)).toBeTruthy();
     alert.mockRestore();
   });
 

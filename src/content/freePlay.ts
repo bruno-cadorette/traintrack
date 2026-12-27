@@ -1,4 +1,5 @@
 import { Terrain, TERRAINS, PuzzleDefinition } from '../game/types';
+import type { ProgressDocument } from '../storage/progressStorage';
 import {
   GeneratedPuzzle,
   generatePuzzleWithGround,
@@ -162,6 +163,14 @@ export function freePlayScenery({ seed, terrains }: FreePlayPuzzle): Terrain | n
   }
   const hash = Array.from(seed).reduce((sum, character) => sum + character.charCodeAt(0), 0);
   return terrains[hash % terrains.length]!;
+}
+
+/** True once the board was solved: solving it again does not count. */
+export function isFreeBoardSolved(
+  progress: Pick<ProgressDocument, 'freeLastSolvedId' | 'freeSolvedIds'>,
+  puzzleId: string,
+): boolean {
+  return progress.freeLastSolvedId === puzzleId || progress.freeSolvedIds.includes(puzzleId);
 }
 
 /** Key of the per-size solve counts kept in the progress, `6x6`. */

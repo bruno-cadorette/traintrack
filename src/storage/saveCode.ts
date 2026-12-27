@@ -3,9 +3,16 @@ import { parseProgress, ProgressDocument, serializeProgress } from './progressSt
 /**
  * A save code: the whole progress as one line of text the player copies out
  * of one copy of the game and pastes into another (the Claude artifact, the
- * hosted page, the phone app). `TRAINTRACK1.` then the save's JSON in base64.
+ * hosted page, the phone app). `TRAINTRACK2.`, a checksum of the save's JSON,
+ * a dot, then that JSON in base64.
+ *
+ * Codes exported before the checksum existed are still read: `TRAINTRACK1.`
+ * then the JSON in base64. Nothing tells whether those were copied intact.
  */
-const PREFIX = 'TRAINTRACK1.';
+const PREFIX = 'TRAINTRACK2.';
+const UNCHECKED_PREFIX = 'TRAINTRACK1.';
+/** Codes in the format of a version of the game that is not known here. */
+const OTHER_VERSION = /^TRAINTRACK\d+\./;
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 function utf8Bytes(text: string): number[] {
@@ -87,23 +94,63 @@ function fromBase64(text: string): number[] {
   return bytes;
 }
 
+/** CRC-32 of the text's UTF-8 bytes, as 8 hexadecimal digits. */
+function checksum(text: string): string {
+  let crc = 0xffffffff;
+  for (const byte of utf8Bytes(text)) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+    }
+  }
+  return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** True if everything in `value` is still in `kept`, whatever the order of the fields. */
+function isKept(value: unknown, kept: unknown): boolean {
+  if (Array.isArray(value)) {
+    return (
+      Array.isArray(kept) &&
+      value.length === kept.length &&
+      value.every((item, index) => isKept(item, kept[index]))
+    );
+  }
+  if (isRecord(value)) {
+    return isRecord(kept) && Object.keys(value).every((key) => isKept(value[key], kept[key]));
+  }
+  return value === kept;
+}
+
 export function exportSaveCode(document: ProgressDocument): string {
-  return PREFIX + toBase64(utf8Bytes(serializeProgress(document)));
+  const json = serializeProgress(document);
+  return `${PREFIX}${checksum(json)}.${toBase64(utf8Bytes(json))}`;
 }
 
 export type SaveCodeResult =
-  | { ok: true; document: ProgressDocument }
+  /** `recovered`: some of the save could not be read, or is unknown here, and was left out. */
+  | { ok: true; document: ProgressDocument; recovered: boolean }
   | { ok: false; reason: 'not_a_code' | 'damaged' | 'incompatible' };
 
 /** Reads a pasted save code; spaces and line breaks picked up while copying are ignored. */
 export function importSaveCode(code: string): SaveCodeResult {
   const compact = code.replace(/\s+/g, '');
-  if (!compact.startsWith(PREFIX)) {
-    return { ok: false, reason: 'not_a_code' };
+  const isUnchecked = compact.startsWith(UNCHECKED_PREFIX);
+  if (!isUnchecked && !compact.startsWith(PREFIX)) {
+    return { ok: false, reason: OTHER_VERSION.test(compact) ? 'incompatible' : 'not_a_code' };
   }
+  // The checksum comes first, on the codes that have one.
+  const [base64 = '', expected] = compact.split('.').slice(1).reverse();
   let value: unknown;
   try {
-    value = JSON.parse(utf8Text(fromBase64(compact.slice(PREFIX.length))));
+    const json = utf8Text(fromBase64(base64));
+    if (!isUnchecked && checksum(json) !== expected) {
+      return { ok: false, reason: 'damaged' };
+    }
+    value = JSON.parse(json);
   } catch {
     return { ok: false, reason: 'damaged' };
   }
@@ -113,5 +160,9 @@ export function importSaveCode(code: string): SaveCodeResult {
   if (parsed.warning && !parsed.recovered) {
     return { ok: false, reason: 'incompatible' };
   }
-  return { ok: true, document: parsed.document };
+  return {
+    ok: true,
+    document: parsed.document,
+    recovered: parsed.recovered || !isKept(value, parsed.document),
+  };
 }

@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -135,18 +135,34 @@ export function SettingsDialog({
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
   const savedName = progress.progress.settings.playerName;
   const [nameDraft, setNameDraft] = useState(savedName);
-  const saveName = () => {
-    void progress.setPlayerName(nameDraft);
-  };
+  // The typed name that is not saved yet; null when there is nothing to save.
+  const unsavedNameRef = useRef<string | null>(null);
+  const { importCount, setPlayerName } = progress;
+  const saveName = useCallback(() => {
+    const name = unsavedNameRef.current;
+    if (name !== null) {
+      unsavedNameRef.current = null;
+      void setPlayerName(name);
+    }
+  }, [setPlayerName]);
 
   useEffect(() => {
+    if (!visible) {
+      return undefined;
+    }
+    setReminderMessage(null);
+    // Closing removes the field without a blur event on Android, and on the web with Escape.
+    return saveName;
+  }, [saveName, visible]);
+
+  // Reopening the dialog resets the field, and so does an import, or a name
+  // saved from elsewhere; typing alone never changes the saved name.
+  useEffect(() => {
     if (visible) {
-      setReminderMessage(null);
+      unsavedNameRef.current = null;
       setNameDraft(savedName);
     }
-    // Only reopening the dialog resets the field, never a save while typing.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }, [importCount, savedName, visible]);
 
   const toggleReminder = async () => {
     if (reminderEnabled) {
@@ -201,7 +217,10 @@ export function SettingsDialog({
                 autoCorrect={false}
                 maxLength={PLAYER_NAME_MAX_LENGTH}
                 onBlur={saveName}
-                onChangeText={setNameDraft}
+                onChangeText={(name) => {
+                  unsavedNameRef.current = name;
+                  setNameDraft(name);
+                }}
                 onSubmitEditing={saveName}
                 placeholder={t(language, 'playerNamePlaceholder')}
                 placeholderTextColor={c.switchOff}

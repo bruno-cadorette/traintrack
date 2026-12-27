@@ -13,6 +13,7 @@ import {
 import { SettingsDialog } from '../src/components/SettingsDialog';
 import { createEmptyProgress } from '../src/storage/progressStorage';
 import { useProgress } from '../src/state/ProgressProvider';
+import { mockProgressContext } from './mocks';
 
 jest.mock('../src/state/ProgressProvider', () => ({ useProgress: jest.fn() }));
 
@@ -22,20 +23,7 @@ const setThemeMode = jest.fn(async () => true);
 function mockThemeMode(themeMode: 'system' | 'light' | 'dark') {
   const progress = createEmptyProgress();
   progress.settings.themeMode = themeMode;
-  mockedUseProgress.mockReturnValue({
-    progress,
-    setThemeMode,
-    setLanguage: jest.fn(async () => true),
-    setSoundEnabled: jest.fn(async () => true),
-    setBoard3d: jest.fn(async () => true),
-    setReverseDragErases: jest.fn(async () => true),
-    setPlayerName: jest.fn(async () => true),
-    setTicketDay: jest.fn(async () => true),
-    setPlayerId: jest.fn(async () => true),
-    replaceProgress: jest.fn(async () => true),
-    setVibrationEnabled: jest.fn(async () => true),
-    setReminder: jest.fn(async () => true),
-  } as unknown as ReturnType<typeof useProgress>);
+  mockedUseProgress.mockReturnValue(mockProgressContext({ progress, setThemeMode }));
 }
 
 describe('palette choice', () => {

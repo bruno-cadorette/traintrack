@@ -38,12 +38,17 @@ function cloneGrid(grid: Grid): Grid {
   });
 }
 
-function gridsEqual(first: Grid, second: Grid): boolean {
+export function gridsEqual(first: Grid, second: Grid): boolean {
   if (first.length !== second.length) {
     return false;
   }
 
   return first.every((cell, index) => sameCell(cell, second[index]));
+}
+
+/** True while the player has nothing drawn on the board. */
+export function isUntouchedGrid(puzzle: PuzzleDefinition, grid: Grid): boolean {
+  return gridsEqual(grid, createInitialGrid(puzzle));
 }
 
 function applyGrid(state: GameState, nextGrid: Grid): GameState {

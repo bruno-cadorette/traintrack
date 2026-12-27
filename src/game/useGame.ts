@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { isFreeBoardSolved } from '../content/freePlay';
+import { parseHellPuzzleId } from '../content/hell';
 import { useProgress } from '../state/ProgressProvider';
+import type { ProgressDocument, SavedDraft } from '../storage/progressStorage';
+import { monotonicNow } from './clock';
 import { DEBUG_DRAG } from './debug';
 import { playLightHaptic } from './haptics';
 import { analyzeGrid } from './rules';
-import { createGameState, gameReducer } from './reducer';
+import { createGameState, gameReducer, gridsEqual, isUntouchedGrid } from './reducer';
 import { SoundEffect, playSound } from './sounds';
 import { CampaignStarResult, computeCampaignStars } from './stars';
 import { CellState, GameAction, GameState, PuzzleDefinition } from './types';
@@ -70,19 +74,60 @@ function soundForAction(action: GameAction, next: GameState): SoundEffect | null
   }
 }
 
+/** True once the game was won before, so that winning it again is a replay. */
+function isAlreadyWon(
+  document: ProgressDocument,
+  mode: GameMode,
+  puzzleId: string,
+  date = '',
+): boolean {
+  switch (mode) {
+    case 'campaign':
+      return document.completedCampaignIds.includes(puzzleId);
+    case 'daily':
+      return Boolean(document.completedDaily[date]);
+    case 'archive':
+      return document.archiveBestTimes[date] !== undefined || Boolean(document.completedDaily[date]);
+    case 'weekly':
+      return document.weeklyBestTimes[date] !== undefined;
+    case 'free':
+      return isFreeBoardSolved(document, puzzleId);
+    case 'hell':
+      return (parseHellPuzzleId(puzzleId) ?? Infinity) <= document.hellCleared;
+    case 'tutorial':
+      return false;
+  }
+}
+
 export function useGame({ mode, puzzle, date }: UseGameOptions) {
   const progress = useProgress();
   const isDateMode = mode === 'daily' || mode === 'archive' || mode === 'weekly';
   const isTimed = mode !== 'tutorial';
-  const sessionKey = `${mode}:${isDateMode ? date ?? '' : puzzle.id}`;
+  // Daily and archive games run from their first opening, even while the player
+  // is away. The others count the time spent on the board.
+  const runsWhileAway = mode === 'daily' || mode === 'archive';
+  // An imported save starts the open game again, from what that save holds.
+  const sessionKey = `${progress.importCount}:${mode}:${isDateMode ? date ?? '' : puzzle.id}`;
   const [state, setState] = useState<GameState>(() => createGameState(puzzle));
-  const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
+  const [sessionId, setSessionId] = useState(0);
+  const [returnCount, setReturnCount] = useState(0);
   const [completionDurationMs, setCompletionDurationMs] = useState<number | null>(null);
   const [hintUsed, setHintUsed] = useState(false);
   const [campaignResult, setCampaignResult] = useState<CampaignStarResult | null>(null);
   const stateRef = useRef(state);
-  // For the campaign this is a virtual start: now minus the play time already saved.
+  /** When the player first opened the board, for games that run while they are away. */
   const startedAtRef = useRef<number | null>(null);
+  /** Time played up to the last pause, then the moment the clock started again. */
+  const playedMsRef = useRef(0);
+  const runningSinceRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  /** False while another screen covers the game or the app is in the background. */
+  const activeRef = useRef(true);
+  const checkedReturnRef = useRef(0);
+  /** The draft as this session last read or saved it. */
+  const lastDraftRef = useRef<Pick<SavedDraft, 'grid' | 'elapsedMs'> | null>(null);
+  const wonRef = useRef(false);
+  const saveOnLeaveRef = useRef<() => void>(() => undefined);
   const hintUsedRef = useRef(false);
   const analysisCacheRef = useRef<{
     puzzle: PuzzleDefinition;
@@ -101,90 +146,167 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
     [puzzle],
   );
 
-  useEffect(() => {
-    if (progress.isLoading || initializedSessionRef.current === sessionKey) {
-      return;
-    }
-
-    const now = Date.now();
-    let savedGrid: GameState['grid'] | undefined;
-    let sessionStartedAtMs: number | null = null;
-    let savedHintUsed = false;
-    if (mode === 'campaign') {
-      const draft = progress.getCampaignDraft(puzzle.id);
-      savedGrid = draft?.grid;
-      sessionStartedAtMs = now - (draft?.elapsedMs ?? 0);
-      savedHintUsed = draft?.hintUsed === true;
-    } else if (mode === 'weekly' && date) {
-      // Left for days, a weekly board counts only the time actually spent on it.
-      const draft = progress.getWeeklyDraft(date, puzzle.id);
-      savedGrid = draft?.grid;
-      sessionStartedAtMs = now - (draft?.elapsedMs ?? 0);
-    } else if (mode === 'free') {
-      const draft = progress.getFreeDraft(puzzle.id);
-      savedGrid = draft?.grid;
-      sessionStartedAtMs = now - (draft?.elapsedMs ?? 0);
-    } else if (mode === 'hell') {
-      const draft = progress.getHellDraft(puzzle.id);
-      savedGrid = draft?.grid;
-      sessionStartedAtMs = now - (draft?.elapsedMs ?? 0);
-    } else if (isDateMode && date) {
-      const draft =
-        mode === 'daily'
-          ? progress.getDailyDraft(date, puzzle.id)
-          : progress.getArchiveDraft(date, puzzle.id);
-      savedGrid = draft?.grid;
-      sessionStartedAtMs = draft?.startedAtMs ?? now;
-    }
-    const hydrated = createGameState(puzzle, savedGrid);
-    stateRef.current = hydrated;
-    setState(hydrated);
-    startedAtRef.current = sessionStartedAtMs;
-    setStartedAtMs(sessionStartedAtMs);
-    setCompletionDurationMs(null);
-    hintUsedRef.current = savedHintUsed;
-    setHintUsed(savedHintUsed);
-    setCampaignResult(null);
-    initializedSessionRef.current = sessionKey;
-    completionRequestedRef.current = false;
-
-    if (mode === 'daily' && date) {
-      void progress.prepareDailySession(date, puzzle.id);
-    }
-  }, [date, isDateMode, mode, progress, puzzle, sessionKey, setState]);
-
   const elapsedNow = useCallback(() => {
-    const now = Date.now();
-    return Math.max(0, now - (startedAtRef.current ?? now));
+    const running =
+      runningSinceRef.current === null ? 0 : monotonicNow() - runningSinceRef.current;
+    const played = playedMsRef.current + running;
+    // The phone's clock can be set back during a game: the time already played stands.
+    const sinceStart = startedAtRef.current === null ? 0 : Date.now() - startedAtRef.current;
+    return Math.max(0, Math.round(Math.max(played, sinceStart)));
+  }, []);
+
+  /** Sets the clock to `playedMs`, running unless the player is away. */
+  const setClock = useCallback((playedMs: number, startedAtMs: number | null) => {
+    startedAtRef.current = startedAtMs;
+    playedMsRef.current = playedMs;
+    runningSinceRef.current = activeRef.current ? monotonicNow() : null;
   }, []);
 
   const saveDraft = useCallback(
     (grid: GameState['grid']) => {
+      const elapsedMs = elapsedNow();
+      const untouched = isUntouchedGrid(puzzle, grid);
+      const meta = { elapsedMs, ...(untouched ? { untouched } : {}) };
+      lastDraftRef.current = { grid, elapsedMs };
       if (mode === 'campaign') {
         void progress.saveCampaignDraft(puzzle.id, grid, {
-          elapsedMs: elapsedNow(),
+          ...meta,
           ...(hintUsedRef.current ? { hintUsed: true } : {}),
         });
       } else if (date && mode === 'daily') {
-        void progress.saveDailyDraft(date, puzzle.id, grid, startedAtRef.current ?? Date.now());
+        const startedAtMs = startedAtRef.current ?? Date.now();
+        void progress.saveDailyDraft(date, puzzle.id, grid, startedAtMs, meta);
       } else if (date && mode === 'archive') {
-        void progress.saveArchiveDraft(date, puzzle.id, grid, startedAtRef.current ?? Date.now());
+        const startedAtMs = startedAtRef.current ?? Date.now();
+        void progress.saveArchiveDraft(date, puzzle.id, grid, startedAtMs, meta);
       } else if (date && mode === 'weekly') {
-        void progress.saveWeeklyDraft(date, puzzle.id, grid, elapsedNow());
+        void progress.saveWeeklyDraft(date, puzzle.id, grid, elapsedMs, untouched);
       } else if (mode === 'free') {
-        void progress.saveFreeDraft(puzzle.id, grid, elapsedNow());
+        void progress.saveFreeDraft(puzzle.id, grid, elapsedMs);
       } else if (mode === 'hell') {
-        void progress.saveHellDraft(puzzle.id, grid, elapsedNow());
+        void progress.saveHellDraft(puzzle.id, grid, elapsedMs, untouched);
       }
     },
-    [date, elapsedNow, mode, progress, puzzle.id],
+    [date, elapsedNow, mode, progress, puzzle],
   );
+
+  useEffect(() => {
+    if (progress.isLoading) {
+      return;
+    }
+
+    const saved: (SavedDraft & { startedAtMs?: number }) | undefined =
+      mode === 'campaign'
+        ? progress.getCampaignDraft(puzzle.id)
+        : mode === 'weekly' && date
+          ? progress.getWeeklyDraft(date, puzzle.id)
+          : mode === 'free'
+            ? progress.getFreeDraft(puzzle.id)
+            : mode === 'hell'
+              ? progress.getHellDraft(puzzle.id)
+              : mode === 'daily' && date
+                ? progress.getDailyDraft(date, puzzle.id)
+                : mode === 'archive' && date
+                  ? progress.getArchiveDraft(date, puzzle.id)
+                  : undefined;
+    const alreadyWon = isAlreadyWon(progress.progress, mode, puzzle.id, date);
+    // A replay that was only reset has not begun: its clock must not have run since then.
+    const draft = runsWhileAway && alreadyWon && saved?.untouched ? undefined : saved;
+
+    if (initializedSessionRef.current === sessionKey) {
+      const returned = checkedReturnRef.current !== returnCount;
+      checkedReturnRef.current = returnCount;
+      if (!returned || completionRequestedRef.current) {
+        return;
+      }
+      // Back on this screen: the same board may have been played on another one
+      // meanwhile. This session must not write its older grid over it.
+      const last = lastDraftRef.current;
+      const playedElsewhere = draft
+        ? !last || draft.elapsedMs !== last.elapsedMs || !gridsEqual(draft.grid, last.grid)
+        : alreadyWon && !wonRef.current;
+      if (!playedElsewhere) {
+        return;
+      }
+    }
+
+    const now = Date.now();
+    const savedHintUsed = mode === 'campaign' && draft?.hintUsed === true;
+    const hydrated = createGameState(puzzle, draft?.grid);
+    stateRef.current = hydrated;
+    setState(hydrated);
+    setClock(draft?.elapsedMs ?? 0, runsWhileAway ? draft?.startedAtMs ?? now : null);
+    setCompletionDurationMs(null);
+    hintUsedRef.current = savedHintUsed;
+    setHintUsed(savedHintUsed);
+    setCampaignResult(null);
+    setSessionId((id) => id + 1);
+    initializedSessionRef.current = sessionKey;
+    checkedReturnRef.current = returnCount;
+    completionRequestedRef.current = false;
+    wonRef.current = alreadyWon;
+    lastDraftRef.current = draft ? { grid: draft.grid, elapsedMs: draft.elapsedMs } : null;
+
+    if (runsWhileAway && !draft && !alreadyWon) {
+      // Its time runs from now on, even if the player leaves before the first move.
+      saveDraft(hydrated.grid);
+    }
+  }, [date, mode, progress, puzzle, returnCount, runsWhileAway, saveDraft, sessionKey, setClock]);
+
+  // Leaving keeps the time spent since the last move.
+  useEffect(() => {
+    saveOnLeaveRef.current = () => {
+      if (
+        !isTimed ||
+        runsWhileAway ||
+        initializedSessionRef.current !== sessionKey ||
+        completionRequestedRef.current
+      ) {
+        return;
+      }
+      const { grid } = stateRef.current;
+      // Just looking at a new free board, or at a board already beaten, leaves no trace.
+      if ((mode === 'free' || wonRef.current) && isUntouchedGrid(puzzle, grid)) {
+        return;
+      }
+      saveDraft(grid);
+    };
+  }, [isTimed, mode, puzzle, runsWhileAway, saveDraft, sessionKey]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      if (activeRef.current) {
+        saveOnLeaveRef.current();
+      }
+      mountedRef.current = false;
+    };
+  }, []);
+
+  /** Told by the screen when the player leaves the board or comes back to it. */
+  const setActive = useCallback((active: boolean) => {
+    if (activeRef.current === active) {
+      return;
+    }
+    if (active) {
+      runningSinceRef.current = monotonicNow();
+      setReturnCount((count) => count + 1);
+    } else {
+      saveOnLeaveRef.current();
+      if (runningSinceRef.current !== null) {
+        playedMsRef.current += monotonicNow() - runningSinceRef.current;
+        runningSinceRef.current = null;
+      }
+    }
+    activeRef.current = active;
+  }, []);
 
   const recordCompletion = useCallback(() => {
     if (completionRequestedRef.current) {
       return;
     }
     completionRequestedRef.current = true;
+    wonRef.current = true;
     if (!isTimed) {
       return;
     }
@@ -219,7 +341,8 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
           },
         );
       }
-      if (initializedSessionRef.current !== sessionKey) {
+      // A closed screen can still be called, by a question it had left open.
+      if (!mountedRef.current || initializedSessionRef.current !== sessionKey) {
         return;
       }
 
@@ -261,11 +384,14 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       }
 
       if (action.type === 'restart') {
+        if (completionRequestedRef.current) {
+          // The hint belongs to the game it was used in: that game was won, this is a new one.
+          hintUsedRef.current = false;
+          setHintUsed(false);
+        }
         completionRequestedRef.current = false;
         if (isTimed) {
-          const restartedAtMs = Date.now();
-          startedAtRef.current = restartedAtMs;
-          setStartedAtMs(restartedAtMs);
+          setClock(0, runsWhileAway ? Date.now() : null);
           setCompletionDurationMs(null);
           setCampaignResult(null);
         }
@@ -280,7 +406,8 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
 
       if (analysis.isSolved) {
         recordCompletion();
-      } else {
+      } else if (!completionRequestedRef.current) {
+        // Moves on a board already won, such as an undo, are not a game under way.
         saveDraft(next.grid);
       }
     },
@@ -290,13 +417,18 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       progress,
       puzzle,
       recordCompletion,
+      runsWhileAway,
       saveDraft,
       sessionKey,
+      setClock,
       setState,
     ],
   );
 
-  /** A hint costs the campaign's no-hint star, even if the level is restarted. */
+  /**
+   * A hint costs the campaign's no-hint star, even if the level is restarted
+   * before it is won. Once it is won, a restart begins a new game.
+   */
   const markHintUsed = useCallback(() => {
     if (
       mode !== 'campaign' ||
@@ -334,7 +466,11 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
     state,
     analysis,
     dispatch,
-    startedAtMs,
+    setActive,
+    /** Changes each time a board is loaded, as opposed to restarted. */
+    sessionId,
+    /** Time counted so far, in milliseconds. */
+    getElapsedMs: elapsedNow,
     completionDurationMs,
     hintUsed,
     markHintUsed,

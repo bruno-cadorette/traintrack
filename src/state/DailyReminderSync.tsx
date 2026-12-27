@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { syncDailyReminders } from '../app/reminders';
-import { getLocalDateKey } from '../game/daily';
+import { useToday } from '../app/useToday';
 import { getDailyProgressSummary } from '../game/dailyProgress';
 import { useProgress } from './ProgressProvider';
 
@@ -13,7 +13,11 @@ import { useProgress } from './ProgressProvider';
  */
 export function DailyReminderSync() {
   const { isLoading, progress } = useProgress();
-  const [today, setToday] = useState(() => getLocalDateKey(new Date()));
+  const today = useToday();
+  // Reminders are queued at absolute times: another UTC offset means another hour.
+  const utcOffset = new Date().getTimezoneOffset();
+  // Counts returns to the app: the permission may have changed in the phone's settings.
+  const [resumes, setResumes] = useState(0);
   const { language, reminderEnabled, reminderHour } = progress.settings;
   const todayDone = Boolean(progress.completedDaily[today]);
   const streak = getDailyProgressSummary(
@@ -25,7 +29,7 @@ export function DailyReminderSync() {
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (status) => {
       if (status === 'active') {
-        setToday(getLocalDateKey(new Date()));
+        setResumes((count) => count + 1);
       }
     });
     return () => subscription.remove();
@@ -42,7 +46,17 @@ export function DailyReminderSync() {
       streak,
       todayDone,
     });
-  }, [isLoading, language, reminderEnabled, reminderHour, streak, today, todayDone]);
+  }, [
+    isLoading,
+    language,
+    reminderEnabled,
+    reminderHour,
+    resumes,
+    streak,
+    today,
+    todayDone,
+    utcOffset,
+  ]);
 
   return null;
 }
