@@ -3,12 +3,12 @@ import { parseProgress, ProgressDocument, serializeProgress } from './progressSt
 /**
  * A save code: the whole progress as one line of text the player copies out
  * of one copy of the game and pastes into another (the Claude artifact, the
- * hosted page, the phone app). `TRAINTRACK1.` then the save's JSON in base64.
- *
- * The JSON ends with a checksum of what comes before it. Written as one more
- * field, it is ignored by the versions of the game that do not know it.
+ * hosted page, the phone app). `TRAINTRACK2.`, a checksum of the save's JSON,
+ * a dot, then that JSON in base64.
  */
-const PREFIX = 'TRAINTRACK1.';
+const PREFIX = 'TRAINTRACK2.';
+/** Codes in the format of another version of the game. */
+const OTHER_VERSION = /^TRAINTRACK(?!2\.)\d+\./;
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 function utf8Bytes(text: string): number[] {
@@ -102,26 +102,6 @@ function checksum(text: string): string {
   return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0');
 }
 
-const SEAL = /,"checksum":"([0-9a-f]{8})"\}$/;
-
-function seal(json: string): string {
-  return `${json.slice(0, -1)},"checksum":"${checksum(json)}"}`;
-}
-
-/** The save's JSON without its checksum; throws if the two do not match. */
-function unseal(text: string): string {
-  const found = SEAL.exec(text);
-  if (!found) {
-    // Codes made before the checksum existed.
-    return text;
-  }
-  const json = `${text.slice(0, found.index)}}`;
-  if (checksum(json) !== found[1]) {
-    throw new Error('Somme de contrôle invalide');
-  }
-  return json;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -142,7 +122,8 @@ function isKept(value: unknown, kept: unknown): boolean {
 }
 
 export function exportSaveCode(document: ProgressDocument): string {
-  return PREFIX + toBase64(utf8Bytes(seal(serializeProgress(document))));
+  const json = serializeProgress(document);
+  return `${PREFIX}${checksum(json)}.${toBase64(utf8Bytes(json))}`;
 }
 
 export type SaveCodeResult =
@@ -153,12 +134,20 @@ export type SaveCodeResult =
 /** Reads a pasted save code; spaces and line breaks picked up while copying are ignored. */
 export function importSaveCode(code: string): SaveCodeResult {
   const compact = code.replace(/\s+/g, '');
+  if (OTHER_VERSION.test(compact)) {
+    return { ok: false, reason: 'incompatible' };
+  }
   if (!compact.startsWith(PREFIX)) {
     return { ok: false, reason: 'not_a_code' };
   }
+  const [expected, base64 = ''] = compact.slice(PREFIX.length).split('.');
   let value: unknown;
   try {
-    value = JSON.parse(unseal(utf8Text(fromBase64(compact.slice(PREFIX.length)))));
+    const json = utf8Text(fromBase64(base64));
+    if (checksum(json) !== expected) {
+      return { ok: false, reason: 'damaged' };
+    }
+    value = JSON.parse(json);
   } catch {
     return { ok: false, reason: 'damaged' };
   }

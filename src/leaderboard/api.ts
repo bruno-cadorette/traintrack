@@ -192,17 +192,18 @@ async function updateRecord(
   fields: Record<string, unknown>,
   options: RequestOptions,
 ): Promise<void> {
-  // A server with the `rev` field only accepts the revision after the one it
-  // holds, so an old request that arrives late cannot undo a newer one.
-  const revision = typeof stored.rev === 'number' ? { rev: stored.rev + 1 } : {};
+  // The server only accepts a revision above the one it holds, so an old
+  // request that arrives late cannot undo a newer one.
+  const rev = (typeof stored.rev === 'number' ? stored.rev : 0) + 1;
   try {
     await request(
       `${recordsUrl(base)}/${id}`,
-      { ...jsonBody({ ...fields, ...revision }), method: 'PATCH' },
+      { ...jsonBody({ ...fields, rev }), method: 'PATCH' },
       options,
       readNothing,
     );
   } catch (error) {
+    // PocketBase also answers 404 when the update rule refuses the revision.
     if (hasStatus(error, 404)) {
       throw new LeaderboardError('conflict', 'Le record a changé entre-temps');
     }
@@ -256,12 +257,12 @@ export async function submitScore(
   );
 }
 
-/** Name of an emptied record on a server that insists on having one. */
+/** Name of an emptied record: the server requires one. */
 const REMOVED_NAME = '-';
 
 /**
  * Takes a player who gave up their name off the boards. Players cannot delete
- * records, so theirs is emptied: no name and no score.
+ * records, so theirs is emptied, and the boards leave it out.
  */
 export async function removeScore(
   playerId: string,
@@ -273,15 +274,8 @@ export async function removeScore(
   if (!stored) {
     return;
   }
-  const empty = { name: '', stars: 0, levels: 0, tickets: 0, dayTickets: 0 };
-  try {
-    await updateRecord(base, id, stored, empty, options);
-  } catch (error) {
-    if (!hasStatus(error, 400)) {
-      throw error;
-    }
-    await updateRecord(base, id, stored, { ...empty, name: REMOVED_NAME }, options);
-  }
+  const empty = { name: REMOVED_NAME, stars: 0, levels: 0, tickets: 0, dayTickets: 0 };
+  await updateRecord(base, id, stored, empty, options);
 }
 
 function parseEntries(body: unknown, field: keyof LeaderboardStats): LeaderboardEntry[] {

@@ -157,7 +157,7 @@ export function SaveTransfer({ language }: { language: AppLanguage }) {
             autoCorrect={false}
             multiline
             onChangeText={setPasted}
-            placeholder="TRAINTRACK1.…"
+            placeholder="TRAINTRACK2.…"
             style={styles.code}
             value={pasted}
           />

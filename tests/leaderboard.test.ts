@@ -84,7 +84,7 @@ describe('leaderboard api (PocketBase records)', () => {
     expect(fetchImpl).toHaveBeenNthCalledWith(
       2,
       recordUrl,
-      expect.objectContaining({ method: 'PATCH', body: JSON.stringify(withoutPlayerId) }),
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ ...withoutPlayerId, rev: 1 }) }),
     );
   });
 
@@ -127,7 +127,7 @@ describe('leaderboard api (PocketBase records)', () => {
     const newer = { stars: 30, levels: 4, tickets: 900, dayTickets: 90 };
     const sameDay = server({ ...newer, day: submission.day });
     await submitScore(submission, sameDay.options);
-    expect(sameDay.writes[0]!.body).toEqual({ ...withoutPlayerId, ...newer, levels: 5 });
+    expect(sameDay.writes[0]!.body).toEqual({ ...withoutPlayerId, ...newer, levels: 5, rev: 1 });
 
     // Yesterday's tickets do not count for today.
     const dayBefore = server({ ...newer, day: '2026-11-05' });
@@ -135,29 +135,27 @@ describe('leaderboard api (PocketBase records)', () => {
     expect(dayBefore.writes[0]!.body).toMatchObject({ day: submission.day, dayTickets: 40 });
   });
 
-  it('numbers its updates only on a server that keeps count of them', async () => {
-    const counting = server({ rev: 6 });
-    await submitScore(submission, counting.options);
-    expect(counting.writes[0]!.body.rev).toBe(7);
+  it('numbers each update after the one the server holds', async () => {
+    const { options, writes } = server({ rev: 6 });
+    await submitScore(submission, options);
+    expect(writes[0]!.body.rev).toBe(7);
+  });
 
-    const plain = server({});
-    await submitScore(submission, plain.options);
-    expect(plain.writes[0]!.body).not.toHaveProperty('rev');
+  it('asks for another try when the server refuses a late update', async () => {
+    const { options } = server({ rev: 6 }, [404]);
+    const error = await submitScore(submission, options).catch((reason: unknown) => reason);
+    expect(error).toMatchObject({ code: 'conflict' });
+    expect(isTemporaryError(error)).toBe(true);
   });
 
   it('empties the record of a player who gave up their name', async () => {
     const zeros = { stars: 0, levels: 0, tickets: 0, dayTickets: 0 };
-    const accepting = server({ name: 'Bruno' });
-    await removeScore(submission.playerId, accepting.options);
-    expect(accepting.writes).toEqual([{ method: 'PATCH', body: { name: '', ...zeros } }]);
+    const known = server({ name: 'Bruno', rev: 2 });
+    await removeScore(submission.playerId, known.options);
+    expect(known.writes).toEqual([{ method: 'PATCH', body: { name: '-', ...zeros, rev: 3 } }]);
 
-    // A server that insists on a name gets a placeholder, which the boards hide.
-    const strict = server({ name: 'Bruno' }, [400]);
-    await removeScore(submission.playerId, strict.options);
-    expect(strict.writes[1]!.body).toEqual({ name: '-', ...zeros });
-    const boards = jest.fn(async () =>
-      jsonResponse({ items: [{ id: 'x1', name: '-', stars: 0 }, { id: 'x2', name: '', stars: 0 }] }),
-    );
+    // The boards leave the emptied record out.
+    const boards = jest.fn(async () => jsonResponse({ items: [{ id: 'x1', name: '-', stars: 0 }] }));
     expect(
       await fetchLeaderboard('stars', '2026-11-06', { baseUrl: BASE, fetchImpl: boards }),
     ).toEqual([]);

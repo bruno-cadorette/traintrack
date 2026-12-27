@@ -15,8 +15,7 @@ describe('save codes', () => {
   it('round-trips a whole game, accents and emoji included', () => {
     const progress = sampleProgress();
     const code = exportSaveCode(progress);
-    expect(code.startsWith('TRAINTRACK1.')).toBe(true);
-    expect(code).toMatch(/^TRAINTRACK1\.[A-Za-z0-9+/]+=*$/);
+    expect(code).toMatch(/^TRAINTRACK2\.[0-9a-f]{8}\.[A-Za-z0-9+/]+=*$/);
     const result = importSaveCode(code);
     expect(result).toEqual({ ok: true, document: progress, recovered: false });
   });
@@ -41,42 +40,29 @@ describe('save codes', () => {
     expect(importSaveCode(otherVersion)).toEqual({ ok: false, reason: 'incompatible' });
   });
 
-  const PREFIX = 'TRAINTRACK1.';
-  const decode = (code: string) =>
-    Buffer.from(code.slice(PREFIX.length), 'base64').toString('utf8');
-  const encode = (json: string) => PREFIX + Buffer.from(json, 'utf8').toString('base64');
-
   it('refuses a code in which a single character changed', () => {
-    const json = decode(exportSaveCode(sampleProgress()));
+    const code = exportSaveCode(sampleProgress());
+    const [name, sum, base64] = code.split('.') as [string, string, string];
+    const json = Buffer.from(base64, 'base64').toString('utf8');
     const changed = json.replace('"hellCleared":4', '"hellCleared":5');
     expect(changed).not.toBe(json);
-    expect(importSaveCode(encode(changed))).toEqual({ ok: false, reason: 'damaged' });
+    const tampered = `${name}.${sum}.${Buffer.from(changed, 'utf8').toString('base64')}`;
+    expect(importSaveCode(tampered)).toEqual({ ok: false, reason: 'damaged' });
+    expect(importSaveCode(`${name}.${base64}`)).toEqual({ ok: false, reason: 'damaged' });
   });
 
-  it('still reads the codes made before the checksum existed, and stays readable by them', () => {
-    const progress = sampleProgress();
-    expect(importSaveCode(encode(JSON.stringify(progress)))).toEqual({
-      ok: true,
-      document: progress,
-      recovered: false,
-    });
-    // Older versions of the game parse the JSON and ignore the extra field.
-    expect(JSON.parse(decode(exportSaveCode(progress)))).toMatchObject(progress);
+  it('refuses the codes of other versions of the game', () => {
+    const base64 = exportSaveCode(sampleProgress()).split('.')[2]!;
+    for (const code of [`TRAINTRACK1.${base64}`, `TRAINTRACK3.${base64}`, `TRAINTRACK20.${base64}`]) {
+      expect(importSaveCode(code)).toEqual({ ok: false, reason: 'incompatible' });
+    }
   });
 
   it('says when part of the save had to be left out', () => {
-    const { ownedCosmetics: _missing, ...older } = sampleProgress();
-    expect(importSaveCode(encode(JSON.stringify(older)))).toMatchObject({ recovered: false });
-
-    const unreadable = { ...older, weeklyBestTimes: { '2026-W45': 90000, nonsense: 1 } };
-    expect(importSaveCode(encode(JSON.stringify(unreadable)))).toMatchObject({
-      ok: true,
-      recovered: true,
-    });
-    const newer = { ...older, medals: ['gold'] };
-    expect(importSaveCode(encode(JSON.stringify(newer)))).toMatchObject({
-      ok: true,
-      recovered: true,
-    });
+    const progress = sampleProgress();
+    const unreadable = { ...progress, weeklyBestTimes: { '2026-W45': 90000, nonsense: 1 } };
+    expect(importSaveCode(exportSaveCode(unreadable))).toMatchObject({ ok: true, recovered: true });
+    const unknown = { ...progress, medals: ['gold'] };
+    expect(importSaveCode(exportSaveCode(unknown))).toMatchObject({ ok: true, recovered: true });
   });
 });
