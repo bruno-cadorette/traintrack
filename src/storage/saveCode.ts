@@ -5,10 +5,14 @@ import { parseProgress, ProgressDocument, serializeProgress } from './progressSt
  * of one copy of the game and pastes into another (the Claude artifact, the
  * hosted page, the phone app). `TRAINTRACK2.`, a checksum of the save's JSON,
  * a dot, then that JSON in base64.
+ *
+ * Codes exported before the checksum existed are still read: `TRAINTRACK1.`
+ * then the JSON in base64. Nothing tells whether those were copied intact.
  */
 const PREFIX = 'TRAINTRACK2.';
-/** Codes in the format of another version of the game. */
-const OTHER_VERSION = /^TRAINTRACK(?!2\.)\d+\./;
+const UNCHECKED_PREFIX = 'TRAINTRACK1.';
+/** Codes in the format of a version of the game that is not known here. */
+const OTHER_VERSION = /^TRAINTRACK\d+\./;
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 function utf8Bytes(text: string): number[] {
@@ -134,17 +138,16 @@ export type SaveCodeResult =
 /** Reads a pasted save code; spaces and line breaks picked up while copying are ignored. */
 export function importSaveCode(code: string): SaveCodeResult {
   const compact = code.replace(/\s+/g, '');
-  if (OTHER_VERSION.test(compact)) {
-    return { ok: false, reason: 'incompatible' };
+  const isUnchecked = compact.startsWith(UNCHECKED_PREFIX);
+  if (!isUnchecked && !compact.startsWith(PREFIX)) {
+    return { ok: false, reason: OTHER_VERSION.test(compact) ? 'incompatible' : 'not_a_code' };
   }
-  if (!compact.startsWith(PREFIX)) {
-    return { ok: false, reason: 'not_a_code' };
-  }
-  const [expected, base64 = ''] = compact.slice(PREFIX.length).split('.');
+  // The checksum comes first, on the codes that have one.
+  const [base64 = '', expected] = compact.split('.').slice(1).reverse();
   let value: unknown;
   try {
     const json = utf8Text(fromBase64(base64));
-    if (checksum(json) !== expected) {
+    if (!isUnchecked && checksum(json) !== expected) {
       return { ok: false, reason: 'damaged' };
     }
     value = JSON.parse(json);

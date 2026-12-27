@@ -51,9 +51,39 @@ describe('save codes', () => {
     expect(importSaveCode(`${name}.${base64}`)).toEqual({ ok: false, reason: 'damaged' });
   });
 
-  it('refuses the codes of other versions of the game', () => {
+  describe('codes exported before the checksum existed', () => {
+    const oldCode = (save: object) =>
+      `TRAINTRACK1.${Buffer.from(JSON.stringify(save), 'utf8').toString('base64')}`;
+
+    it('are still read, even from a save without the newest fields', () => {
+      const progress = sampleProgress();
+      expect(importSaveCode(oldCode(progress))).toEqual({
+        ok: true,
+        document: progress,
+        recovered: false,
+      });
+      const { freeSolvedIds: _ids, ticketHistory: _days, leaderboardRemoval: _flag, ...older } =
+        progress;
+      expect(importSaveCode(oldCode(older))).toEqual({
+        ok: true,
+        document: progress,
+        recovered: false,
+      });
+    });
+
+    it('are refused when cut short, and flagged when part of them cannot be read', () => {
+      expect(importSaveCode(oldCode(sampleProgress()).slice(0, -7))).toEqual({
+        ok: false,
+        reason: 'damaged',
+      });
+      const partial = { ...sampleProgress(), weeklyBestTimes: { nonsense: 1 } };
+      expect(importSaveCode(oldCode(partial))).toMatchObject({ ok: true, recovered: true });
+    });
+  });
+
+  it('refuses the codes of versions it does not know', () => {
     const base64 = exportSaveCode(sampleProgress()).split('.')[2]!;
-    for (const code of [`TRAINTRACK1.${base64}`, `TRAINTRACK3.${base64}`, `TRAINTRACK20.${base64}`]) {
+    for (const code of [`TRAINTRACK3.${base64}`, `TRAINTRACK20.${base64}`]) {
       expect(importSaveCode(code)).toEqual({ ok: false, reason: 'incompatible' });
     }
   });
