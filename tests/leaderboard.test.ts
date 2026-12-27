@@ -71,9 +71,16 @@ describe('leaderboard api (PocketBase records)', () => {
   it('updates the player record under its fixed id', async () => {
     const fetchImpl = jest.fn(async (..._args: unknown[]) => jsonResponse({}));
     await submitScore(submission, { baseUrl: BASE, fetchImpl: fetchImpl as unknown as typeof fetch });
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(fetchImpl).toHaveBeenCalledWith(
-      'https://scores.example.test/api/collections/scores/records/abc123abc123abc',
+    const recordUrl = 'https://scores.example.test/api/collections/scores/records/abc123abc123abc';
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      recordUrl,
+      expect.objectContaining({ method: 'GET' }),
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      recordUrl,
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify(withoutPlayerId) }),
     );
   });

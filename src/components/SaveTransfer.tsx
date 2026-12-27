@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Platform, Share, Text, TextInput, View } from 'react-native';
 
 import { AppLanguage, t } from '../app/locale';
+import { remindersSupported, requestReminderPermission } from '../app/reminders';
 import { makeStyles } from '../app/ThemeProvider';
 import { useProgress } from '../state/ProgressProvider';
+import type { ProgressDocument } from '../storage/progressStorage';
 import { exportSaveCode, importSaveCode } from '../storage/saveCode';
 import { showAlert } from './AppAlert';
 import { GameButton } from './GameMenu';
@@ -60,6 +62,24 @@ export function SaveTransfer({ language }: { language: AppLanguage }) {
     );
   };
 
+  const applyImport = async (document: ProgressDocument) => {
+    // Same rule as the switch: reminders are on only once the phone allows them.
+    // Asked before the import, so the reminder sync that follows can schedule them.
+    const refused =
+      document.settings.reminderEnabled &&
+      remindersSupported() &&
+      !(await requestReminderPermission());
+    const saved = await progress.replaceProgress(
+      refused
+        ? { ...document, settings: { ...document.settings, reminderEnabled: false } }
+        : document,
+    );
+    setPasted('');
+    setPanel('closed');
+    const done = t(language, saved ? 'saveImportDone' : 'saveImportNotSaved');
+    setMessage(refused ? `${done} ${t(language, 'reminderDenied')}` : done);
+  };
+
   const runImport = () => {
     const result = importSaveCode(pasted);
     if (!result.ok) {
@@ -75,20 +95,19 @@ export function SaveTransfer({ language }: { language: AppLanguage }) {
       );
       return;
     }
-    showAlert(t(language, 'saveImportConfirmTitle'), t(language, 'saveImportConfirmMessage'), [
-      { text: t(language, 'cancel'), style: 'cancel' },
-      {
-        text: t(language, 'saveImportConfirm'),
-        style: 'destructive',
-        onPress: () => {
-          void progress.replaceProgress(result.document).then((saved) => {
-            setPasted('');
-            setPanel('closed');
-            setMessage(t(language, saved ? 'saveImportDone' : 'saveImportNotSaved'));
-          });
+    const question = t(language, 'saveImportConfirmMessage');
+    showAlert(
+      t(language, 'saveImportConfirmTitle'),
+      result.recovered ? `${t(language, 'saveImportPartial')}\n\n${question}` : question,
+      [
+        { text: t(language, 'cancel'), style: 'cancel' },
+        {
+          text: t(language, 'saveImportConfirm'),
+          style: 'destructive',
+          onPress: () => void applyImport(result.document),
         },
-      },
-    ]);
+      ],
+    );
   };
 
   return (

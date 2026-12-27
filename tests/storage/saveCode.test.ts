@@ -18,7 +18,7 @@ describe('save codes', () => {
     expect(code.startsWith('TRAINTRACK1.')).toBe(true);
     expect(code).toMatch(/^TRAINTRACK1\.[A-Za-z0-9+/]+=*$/);
     const result = importSaveCode(code);
-    expect(result).toEqual({ ok: true, document: progress });
+    expect(result).toEqual({ ok: true, document: progress, recovered: false });
   });
 
   it('ignores spaces and line breaks picked up while copying', () => {

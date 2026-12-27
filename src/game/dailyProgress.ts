@@ -16,6 +16,22 @@ export type DailyProgressSummary = {
   bestTimeMs: number | null;
 };
 
+/**
+ * Older versions recorded 0 when the phone's clock was set back during a game.
+ * The solve counts, but its time is unknown: it is no record, and any measured
+ * time replaces it.
+ */
+export function isRealTime(durationMs: number): boolean {
+  return Number.isFinite(durationMs) && durationMs > 0;
+}
+
+/** The better of a recorded time, if any, and a new one. */
+export function betterTime(previousMs: number | undefined, durationMs: number): number {
+  return previousMs !== undefined && isRealTime(previousMs)
+    ? Math.min(previousMs, durationMs)
+    : durationMs;
+}
+
 export function updateDailyBestTime(
   dailyBestTimes: Record<string, number>,
   date: string,
@@ -25,11 +41,8 @@ export function updateDailyBestTime(
     return dailyBestTimes;
   }
 
-  const previousBest = dailyBestTimes[date];
-  if (previousBest !== undefined && previousBest <= durationMs) {
-    return dailyBestTimes;
-  }
-  return { ...dailyBestTimes, [date]: durationMs };
+  const best = betterTime(dailyBestTimes[date], durationMs);
+  return best === dailyBestTimes[date] ? dailyBestTimes : { ...dailyBestTimes, [date]: best };
 }
 
 export function shiftDateKey(dateKey: string, offset: number): string {
@@ -89,11 +102,7 @@ export function getDailyProgressSummary(
 
   const bestTimeMs = Object.entries(dailyBestTimes).reduce<number | null>(
     (best, [date, durationMs]) => {
-      if (
-        !completedDaily[date] ||
-        !Number.isFinite(durationMs) ||
-        durationMs < 0
-      ) {
+      if (!completedDaily[date] || !isRealTime(durationMs)) {
         return best;
       }
       return best === null ? durationMs : Math.min(best, durationMs);

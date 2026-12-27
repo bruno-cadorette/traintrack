@@ -6,9 +6,9 @@ import { createGameState } from '../../src/game/reducer';
 import { analyzeGrid } from '../../src/game/rules';
 import { GameScreen } from '../../src/screens/GameScreen';
 import { useGame } from '../../src/game/useGame';
-import { createEmptyProgress } from '../../src/storage/progressStorage';
 import { useProgress } from '../../src/state/ProgressProvider';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
+import { mockGame, mockNavigation, mockProgressContext } from '../mocks';
 
 const mockBoardProps: { current: { onTrainArrived?: () => void; trainRunning?: boolean } } = {
   current: {},
@@ -36,56 +36,14 @@ const setVibrationEnabled = jest.fn(async () => true);
 const setSoundEnabled = jest.fn(async () => true);
 
 function createProgressContext() {
-  return {
-    progress: createEmptyProgress(),
-    isLoading: false,
-    storageError: null,
-    saveCampaignDraft: jest.fn(async () => true),
-    completeCampaign: jest.fn(async () => true),
-    prepareDailySession: jest.fn(async () => true),
-    saveDailyDraft: jest.fn(async () => true),
-    completeDaily: jest.fn(async () => true),
-    getCampaignDraft: () => undefined,
-    getDailyDraft: () => undefined,
-    isCampaignCompleted: () => false,
-    isDailyCompleted: () => false,
+  return mockProgressContext({
     setLanguage,
     setVibrationEnabled,
     setSoundEnabled,
-    setBoard3d: jest.fn(async () => true),
-    setReverseDragErases: jest.fn(async () => true),
-    setPlayerName: jest.fn(async () => true),
-    setTicketDay: jest.fn(async () => true),
-    setPlayerId: jest.fn(async () => true),
-    replaceProgress: jest.fn(async () => true),
-    markTutorialSeen: jest.fn(async () => true),
-    markTerrainSeen: jest.fn(async () => true),
-    saveWeeklyDraft: jest.fn(async () => true),
-    completeWeekly: jest.fn(async () => true),
-    getWeeklyDraft: () => undefined,
-    saveFreeDraft: jest.fn(async () => true),
-    completeFree: jest.fn(async () => true),
-    saveHellDraft: jest.fn(async () => true),
-    completeHell: jest.fn(async () => true),
-    getHellDraft: jest.fn(() => undefined),
-    getFreeDraft: () => undefined,
-    saveArchiveDraft: jest.fn(async () => true),
-    completeArchive: jest.fn(async () => true),
-    getArchiveDraft: () => undefined,
-    getCampaignStars: () => undefined,
-    setReminder: jest.fn(async () => true),
-    buyCosmetic: jest.fn(async () => true),
-    equipCosmetic: jest.fn(async () => true),
-    setThemeMode: jest.fn(async () => true),
-    markAchievementsSeen: jest.fn(async () => true),
-  };
+  });
 }
 
-const navigation = {
-  goBack: jest.fn(),
-  navigate: jest.fn(),
-  replace: jest.fn(),
-};
+const navigation = mockNavigation();
 const route = {
   key: 'Game',
   name: 'Game',
@@ -93,11 +51,7 @@ const route = {
 };
 
 beforeEach(() => {
-  setLanguage.mockClear();
-  setVibrationEnabled.mockClear();
-  setSoundEnabled.mockClear();
-  navigation.navigate.mockClear();
-  navigation.replace.mockClear();
+  jest.clearAllMocks();
   mockedUseProgress.mockReturnValue(createProgressContext());
   mockedGetPuzzleById.mockReturnValue(puzzle);
 });
@@ -113,20 +67,12 @@ it('ouvre la page de bilan après la victoire au défi quotidien', () => {
 
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
-  const game = {
+  const game = mockGame(puzzle, {
     state,
     analysis,
     dispatch: jest.fn(),
-    startedAtMs: Date.now(),
-    completionDurationMs: null,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  };
+    getElapsedMs: () => Date.now() - Date.parse('2025-01-01T00:00:00.000Z'),
+  });
   mockedUseGame.mockReturnValue(game);
 
   const props = {
@@ -164,20 +110,11 @@ it('pose l’action de l’indice sans ouvrir de fenêtre', () => {
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
   const dispatch = jest.fn();
-  mockedUseGame.mockReturnValue({
+  mockedUseGame.mockReturnValue(mockGame(puzzle, {
     state,
     analysis,
     dispatch,
-    startedAtMs: Date.now(),
-    completionDurationMs: null,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  });
+  }));
 
   const screen = render(
     <GameScreen
@@ -200,20 +137,11 @@ it('pose l’action de l’indice sans ouvrir de fenêtre', () => {
 it('ouvre les règles et les mouvements depuis le bouton d’aide', () => {
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
-  mockedUseGame.mockReturnValue({
+  mockedUseGame.mockReturnValue(mockGame(puzzle, {
     state,
     analysis,
     dispatch: jest.fn(),
-    startedAtMs: Date.now(),
-    completionDurationMs: null,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  });
+  }));
 
   const screen = render(
     <GameScreen
@@ -237,20 +165,11 @@ it('ouvre les paramètres, modifie les préférences et réinitialise le niveau'
   const dispatch = jest.fn();
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
-  mockedUseGame.mockReturnValue({
+  mockedUseGame.mockReturnValue(mockGame(puzzle, {
     state,
     analysis,
     dispatch,
-    startedAtMs: Date.now(),
-    completionDurationMs: null,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  });
+  }));
 
   const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
     buttons?.find((button) => button.style === 'destructive')?.onPress?.();
@@ -285,20 +204,12 @@ it('shows the stars earned on a campaign level and what each one needs', () => {
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
   const markHintUsed = jest.fn();
-  const game = {
+  const game = mockGame(puzzle, {
     state,
     analysis,
     dispatch: jest.fn(),
-    startedAtMs: Date.now(),
-    completionDurationMs: null,
-    hintUsed: false,
     markHintUsed,
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  };
+  });
   mockedUseGame.mockReturnValue(game);
   const campaignRoute = {
     key: 'Game',
@@ -331,20 +242,12 @@ it('shows the stars earned on a campaign level and what each one needs', () => {
 it('returns archive wins to the archive instead of the daily summary', () => {
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
-  const game = {
+  const game = mockGame(puzzle, {
     state,
     analysis: { ...analysis, isSolved: true },
     dispatch: jest.fn(),
-    startedAtMs: Date.now(),
     completionDurationMs: 65000,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  };
+  });
   mockedUseGame.mockReturnValue(game);
   const archiveRoute = {
     key: 'Game',
@@ -359,26 +262,18 @@ it('returns archive wins to the archive instead of the daily summary', () => {
   expect(navigation.replace).not.toHaveBeenCalled();
   expect(screen.getByText('Temps : 1 min 5 s')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Retour aux archives' }));
-  expect(navigation.navigate).toHaveBeenCalledWith('DailyArchive');
+  expect(navigation.popTo).toHaveBeenCalledWith('DailyArchive');
 });
 
 it('shows the weekly challenge result with its time and reward', () => {
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
-  mockedUseGame.mockReturnValue({
+  mockedUseGame.mockReturnValue(mockGame(puzzle, {
     state,
     analysis: { ...analysis, isSolved: true },
     dispatch: jest.fn(),
-    startedAtMs: Date.now(),
     completionDurationMs: 125000,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  });
+  }));
   const weeklyRoute = {
     key: 'Game',
     name: 'Game',
@@ -396,27 +291,19 @@ it('shows the weekly challenge result with its time and reward', () => {
   expect(screen.getByText(/Défi de la semaine relevé ! \+100 tickets/)).toBeTruthy();
   expect(screen.getByText('Temps : 2 min 5 s')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Retour au menu' }));
-  expect(navigation.navigate).toHaveBeenCalledWith('Home');
+  expect(navigation.popToTop).toHaveBeenCalled();
 });
 
 it('offers one more free play board with the same settings', () => {
   const freeId = 'free-6x6-ti-abc123';
   const state = createGameState(puzzle);
   const analysis = analyzeGrid(puzzle, state.grid);
-  mockedUseGame.mockReturnValue({
+  mockedUseGame.mockReturnValue(mockGame(puzzle, {
     state,
     analysis: { ...analysis, isSolved: true },
     dispatch: jest.fn(),
-    startedAtMs: Date.now(),
     completionDurationMs: 42000,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  });
+  }));
   mockedGetPuzzleById.mockReturnValue({ ...puzzle, id: freeId });
   const freeRoute = {
     key: 'Game',
@@ -450,7 +337,7 @@ it('offers one more free play board with the same settings', () => {
   );
   act(() => mockBoardProps.current.onTrainArrived?.());
   fireEvent.press(again.getByRole('button', { name: 'Changer les réglages' }));
-  expect(navigation.navigate).toHaveBeenCalledWith('FreePlay');
+  expect(navigation.popTo).toHaveBeenCalledWith('FreePlay');
 });
 
 it('marque d’un X la case que l’indice veut laisser vide', () => {
@@ -458,20 +345,11 @@ it('marque d’un X la case que l’indice veut laisser vide', () => {
   state.grid[1] = { kind: 'uncertain' };
   state.grid[2] = { kind: 'uncertain' };
   const dispatch = jest.fn();
-  mockedUseGame.mockReturnValue({
+  mockedUseGame.mockReturnValue(mockGame(puzzle, {
     state,
     analysis: analyzeGrid(puzzle, state.grid),
     dispatch,
-    startedAtMs: Date.now(),
-    completionDurationMs: null,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  });
+  }));
 
   const screen = render(
     <GameScreen

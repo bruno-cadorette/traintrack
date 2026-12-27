@@ -15,6 +15,7 @@ import { AppLanguage, t } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
 import { Palette } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
+import { useToday } from '../app/useToday';
 import { BackButton, ChunkyFrame, MenuIcon } from '../components/GameMenu';
 import { getDailyPuzzleId } from '../content/daily';
 import {
@@ -179,7 +180,7 @@ export function DailyArchiveScreen({ navigation }: Props) {
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const { width } = useWindowDimensions();
-  const today = getLocalDateKey(new Date());
+  const today = useToday();
   const [todayYear, todayMonth] = today.split('-').map(Number) as [number, number];
   const [startYear, startMonth] = DAILY_ARCHIVE_START.split('-').map(Number) as [number, number];
   const [shown, setShown] = useState({ year: todayYear, month: todayMonth });
@@ -192,7 +193,8 @@ export function DailyArchiveScreen({ navigation }: Props) {
 
   const openDay = (day: ArchiveDay) => {
     const puzzleId = getDailyPuzzleId(day.date);
-    if (day.date === today) {
+    // Asked again at the tap: only the day that is really today counts as the daily puzzle.
+    if (day.date === getLocalDateKey()) {
       const bestTime = progress.progress.dailyBestTimes[day.date];
       if (progress.isDailyCompleted(day.date) && bestTime !== undefined) {
         navigation.navigate('DailySummary', { date: day.date, puzzleId, durationMs: bestTime });

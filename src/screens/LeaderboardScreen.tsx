@@ -3,17 +3,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { t, TranslationKey } from '../app/locale';
+import { t, translateStorageError, TranslationKey } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
 import { makeStyles } from '../app/ThemeProvider';
+import { useToday } from '../app/useToday';
 import { BackButton, GameButton } from '../components/GameMenu';
 import { SettingsDialog } from '../components/SettingsDialog';
-import { getLocalDateKey } from '../game/daily';
 import {
   fetchLeaderboard,
+  fetchRank,
   isLeaderboardConfigured,
   scoreRecordId,
   LEADERBOARD_BOARDS,
+  LEADERBOARD_LIMIT,
   LeaderboardBoard,
   LeaderboardEntry,
 } from '../leaderboard/api';
@@ -53,6 +55,7 @@ export function withOwnEntry(
   const others = own ? entries.filter((entry) => entry.recordId !== own.recordId) : [...entries];
   return (own ? [...others, own] : others).sort((first, second) => second.value - first.value);
 }
+
 /** After this long without an answer, say the server is slow (the request keeps going). */
 const SLOW_MS = 5000;
 
@@ -72,24 +75,39 @@ export function LeaderboardScreen({ navigation }: Props) {
   const [attempt, setAttempt] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const configured = isLeaderboardConfigured();
-  const today = getLocalDateKey();
+  const today = useToday();
   const myStats = getLeaderboardStats(progress.progress, today);
+  const myRecordId = playerId ? scoreRecordId(playerId) : null;
+  const myValue = myStats[STAT_FOR_BOARD[board]];
+  const own =
+    myRecordId && playerName ? { recordId: myRecordId, name: playerName, value: myValue } : null;
+  // Without a name the player is off the boards, even before the server has heard of it.
+  const listed =
+    state.status === 'ready'
+      ? state.entries.filter((entry) => own !== null || entry.recordId !== myRecordId)
+      : [];
+  const entries = withOwnEntry(listed, own);
+  // The server lists the best players only: further down, it is asked for the player's rank.
+  const isOffTheList =
+    own !== null && listed.length >= LEADERBOARD_LIMIT && entries.indexOf(own) >= LEADERBOARD_LIMIT;
+  const [ownRank, setOwnRank] = useState<number | null>(null);
 
   useEffect(() => {
     if (!configured) {
       return undefined;
     }
     let active = true;
+    const controller = new AbortController();
     setState({ status: 'loading', slow: false });
     const slowTimer = setTimeout(() => {
       if (active) {
         setState((current) => (current.status === 'loading' ? { status: 'loading', slow: true } : current));
       }
     }, SLOW_MS);
-    fetchLeaderboard(board, today)
-      .then((entries) => {
+    fetchLeaderboard(board, today, { signal: controller.signal })
+      .then((received) => {
         if (active) {
-          setState({ status: 'ready', entries });
+          setState({ status: 'ready', entries: received });
         }
       })
       .catch(() => {
@@ -100,9 +118,31 @@ export function LeaderboardScreen({ navigation }: Props) {
       .finally(() => clearTimeout(slowTimer));
     return () => {
       active = false;
+      controller.abort();
       clearTimeout(slowTimer);
     };
   }, [attempt, board, configured, today]);
+
+  useEffect(() => {
+    setOwnRank(null);
+    if (!isOffTheList || !myRecordId) {
+      return undefined;
+    }
+    let active = true;
+    const controller = new AbortController();
+    fetchRank(board, today, { recordId: myRecordId, value: myValue }, { signal: controller.signal })
+      .then((rank) => {
+        if (active) {
+          setOwnRank(rank);
+        }
+      })
+      // The row still says the player is past the end of the list.
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [board, isOffTheList, myRecordId, myValue, today]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
@@ -125,19 +165,17 @@ export function LeaderboardScreen({ navigation }: Props) {
         </View>
       );
     }
-    const own =
-      playerId && playerName
-        ? { recordId: scoreRecordId(playerId), name: playerName, value: myStats[STAT_FOR_BOARD[board]] }
-        : null;
-    const entries = withOwnEntry(state.entries, own);
     if (entries.length === 0) {
       return <Text style={styles.notice}>{t(language, 'leaderboardEmpty')}</Text>;
     }
     return (
       <View accessibilityRole="list" style={styles.list}>
         {entries.map((entry, index) => {
-          const rank = index + 1;
-          const mine = playerId !== null && entry.recordId === scoreRecordId(playerId);
+          const mine = entry.recordId === myRecordId;
+          const rank =
+            mine && isOffTheList
+              ? String(Math.max(ownRank ?? 0, LEADERBOARD_LIMIT + 1)) + (ownRank === null ? '+' : '')
+              : String(index + 1);
           return (
             <View
               accessibilityLabel={t(language, 'leaderboardRow', {
@@ -155,7 +193,9 @@ export function LeaderboardScreen({ navigation }: Props) {
                   index < MEDALS.length ? { backgroundColor: MEDALS[index] } : undefined,
                 ]}
               >
-                <Text style={styles.rankText}>{rank}</Text>
+                <Text adjustsFontSizeToFit numberOfLines={1} style={styles.rankText}>
+                  {rank}
+                </Text>
               </View>
               <Text numberOfLines={1} style={styles.name}>
                 {entry.name}
@@ -207,7 +247,15 @@ export function LeaderboardScreen({ navigation }: Props) {
 
       <ScrollView contentContainerStyle={styles.content}>
         <SafeAreaView edges={['bottom']} style={styles.column}>
-          {configured && !playerName ? (
+          {configured && !progress.isLoading && !progress.canPersist ? (
+            // A name typed now would be lost: say so instead of asking for one.
+            <View style={styles.nameBanner}>
+              <Text style={styles.bannerText}>
+                {translateStorageError(progress.storageError, language) ??
+                  t(language, 'storageUnavailable')}
+              </Text>
+            </View>
+          ) : configured && !playerName ? (
             <View style={styles.nameBanner}>
               <Text style={styles.bannerText}>{t(language, 'leaderboardNoName')}</Text>
               <GameButton
@@ -219,7 +267,7 @@ export function LeaderboardScreen({ navigation }: Props) {
           <View style={styles.card}>
             <Text style={styles.heading}>{t(language, HEADINGS[board])}</Text>
             <Text style={styles.mine}>
-              {t(language, 'leaderboardYourStats', { value: myStats[STAT_FOR_BOARD[board]] })}
+              {t(language, 'leaderboardYourStats', { value: myValue })}
             </Text>
             {renderBody()}
           </View>

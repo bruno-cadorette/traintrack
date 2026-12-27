@@ -9,6 +9,7 @@ import { RootStackParamList } from '../app/navigation';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { DailyShare, shareDailyResult } from '../app/shareDaily';
 import { makeStyles, useColors } from '../app/ThemeProvider';
+import { useScreenActivity } from '../app/useScreenActivity';
 import { theme } from '../app/theme';
 import { showAlert } from '../components/AppAlert';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
@@ -23,6 +24,7 @@ import { getEquippedLook } from '../content/cosmetics';
 import {
   FREE_PLAY_REWARD_MIN_SIZE,
   freePlayScenery,
+  isFreeBoardSolved,
   newFreePuzzleId,
   parseFreePuzzleId,
 } from '../content/freePlay';
@@ -85,7 +87,7 @@ function UnknownPuzzle({
             </Text>
             <GameButton
               label={t(language, 'backToMenu')}
-              onPress={() => navigation.navigate('Home')}
+              onPress={() => navigation.popToTop()}
             />
           </ChunkyCard>
         </View>
@@ -149,6 +151,8 @@ function GameContent({
   const dialogStyles = useDialogStyles();
   const { mode, date } = route.params;
   const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
+  const { getElapsedMs, isReady, sessionId, setActive } = game;
+  useScreenActivity(navigation, setActive);
   const preferences = useProgress();
   const { language, reverseDragErases, soundEnabled, vibrationEnabled } =
     preferences.progress.settings;
@@ -165,7 +169,9 @@ function GameContent({
   const [solvedElapsedMs, setSolvedElapsedMs] = useState<number | null>(null);
   const dailySummaryNavigationRequestedRef = useRef(false);
   // Zones open when the level loads, to celebrate the one this win unlocks.
-  const [initiallyUnlockedZones] = useState(() => getUnlockedZones(preferences.progress));
+  const [initiallyUnlockedZones, setInitiallyUnlockedZones] = useState(() =>
+    getUnlockedZones(preferences.progress),
+  );
   const isDateMode = mode === 'daily' || mode === 'archive';
   const isWeekly = mode === 'weekly';
   const freePlay = mode === 'free' ? parseFreePuzzleId(puzzle.id) : undefined;
@@ -173,19 +179,16 @@ function GameContent({
   const showsTime = isDateMode || isWeekly || freePlay !== undefined || hellLevel !== undefined;
   // What was already won before this game: a replay only keeps the better time,
   // and a free board solved again after a restart counts once.
-  const [weeklyAlreadyBeaten] = useState(
-    () => isWeekly && preferences.progress.weeklyBestTimes[date ?? ''] !== undefined,
-  );
-  const [hellAlreadyCleared] = useState(
-    () => hellLevel !== undefined && hellLevel <= preferences.progress.hellCleared,
-  );
-  const [freeAlreadySolved] = useState(
-    () => preferences.progress.freeLastSolvedId === puzzle.id,
-  );
+  const readWonBefore = () => ({
+    weekly: isWeekly && preferences.progress.weeklyBestTimes[date ?? ''] !== undefined,
+    hell: hellLevel !== undefined && hellLevel <= preferences.progress.hellCleared,
+    free: isFreeBoardSolved(preferences.progress, puzzle.id),
+  });
+  const [wonBefore, setWonBefore] = useState(readWonBefore);
   const [freeTripNumber] = useState(
     () =>
       Object.values(preferences.progress.freeSolves).reduce((sum, count) => sum + count, 0) +
-      (preferences.progress.freeLastSolvedId === puzzle.id ? 0 : 1),
+      (wonBefore.free ? 0 : 1),
   );
   const targetMs = mode === 'campaign' ? getCampaignTargetMs(puzzle) : null;
   const { height, width } = useWindowDimensions();
@@ -194,19 +197,27 @@ function GameContent({
   const headerSlotWidth = headerButtonSize * 2 + headerGap;
   const gameContentWidth = Math.min(430, width - 32);
 
+  // The board can be loaded again in place: after an import, or when it was
+  // played on another screen meanwhile.
   useEffect(() => {
-    if (!game.isReady || game.analysis.isSolved) {
+    setWonBefore(readWonBefore());
+    setInitiallyUnlockedZones(getUnlockedZones(preferences.progress));
+    setShowResult(false);
+    setSolvedElapsedMs(null);
+    // Only a new session matters, not each saved move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
+
+  useEffect(() => {
+    if (!isReady || game.analysis.isSolved) {
       return;
     }
 
-    const startedAtMs = game.startedAtMs ?? Date.now();
-    const updateElapsed = () => {
-      setElapsedMs(Math.max(0, Date.now() - startedAtMs));
-    };
+    const updateElapsed = () => setElapsedMs(getElapsedMs());
     updateElapsed();
     const interval = setInterval(updateElapsed, 1000);
     return () => clearInterval(interval);
-  }, [game.analysis.isSolved, game.startedAtMs, game.isReady, mode]);
+  }, [game.analysis.isSolved, getElapsedMs, isReady, sessionId]);
 
   useEffect(() => {
     if (!game.analysis.isSolved) {
@@ -234,10 +245,7 @@ function GameContent({
       return;
     }
 
-    const finishedAtMs = Date.now();
-    const durationMs =
-      game.completionDurationMs ??
-      Math.max(0, finishedAtMs - (game.startedAtMs ?? finishedAtMs));
+    const durationMs = game.completionDurationMs ?? getElapsedMs();
     setElapsedMs(durationMs);
     setSolvedElapsedMs(durationMs);
     setShowResult(true);
@@ -245,7 +253,7 @@ function GameContent({
     date,
     game.analysis.isSolved,
     game.completionDurationMs,
-    game.startedAtMs,
+    getElapsedMs,
     mode,
     navigation,
     puzzle.id,
@@ -309,11 +317,16 @@ function GameContent({
     setShowResult(false);
     setSolvedElapsedMs(null);
     setElapsedMs(0);
+    // The next win is a replay if this one was already recorded.
+    setWonBefore(readWonBefore());
     send({ type: 'restart' });
   };
 
+  // The question about this board goes away with it.
+  const dismissQuestionRef = useRef<() => void>(() => undefined);
+  useEffect(() => () => dismissQuestionRef.current(), []);
   const confirmRestart = () => {
-    showAlert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
+    dismissQuestionRef.current = showAlert(t(language, 'confirmResetTitle'), t(language, 'confirmResetMessage'), [
       { text: t(language, 'cancel'), style: 'cancel' },
       { text: t(language, 'reset'), style: 'destructive', onPress: restartPuzzle },
     ]);
@@ -329,7 +342,7 @@ function GameContent({
         });
   const freeResultMessage = !freePlay
     ? ''
-    : freeAlreadySolved
+    : wonBefore.free
       ? t(language, 'freePlayResultRepeat')
       : freePlay.size >= FREE_PLAY_REWARD_MIN_SIZE
         ? t(language, 'freePlayResultTickets', { tickets: TICKETS_PER_FREE })
@@ -342,13 +355,13 @@ function GameContent({
       : mode === 'archive'
         ? t(language, 'archiveResult')
         : isWeekly
-          ? weeklyAlreadyBeaten
+          ? wonBefore.weekly
             ? t(language, 'weeklyReplayResult')
             : t(language, 'weeklyResult', { tickets: TICKETS_PER_WEEKLY })
           : freePlay
             ? freeResultMessage
             : hellLevel !== undefined
-              ? hellAlreadyCleared
+              ? wonBefore.hell
                 ? t(language, 'hellResultRepeat')
                 : t(language, 'hellResult', { tickets: TICKETS_PER_HELL })
               : campaignResultMessage;
@@ -419,7 +432,7 @@ function GameContent({
         label: t(language, 'freePlayChangeSettings'),
         onPress: () => {
           setShowResult(false);
-          navigation.navigate('FreePlay');
+          navigation.popTo('FreePlay');
         },
       }
     : {
@@ -429,9 +442,13 @@ function GameContent({
         ),
         onPress: () => {
           setShowResult(false);
-          navigation.navigate(
-            backsToMenu ? 'Home' : mode === 'archive' ? 'DailyArchive' : 'Campaign',
-          );
+          // Going back closes this game: left open under the menu, it would come
+          // back later with an old board and save it over a newer one.
+          if (backsToMenu) {
+            navigation.popToTop();
+          } else {
+            navigation.popTo(mode === 'archive' ? 'DailyArchive' : 'Campaign');
+          }
         },
       };
 
@@ -446,7 +463,7 @@ function GameContent({
     </>
   );
 
-  if (!game.isReady) {
+  if (!isReady) {
     return (
       <View style={styles.root}>
         {backdrop}
@@ -511,9 +528,7 @@ function GameContent({
             </View>
           </View>
 
-          {game.startedAtMs !== null ? (
-            <GameTimer elapsedMs={elapsedMs} language={language} targetMs={targetMs} />
-          ) : null}
+          <GameTimer elapsedMs={elapsedMs} language={language} targetMs={targetMs} />
 
           <View style={styles.boardSection}>
             {preferences.progress.settings.board3d ? (
@@ -594,7 +609,7 @@ function GameContent({
               void preferences.markTerrainSeen(unseenTerrain);
             }
           }}
-          terrain={game.isReady && !game.analysis.isSolved ? unseenTerrain : null}
+          terrain={game.analysis.isSolved ? null : unseenTerrain}
         />
 
         <HelpDialog

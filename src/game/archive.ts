@@ -36,6 +36,15 @@ function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
+/** Archive solves, without the days already paid as a daily puzzle. */
+export function countArchiveSolves(
+  progress: Pick<ProgressDocument, 'completedDaily' | 'dailyBestTimes' | 'archiveBestTimes'>,
+): number {
+  return Object.keys(progress.archiveBestTimes).filter(
+    (date) => !progress.completedDaily[date] || progress.dailyBestTimes[date] === undefined,
+  ).length;
+}
+
 export function getArchiveDayStatus(
   date: string,
   today: string,
@@ -53,7 +62,9 @@ export function getArchiveDayStatus(
   if (date === today) {
     return 'today';
   }
-  return progress.archiveDraft?.date === date ? 'inProgress' : 'open';
+  return progress.archiveDraft?.date === date && !progress.archiveDraft.untouched
+    ? 'inProgress'
+    : 'open';
 }
 
 export function getArchiveMonth(

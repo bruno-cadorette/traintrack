@@ -9,6 +9,7 @@ import { createEmptyProgress } from '../../src/storage/progressStorage';
 import { useProgress } from '../../src/state/ProgressProvider';
 import { railCell } from '../../src/game/types';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
+import { mockProgressContext } from '../mocks';
 
 const HORIZONTAL = railCell(['west', 'east']);
 
@@ -21,6 +22,10 @@ jest.mock('../../src/game/sounds', () => ({
   playSound: jest.fn(),
 }));
 
+/** The time read by both clocks: the phone's and the one that only moves forward. */
+let mockNowMs = 0;
+jest.mock('../../src/game/clock', () => ({ monotonicNow: () => mockNowMs }));
+
 jest.mock('../../src/state/ProgressProvider', () => ({
   useProgress: jest.fn(),
 }));
@@ -31,49 +36,9 @@ const puzzle = FULL_LINE_TEST_PUZZLE;
 beforeEach(() => {
   jest.mocked(Haptics.impactAsync).mockClear();
   jest.mocked(playSound).mockClear();
-  mockedUseProgress.mockReturnValue({
-    progress: createEmptyProgress(),
-    isLoading: false,
-    storageError: null,
-    saveCampaignDraft: jest.fn(async () => true),
-    completeCampaign: jest.fn(async () => true),
-    prepareDailySession: jest.fn(async () => true),
-    saveDailyDraft: jest.fn(async () => true),
-    completeDaily: jest.fn(async () => true),
-    getCampaignDraft: () => undefined,
-    getDailyDraft: () => undefined,
-    isCampaignCompleted: () => false,
-    isDailyCompleted: () => false,
-    setLanguage: jest.fn(async () => true),
-    setVibrationEnabled: jest.fn(async () => true),
-    setSoundEnabled: jest.fn(async () => true),
-    setBoard3d: jest.fn(async () => true),
-    setReverseDragErases: jest.fn(async () => true),
-    setPlayerName: jest.fn(async () => true),
-    setTicketDay: jest.fn(async () => true),
-    setPlayerId: jest.fn(async () => true),
-    replaceProgress: jest.fn(async () => true),
-    markTutorialSeen: jest.fn(async () => true),
-    markTerrainSeen: jest.fn(async () => true),
-    saveWeeklyDraft: jest.fn(async () => true),
-    completeWeekly: jest.fn(async () => true),
-    getWeeklyDraft: () => undefined,
-    saveFreeDraft: jest.fn(async () => true),
-    completeFree: jest.fn(async () => true),
-    saveHellDraft: jest.fn(async () => true),
-    completeHell: jest.fn(async () => true),
-    getHellDraft: jest.fn(() => undefined),
-    getFreeDraft: () => undefined,
-    saveArchiveDraft: jest.fn(async () => true),
-    completeArchive: jest.fn(async () => true),
-    getArchiveDraft: () => undefined,
-    getCampaignStars: () => undefined,
-    setReminder: jest.fn(async () => true),
-    buyCosmetic: jest.fn(async () => true),
-    equipCosmetic: jest.fn(async () => true),
-    setThemeMode: jest.fn(async () => true),
-    markAchievementsSeen: jest.fn(async () => true),
-  });
+  mockedUseProgress.mockReturnValue(mockProgressContext());
+  mockNowMs = 1735689600000;
+  jest.spyOn(Date, 'now').mockImplementation(() => mockNowMs);
 });
 
 afterEach(() => {
@@ -165,49 +130,7 @@ describe('useGame', () => {
   it('respecte le réglage qui désactive la vibration', async () => {
     const progress = createEmptyProgress();
     progress.settings.vibrationEnabled = false;
-    mockedUseProgress.mockReturnValue({
-      progress,
-      isLoading: false,
-      storageError: null,
-      saveCampaignDraft: jest.fn(async () => true),
-      completeCampaign: jest.fn(async () => true),
-      prepareDailySession: jest.fn(async () => true),
-      saveDailyDraft: jest.fn(async () => true),
-      completeDaily: jest.fn(async () => true),
-      getCampaignDraft: () => undefined,
-      getDailyDraft: () => undefined,
-      isCampaignCompleted: () => false,
-      isDailyCompleted: () => false,
-      setLanguage: jest.fn(async () => true),
-      setVibrationEnabled: jest.fn(async () => true),
-      setSoundEnabled: jest.fn(async () => true),
-      setBoard3d: jest.fn(async () => true),
-      setReverseDragErases: jest.fn(async () => true),
-      setPlayerName: jest.fn(async () => true),
-      setTicketDay: jest.fn(async () => true),
-      setPlayerId: jest.fn(async () => true),
-      replaceProgress: jest.fn(async () => true),
-      markTutorialSeen: jest.fn(async () => true),
-      markTerrainSeen: jest.fn(async () => true),
-      saveWeeklyDraft: jest.fn(async () => true),
-      completeWeekly: jest.fn(async () => true),
-      getWeeklyDraft: () => undefined,
-      saveFreeDraft: jest.fn(async () => true),
-      completeFree: jest.fn(async () => true),
-      saveHellDraft: jest.fn(async () => true),
-      completeHell: jest.fn(async () => true),
-      getHellDraft: jest.fn(() => undefined),
-      getFreeDraft: () => undefined,
-      saveArchiveDraft: jest.fn(async () => true),
-      completeArchive: jest.fn(async () => true),
-      getArchiveDraft: () => undefined,
-      getCampaignStars: () => undefined,
-      setReminder: jest.fn(async () => true),
-      buyCosmetic: jest.fn(async () => true),
-      equipCosmetic: jest.fn(async () => true),
-      setThemeMode: jest.fn(async () => true),
-      markAchievementsSeen: jest.fn(async () => true),
-    });
+    mockedUseProgress.mockReturnValue(mockProgressContext({ progress }));
 
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
 
@@ -221,59 +144,21 @@ describe('useGame', () => {
     const date = '2025-01-01';
     const startedAtMs = 1735689600000;
     const saveDailyDraft = jest.fn(async () => true);
-    mockedUseProgress.mockReturnValue({
-      progress: createEmptyProgress(),
-      isLoading: false,
-      storageError: null,
-      saveCampaignDraft: jest.fn(async () => true),
-      completeCampaign: jest.fn(async () => true),
-      prepareDailySession: jest.fn(async () => true),
+    mockedUseProgress.mockReturnValue(mockProgressContext({
       saveDailyDraft,
-      completeDaily: jest.fn(async () => true),
-      getCampaignDraft: () => undefined,
       getDailyDraft: () => ({
         date,
         puzzleId: puzzle.id,
         grid: createGameState(puzzle).grid,
         startedAtMs,
       }),
-      isCampaignCompleted: () => false,
-      isDailyCompleted: () => false,
-      setLanguage: jest.fn(async () => true),
-      setVibrationEnabled: jest.fn(async () => true),
-      setSoundEnabled: jest.fn(async () => true),
-      setBoard3d: jest.fn(async () => true),
-      setReverseDragErases: jest.fn(async () => true),
-      setPlayerName: jest.fn(async () => true),
-      setTicketDay: jest.fn(async () => true),
-      setPlayerId: jest.fn(async () => true),
-      replaceProgress: jest.fn(async () => true),
-      markTutorialSeen: jest.fn(async () => true),
-      markTerrainSeen: jest.fn(async () => true),
-      saveWeeklyDraft: jest.fn(async () => true),
-      completeWeekly: jest.fn(async () => true),
-      getWeeklyDraft: () => undefined,
-      saveFreeDraft: jest.fn(async () => true),
-      completeFree: jest.fn(async () => true),
-      saveHellDraft: jest.fn(async () => true),
-      completeHell: jest.fn(async () => true),
-      getHellDraft: jest.fn(() => undefined),
-      getFreeDraft: () => undefined,
-      saveArchiveDraft: jest.fn(async () => true),
-      completeArchive: jest.fn(async () => true),
-      getArchiveDraft: () => undefined,
-      getCampaignStars: () => undefined,
-      setReminder: jest.fn(async () => true),
-      buyCosmetic: jest.fn(async () => true),
-      equipCosmetic: jest.fn(async () => true),
-      setThemeMode: jest.fn(async () => true),
-      markAchievementsSeen: jest.fn(async () => true),
-    });
+    }));
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
-    expect(result.current.startedAtMs).toBe(startedAtMs);
+    mockNowMs = startedAtMs + 60000;
+    expect(result.current.getElapsedMs()).toBe(60000);
 
     act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
 
@@ -282,62 +167,21 @@ describe('useGame', () => {
       puzzle.id,
       expect.any(Array),
       startedAtMs,
+      { elapsedMs: 60000 },
     );
   });
 
   it('records the daily completion time from the saved session start', async () => {
     const date = '2025-01-01';
-    const now = jest.spyOn(Date, 'now').mockReturnValue(10000);
+    mockNowMs = 10000;
     const completeDaily = jest.fn(async () => true);
-    mockedUseProgress.mockReturnValue({
-      progress: createEmptyProgress(),
-      isLoading: false,
-      storageError: null,
-      saveCampaignDraft: jest.fn(async () => true),
-      completeCampaign: jest.fn(async () => true),
-      prepareDailySession: jest.fn(async () => true),
-      saveDailyDraft: jest.fn(async () => true),
-      completeDaily,
-      getCampaignDraft: () => undefined,
-      getDailyDraft: () => undefined,
-      isCampaignCompleted: () => false,
-      isDailyCompleted: () => false,
-      setLanguage: jest.fn(async () => true),
-      setVibrationEnabled: jest.fn(async () => true),
-      setSoundEnabled: jest.fn(async () => true),
-      setBoard3d: jest.fn(async () => true),
-      setReverseDragErases: jest.fn(async () => true),
-      setPlayerName: jest.fn(async () => true),
-      setTicketDay: jest.fn(async () => true),
-      setPlayerId: jest.fn(async () => true),
-      replaceProgress: jest.fn(async () => true),
-      markTutorialSeen: jest.fn(async () => true),
-      markTerrainSeen: jest.fn(async () => true),
-      saveWeeklyDraft: jest.fn(async () => true),
-      completeWeekly: jest.fn(async () => true),
-      getWeeklyDraft: () => undefined,
-      saveFreeDraft: jest.fn(async () => true),
-      completeFree: jest.fn(async () => true),
-      saveHellDraft: jest.fn(async () => true),
-      completeHell: jest.fn(async () => true),
-      getHellDraft: jest.fn(() => undefined),
-      getFreeDraft: () => undefined,
-      saveArchiveDraft: jest.fn(async () => true),
-      completeArchive: jest.fn(async () => true),
-      getArchiveDraft: () => undefined,
-      getCampaignStars: () => undefined,
-      setReminder: jest.fn(async () => true),
-      buyCosmetic: jest.fn(async () => true),
-      equipCosmetic: jest.fn(async () => true),
-      setThemeMode: jest.fn(async () => true),
-      markAchievementsSeen: jest.fn(async () => true),
-    });
+    mockedUseProgress.mockReturnValue(mockProgressContext({ completeDaily }));
 
     const { result } = renderHook(() => useGame({ mode: 'daily', puzzle, date }));
 
     await waitFor(() => expect(result.current.isReady).toBe(true));
     act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
-    now.mockReturnValue(15000);
+    mockNowMs = 15000;
     act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     expect(completeDaily).toHaveBeenCalledTimes(1);
@@ -346,7 +190,7 @@ describe('useGame', () => {
   });
 
   it('awards campaign stars from the play time and hint use', async () => {
-    const now = jest.spyOn(Date, 'now').mockReturnValue(100000);
+    mockNowMs = 100000;
     const base = mockedUseProgress();
     const completeCampaign = jest.fn(async () => true);
     const saveCampaignDraft = jest.fn(async () => true);
@@ -365,16 +209,17 @@ describe('useGame', () => {
     const { result } = renderHook(() => useGame({ mode: 'campaign', puzzle }));
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
-    now.mockReturnValue(105000);
+    mockNowMs = 105000;
     act(() => result.current.markHintUsed());
     expect(result.current.hintUsed).toBe(true);
     expect(saveCampaignDraft).toHaveBeenLastCalledWith(puzzle.id, expect.any(Array), {
       elapsedMs: 35000,
       hintUsed: true,
+      untouched: true,
     });
 
     act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
-    now.mockReturnValue(110000);
+    mockNowMs = 110000;
     act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     // 40 s is under the 47 s target of a 3×3 board, but the hint costs a star.
@@ -389,16 +234,14 @@ describe('useGame', () => {
 
   it('keeps archive games apart from the daily puzzle', async () => {
     const date = '2025-03-04';
-    jest.spyOn(Date, 'now').mockReturnValue(20000);
+    mockNowMs = 20000;
     const base = mockedUseProgress();
     const saveArchiveDraft = jest.fn(async () => true);
     const completeArchive = jest.fn(async () => true);
     const saveDailyDraft = jest.fn(async () => true);
-    const prepareDailySession = jest.fn(async () => true);
     mockedUseProgress.mockReturnValue({
       ...base,
       completeArchive,
-      prepareDailySession,
       saveArchiveDraft,
       saveDailyDraft,
     });
@@ -407,18 +250,19 @@ describe('useGame', () => {
     await waitFor(() => expect(result.current.isReady).toBe(true));
 
     act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
-    expect(saveArchiveDraft).toHaveBeenCalledWith(date, puzzle.id, expect.any(Array), 20000);
+    expect(saveArchiveDraft).toHaveBeenLastCalledWith(date, puzzle.id, expect.any(Array), 20000, {
+      elapsedMs: 0,
+    });
     act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     expect(completeArchive).toHaveBeenCalledWith(date, puzzle.id, 0);
     expect(saveDailyDraft).not.toHaveBeenCalled();
-    expect(prepareDailySession).not.toHaveBeenCalled();
     expect(result.current.campaignResult).toBeNull();
   });
 
   it('times the weekly challenge by play time and records it for its week', async () => {
     const week = '2026-W39';
-    const now = jest.spyOn(Date, 'now').mockReturnValue(100000);
+    mockNowMs = 100000;
     const base = mockedUseProgress();
     const saveWeeklyDraft = jest.fn(async () => true);
     const completeWeekly = jest.fn(async () => true);
@@ -437,13 +281,19 @@ describe('useGame', () => {
 
     const { result } = renderHook(() => useGame({ mode: 'weekly', puzzle, date: week }));
     await waitFor(() => expect(result.current.isReady).toBe(true));
-    expect(result.current.startedAtMs).toBe(100000 - 120000);
+    expect(result.current.getElapsedMs()).toBe(120000);
 
-    now.mockReturnValue(105000);
+    mockNowMs = 105000;
     act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
-    expect(saveWeeklyDraft).toHaveBeenCalledWith(week, puzzle.id, expect.any(Array), 125000);
+    expect(saveWeeklyDraft).toHaveBeenCalledWith(
+      week,
+      puzzle.id,
+      expect.any(Array),
+      125000,
+      false,
+    );
 
-    now.mockReturnValue(110000);
+    mockNowMs = 110000;
     act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));
 
     expect(completeWeekly).toHaveBeenCalledWith(week, puzzle.id, 130000);
@@ -453,7 +303,7 @@ describe('useGame', () => {
   });
 
   it('resumes the free play draft and counts the solved board', async () => {
-    const now = jest.spyOn(Date, 'now').mockReturnValue(50000);
+    mockNowMs = 50000;
     const base = mockedUseProgress();
     const saveFreeDraft = jest.fn(async () => true);
     const completeFree = jest.fn(async () => true);
@@ -471,9 +321,9 @@ describe('useGame', () => {
 
     const { result } = renderHook(() => useGame({ mode: 'free', puzzle }));
     await waitFor(() => expect(result.current.isReady).toBe(true));
-    expect(result.current.startedAtMs).toBe(42000);
+    expect(result.current.getElapsedMs()).toBe(8000);
 
-    now.mockReturnValue(52000);
+    mockNowMs = 52000;
     act(() => result.current.dispatch({ type: 'setCell', index: 1, cell: HORIZONTAL }));
     expect(saveFreeDraft).toHaveBeenCalledWith(puzzle.id, expect.any(Array), 10000);
     act(() => result.current.dispatch({ type: 'setCell', index: 2, cell: HORIZONTAL }));

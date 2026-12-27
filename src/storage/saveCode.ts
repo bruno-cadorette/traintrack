@@ -4,6 +4,9 @@ import { parseProgress, ProgressDocument, serializeProgress } from './progressSt
  * A save code: the whole progress as one line of text the player copies out
  * of one copy of the game and pastes into another (the Claude artifact, the
  * hosted page, the phone app). `TRAINTRACK1.` then the save's JSON in base64.
+ *
+ * The JSON ends with a checksum of what comes before it. Written as one more
+ * field, it is ignored by the versions of the game that do not know it.
  */
 const PREFIX = 'TRAINTRACK1.';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -87,12 +90,64 @@ function fromBase64(text: string): number[] {
   return bytes;
 }
 
+/** CRC-32 of the text's UTF-8 bytes, as 8 hexadecimal digits. */
+function checksum(text: string): string {
+  let crc = 0xffffffff;
+  for (const byte of utf8Bytes(text)) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+    }
+  }
+  return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0');
+}
+
+const SEAL = /,"checksum":"([0-9a-f]{8})"\}$/;
+
+function seal(json: string): string {
+  return `${json.slice(0, -1)},"checksum":"${checksum(json)}"}`;
+}
+
+/** The save's JSON without its checksum; throws if the two do not match. */
+function unseal(text: string): string {
+  const found = SEAL.exec(text);
+  if (!found) {
+    // Codes made before the checksum existed.
+    return text;
+  }
+  const json = `${text.slice(0, found.index)}}`;
+  if (checksum(json) !== found[1]) {
+    throw new Error('Somme de contrôle invalide');
+  }
+  return json;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** True if everything in `value` is still in `kept`, whatever the order of the fields. */
+function isKept(value: unknown, kept: unknown): boolean {
+  if (Array.isArray(value)) {
+    return (
+      Array.isArray(kept) &&
+      value.length === kept.length &&
+      value.every((item, index) => isKept(item, kept[index]))
+    );
+  }
+  if (isRecord(value)) {
+    return isRecord(kept) && Object.keys(value).every((key) => isKept(value[key], kept[key]));
+  }
+  return value === kept;
+}
+
 export function exportSaveCode(document: ProgressDocument): string {
-  return PREFIX + toBase64(utf8Bytes(serializeProgress(document)));
+  return PREFIX + toBase64(utf8Bytes(seal(serializeProgress(document))));
 }
 
 export type SaveCodeResult =
-  | { ok: true; document: ProgressDocument }
+  /** `recovered`: some of the save could not be read, or is unknown here, and was left out. */
+  | { ok: true; document: ProgressDocument; recovered: boolean }
   | { ok: false; reason: 'not_a_code' | 'damaged' | 'incompatible' };
 
 /** Reads a pasted save code; spaces and line breaks picked up while copying are ignored. */
@@ -103,7 +158,7 @@ export function importSaveCode(code: string): SaveCodeResult {
   }
   let value: unknown;
   try {
-    value = JSON.parse(utf8Text(fromBase64(compact.slice(PREFIX.length))));
+    value = JSON.parse(unseal(utf8Text(fromBase64(compact.slice(PREFIX.length)))));
   } catch {
     return { ok: false, reason: 'damaged' };
   }
@@ -113,5 +168,9 @@ export function importSaveCode(code: string): SaveCodeResult {
   if (parsed.warning && !parsed.recovered) {
     return { ok: false, reason: 'incompatible' };
   }
-  return { ok: true, document: parsed.document };
+  return {
+    ok: true,
+    document: parsed.document,
+    recovered: parsed.recovered || !isKept(value, parsed.document),
+  };
 }

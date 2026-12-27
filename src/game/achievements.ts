@@ -1,7 +1,9 @@
 import type { TranslationKey } from '../app/locale';
 import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import type { ProgressDocument } from '../storage/progressStorage';
+import { countArchiveSolves } from './archive';
 import { countCompletedInZone, getUnlockedZones } from './campaignProgress';
+import { isRealTime } from './dailyProgress';
 import { getBestStreak } from './stats';
 
 export type BadgeIcon =
@@ -61,7 +63,8 @@ const solvedDailies = (progress: AchievementProgress) =>
 /** 1 once a daily puzzle has been solved in under a minute. */
 const dailyUnderMinute = (progress: AchievementProgress) =>
   Object.entries(progress.dailyBestTimes).some(
-    ([date, durationMs]) => progress.completedDaily[date] && durationMs < 60000,
+    ([date, durationMs]) =>
+      progress.completedDaily[date] && isRealTime(durationMs) && durationMs < 60000,
   )
     ? 1
     : 0;
@@ -205,7 +208,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     tier: 'bronze',
     reward: 50,
     target: 5,
-    measure: (progress) => Object.keys(progress.archiveBestTimes).length,
+    measure: countArchiveSolves,
   },
   {
     id: 'new-look',

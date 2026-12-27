@@ -21,14 +21,25 @@ function setCurrent(alert: PendingAlert | null) {
 /**
  * Same call as `Alert.alert`. On the web, react-native-web's `Alert.alert` does
  * nothing at all, so the alert is drawn in the app by `AlertHost` instead.
+ *
+ * Returns a function that takes the alert away if it is still open. The phone's
+ * own alerts cannot be closed from here: their buttons must stay harmless.
  */
-export function showAlert(...args: [title: string, message?: string, buttons?: AlertButton[]]) {
+export function showAlert(
+  ...args: [title: string, message?: string, buttons?: AlertButton[]]
+): () => void {
   if (Platform.OS !== 'web') {
     Alert.alert(...args);
-    return;
+    return () => undefined;
   }
   const [title, message, buttons] = args;
-  setCurrent({ title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] });
+  const alert = { title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] };
+  setCurrent(alert);
+  return () => {
+    if (current === alert) {
+      setCurrent(null);
+    }
+  };
 }
 
 /** Renders alerts raised with `showAlert` on the web; renders nothing on native. */

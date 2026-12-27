@@ -10,6 +10,7 @@ import { getLocalDateKey } from '../src/game/daily';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { createEmptyProgress } from '../src/storage/progressStorage';
 import { useProgress } from '../src/state/ProgressProvider';
+import { mockProgressContext } from './mocks';
 
 jest.mock('../src/state/ProgressProvider', () => ({
   useProgress: jest.fn(),
@@ -28,49 +29,10 @@ function createProgressContext(
     progress.dailyBestTimes[today] = 87000;
   }
 
-  return {
+  return mockProgressContext({
     progress,
-    isLoading: false,
-    storageError: null,
-    saveCampaignDraft: jest.fn(async () => true),
-    completeCampaign: jest.fn(async () => true),
-    prepareDailySession: jest.fn(async () => true),
-    saveDailyDraft: jest.fn(async () => true),
-    completeDaily: jest.fn(async () => true),
-    getCampaignDraft: () => undefined,
-    getDailyDraft: () => undefined,
-    isCampaignCompleted: () => false,
     isDailyCompleted: (date) => Boolean(progress.completedDaily[date]),
-    setLanguage: jest.fn(async () => true),
-    setVibrationEnabled: jest.fn(async () => true),
-    setSoundEnabled: jest.fn(async () => true),
-    setBoard3d: jest.fn(async () => true),
-    setReverseDragErases: jest.fn(async () => true),
-    setPlayerName: jest.fn(async () => true),
-    setTicketDay: jest.fn(async () => true),
-    setPlayerId: jest.fn(async () => true),
-    replaceProgress: jest.fn(async () => true),
-    markTutorialSeen: jest.fn(async () => true),
-    markTerrainSeen: jest.fn(async () => true),
-    saveWeeklyDraft: jest.fn(async () => true),
-    completeWeekly: jest.fn(async () => true),
-    getWeeklyDraft: () => undefined,
-    saveFreeDraft: jest.fn(async () => true),
-    completeFree: jest.fn(async () => true),
-    saveHellDraft: jest.fn(async () => true),
-    completeHell: jest.fn(async () => true),
-    getHellDraft: jest.fn(() => undefined),
-    getFreeDraft: () => undefined,
-    saveArchiveDraft: jest.fn(async () => true),
-    completeArchive: jest.fn(async () => true),
-    getArchiveDraft: () => undefined,
-    getCampaignStars: () => undefined,
-    setReminder: jest.fn(async () => true),
-    buyCosmetic: jest.fn(async () => true),
-    equipCosmetic: jest.fn(async () => true),
-    setThemeMode: jest.fn(async () => true),
-    markAchievementsSeen: jest.fn(async () => true),
-  };
+  });
 }
 
 function createNavigation() {
