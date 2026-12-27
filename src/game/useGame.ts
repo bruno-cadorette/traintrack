@@ -195,7 +195,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
       return;
     }
 
-    const draft: (SavedDraft & { startedAtMs?: number }) | undefined =
+    const saved: (SavedDraft & { startedAtMs?: number }) | undefined =
       mode === 'campaign'
         ? progress.getCampaignDraft(puzzle.id)
         : mode === 'weekly' && date
@@ -210,6 +210,8 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
                   ? progress.getArchiveDraft(date, puzzle.id)
                   : undefined;
     const alreadyWon = isAlreadyWon(progress.progress, mode, puzzle.id, date);
+    // A replay that was only reset has not begun: its clock must not have run since then.
+    const draft = runsWhileAway && alreadyWon && saved?.untouched ? undefined : saved;
 
     if (initializedSessionRef.current === sessionKey) {
       const returned = checkedReturnRef.current !== returnCount;

@@ -1,11 +1,13 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
+import { getHellPuzzleId } from '../../src/content/hell';
 import { getPuzzleById } from '../../src/content/puzzles';
 import { createGameState } from '../../src/game/reducer';
 import { analyzeGrid } from '../../src/game/rules';
 import { GameScreen } from '../../src/screens/GameScreen';
 import { useGame } from '../../src/game/useGame';
+import { createEmptyProgress, ProgressDocument } from '../../src/storage/progressStorage';
 import { useProgress } from '../../src/state/ProgressProvider';
 import { FULL_LINE_TEST_PUZZLE } from '../puzzleFixtures';
 import { mockGame, mockNavigation, mockProgressContext } from '../mocks';
@@ -292,6 +294,61 @@ it('shows the weekly challenge result with its time and reward', () => {
   expect(screen.getByText('Temps : 2 min 5 s')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Retour au menu' }));
   expect(navigation.popToTop).toHaveBeenCalled();
+});
+
+it('announces tickets for the first win only when the board is replayed at once', () => {
+  const fresh = mockGame(puzzle);
+  const won = {
+    ...fresh,
+    analysis: { ...fresh.analysis, isSolved: true },
+    completionDurationMs: 125000,
+  };
+  /** Wins the board twice on the same screen; the win is recorded after the first time. */
+  const winTwice = (params: object, record: (progress: ProgressDocument) => void) => {
+    const context = createProgressContext();
+    mockedUseProgress.mockReturnValue(context);
+    mockedUseGame.mockReturnValue(won);
+    const props = {
+      navigation: navigation as never,
+      route: { key: 'Game', name: 'Game', params } as never,
+    };
+    const screen = render(<GameScreen {...props} />);
+    const draw = (solved: boolean) => {
+      mockedUseGame.mockReturnValue(solved ? won : fresh);
+      screen.rerender(<GameScreen {...props} />);
+    };
+    const announcesTickets = () => {
+      act(() => mockBoardProps.current.onTrainArrived?.());
+      expect(screen.getByText('Temps : 2 min 5 s')).toBeTruthy();
+      return screen.queryByText(/\+\d+ (tickets|billets)/) !== null;
+    };
+
+    const announced = [announcesTickets()];
+    const progress = createEmptyProgress();
+    record(progress);
+    mockedUseProgress.mockReturnValue({ ...context, progress });
+    draw(true);
+    fireEvent.press(screen.getByRole('button', { name: 'Rejouer' }));
+    draw(false);
+    draw(true);
+    announced.push(announcesTickets());
+    screen.unmount();
+    return announced;
+  };
+
+  expect(
+    winTwice({ mode: 'weekly', puzzleId: puzzle.id, date: '2026-W39' }, (progress) => {
+      progress.weeklyBestTimes = { '2026-W39': 125000 };
+    }),
+  ).toEqual([true, false]);
+
+  const hellPuzzle = { ...puzzle, id: getHellPuzzleId(1) };
+  mockedGetPuzzleById.mockReturnValue(hellPuzzle);
+  expect(
+    winTwice({ mode: 'hell', puzzleId: hellPuzzle.id }, (progress) => {
+      progress.hellCleared = 1;
+    }),
+  ).toEqual([true, false]);
 });
 
 it('offers one more free play board with the same settings', () => {

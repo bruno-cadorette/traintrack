@@ -137,7 +137,7 @@ export function SettingsDialog({
   const [nameDraft, setNameDraft] = useState(savedName);
   // The typed name that is not saved yet; null when there is nothing to save.
   const unsavedNameRef = useRef<string | null>(null);
-  const { setPlayerName } = progress;
+  const { importCount, setPlayerName } = progress;
   const saveName = useCallback(() => {
     const name = unsavedNameRef.current;
     if (name !== null) {
@@ -155,14 +155,14 @@ export function SettingsDialog({
     return saveName;
   }, [saveName, visible]);
 
-  // Reopening the dialog resets the field, and so does a name saved from
-  // elsewhere, such as an import; typing alone never changes the saved name.
+  // Reopening the dialog resets the field, and so does an import, or a name
+  // saved from elsewhere; typing alone never changes the saved name.
   useEffect(() => {
     if (visible) {
       unsavedNameRef.current = null;
       setNameDraft(savedName);
     }
-  }, [savedName, visible]);
+  }, [importCount, savedName, visible]);
 
   const toggleReminder = async () => {
     if (reminderEnabled) {

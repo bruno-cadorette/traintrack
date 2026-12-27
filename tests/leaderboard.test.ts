@@ -1,7 +1,10 @@
 import {
   fetchLeaderboard,
+  fetchRank,
   isLeaderboardConfigured,
+  isTemporaryError,
   LeaderboardError,
+  removeScore,
   submitScore,
 } from '../src/leaderboard/api';
 import { getLeaderboardStats, newPlayerId } from '../src/leaderboard/stats';
@@ -105,6 +108,121 @@ describe('leaderboard api (PocketBase records)', () => {
       submitScore(submission, { baseUrl: BASE, fetchImpl: fetchImpl as unknown as typeof fetch }),
     ).rejects.toMatchObject({ code: 'server', status: 403 });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  /** A server holding `stored`; what it was asked to write goes into `writes`. */
+  function server(stored: Record<string, unknown> | null, writeStatus: number[] = []) {
+    const writes: { method: string; body: Record<string, unknown> }[] = [];
+    const fetchImpl = jest.fn(async (_url: unknown, init: RequestInit) => {
+      if (init.method === 'GET') {
+        return stored ? jsonResponse(stored) : jsonResponse({}, 404);
+      }
+      writes.push({ method: init.method!, body: JSON.parse(init.body as string) });
+      return jsonResponse({}, writeStatus.shift() ?? 200);
+    }) as unknown as typeof fetch;
+    return { writes, options: { baseUrl: BASE, fetchImpl } };
+  }
+
+  it('never lowers the totals sent by a newer copy of the save', async () => {
+    const newer = { stars: 30, levels: 4, tickets: 900, dayTickets: 90 };
+    const sameDay = server({ ...newer, day: submission.day });
+    await submitScore(submission, sameDay.options);
+    expect(sameDay.writes[0]!.body).toEqual({ ...withoutPlayerId, ...newer, levels: 5 });
+
+    // Yesterday's tickets do not count for today.
+    const dayBefore = server({ ...newer, day: '2026-11-05' });
+    await submitScore(submission, dayBefore.options);
+    expect(dayBefore.writes[0]!.body).toMatchObject({ day: submission.day, dayTickets: 40 });
+  });
+
+  it('numbers its updates only on a server that keeps count of them', async () => {
+    const counting = server({ rev: 6 });
+    await submitScore(submission, counting.options);
+    expect(counting.writes[0]!.body.rev).toBe(7);
+
+    const plain = server({});
+    await submitScore(submission, plain.options);
+    expect(plain.writes[0]!.body).not.toHaveProperty('rev');
+  });
+
+  it('empties the record of a player who gave up their name', async () => {
+    const zeros = { stars: 0, levels: 0, tickets: 0, dayTickets: 0 };
+    const accepting = server({ name: 'Bruno' });
+    await removeScore(submission.playerId, accepting.options);
+    expect(accepting.writes).toEqual([{ method: 'PATCH', body: { name: '', ...zeros } }]);
+
+    // A server that insists on a name gets a placeholder, which the boards hide.
+    const strict = server({ name: 'Bruno' }, [400]);
+    await removeScore(submission.playerId, strict.options);
+    expect(strict.writes[1]!.body).toEqual({ name: '-', ...zeros });
+    const boards = jest.fn(async () =>
+      jsonResponse({ items: [{ id: 'x1', name: '-', stars: 0 }, { id: 'x2', name: '', stars: 0 }] }),
+    );
+    expect(
+      await fetchLeaderboard('stars', '2026-11-06', { baseUrl: BASE, fetchImpl: boards }),
+    ).toEqual([]);
+
+    // Nothing to empty: no record is created.
+    const unknown = server(null);
+    await removeScore(submission.playerId, unknown.options);
+    expect(unknown.writes).toEqual([]);
+  });
+
+  it('ranks a player by counting those ahead', async () => {
+    const fetchImpl = jest.fn(async (..._args: unknown[]) =>
+      jsonResponse({ items: [{ id: 'x' }], totalItems: 83 }),
+    );
+    const own = { recordId: 'abc123abc123abc', value: 40 };
+    const options = { baseUrl: BASE, fetchImpl: fetchImpl as unknown as typeof fetch };
+    expect(await fetchRank('day', '2026-11-06', own, options)).toBe(84);
+    const url = new URL(fetchImpl.mock.calls[0]![0] as string);
+    expect(url.searchParams.get('filter')).toBe(
+      "(dayTickets>40 && id!='abc123abc123abc' && day='2026-11-06')",
+    );
+    expect(url.searchParams.has('skipTotal')).toBe(false);
+  });
+
+  it('gives up on an answer whose body never ends', async () => {
+    jest.useFakeTimers();
+    try {
+      const stalled = {
+        ok: true,
+        status: 200,
+        json: () => new Promise(() => undefined),
+      } as unknown as Response;
+      const board = fetchLeaderboard('stars', '2026-11-06', {
+        baseUrl: BASE,
+        fetchImpl: jest.fn(async () => stalled),
+      });
+      const failure = expect(board).rejects.toMatchObject({ code: 'network' });
+      await jest.advanceTimersByTimeAsync(60_000);
+      await failure;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('gives up when the board is closed', async () => {
+    const controller = new AbortController();
+    const board = fetchLeaderboard('stars', '2026-11-06', {
+      baseUrl: BASE,
+      fetchImpl: jest.fn(() => new Promise<Response>(() => undefined)),
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(board).rejects.toMatchObject({ code: 'network' });
+  });
+
+  it('knows which failures are worth another try', () => {
+    const status = (code: number) => new LeaderboardError('server', '', code);
+    expect([408, 429, 500, 503].map((code) => isTemporaryError(status(code)))).toEqual(
+      Array(4).fill(true),
+    );
+    expect([400, 403, 404].map((code) => isTemporaryError(status(code)))).toEqual(
+      Array(3).fill(false),
+    );
+    expect(isTemporaryError(new LeaderboardError('network', ''))).toBe(true);
+    expect(isTemporaryError(new LeaderboardError('not_configured', ''))).toBe(false);
   });
 
   it('sorts on the board field, filters the daily board and keeps well-formed rows', async () => {

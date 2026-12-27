@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { CAMPAIGN_PUZZLE_IDS } from '../src/content/campaign';
 import { getLocalDateKey } from '../src/game/daily';
@@ -64,6 +64,28 @@ describe('DailyArchiveScreen', () => {
       puzzleId: `daily-${today}`,
       date: today,
     });
+  });
+
+  it('sends a day that has ended since the screen was drawn to the archive', () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 6, 23, 59) });
+    try {
+      mockProgress();
+      const screen = renderScreen(DailyArchiveScreen);
+      const button = screen.getByRole('button', { name: '2026-11-06 : Aujourd’hui' });
+      // The clock passes midnight before the screen is drawn again.
+      jest.setSystemTime(new Date(2026, 10, 7, 0, 1));
+      fireEvent.press(button);
+      expect(navigation.navigate).toHaveBeenCalledWith('Game', {
+        mode: 'archive',
+        puzzleId: 'daily-2026-11-06',
+        date: '2026-11-06',
+      });
+
+      act(() => jest.advanceTimersByTime(120_000));
+      expect(screen.getByRole('button', { name: '2026-11-07 : Aujourd’hui' })).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('cannot go past the current month', () => {

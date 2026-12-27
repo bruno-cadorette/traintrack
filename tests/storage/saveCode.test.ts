@@ -40,4 +40,43 @@ describe('save codes', () => {
     });
     expect(importSaveCode(otherVersion)).toEqual({ ok: false, reason: 'incompatible' });
   });
+
+  const PREFIX = 'TRAINTRACK1.';
+  const decode = (code: string) =>
+    Buffer.from(code.slice(PREFIX.length), 'base64').toString('utf8');
+  const encode = (json: string) => PREFIX + Buffer.from(json, 'utf8').toString('base64');
+
+  it('refuses a code in which a single character changed', () => {
+    const json = decode(exportSaveCode(sampleProgress()));
+    const changed = json.replace('"hellCleared":4', '"hellCleared":5');
+    expect(changed).not.toBe(json);
+    expect(importSaveCode(encode(changed))).toEqual({ ok: false, reason: 'damaged' });
+  });
+
+  it('still reads the codes made before the checksum existed, and stays readable by them', () => {
+    const progress = sampleProgress();
+    expect(importSaveCode(encode(JSON.stringify(progress)))).toEqual({
+      ok: true,
+      document: progress,
+      recovered: false,
+    });
+    // Older versions of the game parse the JSON and ignore the extra field.
+    expect(JSON.parse(decode(exportSaveCode(progress)))).toMatchObject(progress);
+  });
+
+  it('says when part of the save had to be left out', () => {
+    const { ownedCosmetics: _missing, ...older } = sampleProgress();
+    expect(importSaveCode(encode(JSON.stringify(older)))).toMatchObject({ recovered: false });
+
+    const unreadable = { ...older, weeklyBestTimes: { '2026-W45': 90000, nonsense: 1 } };
+    expect(importSaveCode(encode(JSON.stringify(unreadable)))).toMatchObject({
+      ok: true,
+      recovered: true,
+    });
+    const newer = { ...older, medals: ['gold'] };
+    expect(importSaveCode(encode(JSON.stringify(newer)))).toMatchObject({
+      ok: true,
+      recovered: true,
+    });
+  });
 });
