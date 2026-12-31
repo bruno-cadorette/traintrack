@@ -78,9 +78,19 @@ export const TERRAINS = ['obstacle', 'station', 'ice', 'bridge'] as const;
 
 export type Terrain = (typeof TERRAINS)[number];
 
+/**
+ * How much reasoning a puzzle asks for (see content/solver.ts), from the easiest:
+ * 1. each cell and each line on its own;
+ * 2. the shape of the route too: no loops, the entry meets the exit last;
+ * 3. trying one border and watching the board break a few moves later.
+ */
+export type DeductionLevel = 1 | 2 | 3;
+
 export type PuzzleDefinition = {
   id: string;
   difficulty?: string;
+  /** Hardest reasoning the puzzle needs; generated puzzles always set it. */
+  level?: DeductionLevel;
   rows: number;
   columns: number;
   rowClues: readonly number[];

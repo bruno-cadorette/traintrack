@@ -2,10 +2,11 @@ import { Terrain, TERRAINS, PuzzleDefinition } from '../game/types';
 import type { ProgressDocument } from '../storage/progressStorage';
 import {
   GeneratedPuzzle,
-  generatePuzzleWithGround,
+  generateSolvablePuzzle,
   MIN_BRIDGE_BOARD_SIZE,
   TerrainOptions,
 } from './generator';
+import { difficultyLabel } from './solver';
 
 /**
  * Free play: endless boards the player sets up. Every setting and the seed
@@ -126,14 +127,14 @@ export function generateFreePuzzleWithRoute(puzzleId: string): GeneratedPuzzle |
     return undefined;
   }
   const { size, terrains } = parsed;
-  const generated = generatePuzzleWithGround({
+  const generated = generateSolvablePuzzle({
     id: puzzleId,
     rows: size,
     columns: size,
     seed: puzzleId,
     terrain: freePlayTerrainOptions(size, terrains),
   });
-  const difficulty = size <= 4 ? 'Facile' : size <= 6 ? 'Moyen' : 'Difficile';
+  const difficulty = difficultyLabel(generated.puzzle.level ?? 3);
   return { ...generated, puzzle: { ...generated.puzzle, difficulty } };
 }
 

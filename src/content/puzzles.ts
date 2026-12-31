@@ -6,6 +6,7 @@ import { getGeneratedWeeklyPuzzleById } from './weekly';
 import { getGeneratedFreePuzzleById } from './freePlay';
 import { getGeneratedHellPuzzleById } from './hell';
 import { generateRandomPuzzle } from './generator';
+import { difficultyLabel, makeSolvable } from './solver';
 
 // Fixed seeds keep generated campaign boards stable across launches. Boards are
 // generated on first use so opening the app (or the campaign map) stays instant.
@@ -21,16 +22,19 @@ function getCampaignPuzzle(id: string): PuzzleDefinition | undefined {
   if (!level) {
     return undefined;
   }
-  const puzzle = {
-    ...generateRandomPuzzle({
+  // The route stays the seed's own; imposed rails keep the level within its
+  // zone's difficulty and leave it a single solution.
+  const solvable = makeSolvable(
+    generateRandomPuzzle({
       id,
       rows: level.rows,
       columns: level.columns,
       seed: level.seed,
       ...(level.terrain ? { terrain: level.terrain } : {}),
     }),
-    difficulty: level.difficulty,
-  };
+    { maxLevel: level.maxLevel, seed: level.seed },
+  );
+  const puzzle = { ...solvable, difficulty: difficultyLabel(solvable.level) };
   generatedCampaignPuzzles.set(id, puzzle);
   return puzzle;
 }

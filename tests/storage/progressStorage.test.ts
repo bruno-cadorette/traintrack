@@ -163,7 +163,6 @@ describe('progress storage format', () => {
       reminderEnabled: true,
       reminderHour: 9,
       themeMode: 'dark',
-      board3d: true,
       reverseDragErases: true,
       playerName: 'Bruno',
     };
@@ -177,7 +176,6 @@ describe('progress storage format', () => {
       reminderEnabled: true,
       reminderHour: 9,
       themeMode: 'dark',
-      board3d: true,
       reverseDragErases: true,
       playerName: 'Bruno',
     });

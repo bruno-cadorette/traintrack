@@ -49,7 +49,14 @@ describe('embedded content', () => {
       expect(zoneDimensions[0]).toBeLessThan(zoneDimensions[zoneDimensions.length - 1]!);
     }
     definedPuzzles.forEach((puzzle) => {
-      expect(puzzle.forcedCells).toHaveLength(2);
+      // Rails beyond the entry and exit come from the route, to keep the level
+      // within its zone's difficulty.
+      const routeKeys = new Set(
+        (puzzle.solution ?? []).map(({ row, column }) => `${row}:${column}`),
+      );
+      for (const { position } of puzzle.forcedCells ?? []) {
+        expect(routeKeys.has(`${position.row}:${position.column}`)).toBe(true);
+      }
       const forcedCellKeys = (puzzle.forcedCells ?? []).map(
         ({ position }) => `${position.row}:${position.column}`,
       );

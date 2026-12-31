@@ -160,7 +160,7 @@ Representer explicitement les connexions est important : deux cases voisines con
 
 Le moteur distingue une grille incomplete d'une grille terminee. Un rail provisoirement non connecte ne signifie pas a lui seul que le joueur a perdu. Pendant la partie, les compteurs peuvent signaler un depassement certain sans reveler la solution.
 
-La victoire est verifiee selon les regles, pas uniquement en comparant la grille a une solution de reference. La validite structurelle des puzzles et l'orientation exterieure de leurs extremites sont controlees avant publication. Les puzzles generes peuvent admettre plusieurs trajets valides.
+La victoire est verifiee selon les regles, pas uniquement en comparant la grille a une solution de reference. La validite structurelle des puzzles et l'orientation exterieure de leurs extremites sont controlees avant publication. Chaque puzzle genere a une solution unique, atteignable sans deviner : le solveur (`src/content/solver.ts`) impose des rails du trajet de reference tant que le raisonnement autorise ne suffit pas. Il note aussi la difficulte (niveau 1 a 3) qui fixe le libelle et le temps cible des trois etoiles.
 
 ## 6. Etat De Partie
 
@@ -243,7 +243,7 @@ Les identifiants publies des puzzles doivent rester stables. Si la geometrie d'u
 **Regles et catalogue**
 - Verifier dimensions, longueurs des indices, sommes des indices, bornes, entree/sortie et references aux identifiants.
 - Verifier que les listes campagne et quotidienne sont non vides et referencent des puzzles existants.
-- Verifier la validite structurelle de chaque puzzle et que seules l'entree et la sortie sont des rails imposes.
+- Verifier la validite structurelle de chaque puzzle, que l'entree et la sortie sont des rails imposes, que les autres rails imposes suivent le trajet de reference et que la solution est unique.
 - Verifier que l'entree et la sortie ouvrent vers l'exterieur de la grille.
 - Tester victoire, chemin interrompu, rail supplementaire, boucle, mauvaise sortie et indices incorrects.
 - Tester pose, rotation, effacement, cases imposees et Annuler/Retablir.

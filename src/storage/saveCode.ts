@@ -110,6 +110,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Fields of older saves that the game no longer has: nothing is lost without them. */
+const RETIRED_FIELDS: readonly string[] = ['board3d'];
+
 /** True if everything in `value` is still in `kept`, whatever the order of the fields. */
 function isKept(value: unknown, kept: unknown): boolean {
   if (Array.isArray(value)) {
@@ -120,7 +123,12 @@ function isKept(value: unknown, kept: unknown): boolean {
     );
   }
   if (isRecord(value)) {
-    return isRecord(kept) && Object.keys(value).every((key) => isKept(value[key], kept[key]));
+    return (
+      isRecord(kept) &&
+      Object.keys(value).every(
+        (key) => RETIRED_FIELDS.includes(key) || isKept(value[key], kept[key]),
+      )
+    );
   }
   return value === kept;
 }

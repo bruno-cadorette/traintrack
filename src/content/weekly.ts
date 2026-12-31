@@ -1,7 +1,7 @@
 import type { PuzzleDefinition } from '../game/types';
 import { positiveModulo } from '../game/daily';
 import { getWeekKey, isWeekKey, weekSequenceNumber } from '../game/weekly';
-import { GeneratedPuzzle, generatePuzzleWithGround, TerrainOptions } from './generator';
+import { GeneratedPuzzle, generateSolvablePuzzle, TerrainOptions } from './generator';
 
 /**
  * One big board a week, the same for every player: its id and seed come from
@@ -77,7 +77,7 @@ export function getGeneratedWeeklyPuzzleById(puzzleId: string): PuzzleDefinition
 export function generateWeeklyPuzzleWithRoute(week: string): GeneratedPuzzle {
   const puzzleId = getWeeklyPuzzleId(week);
   const { size, terrain } = getWeeklyProfile(week);
-  const generated = generatePuzzleWithGround({
+  const generated = generateSolvablePuzzle({
     id: puzzleId,
     rows: size,
     columns: size,

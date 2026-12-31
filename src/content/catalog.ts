@@ -30,10 +30,11 @@ export function validateContentCatalog(): { valid: boolean; errors: string[] } {
             forcedCell.connections.includes(endpoint.side),
         ),
       );
-      if (forcedCells.length !== 2 || !endpointCellsMatch) {
-        errors.push(
-          `Le puzzle de campagne ${id} doit imposer uniquement son entrée et sa sortie.`,
-        );
+      if (!endpointCellsMatch) {
+        errors.push(`Le puzzle de campagne ${id} doit imposer son entrée et sa sortie.`);
+      }
+      if (countPuzzleSolutions(puzzle) !== 1) {
+        errors.push(`Le puzzle ${id} n’a pas une solution unique.`);
       }
     }
   }

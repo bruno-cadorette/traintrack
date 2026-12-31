@@ -2,6 +2,7 @@ import seedrandom from 'seedrandom';
 
 import { cellKey, isInside, move } from '../game/rules';
 import {
+  DeductionLevel,
   DIRECTIONS,
   Direction,
   Endpoint,
@@ -9,6 +10,7 @@ import {
   Position,
   PuzzleDefinition,
 } from '../game/types';
+import { makeSolvable } from './solver';
 
 /** Special ground to scatter over a generated board. */
 export type TerrainOptions = {
@@ -520,4 +522,20 @@ export function generatePuzzleWithGround(options: RandomPuzzleOptions): Generate
     generated = generatePuzzleWithRoute({ ...options, seed: `${String(options.seed)}#${attempt}` });
   }
   return generated;
+}
+
+/**
+ * generatePuzzleWithGround, then rails from its own route imposed until
+ * reasoning up to `maxLevel` solves it: a single solution, found without
+ * guessing. The route and clues are the seed's, whatever rails get added.
+ */
+export function generateSolvablePuzzle(
+  options: RandomPuzzleOptions,
+  maxLevel: DeductionLevel = 3,
+): GeneratedPuzzle {
+  const generated = generatePuzzleWithGround(options);
+  return {
+    ...generated,
+    puzzle: makeSolvable(generated.puzzle, { maxLevel, seed: options.seed }),
+  };
 }

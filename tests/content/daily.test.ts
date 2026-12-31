@@ -5,6 +5,7 @@ import {
 } from '../../src/content/daily';
 import { getPuzzleById } from '../../src/content/puzzles';
 import { shiftDateKey } from '../../src/game/dailyProgress';
+import { countPuzzleSolutions } from '../../src/content/solutionValidator';
 import { validatePuzzleDefinition } from '../../src/game/rules';
 
 describe('date-seeded daily puzzles', () => {
@@ -18,7 +19,7 @@ describe('date-seeded daily puzzles', () => {
     expect(getDailySelectionForDate(new Date(2026, 8, 24))).toEqual(selection);
   });
 
-  it('fixes only the outward-facing endpoint rails across consecutive dates', () => {
+  it('fixes the outward-facing endpoint rails, and only route rails besides, across consecutive dates', () => {
     const startDate = '2026-09-24';
 
     for (let offset = 0; offset < 14; offset += 1) {
@@ -30,7 +31,11 @@ describe('date-seeded daily puzzles', () => {
       );
 
       expect(validatePuzzleDefinition(puzzle).valid).toBe(true);
-      expect(forcedCellKeys).toHaveLength(2);
+      const routeKeys = new Set(
+        (puzzle.solution ?? []).map(({ row, column }) => `${row}:${column}`),
+      );
+      expect(forcedCellKeys.every((key) => routeKeys.has(key))).toBe(true);
+      expect(countPuzzleSolutions(puzzle)).toBe(1);
       expect(forcedCellKeys).toEqual(
         expect.arrayContaining([
           `${puzzle.entry.position.row}:${puzzle.entry.position.column}`,
