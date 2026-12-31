@@ -36,11 +36,12 @@
  *   quint verify generator.qnt --main=BOARD --backend=tlc
  *   quint verify generator.qnt --main=BOARD --backend=tlc --temporal=terminates
  *
- * Those check one size of board at a time. `railsAreEnough` is also proved for every
- * size and every option: the proof is in generator.lean, and Veil checks it:
+ * Those check one size of board at a time. `railsAreEnough` and `solutionIsUnique` are
+ * also proved for every size and every option: the proofs are in generator.lean, and
+ * Veil checks them:
  *
  *   quint verify generator.qnt --main=generator --backend=veil \
- *     --invariants=railsAreEnough --proofs=generator.lean
+ *     --invariants railsAreEnough solutionIsUnique --proofs=generator.lean
  */
 module generator {
   // ------------------------------------------------------------------ options

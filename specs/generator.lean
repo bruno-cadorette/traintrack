@@ -1,13 +1,14 @@
 import Quint
 
 /-!
-The proof of `railsAreEnough` of generator.qnt, for every size of board and every option:
+The proofs of `railsAreEnough` and `solutionIsUnique` of generator.qnt, for every size of board and every option:
 
-  quint verify generator.qnt --main=generator --backend=veil --invariants=railsAreEnough --proofs=generator.lean
+  quint verify generator.qnt --main=generator --backend=veil --invariants railsAreEnough solutionIsUnique \
+    --proofs=generator.lean
 
-`quint_module` reads the spec itself: when the spec changes, the proof is checked against the new one.
+`quint_module` reads the spec itself: when the spec changes, the proofs are checked against the new one.
 
-How it goes:
+How `railsAreEnough` goes:
 
   1. Every step of the generator keeps the route a walk: from neighbor to neighbor, on the board, and never twice
      on a cell but the bridge, crossed straight (`Walk`, `good_step`).
@@ -15,9 +16,12 @@ How it goes:
   3. Another route that wins has the same rails on every given cell. It starts at the same entry, so it comes to
      the same cells by the same sides and leaves them by the same sides, up to the exit (`Route.unique`).
   4. The search of `solutionsOf` therefore finds the route, and nothing else (`single_solution`).
+
+Then `solutionIsUnique`: the generator only stops once a single route wins, and stopping changes no solution
+(`hasASingleSolution_phase`).
 -/
 
-quint_module "generator.qnt" (main := generator) (invariants := [railsAreEnough]) (declared := false)
+quint_module "generator.qnt" (main := generator) (invariants := [railsAreEnough, solutionIsUnique]) (declared := false)
 
 end generator
 
@@ -1175,6 +1179,56 @@ theorem search_prefix (g : Generation) {n : Nat} {r : List Position} {c : Std.Ex
     · show length r ≠ length g.route; omega
     · rw [mem_movesFrom]; exact ⟨d, Or.inr ⟨h1, h2, h3, h4, rfl⟩⟩
 
+/-- The search does not look at the phase. -/
+theorem search_phase {g g' : Generation} {a : Phase} (hg : g' = { g with phase := a }) (k : Nat) :
+    ∀ r c, withRoute g r c ∈ iter (spread th g) k
+        (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])]) →
+      withRoute g' r c ∈ iter (spread th g') k
+        (Quint.Set.ofList [withRoute g' [g'.entry.position] (Quint.Set.ofList [])]) := by
+  subst hg
+  induction k with
+  | zero =>
+    intro r c h
+    simp only [iter, Quint.Set.mem_ofList, List.mem_singleton] at h ⊢
+    have h1 : r = [g.entry.position] := congrArg Generation.route h
+    have h2 : c = Quint.Set.ofList [] := congrArg Generation.crossed h
+    rw [h1, h2]
+  | succ k ih =>
+    intro r' c' h
+    rw [iter_succ, mem_spread] at h ⊢
+    obtain ⟨⟨w, hw, h⟩, hf⟩ := h
+    obtain ⟨n, r, c, rfl, hwalk⟩ := search_walk th g _ w hw
+    refine ⟨⟨_, ih r c hw, ?_⟩, hf⟩
+    rcases h with ⟨hl, h⟩ | ⟨hl, m, hm, h⟩
+    · have h1 : r' = r := congrArg Generation.route h
+      have h2 : c' = c := congrArg Generation.crossed h
+      exact Or.inl ⟨hl, by rw [h1, h2]⟩
+    · refine Or.inr ⟨hl, m, ?_, ?_⟩
+      · rw [mem_movesFrom] at hm ⊢; exact hm
+      · have h1 : (goOn (withRoute g r c) m).route = r' := congrArg Generation.route h
+        have h2 : (goOn (withRoute g r c) m).crossed = c' := congrArg Generation.crossed h
+        rw [← h1, ← h2]; rfl
+
+/-- Moving on to another phase leaves the solutions as they are. -/
+theorem hasASingleSolution_phase {g : Generation} (a : Phase) (h : hasASingleSolution g th = true) :
+    hasASingleSolution { g with phase := a } th = true := by
+  have key : ∀ (g g' : Generation) (a : Phase), g' = { g with phase := a } → ∀ r, r ∈ solutionsOf g th →
+      r ∈ solutionsOf g' th := by
+    intro g g' a hg r hr
+    rw [mem_solutionsOf] at hr ⊢
+    obtain ⟨⟨w, hw, rfl⟩, h⟩ := hr
+    obtain ⟨n, r, c, rfl, hwalk⟩ := search_walk th g _ w hw
+    have := search_phase th hg _ r c hw
+    subst hg
+    exact ⟨⟨_, this, rfl⟩, h⟩
+  have e : solutionsOf { g with phase := a } th = solutionsOf g th :=
+    Std.ExtTreeSet.ext_mem fun r => ⟨key _ _ g.phase rfl r, key _ _ a rfl r⟩
+  have h' : solutionsOf g th = Quint.Set.ofList [g.route] := by
+    cases th; exact of_decide_eq_true h
+  have H : solutionsOf { g with phase := a } th = Quint.Set.ofList [g.route] := e.trans h'
+  cases th
+  exact decide_eq_true H
+
 /-- Every inner rail given, the route is the only one that wins. -/
 theorem single_solution {g : Generation} (h : Route ROWS COLUMNS g.bridge g.entry g.exit g.route g.crossed)
     (hc : g.bridge ≠ none → g.crossed = Quint.Set.ofList [Axis.Vertical, Axis.Horizontal]) (hg : Ground g)
@@ -1491,8 +1545,8 @@ theorem take_eq (g : Generation) (m : Move) : take g m th =
 /-- The ground phases follow each other. -/
 theorem phaseAfterGround_placed (g : Generation) (h : ¬ phaseAfterGround g th = g.phase) :
     (g.phase ≠ .ChoosingEntry ∧ g.phase ≠ .Walking ∧ g.phase ≠ .ChoosingExit) ∧
-      phaseAfterGround g th ≠ .ChoosingEntry ∧ phaseAfterGround g th ≠ .Walking ∧
-      phaseAfterGround g th ≠ .ChoosingExit := by
+      (phaseAfterGround g th ≠ .ChoosingEntry ∧ phaseAfterGround g th ≠ .Walking ∧
+        phaseAfterGround g th ≠ .ChoosingExit) ∧ phaseAfterGround g th ≠ .Done := by
   have key : ∀ (c1 c2 c3 c4 : Bool), phaseAfterGround g th =
       (if (decide (g.phase = .PlacingStations) && c1) = true then .PlacingRouteIce
       else if (decide (g.phase = .PlacingRouteIce) && c2) = true then .PlacingGroundIce
@@ -1500,8 +1554,8 @@ theorem phaseAfterGround_placed (g : Generation) (h : ¬ phaseAfterGround g th =
       else if (decide (g.phase = .PlacingObstacles) && c4) = true then .CheckingBridge
       else g.phase) →
       (g.phase ≠ .ChoosingEntry ∧ g.phase ≠ .Walking ∧ g.phase ≠ .ChoosingExit) ∧
-        phaseAfterGround g th ≠ .ChoosingEntry ∧ phaseAfterGround g th ≠ .Walking ∧
-        phaseAfterGround g th ≠ .ChoosingExit := by
+        (phaseAfterGround g th ≠ .ChoosingEntry ∧ phaseAfterGround g th ≠ .Walking ∧
+          phaseAfterGround g th ≠ .ChoosingExit) ∧ phaseAfterGround g th ≠ .Done := by
     intro c1 c2 c3 c4 e
     rw [e] at h ⊢
     cases hp : g.phase <;> cases c1 <;> cases c2 <;> cases c3 <;> cases c4 <;> simp_all
@@ -1636,7 +1690,7 @@ theorem good_step (h2 : 2 ≤ ROWS * COLUMNS)
     · exact hg.rails p hm
     · exact (mem_innerCells ((Quint.Set.mem_exclude _ _ _).mp hx).1).1
   | finishGround hp =>
-    obtain ⟨h1, h3⟩ := phaseAfterGround_placed th s.gen hp
+    obtain ⟨h1, h3, -⟩ := phaseAfterGround_placed th s.gen hp
     have hh := h.placed h1.1 h1.2.1 h1.2.2
     have hg := hh.2.2
     exact good_ground ⟨hg.stations, hg.routeIce, hg.groundIce, hg.obstacles, hg.rails⟩ h3 hh ⟨rfl, rfl, rfl, rfl, rfl⟩
@@ -1669,5 +1723,28 @@ theorem railsAreEnough_holds : holds% railsAreEnough := by
   · intro th s s' ha hP hs
     have h2 : (R > 0 ∧ C > 0) ∧ R * C ≥ 2 := ha
     exact good_step th (by omega) s s' hP hs
+
+/-- The generator only gets to the end once a single route wins, unless it skips that check. -/
+theorem solutionIsUnique_holds : holds% solutionIsUnique := by
+  intro OP BR MB MBW MW R ST SS SR C STN I th st h
+  have hdone := reachable_induction (fun (th : Theory OP BR MB MBW MW R ST SS SR C STN I) s =>
+    s.gen.phase = .Done → SS = true → hasASingleSolution s.gen th = true) ?_ ?_ th st h
+  · exact fun h => hdone h.1 h.2
+  · intro th s _ hi
+    cases hi
+    intro hp
+    exact absurd hp (by simp [startSeed])
+  · intro th s s' _ hP hs
+    cases hs with
+    | advance m _ _ =>
+      intro hp
+      dsimp only at hp
+      rw [take_eq] at hp
+      dsimp only at hp
+      split at hp <;> simp at hp
+    | finishRails _ h => intro _ _; exact hasASingleSolution_phase th .Done h
+    | finishGround hp => intro hd; exact absurd hd (phaseAfterGround_placed th s.gen hp).2.2
+    | keepOrReseed_13 _ _ => intro hp hs; simp [hs] at hp
+    | _ => intro hp; simp_all [startSeed]
 
 end generator
