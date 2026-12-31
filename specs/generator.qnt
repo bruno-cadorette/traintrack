@@ -8,7 +8,7 @@
  *   1. walk at random from a random entry until the walk has gone through every
  *      row and every column and stands on the edge; start over at a dead end;
  *   2. when too many walks fail, take an L from one corner to the opposite one;
- *   3. count the clues along the route and impose the rails of its two ends;
+ *   3. impose the rails of its two ends;
  *   4. scatter stations, ice and obstacles around the finished route;
  *   5. a board that should have a bridge and has none tries the next seed.
  *
@@ -19,6 +19,7 @@
  *     therefore not something this spec can state.
  *   - The odds. The code takes a crossing within reach 3 times out of 4; here it
  *     may take it or not.
+ *   - The clues. The code counts them along the finished route: they are no choice.
  *   - The order of stations, ice and obstacles, which the code sorts. They are
  *     sets here, picked one cell at a time instead of shuffled then cut.
  *
@@ -470,8 +471,6 @@ module generator {
   type Puzzle = {
     entry: Endpoint,
     exit: Endpoint,
-    rowClues: int -> int,
-    columnClues: int -> int,
     forcedCells: Set[ForcedCell],
     stations: Set[Position],
     ice: Set[Position],
@@ -479,19 +478,10 @@ module generator {
     bridges: Set[Position],
   }
 
-  // A cell counts once, however many times the route goes over it.
-  pure def rowCounts(cells: Set[Position]): int -> int =
-    0.to(ROWS - 1).mapBy(row => cells.filter(cell => cell.row == row).size())
-
-  pure def columnCounts(cells: Set[Position]): int -> int =
-    0.to(COLUMNS - 1).mapBy(column => cells.filter(cell => cell.column == column).size())
-
-  /** What the generator returns, once it is done. */
+  /** What the generator returns once it is done, without the clues. */
   pure def puzzleOf(g: Generation): Puzzle = {
     entry: g.entry,
     exit: g.exit,
-    rowClues: rowCounts(cellsOf(g.route)),
-    columnClues: columnCounts(cellsOf(g.route)),
     forcedCells: Set(
       {
         position: g.entry.position,
@@ -551,7 +541,7 @@ module generator {
         }
     )
 
-  /** analyzeGrid(...).isSolved for a board whose cells are all decided. */
+  /** analyzeGrid(...).isSolved, without the clues, for a board whose cells are all decided. */
   pure def isSolved(puzzle: Puzzle, track: Track): bool = {
     pure val cells = track.keys()
     and {
@@ -573,8 +563,6 @@ module generator {
         forced.position.in(cells) and track.get(forced.position) == forced.connections),
       cells.intersect(puzzle.obstacles) == Set(),
       puzzle.stations.subseteq(cells.exclude(puzzle.bridges)),
-      rowCounts(cells) == puzzle.rowClues,
-      columnCounts(cells) == puzzle.columnClues,
       // One single path, with no loop left beside it.
       ride(puzzle, track) == {
         at: puzzle.exit,
@@ -636,20 +624,6 @@ module generator {
     puzzle.entry.position != puzzle.exit.position,
   }
 
-  /** Every row and column has track, and both sets of clues count the same cells. */
-  invariant cluesAreConsistent = isDone implies {
-    pure def sum(clues: int -> int): int =
-      clues.keys().fold(0, (total, line) => total + clues.get(line))
-    and {
-      puzzle.rowClues.keys().forall(row =>
-        1 <= puzzle.rowClues.get(row) and puzzle.rowClues.get(row) <= COLUMNS),
-      puzzle.columnClues.keys().forall(column =>
-        1 <= puzzle.columnClues.get(column) and puzzle.columnClues.get(column) <= ROWS),
-      sum(puzzle.rowClues) == cellsOf(gen.route).size(),
-      sum(puzzle.columnClues) == cellsOf(gen.route).size(),
-    }
-  }
-
   /** The two rails given from the start are real rails, one at each end. */
   invariant forcedCellsAreTheEnds = isDone implies and {
     puzzle.forcedCells.map(forced => forced.position) ==
@@ -708,33 +682,6 @@ module generator {
   val finishedWithABridge = isDone and gen.bridge != None
   val finishedWithoutItsBridge = isDone and WANTS_BRIDGE and gen.bridge == None
   val finishedWithLessRouteIce = isDone and gen.routeIce.size() < ICE
-
-  /**
-   * Another route wins too. The generator never looks for one, so nothing rules
-   * it out. Like findPuzzleSolutions, for boards without a bridge.
-   */
-  val hasAnotherSolution = isDone and gen.bridge == None and {
-    def canGoTo(route: List[Position], cell: Position): bool = and {
-      isInside(cell),
-      not(cell.in(cellsOf(route))),
-      cellsOf(route).filter(other => other.row == cell.row).size() <
-        puzzle.rowClues.get(cell.row),
-      cellsOf(route).filter(other => other.column == cell.column).size() <
-        puzzle.columnClues.get(cell.column),
-    }
-    // The clues give the length of every solution.
-    val routes = range(1, gen.route.length()).foldl(Set([gen.entry.position]), (known, _) =>
-      known.map(route =>
-        DIRECTIONS
-          .map(direction => move(last(route), direction))
-          .filter(cell => canGoTo(route, cell))
-          .map(cell => route.append(cell))).flatten())
-    routes.exists(route => and {
-      route != gen.route,
-      last(route) == gen.exit.position,
-      isSolved(puzzle, trackAlong(route, gen.entry, gen.exit)),
-    })
-  }
 }
 
 // ---------------------------------------------------------------------- boards
@@ -753,14 +700,12 @@ module plain3x3 {
   observation fallback = fellBackToAnL
 }
 
-/** The smallest size on which the clues may leave several solutions. */
+/** A size up, where the walks have more room. */
 module plain4x4 {
   import generator(
     ROWS = 4, COLUMNS = 4, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
   ).*
-
-  observation severalSolutions = hasAnotherSolution
 }
 
 /** One row: every cell is on the edge twice. */
@@ -859,8 +804,6 @@ module scenarios {
       .then(keepOrReseed)
       .expect(and {
         isDone,
-        puzzle.rowClues == Map(0 -> 2, 1 -> 3, 2 -> 1),
-        puzzle.columnClues == Map(0 -> 1, 1 -> 3, 2 -> 2),
         routeSolvesThePuzzle,
       })
 
