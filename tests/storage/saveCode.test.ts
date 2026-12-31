@@ -88,6 +88,16 @@ describe('save codes', () => {
     }
   });
 
+  it('leaves out the setting of the 3D board, which is gone, without a warning', () => {
+    const progress = sampleProgress();
+    const settings = { ...progress.settings, board3d: true };
+    expect(importSaveCode(exportSaveCode({ ...progress, settings }))).toEqual({
+      ok: true,
+      document: progress,
+      recovered: false,
+    });
+  });
+
   it('says when part of the save had to be left out', () => {
     const progress = sampleProgress();
     const unreadable = { ...progress, weeklyBestTimes: { '2026-W45': 90000, nonsense: 1 } };

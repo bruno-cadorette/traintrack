@@ -9,7 +9,7 @@ export type TutorialStep = {
 };
 
 // Hand-made boards, each with a single solution, that introduce one idea at a
-// time. Like campaign levels, only the entry and exit rails are imposed.
+// time. Only the entry and exit rails are imposed.
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     // Row 0 and column 2 are full: the track follows the edge of the board.

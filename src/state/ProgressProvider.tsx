@@ -110,7 +110,6 @@ type ProgressContextValue = {
   setLanguage: (language: AppLanguage) => Promise<boolean>;
   setVibrationEnabled: (enabled: boolean) => Promise<boolean>;
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
-  setBoard3d: (enabled: boolean) => Promise<boolean>;
   setReverseDragErases: (enabled: boolean) => Promise<boolean>;
   setPlayerName: (name: string) => Promise<boolean>;
   /** Starts the local day's ticket count, if no change has started it yet. */
@@ -586,11 +585,6 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     [update],
   );
 
-  const setBoard3d = useCallback(
-    (board3d: boolean) => update(changeSettings({ board3d })),
-    [update],
-  );
-
   const setReverseDragErases = useCallback(
     (reverseDragErases: boolean) => update(changeSettings({ reverseDragErases })),
     [update],
@@ -731,7 +725,6 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setLanguage,
       setVibrationEnabled,
       setSoundEnabled,
-      setBoard3d,
       setReverseDragErases,
       setPlayerName,
       beginTicketDay,
@@ -772,7 +765,6 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       saveDailyDraft,
       setLanguage,
       setSoundEnabled,
-      setBoard3d,
       setReverseDragErases,
       setPlayerName,
       beginTicketDay,

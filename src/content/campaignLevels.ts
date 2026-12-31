@@ -1,4 +1,4 @@
-import type { Terrain } from '../game/types';
+import type { DeductionLevel, Terrain } from '../game/types';
 import type { TerrainOptions } from './generator';
 
 export type CampaignLevel = {
@@ -10,6 +10,13 @@ export type CampaignLevel = {
   terrain?: TerrainOptions;
   /** The zone's last stop: a larger, hand-picked board mixing every ground met so far. */
   finale?: boolean;
+  /**
+   * Hardest reasoning the level may ask for: imposed rails are added until it
+   * is solved without more. Each zone starts easy and ends hard.
+   */
+  maxLevel: DeductionLevel;
+  /** Reasoning the level really needs once those rails are laid (CAMPAIGN_RATINGS). */
+  level: DeductionLevel;
 };
 
 export const CAMPAIGN_ZONE_COUNT = 5;
@@ -66,6 +73,37 @@ const ZONE_FINALES: readonly { size: number; seed: string; terrain: TerrainOptio
   },
 ];
 
+/**
+ * The level of reasoning each campaign level needs, in order, as computed by
+ * the solver (see tests/content/campaignRatings.test.ts, which checks it and
+ * prints the new value when the campaign changes). Kept here so the map can
+ * show every level's difficulty without generating the boards.
+ */
+export const CAMPAIGN_RATINGS =
+  '11111111111111111111212111111121113211311112232122' +
+  '11111111111111111222222122221212121222212313111221' +
+  '11111111111111111212112222111211221121123123222332' +
+  '11111111111111111111121121122111113333313213333122' +
+  '11111111111111111222222211221212133233333333331132';
+
+/** First third of a zone: easy; second third: up to medium; then up to hard. */
+export function campaignMaxLevel(step: number, finale: boolean): DeductionLevel {
+  if (finale) {
+    return 3;
+  }
+  const third = Math.floor((step * 3) / (CAMPAIGN_LEVELS_PER_ZONE - 1));
+  return Math.min(3, 1 + third) as DeductionLevel;
+}
+
+function ratedLevel(index: number, maxLevel: DeductionLevel): DeductionLevel {
+  const rating = Number(CAMPAIGN_RATINGS[index]);
+  return rating >= 1 && rating <= maxLevel ? (rating as DeductionLevel) : maxLevel;
+}
+
+export function difficultyForLevel(level: DeductionLevel): CampaignLevel['difficulty'] {
+  return level === 1 ? 'Facile' : level === 2 ? 'Moyen' : 'Difficile';
+}
+
 // Bump this base to regenerate the campaign with a new deterministic route set.
 const CAMPAIGN_SEED_BASE = 0x54520200;
 
@@ -78,14 +116,18 @@ export const CAMPAIGN_LEVELS: readonly CampaignLevel[] = Array.from(
     const step = index % CAMPAIGN_LEVELS_PER_ZONE;
     const finale = ZONE_FINALES[zone];
     if (step === CAMPAIGN_LEVELS_PER_ZONE - 1 && finale) {
+      const maxLevel = campaignMaxLevel(step, true);
+      const level = ratedLevel(index, maxLevel);
       return {
         id: `campaign-${String(index + 1).padStart(2, '0')}`,
         rows: finale.size,
         columns: finale.size,
-        difficulty: 'Difficile' as const,
+        difficulty: difficultyForLevel(level),
         seed: finale.seed,
         terrain: finale.terrain,
         finale: true,
+        maxLevel,
+        level,
       };
     }
     const size = Math.min(
@@ -95,17 +137,19 @@ export const CAMPAIGN_LEVELS: readonly CampaignLevel[] = Array.from(
     const variation = SIZE_VARIATIONS[index % SIZE_VARIATIONS.length]!;
     const rows = Math.min(9, size + variation[0]);
     const columns = Math.min(9, size + variation[1]);
-    const maxDimension = Math.max(rows, columns);
     const terrain = terrainForZone(zone, rows, columns);
+    const maxLevel = campaignMaxLevel(step, false);
+    const level = ratedLevel(index, maxLevel);
 
     return {
       id: `campaign-${String(index + 1).padStart(2, '0')}`,
       rows,
       columns,
-      difficulty:
-        maxDimension <= 4 ? 'Facile' : maxDimension <= 6 ? 'Moyen' : 'Difficile',
+      difficulty: difficultyForLevel(level),
       seed: CAMPAIGN_SEED_BASE + index,
       ...(terrain ? { terrain } : {}),
+      maxLevel,
+      level,
     };
   },
 );

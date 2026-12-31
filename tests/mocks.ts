@@ -29,7 +29,6 @@ export function mockProgressContext(overrides: Partial<ProgressContext> = {}): P
     setLanguage: saved(),
     setVibrationEnabled: saved(),
     setSoundEnabled: saved(),
-    setBoard3d: saved(),
     setReverseDragErases: saved(),
     setPlayerName: saved(),
     beginTicketDay: saved(),

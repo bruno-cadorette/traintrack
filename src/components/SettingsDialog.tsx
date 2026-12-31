@@ -268,14 +268,6 @@ export function SettingsDialog({
             />
 
             <SettingSwitch
-              description={t(language, 'board3dDescription')}
-              enabled={progress.progress.settings.board3d}
-              label={t(language, 'board3d')}
-              language={language}
-              onToggle={() => void progress.setBoard3d(!progress.progress.settings.board3d)}
-            />
-
-            <SettingSwitch
               description={t(language, 'reverseDragErasesDescription')}
               enabled={progress.progress.settings.reverseDragErases}
               label={t(language, 'reverseDragErases')}
