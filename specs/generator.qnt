@@ -75,12 +75,6 @@ module generator {
   const SEED_TRIES: int
 
   /**
-   * makeSolvable, which every board of the game goes through. Boards with too many
-   * routes to go through leave it out here.
-   */
-  const SINGLE_SOLUTION: bool
-
-  /**
    * Whether a rail may still be imposed when a single route wins already: true in
    * the game, false to check a board faster.
    */
@@ -449,7 +443,7 @@ module generator {
     if (WANTS_BRIDGE and gen.bridge == None and gen.seedTry + 1 < SEED_TRIES)
       gen' = startSeed(gen.seedTry + 1)
     else
-      gen' = { ...gen, phase: if (SINGLE_SOLUTION) ImposingRails else Done },
+      gen' = { ...gen, phase: ImposingRails },
   }
 
   // ------------------------------------------- a single solution (solver.ts)
@@ -772,7 +766,8 @@ module generator {
   /** The route of the generator is the only one that wins. */
   pure def hasASingleSolution(g: Generation): bool = solutionsOf(g) == Set(g.route)
 
-  invariant solutionIsUnique = isDone and SINGLE_SOLUTION implies hasASingleSolution(gen)
+  /** Every board the generator returns has a single solution. */
+  invariant solutionIsUnique = isDone implies hasASingleSolution(gen)
 
   /** Every rail together leaves a single solution: imposing more always ends well. */
   invariant railsAreEnough = gen.phase == ImposingRails implies
@@ -803,7 +798,7 @@ module plain3x3 {
   import generator(
     ROWS = 3, COLUMNS = 3, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 1,
-    SINGLE_SOLUTION = true, SPARE_RAILS = true
+    SPARE_RAILS = true
   ).*
 
   observation deadEnd = walkedIntoADeadEnd
@@ -815,7 +810,7 @@ module plain4x4 {
   import generator(
     ROWS = 4, COLUMNS = 4, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
-    SINGLE_SOLUTION = true, SPARE_RAILS = false
+    SPARE_RAILS = false
   ).*
 
   observation extraRail = neededARail
@@ -826,7 +821,7 @@ module line1x4 {
   import generator(
     ROWS = 1, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
     BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 2,
-    SINGLE_SOLUTION = true, SPARE_RAILS = true
+    SPARE_RAILS = true
   ).*
 
   observation fallback = fellBackToAnL
@@ -837,7 +832,7 @@ module grounds3x4 {
   import generator(
     ROWS = 3, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
-    SINGLE_SOLUTION = true, SPARE_RAILS = false
+    SPARE_RAILS = false
   ).*
 
   observation lessRouteIce = finishedWithLessRouteIce
@@ -848,7 +843,7 @@ module withoutStations3x3 {
   import generator(
     ROWS = 3, COLUMNS = 3, STATIONS = 0, ICE = 1, OBSTACLE_PERCENT = 40,
     BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
-    SINGLE_SOLUTION = true, SPARE_RAILS = false
+    SPARE_RAILS = false
   ).*
 }
 
@@ -857,7 +852,7 @@ module withoutIce3x3 {
   import generator(
     ROWS = 3, COLUMNS = 3, STATIONS = 1, ICE = 0, OBSTACLE_PERCENT = 40,
     BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
-    SINGLE_SOLUTION = true, SPARE_RAILS = false
+    SPARE_RAILS = false
   ).*
 }
 
@@ -866,7 +861,7 @@ module withoutObstacles3x3 {
   import generator(
     ROWS = 3, COLUMNS = 3, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 0,
     BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
-    SINGLE_SOLUTION = true, SPARE_RAILS = false
+    SPARE_RAILS = false
   ).*
 }
 
@@ -875,7 +870,7 @@ module bridge3x4 {
   import generator(
     ROWS = 3, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
     BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 2,
-    SINGLE_SOLUTION = true, SPARE_RAILS = false
+    SPARE_RAILS = false
   ).*
 
   observation withBridge = finishedWithABridge
@@ -883,26 +878,14 @@ module bridge3x4 {
   observation withoutBridge = finishedWithoutItsBridge
 }
 
-// Boards of the game with its own limits, for `quint run`.
+// A board of the game with its own limits, for `quint run`.
 
 /** The daily puzzle on its largest days. */
 module daily6x6 {
   import generator(
     ROWS = 6, COLUMNS = 6, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1,
-    SINGLE_SOLUTION = true, SPARE_RAILS = false
-  ).*
-}
-
-/**
- * campaign-250, the last finale: 9 × 9 with every ground. Its bridge takes many
- * walks to succeed: --max-steps=2000 --max-samples=10.
- */
-module finale9x9 {
-  import generator(
-    ROWS = 9, COLUMNS = 9, STATIONS = 2, ICE = 2, OBSTACLE_PERCENT = 20,
-    BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1,
-    SINGLE_SOLUTION = false, SPARE_RAILS = false
+    SPARE_RAILS = false
   ).*
 }
 
@@ -912,7 +895,7 @@ module scenarios {
   import generator(
     ROWS = 3, COLUMNS = 3, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 50,
     BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
-    SINGLE_SOLUTION = true, SPARE_RAILS = true
+    SPARE_RAILS = true
   ).*
 
   pure def at(row: int, column: int): Position = { row: row, column: column }

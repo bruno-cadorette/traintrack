@@ -137,9 +137,9 @@ theorem last_append₂ (r : List Position) (p q : Position) : last (r ++ [p, q])
 /-! ## What the definitions of the spec say -/
 
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SINGLE_SOLUTION SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
+  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SINGLE_SOLUTION SPARE_RAILS COLUMNS STATIONS ICE)
+    SPARE_RAILS COLUMNS STATIONS ICE)
 
 theorem isInside_iff (p : Position) : isInside p th = true ↔ In ROWS COLUMNS p := by
   cases th
@@ -762,9 +762,9 @@ theorem other_side {a d : Direction} (h : a ≠ d) :
   rw [this, getOnlyElement_ofList]
 
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SINGLE_SOLUTION SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
+  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SINGLE_SOLUTION SPARE_RAILS COLUMNS STATIONS ICE)
+    SPARE_RAILS COLUMNS STATIONS ICE)
 
 /-- The side the train leaves its cell by. -/
 def rideSide (pz : Puzzle) (track : Std.ExtTreeMap Position (Std.ExtTreeSet Direction compare) compare)
@@ -914,9 +914,9 @@ theorem cells_le {R C : Int} {s : Std.ExtTreeSet Position compare} (h : ∀ p �
   omega
 
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SINGLE_SOLUTION SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
+  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SINGLE_SOLUTION SPARE_RAILS COLUMNS STATIONS ICE)
+    SPARE_RAILS COLUMNS STATIONS ICE)
 
 /-- What `isSolved` asks for, one line for each rule. -/
 theorem isSolved_iff (pz : Puzzle) (track : Std.ExtTreeMap Position (Std.ExtTreeSet Direction compare) compare) :
@@ -1060,9 +1060,9 @@ section
 /-! ## The search of `solutionsOf` only finds the route -/
 
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SINGLE_SOLUTION SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
+  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SINGLE_SOLUTION SPARE_RAILS COLUMNS STATIONS ICE)
+    SPARE_RAILS COLUMNS STATIONS ICE)
 
 /-- The generation `g` with another route. -/
 def withRoute (g : Generation) (r : List Position) (c : Std.ExtTreeSet Axis compare) : Generation :=
@@ -1304,9 +1304,9 @@ theorem range_succ {i j : Int} (h : i ≤ j) : Quint.List.range i (j + 1) = Quin
 theorem range_self (i : Int) : Quint.List.range i i = [] := by simp [Quint.List.range]
 
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SINGLE_SOLUTION SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
+  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SINGLE_SOLUTION SPARE_RAILS COLUMNS STATIONS ICE)
+    SPARE_RAILS COLUMNS STATIONS ICE)
 
 theorem mem_CORNERS (p : Position) : p ∈ CORNERS th ↔
     (p.row = 0 ∨ p.row = ROWS - 1) ∧ (p.column = 0 ∨ p.column = COLUMNS - 1) := by
@@ -1507,9 +1507,9 @@ theorem mem_innerCells {g : Generation} {p : Position} (h : p ∈ innerCells g) 
 
 section
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SINGLE_SOLUTION SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
+  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SINGLE_SOLUTION SPARE_RAILS COLUMNS STATIONS ICE)
+    SPARE_RAILS COLUMNS STATIONS ICE)
 
 theorem mem_groundCells (g : Generation) (p : Position) : p ∈ groundCells g th → p ∉ g.route := by
   cases th
@@ -1591,13 +1591,13 @@ veil module generator
 
 section
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SINGLE_SOLUTION SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
+  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SINGLE_SOLUTION SPARE_RAILS COLUMNS STATIONS ICE)
+    SPARE_RAILS COLUMNS STATIONS ICE)
 
 theorem good_step (h2 : 2 ≤ ROWS * COLUMNS)
     (s s' : State (FieldAbstractType OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-      SINGLE_SOLUTION SPARE_RAILS COLUMNS STATIONS ICE))
+      SPARE_RAILS COLUMNS STATIONS ICE))
     (h : Good ROWS COLUMNS s.gen) (hs : Step th s s') : Good ROWS COLUMNS s'.gen := by
   cases hs with
   | startBridgeWalkAt x y hx hy hp =>
@@ -1698,9 +1698,8 @@ theorem good_step (h2 : 2 ≤ ROWS * COLUMNS)
   | keepOrReseed_13 hp =>
     have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
     have hg := hh.2.2
-    refine good_ground ⟨hg.stations, hg.routeIce, hg.groundIce, hg.obstacles, hg.rails⟩ ?_ hh ⟨rfl, rfl, rfl, rfl, rfl⟩
-    dsimp only
-    split <;> simp
+    exact good_ground ⟨hg.stations, hg.routeIce, hg.groundIce, hg.obstacles, hg.rails⟩ (by simp) hh
+      ⟨rfl, rfl, rfl, rfl, rfl⟩
   | finishRails hp =>
     have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
     have hg := hh.2.2
@@ -1710,8 +1709,8 @@ theorem good_step (h2 : 2 ≤ ROWS * COLUMNS)
 end
 
 theorem railsAreEnough_holds : holds% railsAreEnough := by
-  intro OP BR MB MBW MW R ST SS SR C STN I th st h
-  have hgood := reachable_induction (fun (_ : Theory OP BR MB MBW MW R ST SS SR C STN I) s => Good R C s.gen) ?_ ?_ th st h
+  intro OP BR MB MBW MW R ST SR C STN I th st h
+  have hgood := reachable_induction (fun (_ : Theory OP BR MB MBW MW R ST SR C STN I) s => Good R C s.gen) ?_ ?_ th st h
   · show st.gen.phase = .ImposingRails → hasASingleSolution { st.gen with rails := innerCells st.gen } th = true
     intro hp
     obtain ⟨hr, hc, hg⟩ := hgood.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
@@ -1724,12 +1723,12 @@ theorem railsAreEnough_holds : holds% railsAreEnough := by
     have h2 : (R > 0 ∧ C > 0) ∧ R * C ≥ 2 := ha
     exact good_step th (by omega) s s' hP hs
 
-/-- The generator only gets to the end once a single route wins, unless it skips that check. -/
+/-- The generator only gets to the end once a single route wins. -/
 theorem solutionIsUnique_holds : holds% solutionIsUnique := by
-  intro OP BR MB MBW MW R ST SS SR C STN I th st h
-  have hdone := reachable_induction (fun (th : Theory OP BR MB MBW MW R ST SS SR C STN I) s =>
-    s.gen.phase = .Done → SS = true → hasASingleSolution s.gen th = true) ?_ ?_ th st h
-  · exact fun h => hdone h.1 h.2
+  intro OP BR MB MBW MW R ST SR C STN I th st h
+  have hdone := reachable_induction (fun (th : Theory OP BR MB MBW MW R ST SR C STN I) s =>
+    s.gen.phase = .Done → hasASingleSolution s.gen th = true) ?_ ?_ th st h
+  · exact hdone
   · intro th s _ hi
     cases hi
     intro hp
@@ -1742,9 +1741,8 @@ theorem solutionIsUnique_holds : holds% solutionIsUnique := by
       rw [take_eq] at hp
       dsimp only at hp
       split at hp <;> simp at hp
-    | finishRails _ h => intro _ _; exact hasASingleSolution_phase th .Done h
+    | finishRails _ h => intro _; exact hasASingleSolution_phase th .Done h
     | finishGround hp => intro hd; exact absurd hd (phaseAfterGround_placed th s.gen hp).2.2
-    | keepOrReseed_13 _ _ => intro hp hs; simp [hs] at hp
     | _ => intro hp; simp_all [startSeed]
 
 end generator
