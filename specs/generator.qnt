@@ -36,12 +36,14 @@
  *   quint verify generator.qnt --main=BOARD --backend=tlc
  *   quint verify generator.qnt --main=BOARD --backend=tlc --temporal=terminates
  *
- * Those check one size of board at a time. Seven invariants are also proved for every
+ * Those check one size of board at a time. Twelve invariants are also proved for every
  * size and every option: the proofs are in generator.lean, and Veil checks them:
  *
  *   quint verify generator.qnt --main=generator --backend=veil --proofs=generator.lean \
  *     --invariants everyStepIsSound routeIsContinuous routeOnlyMeetsItselfOnTheBridge \
- *     groundIsWellPlaced routeSolvesThePuzzle railsAreEnough solutionIsUnique
+ *     groundIsWellPlaced onlyTheGroundAskedFor routeCanLeaveTheBoard endpointsOpenOutside \
+ *     bridgeIsCrossedBothWays forcedCellsFollowTheRoute routeSolvesThePuzzle railsAreEnough \
+ *     solutionIsUnique
  */
 module generator {
   // ------------------------------------------------------------------ options
@@ -739,12 +741,14 @@ module generator {
   invariant groundIsWellPlaced = isWellPlaced(gen)
 
   /** An option that is off leaves no special cell of its kind on the board. */
-  invariant onlyTheGroundAskedFor = and {
-    STATIONS == 0 implies gen.stations == Set(),
-    ICE == 0 implies gen.routeIce.union(gen.groundIce) == Set(),
-    OBSTACLE_PERCENT == 0 implies gen.obstacles == Set(),
-    not(BRIDGE) implies gen.bridge == None,
+  pure def onlyHasTheGroundAskedFor(g: Generation): bool = and {
+    STATIONS == 0 implies g.stations == Set(),
+    ICE == 0 implies g.routeIce.union(g.groundIce) == Set(),
+    OBSTACLE_PERCENT == 0 implies g.obstacles == Set(),
+    not(BRIDGE) implies g.bridge == None,
   }
+
+  invariant onlyTheGroundAskedFor = onlyHasTheGroundAskedFor(gen)
 
   /** Never more ground than asked for, and less only for want of room. */
   invariant groundHasItsNumber = isDone implies {
@@ -843,9 +847,10 @@ module generator {
     onlyMeetsItselfOnTheBridge(g),
   }
 
-  /** The walk comes in from the outside, and its bridge has a neighbor on every side. */
+  /** The walk comes in from the outside. Its bridge was asked for and has a neighbor on every side. */
   pure def startsWell(g: Generation): bool = and {
     g.entry.in(PORTS),
+    g.bridge != None implies WANTS_BRIDGE,
     bridgeCells(g.bridge).subseteq(BRIDGE_SITES),
     isAWalk(g),
   }
@@ -878,14 +883,20 @@ module generator {
     match g.phase {
       | ChoosingEntry => and { isBare(g), g.route == [], g.bridge == None, g.crossed == Set() }
       | Walking => and { isBare(g), startsWell(g) }
-      | ChoosingExit =>
-        and { isBare(g), startsWell(g), g.route.length() >= 2, hasCrossedBothWays(g) }
+      | ChoosingExit => and {
+        isBare(g),
+        startsWell(g),
+        g.route.length() >= 2,
+        isBoundary(last(g.route)),
+        hasCrossedBothWays(g),
+      }
       | _ => and {
         joinsTheEnds(g),
         hasCrossedBothWays(g),
         isWellPlaced(g),
         groundsComeInOrder(g),
         g.rails.subseteq(innerCells(g)),
+        onlyHasTheGroundAskedFor(g),
       }
     }
 
