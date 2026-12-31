@@ -37,6 +37,18 @@ const MAX_WALK_ATTEMPTS = 64;
 const MAX_BRIDGE_WALK_ATTEMPTS = 2000;
 export const MIN_BRIDGE_BOARD_SIZE = 5;
 
+/**
+ * Build flag: EXPO_PUBLIC_TRACE_GENERATOR=1 prints every choice the generator
+ * makes, one line of JSON each, to compare a run with specs/generator.qnt.
+ * Otherwise the traces are compiled out. They never draw at random, so the
+ * boards are the same with and without them.
+ */
+const TRACE = process.env.EXPO_PUBLIC_TRACE_GENERATOR === '1';
+
+function trace(event: string, details?: object): void {
+  console.log(`[generator] ${JSON.stringify({ event, ...details })}`);
+}
+
 function randomIndex(length: number, random: () => number): number {
   const value = random();
   if (!Number.isFinite(value) || value < 0 || value >= 1) {
@@ -110,6 +122,7 @@ function createRandomWalk(
     if (!next) {
       return undefined;
     }
+    TRACE && trace('move', { cells: [next] });
     path.push(next);
     visited.add(`${next.row}:${next.column}`);
     visitedRows.add(next.row);
@@ -146,6 +159,7 @@ function createBridgeWalk(
     column: 1 + randomIndex(columns - 2, random),
   };
   const bridgeKey = cellKey(bridge);
+  TRACE && trace('bridge', { position: bridge });
   if (cellKey(start) === bridgeKey) {
     return undefined;
   }
@@ -188,6 +202,7 @@ function createBridgeWalk(
     if (!step) {
       return undefined;
     }
+    TRACE && trace('move', step);
     if (step.axis) {
       crossedAxes.add(step.axis);
     }
@@ -256,18 +271,19 @@ function placeTerrain(
       }
     }
   }
-  const take = (candidates: readonly Position[], count: number): Position[] => {
+  const take = (ground: string, candidates: readonly Position[], count: number): Position[] => {
     const picked = shuffled(
       candidates.filter((position) => !taken.has(cellKey(position))),
       random,
     ).slice(0, Math.max(0, count));
+    TRACE && trace('ground', { ground, cells: picked });
     picked.forEach((position) => taken.add(cellKey(position)));
     return picked.sort((first, second) => first.row - second.row || first.column - second.column);
   };
 
   const result: Pick<PuzzleDefinition, 'obstacles' | 'stations' | 'ice'> = {};
   if (options.stations) {
-    result.stations = take(inner, options.stations);
+    result.stations = take('stations', inner, options.stations);
   }
   if (options.ice) {
     const straight = inner.filter((position) => {
@@ -281,12 +297,16 @@ function placeTerrain(
       );
     });
     result.ice = [
-      ...take(straight, options.ice),
-      ...take(offRoute, Math.ceil(options.ice / 2)),
+      ...take('routeIce', straight, options.ice),
+      ...take('groundIce', offRoute, Math.ceil(options.ice / 2)),
     ].sort((first, second) => first.row - second.row || first.column - second.column);
   }
   if (options.obstacleShare) {
-    result.obstacles = take(offRoute, Math.round(offRoute.length * options.obstacleShare));
+    result.obstacles = take(
+      'obstacles',
+      offRoute,
+      Math.round(offRoute.length * options.obstacleShare),
+    );
   }
   return Object.fromEntries(
     Object.entries(result).filter(([, positions]) => positions.length > 0),
@@ -376,6 +396,7 @@ export function generatePuzzleWithRoute({
     throw new RangeError('Le seed numérique doit être fini.');
   }
 
+  TRACE && trace('seed', { id, rows, columns, seed, terrain });
   const random = seedrandom(String(seed));
   const ports = boundaryPorts(rows, columns);
   const minimumPathLength = Math.min(
@@ -395,11 +416,13 @@ export function generatePuzzleWithRoute({
     if (!entry) {
       continue;
     }
+    TRACE && trace('entry', entry);
     const walk = createBridgeWalk(entry.position, rows, columns, minimumPathLength, random);
     if (walk) {
       ({ path, bridge } = walk);
       break;
     }
+    TRACE && trace('giveUp');
   }
 
   for (let attempt = 0; !path && attempt < MAX_WALK_ATTEMPTS; attempt += 1) {
@@ -407,6 +430,7 @@ export function generatePuzzleWithRoute({
     if (!entry) {
       continue;
     }
+    TRACE && trace('entry', entry);
     path = createRandomWalk(
       entry.position,
       rows,
@@ -417,6 +441,7 @@ export function generatePuzzleWithRoute({
     if (path) {
       break;
     }
+    TRACE && trace('giveUp');
   }
 
   if (!entry) {
@@ -429,6 +454,7 @@ export function generatePuzzleWithRoute({
       throw new Error('La marche aléatoire n’a produit aucun chemin.');
     }
     entry = randomPortAt(ports, startPosition, random);
+    TRACE && trace('fallback', entry);
   }
 
   const exitPosition = path[path.length - 1];
@@ -438,6 +464,7 @@ export function generatePuzzleWithRoute({
     throw new Error('La marche aléatoire n’a produit aucun chemin.');
   }
   const exit = randomPortAt(ports, exitPosition, random);
+  TRACE && trace('exit', exit);
 
   const rowClues = Array.from({ length: rows }, () => 0);
   const columnClues = Array.from({ length: columns }, () => 0);
