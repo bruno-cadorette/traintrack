@@ -1,0 +1,11 @@
+# Copie jetable créée par prepare.sh
+.checkout/
+# Les journaux de TLC et des reproductions font partie des résultats
+!*.log
+__pycache__/
+# Fichiers que TLC et les scripts écrivent à l'exécution
+states/
+*_TTrace_*
+confirmation/*/*.log
+confirmation/*/logs/
+confirmation/*/build/

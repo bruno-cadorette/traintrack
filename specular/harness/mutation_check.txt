@@ -1,0 +1,3 @@
+779/781 changed values rejected
+  not noticed: OpenDaily from clock_forgets_study_time:18
+  not noticed: OpenDaily today clock_forgets_study_time:18

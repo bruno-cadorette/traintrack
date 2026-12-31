@@ -1,0 +1,73 @@
+source: cef87827ebebcf609c45ca4ea4c9c02cfe150f19 + test_bugCR-D-30_fix.patch
+  console.log
+    CONTROL healthy reads
+    PATCH j9hdbjggtzl79fz {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    POST  {"id":"j9hdbjggtzl79fz","name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    PATCH j9hdbjggtzl79fz {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    PATCH j9hdbjggtzl79fz {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    records: 1
+PASS tests/test_bugCR-D-30_extra_leaderboard_record.test.tsx (35.505 s)
+  ✓ control: launches that read the save keep one record (16191 ms)
+  ✓ control: a failed read alone sends nothing until a name is typed (2391 ms)
+  ○ skipped BUG: each launch with a failed read adds another public record
+Test Suites: 1 passed, 1 total
+Tests:       1 skipped, 2 passed, 3 total
+Snapshots:   0 total
+Time:        36.223 s
+Ran all test suites matching /tests\/test_bugCR-D-30_extra_leaderboard_record.test.tsx/i with tests matching "control".
+jest 'control' exit 0
+  console.log
+    FAILED READS
+    PATCH 5j4m4ctamyd1mpl {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    POST  {"id":"5j4m4ctamyd1mpl","name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    PATCH 5j4m4ctamyd1mpl {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    PATCH 5j4m4ctamyd1mpl {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    player's own record id (from the save): 5j4m4ctamyd1mpl
+    records on the server after storage recovered: 1
+    {"id":"5j4m4ctamyd1mpl","name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+    leaderboard screen:
+    1. Casey (toi), 6
+PASS tests/test_bugCR-D-30_extra_leaderboard_record.test.tsx (37.544 s)
+  ✓ BUG: each launch with a failed read adds another public record (21344 ms)
+  ○ skipped control: launches that read the save keep one record
+  ○ skipped control: a failed read alone sends nothing until a name is typed
+Test Suites: 1 passed, 1 total
+Tests:       2 skipped, 1 passed, 3 total
+Snapshots:   0 total
+Time:        38.878 s
+Ran all test suites matching /tests\/test_bugCR-D-30_extra_leaderboard_record.test.tsx/i with tests matching "BUG".
+jest 'BUG' exit 0
+
+== launch 1 (storage works)
+  home shows "progress unavailable": false
+  leaderboard invites to pick a name: true
+  PATCH /api/collections/scores/records/bgm1fwikwql1tdp -> 404 {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+  POST /api/collections/scores/records -> 200 {"id":"bgm1fwikwql1tdp","name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+  localStorage: playerId=bgm1fwikwql1tdprbtj0k0bs name=Casey
+  board rows: ["1. Casey (toi), 6"]
+  PATCH /api/collections/scores/records/bgm1fwikwql1tdp -> 200 {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+
+== launch 2 (cookies blocked)
+  home shows "progress unavailable": true
+  leaderboard invites to pick a name: true
+  localStorage: SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.
+  board rows: ["1. Casey, 6"]
+
+== launch 3 (cookies blocked)
+  home shows "progress unavailable": true
+  leaderboard invites to pick a name: true
+  localStorage: SecurityError: Failed to read the 'localStorage' property from 'Window': Access is denied for this document.
+  board rows: ["1. Casey, 6"]
+
+== launch 4 (storage works again)
+  home shows "progress unavailable": false
+  PATCH /api/collections/scores/records/bgm1fwikwql1tdp -> 200 {"name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+  leaderboard invites to pick a name: false
+  localStorage: playerId=bgm1fwikwql1tdprbtj0k0bs name=Casey
+  board rows: ["1. Casey (toi), 6"]
+
+same player id before and after: true; own record: bgm1fwikwql1tdp
+records on the server: 1
+  own   {"id":"bgm1fwikwql1tdp","name":"Casey","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+PASS: 1 record for this player
+browser exit 0

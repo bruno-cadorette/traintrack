@@ -1,0 +1,130 @@
+source: cef8782, changes in src/: 0
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../../../../../../../../..<checkout>/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugMC-19_name_cleared.test.tsx:16:1)
+
+
+[1] no name yet            requests sent: 0
+[2] name set to "Ann"      PATCH /{id} name="Ann" -> 404 | POST  name="Ann" -> 200
+[3] control, now "Anna"    PATCH /{id} name="Anna" -> 200
+[4] name emptied, 10 s     saved name: ""  new requests: 0
+    server record          {"id":"g11wpe62u8oehf7","name":"Anna","day":"2026-12-26","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+[5] own leaderboard        rows: ["1. Anna (you), 6"]  "Pick a name to appear" shown: true
+PASS tests/test_bugMC-19_name_cleared.test.tsx (20.81 s)
+  ✓ real app: a player who empties the name field stays on the public leaderboard (18244 ms)
+  ○ skipped after restart: the same phone still sends nothing
+  ○ skipped other phone: another player still sees the name
+  ○ skipped providers only: a later win and an imported nameless save do not remove the record either
+
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 1 passed, 4 total
+Snapshots:   0 total
+Time:        20.969 s
+Ran all test suites matching /tests\/test_bugMC-19_name_cleared.test.tsx/i with tests matching "real app".
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../../../../../../../../..<checkout>/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugMC-19_name_cleared.test.tsx:16:1)
+
+[6] app restarted, 10 s    saved name: ""  new requests: 0  record name: "Anna"
+PASS tests/test_bugMC-19_name_cleared.test.tsx (11.421 s)
+  ✓ after restart: the same phone still sends nothing (10429 ms)
+  ○ skipped real app: a player who empties the name field stays on the public leaderboard
+  ○ skipped other phone: another player still sees the name
+  ○ skipped providers only: a later win and an imported nameless save do not remove the record either
+
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 1 passed, 4 total
+Snapshots:   0 total
+Time:        11.503 s, estimated 21 s
+Ran all test suites matching /tests\/test_bugMC-19_name_cleared.test.tsx/i with tests matching "after restart".
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../../../../../../../../..<checkout>/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugMC-19_name_cleared.test.tsx:16:1)
+
+[7] another player's phone rows: ["1. Anna, 6"]
+==> BUG MC-19 TRIGGERED: the name is empty on the device, the old record is still public
+PASS tests/test_bugMC-19_name_cleared.test.tsx
+  ✓ other phone: another player still sees the name (538 ms)
+  ○ skipped real app: a player who empties the name field stays on the public leaderboard
+  ○ skipped after restart: the same phone still sends nothing
+  ○ skipped providers only: a later win and an imported nameless save do not remove the record either
+
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 1 passed, 4 total
+Snapshots:   0 total
+Time:        1.614 s, estimated 21 s
+Ran all test suites matching /tests\/test_bugMC-19_name_cleared.test.tsx/i with tests matching "other phone".
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../../../../../../../../..<checkout>/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugMC-19_name_cleared.test.tsx:16:1)
+
+
+[a] cleared, then an Inferno level won  new requests: 0  record name: "Ann"
+[b] nameless save imported             new requests: 0  record name: "Ann"  same player id: true
+[c] public board stars    [{"name":"Ann","value":6}]
+[c] public board levels   [{"name":"Ann","value":3}]
+[c] public board tickets  [{"name":"Ann","value":130}]
+[c] public board day      [{"name":"Ann","value":50}]
+PASS tests/test_bugMC-19_name_cleared.test.tsx (17.641 s)
+  ✓ providers only: a later win and an imported nameless save do not remove the record either (15098 ms)
+  ○ skipped real app: a player who empties the name field stays on the public leaderboard
+  ○ skipped after restart: the same phone still sends nothing
+  ○ skipped other phone: another player still sees the name
+
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 1 passed, 4 total
+Snapshots:   0 total
+Time:        17.767 s, estimated 20 s
+Ran all test suites matching /tests\/test_bugMC-19_name_cleared.test.tsx/i with tests matching "providers only".
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

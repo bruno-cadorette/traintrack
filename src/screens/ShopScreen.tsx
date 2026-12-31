@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G } from 'react-native-svg';
 
-import { AppLanguage, t, TranslationKey } from '../app/locale';
+import { AppLanguage, t, translateStorageError, TranslationKey } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { CartoonTrain } from '../components/CartoonTrain';
@@ -280,6 +280,12 @@ export function ShopScreen({ navigation }: Props) {
             );
           })}
         </View>
+        {/* Above the list, so that a purchase that was not saved is never missed. */}
+        {progress.storageError ? (
+          <Text accessibilityLiveRegion="polite" style={styles.storageWarning}>
+            {translateStorageError(progress.storageError, language)}
+          </Text>
+        ) : null}
       </SafeAreaView>
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -324,6 +330,18 @@ export function ShopScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
+  storageWarning: {
+    backgroundColor: c.surface,
+    borderColor: c.outline,
+    borderRadius: 12,
+    borderWidth: 2,
+    color: c.text,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
+    overflow: 'hidden',
+    padding: 8,
+  },
   root: {
     backgroundColor: c.skyMid,
     flex: 1,

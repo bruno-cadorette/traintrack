@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 import { AppLanguage, DEFAULT_LANGUAGE } from '../app/locale';
 import type { ThemeMode } from '../app/ThemeProvider';
@@ -14,15 +15,28 @@ import { CellState, Grid, RailConnections, Terrain, TERRAINS } from '../game/typ
 import { isDirection, isValidConnections } from '../game/rules';
 
 export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v2';
+/** Where a save this version cannot use is kept before an import replaces it. */
+export const PROGRESS_BACKUP_KEY = '@traintrack/progress-v2-backup';
 export const PROGRESS_VERSION = 2 as const;
 
 export type SavedDraft = {
   puzzleId: string;
   grid: Grid;
-  /** Campaign only: play time so far and whether a hint was shown, for the stars. */
+  /** Play time so far; daily and archive games mostly go by their start instead. */
   elapsedMs?: number;
+  /** Campaign only: a hint was shown, which costs a star. */
   hintUsed?: boolean;
+  /**
+   * The board was opened but nothing is drawn on it: the draft only keeps the
+   * time, so menus must not show the game as in progress.
+   */
+  untouched?: boolean;
 };
+
+/** True for a saved game the player has started to draw. */
+export function isUnderWay(draft: SavedDraft | null | undefined): boolean {
+  return Boolean(draft) && !draft?.untouched;
+}
 
 export type StarCount = 1 | 2 | 3;
 
@@ -71,6 +85,8 @@ export type ProgressDocument = {
   freeSolves: Record<string, number>;
   /** Last free board solved, so solving it again after a restart counts once. */
   freeLastSolvedId: string | null;
+  /** The latest free boards solved, oldest first, for the same reason. */
+  freeSolvedIds: string[];
   /** Hardcore levels cleared in a row; the next one to play is this plus one. */
   hellCleared: number;
   /** The hardcore board under way, with its play time so far. */
@@ -80,8 +96,15 @@ export type ProgressDocument = {
    * counts only what was won since.
    */
   ticketDay: { date: string; startTickets: number } | null;
+  /**
+   * Tickets earned on the latest other days, for a day that comes back after a
+   * trip across time zones or a clock change.
+   */
+  ticketHistory: Record<string, number>;
   /** Random id that names this player to the leaderboard server; made on first sync. */
   playerId: string | null;
+  /** The player gave up their name: their online record still has to be emptied. */
+  leaderboardRemoval: boolean;
 };
 
 export type WeeklyDraft = SavedDraft & {
@@ -123,6 +146,8 @@ export type ProgressLoadResult = {
   document: ProgressDocument;
   found: boolean;
   canPersist: boolean;
+  /** The storage did not answer: reading again later may work. */
+  retryable?: boolean;
   warning?: string;
 };
 
@@ -151,10 +176,13 @@ export function createEmptyProgress(): ProgressDocument {
     freeDraft: null,
     freeSolves: {},
     freeLastSolvedId: null,
+    freeSolvedIds: [],
     hellCleared: 0,
     hellDraft: null,
     ticketDay: null,
+    ticketHistory: {},
     playerId: null,
+    leaderboardRemoval: false,
   };
 }
 
@@ -218,6 +246,7 @@ function parseDraft(value: unknown): SavedDraft | null {
     grid,
     ...(isDuration(value.elapsedMs) ? { elapsedMs: value.elapsedMs } : {}),
     ...(value.hintUsed === true ? { hintUsed: true } : {}),
+    ...(value.untouched === true ? { untouched: true } : {}),
   };
 }
 
@@ -334,6 +363,19 @@ function parseTicketDay(value: unknown): ProgressDocument['ticketDay'] {
     return null;
   }
   return { date: value.date, startTickets: value.startTickets as number };
+}
+
+function parseTicketHistory(value: unknown): Record<string, number> {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const result: Record<string, number> = {};
+  for (const [date, tickets] of Object.entries(value)) {
+    if (isDateKey(date) && Number.isInteger(tickets) && (tickets as number) >= 0) {
+      result[date] = tickets as number;
+    }
+  }
+  return result;
 }
 
 export const PLAYER_NAME_MAX_LENGTH = 16;
@@ -538,16 +580,19 @@ export function parseProgress(value: unknown): {
       freeSolves: parseFreeSolves(value.freeSolves),
       freeLastSolvedId:
         typeof value.freeLastSolvedId === 'string' ? value.freeLastSolvedId : null,
+      freeSolvedIds: parseCompletedIds(value.freeSolvedIds),
       hellCleared:
         Number.isInteger(value.hellCleared) && (value.hellCleared as number) > 0
           ? Math.min(9998, value.hellCleared as number)
           : 0,
       hellDraft: value.hellDraft ? parseDraft(value.hellDraft) : null,
       ticketDay: parseTicketDay(value.ticketDay),
+      ticketHistory: parseTicketHistory(value.ticketHistory),
       playerId:
         typeof value.playerId === 'string' && PLAYER_ID.test(value.playerId)
           ? value.playerId
           : null,
+      leaderboardRemoval: value.leaderboardRemoval === true,
     },
     recovered,
     ...(recovered
@@ -556,9 +601,53 @@ export function parseProgress(value: unknown): {
   };
 }
 
+/**
+ * The text this copy of the game last read from the browser's storage or wrote
+ * to it. Anything else found there comes from another tab. Web only: a phone
+ * runs one copy of the app.
+ */
+let knownText: string | null = null;
+
+function rememberText(text: string | null) {
+  if (Platform.OS === 'web') {
+    knownText = text;
+  }
+}
+
+/**
+ * The save another tab wrote since this one last read or wrote it, or null.
+ * Read straight from the browser, so a change can be applied on top of it
+ * before anything else happens.
+ */
+export function readOtherTabProgress(): ProgressDocument | null {
+  if (Platform.OS !== 'web') {
+    return null;
+  }
+  try {
+    const raw = globalThis.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (raw === null || raw === knownText) {
+      return null;
+    }
+    const parsed = parseProgress(JSON.parse(raw));
+    if (parsed.warning && !parsed.recovered) {
+      return null;
+    }
+    knownText = raw;
+    return parsed.document;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadProgress(
   storage: StorageLike = AsyncStorage,
 ): Promise<ProgressLoadResult> {
+  // Reopened while a save is still being written: that save is the newest one,
+  // and the storage may still hold the one before.
+  if (newestWrite?.storage === storage) {
+    return { document: newestWrite.document, found: true, canPersist: true };
+  }
+
   let raw: string | null;
   try {
     raw = await storage.getItem(PROGRESS_STORAGE_KEY);
@@ -567,9 +656,11 @@ export async function loadProgress(
       document: createEmptyProgress(),
       found: false,
       canPersist: false,
+      retryable: true,
       warning: 'La progression locale est indisponible pour le moment.',
     };
   }
+  rememberText(raw);
 
   if (raw === null) {
     return {
@@ -597,6 +688,20 @@ export async function loadProgress(
   }
 }
 
+/** Keeps a copy of a save that is about to be replaced without having been read. */
+export async function backUpStoredProgress(
+  storage: StorageLike = AsyncStorage,
+): Promise<void> {
+  try {
+    const raw = await storage.getItem(PROGRESS_STORAGE_KEY);
+    if (raw !== null) {
+      await storage.setItem(PROGRESS_BACKUP_KEY, raw);
+    }
+  } catch {
+    // The player asked for the replacement: a missing copy must not block it.
+  }
+}
+
 export function serializeProgress(document: ProgressDocument): string {
   return JSON.stringify(document);
 }
@@ -613,6 +718,8 @@ type QueuedWrite = {
 
 /** The write waiting for the one in flight; it always holds the newest snapshot. */
 let waitingWrite: QueuedWrite | null = null;
+/** The last write queued, until it settles: what the storage will hold in the end. */
+let newestWrite: QueuedWrite | null = null;
 
 async function writeAfter(
   previousWrite: Promise<void>,
@@ -626,10 +733,19 @@ async function writeAfter(
   if (waitingWrite === entry) {
     waitingWrite = null;
   }
-  await entry.storage.setItem(
-    PROGRESS_STORAGE_KEY,
-    serializeProgress(entry.document),
-  );
+  const text = serializeProgress(entry.document);
+  const previousText = knownText;
+  rememberText(text);
+  try {
+    await entry.storage.setItem(PROGRESS_STORAGE_KEY, text);
+  } catch (error) {
+    rememberText(previousText);
+    throw error;
+  } finally {
+    if (newestWrite === entry) {
+      newestWrite = null;
+    }
+  }
 }
 
 async function keepQueueAlive(operation: Promise<void>): Promise<void> {
@@ -659,6 +775,7 @@ export async function saveProgress(
   };
   entry.operation = writeAfter(writeQueue, entry);
   waitingWrite = entry;
+  newestWrite = entry;
   writeQueue = keepQueueAlive(entry.operation);
   await entry.operation;
 }

@@ -1,8 +1,9 @@
 import { CAMPAIGN_LEVELS, CAMPAIGN_ZONE_COUNT } from '../content/campaignLevels';
 import type { ProgressDocument } from '../storage/progressStorage';
+import { countArchiveSolves } from './archive';
 import { countCompletedInZone, getUnlockedZones } from './campaignProgress';
 import { calendarDayNumber, isDateKey } from './daily';
-import { getDailyProgressSummary } from './dailyProgress';
+import { getDailyProgressSummary, isRealTime } from './dailyProgress';
 
 export type ZoneStats = {
   completed: number;
@@ -55,9 +56,10 @@ export function getPlayerStats(progress: ProgressDocument, today: string): Playe
     unlocked: unlocked[zone] === true,
   }));
 
-  const dailyTimes = Object.entries(progress.dailyBestTimes)
+  const solvedDailyTimes = Object.entries(progress.dailyBestTimes)
     .filter(([date]) => Boolean(progress.completedDaily[date]))
     .map(([, durationMs]) => durationMs);
+  const dailyTimes = solvedDailyTimes.filter(isRealTime);
   const summary = getDailyProgressSummary(
     progress.completedDaily,
     progress.dailyBestTimes,
@@ -70,13 +72,13 @@ export function getPlayerStats(progress: ProgressDocument, today: string): Playe
     stars: campaignIds.reduce((sum, id) => sum + starsFor(id), 0),
     maxStars: campaignIds.length * 3,
     zones,
-    dailySolved: dailyTimes.length,
+    dailySolved: solvedDailyTimes.length,
     currentStreak: summary.currentStreak,
     bestStreak: getBestStreak(progress.completedDaily),
     bestDailyTimeMs: summary.bestTimeMs,
     averageDailyTimeMs: dailyTimes.length
       ? Math.round(dailyTimes.reduce((sum, time) => sum + time, 0) / dailyTimes.length)
       : null,
-    archiveSolved: Object.keys(progress.archiveBestTimes).length,
+    archiveSolved: countArchiveSolves(progress),
   };
 }

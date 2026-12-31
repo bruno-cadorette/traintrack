@@ -1,0 +1,50 @@
+$ repro/test_bugMC-12_run.sh   (React Native / Expo console warnings removed)
+[MC-12] purchase after midnight
+        total at midnight 200, total now 220 => really earned today: 20
+        app "Today" board: 0   server record: day=2026-12-16 tickets=220 dayTickets=0
+        stored ticketDay: {"date":"2026-12-16","startTickets":220}
+        board rows: ["1. Lou, 10","2. Ann (toi), 0"]
+[MC-12] daily (4×4) in one stroke
+        total at midnight 200, total now 305 => really earned today: 105
+        app "Today" board: 0   server record: day=2026-12-16 tickets=305 dayTickets=0
+        stored ticketDay: {"date":"2026-12-16","startTickets":305}
+        board rows: ["1. Ann (toi), 0"]
+[MC-12] same day, later purchase
+        total at midnight 200, total now 325 => really earned today: 125
+        app "Today" board: 20   server record: day=2026-12-16 tickets=325 dayTickets=20
+        stored ticketDay: {"date":"2026-12-16","startTickets":305}
+        board rows: ["1. Ann (toi), 20"]
+[MC-12] same day, app restarted
+        total at midnight 200, total now 325 => really earned today: 125
+        app "Today" board: 20   server record: day=2026-12-16 tickets=325 dayTickets=20
+        stored ticketDay: {"date":"2026-12-16","startTickets":305}
+        board rows: ["1. Ann (toi), 20"]
+[MC-12] campaign level finished at 00:03
+        really earned today: 20   server record: day=2026-12-16 tickets=220 dayTickets=0
+        stored ticketDay: {"date":"2026-12-16","startTickets":220}
+[MC-12] control: neutral change first
+        total at midnight 200, total now 220 => really earned today: 20
+        app "Today" board: 20   server record: day=2026-12-16 tickets=220 dayTickets=20
+        stored ticketDay: {"date":"2026-12-16","startTickets":200}
+        board rows: ["1. Ann (toi), 20"]
+[MC-12] control: restarted after midnight
+        total at midnight 200, total now 220 => really earned today: 20
+        app "Today" board: 20   server record: day=2026-12-16 tickets=220 dayTickets=20
+        stored ticketDay: {"date":"2026-12-16","startTickets":200}
+        board rows: ["1. Ann (toi), 20"]
+[MC-12] control: daily in two strokes
+        total at midnight 200, total now 305 => really earned today: 105
+        app "Today" board: 105   server record: day=2026-12-16 tickets=305 dayTickets=105
+        stored ticketDay: {"date":"2026-12-16","startTickets":200}
+        board rows: ["1. Ann (toi), 105"]
+source: cef8782, changes under src/: 0
+PASS tests/test_bugMC-12_first_change_of_day.test.tsx (7.228 s)
+  BUG: the first change of the new day earns tickets
+    ✓ counterexample: app open over midnight, then a first purchase (+20 "New look") (967 ms)
+    ✓ app resumed in the morning, daily drawn in one stroke; still wrong after more play and a restart (1716 ms)
+    ✓ campaign level left one stroke from the end in the evening, finished after midnight (808 ms)
+  CONTROL: the same tickets count when the day started before them
+    ✓ a change that earns nothing comes first (sound switched off), then the purchase (825 ms)
+    ✓ the app is restarted after midnight, then the purchase (692 ms)
+    ✓ the same daily drawn in two strokes (1071 ms)
+Tests:       6 passed, 6 total

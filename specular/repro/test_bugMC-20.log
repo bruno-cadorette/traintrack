@@ -1,0 +1,380 @@
+commit cef8782
+
+################ 1-bug-scenarios (exit 0)
+
+--- Setup: launch with reminders on at 18h
+    +  1 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  1 ms  OS            cancel-all removes 0 alarm(s)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-26 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-27 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-28 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-29 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-30 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-31 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(01-01 18h)
+    saved setting : on, 18h
+    plan wants    : 7 reminder(s) 12-26 18h, 12-27 18h
+    OS queue holds: 7 reminder(s) 12-26 18h, 12-27 18h, 12-28 18h, 12-29 18h, 12-30 18h, 12-31 18h, 01-01 18h
+    ScheduledMatchesPlan: true
+
+--- Level 0-a: 18h -> tap 20h -> tap OFF
+    +  0 ms  PLAYER        taps "20 h"
+    +  0 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  0 ms  PLAYER        taps the reminder switch (off)
+    +  0 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  0 ms  OS            cancel-all removes 7 alarm(s)
+    +  0 ms  OS            cancel-all removes 0 alarm(s)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-26 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-27 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-28 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-29 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-30 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-31 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(01-01 20h)
+    saved setting : OFF
+    plan wants    : 0 reminder(s) 
+    OS queue holds: 7 reminder(s) 12-26 20h, 12-27 20h, 12-28 20h, 12-29 20h, 12-30 20h, 12-31 20h, 01-01 20h
+    ScheduledMatchesPlan: false
+
+--- Level 0-b: 18h -> tap 20h -> tap 12h
+    +  0 ms  PLAYER        taps "20 h"
+    +  0 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  0 ms  PLAYER        taps "12 h"
+    +  0 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  0 ms  OS            cancel-all removes 7 alarm(s)
+    +  0 ms  OS            cancel-all removes 0 alarm(s)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-26 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-27 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-28 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-29 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-30 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-31 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(01-01 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-26 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-27 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-28 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-29 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-30 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-31 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(01-01 12h)
+    saved setting : on, 12h
+    plan wants    : 7 reminder(s) 12-26 12h, 12-27 12h
+    OS queue holds: 14 reminder(s) 12-26 12h, 12-26 20h, 12-27 12h, 12-27 20h, 12-28 12h, 12-28 20h, 12-29 12h, 12-29 20h, 12-30 12h, 12-30 20h, 12-31 12h, 12-31 20h, 01-01 12h, 01-01 20h
+    ScheduledMatchesPlan: false
+
+--- Control: 18h -> tap 20h -> 1 s -> tap OFF
+    +  0 ms  PLAYER        taps "20 h"
+    +  0 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  0 ms  OS            cancel-all removes 7 alarm(s)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-26 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-27 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-28 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-29 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-30 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-31 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(01-01 20h)
+    +1000 ms  PLAYER        taps the reminder switch (off)
+    +1000 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +1000 ms  OS            cancel-all removes 7 alarm(s)
+    saved setting : OFF
+    plan wants    : 0 reminder(s) 
+    OS queue holds: 0 reminder(s) 
+    ScheduledMatchesPlan: true
+
+--- Level 1-a: counterexample order (launch sync, OFF, late schedule)
+    +  1 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  1 ms  OS            cancel-all removes 7 alarm(s)
+    +600 ms  PLAYER        taps the reminder switch (off)
+    +600 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +600 ms  OS            cancel-all removes 0 alarm(s)
+    +800 ms  OS            answers the launch sync's getPermissionsAsync()
+    +800 ms  JS -> native  scheduleNotificationAsync(12-26 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-27 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-28 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-29 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-30 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-31 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(01-01 18h)
+    saved setting : OFF
+    plan wants    : 0 reminder(s) 
+    OS queue holds: 7 reminder(s) 12-26 18h, 12-27 18h, 12-28 18h, 12-29 18h, 12-30 18h, 12-31 18h, 01-01 18h
+    ScheduledMatchesPlan: false
+
+--- Level 1-b: OFF -> double tap 80 ms apart (assumed 80 ms per broadcast round trip)
+    +  0 ms  PLAYER        taps the reminder switch (on)
+    +  3 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    + 43 ms  OS            cancel-all removes 0 alarm(s)
+    + 80 ms  PLAYER        taps the reminder switch (off)
+    + 80 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-26 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-27 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-28 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-29 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-30 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-31 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(01-01 18h)
+    +120 ms  OS            cancel-all removes 0 alarm(s)
+    saved setting : OFF
+    plan wants    : 0 reminder(s) 
+    OS queue holds: 7 reminder(s) 12-26 18h, 12-27 18h, 12-28 18h, 12-29 18h, 12-30 18h, 12-31 18h, 01-01 18h
+    ScheduledMatchesPlan: false
+
+--- Consequence 1: setting OFF, app not opened again
+    12-26 20h  notification shown: "A new route is ready. Keep your streak alive!"
+    12-27 20h  notification shown: "A new route is ready. Keep your streak alive!"
+    12-28 20h  notification shown: "A new route is ready. Keep your streak alive!"
+    12-29 20h  notification shown: "A new route is ready. Keep your streak alive!"
+    12-30 20h  notification shown: "A new route is ready. Keep your streak alive!"
+    12-31 20h  notification shown: "A new route is ready. Keep your streak alive!"
+    01-01 20h  notification shown: "A new route is ready. Keep your streak alive!"
+
+--- Consequence 2: setting OFF, app reopened
+    back the same day at 14h      : 7 reminder(s) still queued
+    that evening                  : 1 notification(s) shown
+    back the next day at 9h       : 0 reminder(s) still queued
+
+--- Consequence 3: setting OFF, process restarted
+    7 reminder(s) queued before the launch, 0 after it
+PASS Android tests/zz_bugMC-20.test.tsx (5.987 s)
+  ✓ setup: real Android build path, reminders supported, feature on as in a store build (3 ms)
+  ✓ setup: one undisturbed launch queues exactly the plan (651 ms)
+  Level 0: two taps handled before the first native answer, no added delay
+    ✓ changes the hour, then switches reminders off: reminders stay queued (523 ms)
+    ✓ taps two hours in a row: every day rings twice (481 ms)
+    ✓ control: the same taps, the second after the first sync ended (407 ms)
+  Level 1: native answers take time
+    ✓ replays the counterexample: launch sync still running when reminders go off (585 ms)
+    ✓ double tap on the switch: reminders stay queued although it ends up off (339 ms)
+  Level 1-c: gaps between two taps (ON then OFF) that leave reminders queued
+    ○ skipped broadcast round trip 10 ms
+    ○ skipped broadcast round trip 20 ms
+    ○ skipped broadcast round trip 40 ms
+    ○ skipped broadcast round trip 80 ms
+    ○ skipped broadcast round trip 160 ms
+  consequence: what the player gets, and what repairs it
+    ✓ rings every day of the week although reminders are off, if the app stays closed (417 ms)
+    ✓ survives coming back the same day; the next day or a new launch repairs it (416 ms)
+    ✓ a new launch repairs it (636 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 skipped, 10 passed, 15 total
+Snapshots:   0 total
+Time:        6.064 s, estimated 41 s
+Ran all test suites matching /tests\/zz_bugMC-20.test.tsx/i with tests matching "^(?!.*Level 1-c)".
+
+################ 2-bug-tap-gaps (exit 0)
+Level 1-c, broadcast round trip  10 ms: 3 of 50 gaps (5..250 ms) leave reminders queued: 5..15 ms
+Level 1-c, broadcast round trip  20 ms: 5 of 50 gaps (5..250 ms) leave reminders queued: 5..25 ms
+Level 1-c, broadcast round trip  40 ms: 9 of 50 gaps (5..250 ms) leave reminders queued: 5..45 ms
+Level 1-c, broadcast round trip  80 ms: 17 of 50 gaps (5..250 ms) leave reminders queued: 5..85 ms
+Level 1-c, broadcast round trip 160 ms: 33 of 50 gaps (5..250 ms) leave reminders queued: 5..165 ms
+PASS Android tests/zz_bugMC-20.test.tsx (35.32 s)
+  ○ skipped setup: real Android build path, reminders supported, feature on as in a store build
+  ○ skipped setup: one undisturbed launch queues exactly the plan
+  Level 0: two taps handled before the first native answer, no added delay
+    ○ skipped changes the hour, then switches reminders off: reminders stay queued
+    ○ skipped taps two hours in a row: every day rings twice
+    ○ skipped control: the same taps, the second after the first sync ended
+  Level 1: native answers take time
+    ○ skipped replays the counterexample: launch sync still running when reminders go off
+    ○ skipped double tap on the switch: reminders stay queued although it ends up off
+  Level 1-c: gaps between two taps (ON then OFF) that leave reminders queued
+    ✓ broadcast round trip 10 ms (6436 ms)
+    ✓ broadcast round trip 20 ms (5851 ms)
+    ✓ broadcast round trip 40 ms (6360 ms)
+    ✓ broadcast round trip 80 ms (7677 ms)
+    ✓ broadcast round trip 160 ms (7438 ms)
+  consequence: what the player gets, and what repairs it
+    ○ skipped rings every day of the week although reminders are off, if the app stays closed
+    ○ skipped survives coming back the same day; the next day or a new launch repairs it
+    ○ skipped a new launch repairs it
+
+Test Suites: 1 passed, 1 total
+Tests:       10 skipped, 5 passed, 15 total
+Snapshots:   0 total
+Time:        35.404 s, estimated 41 s
+Ran all test suites matching /tests\/zz_bugMC-20.test.tsx/i with tests matching "Level 1-c".
+
+################ 3-patched-scenarios (exit 0)
+
+--- Setup: launch with reminders on at 18h
+    +  1 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  1 ms  OS            cancel-all removes 0 alarm(s)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-26 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-27 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-28 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-29 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-30 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(12-31 18h)
+    +  4 ms  JS -> native  scheduleNotificationAsync(01-01 18h)
+    saved setting : on, 18h
+    plan wants    : 7 reminder(s) 12-26 18h, 12-27 18h
+    OS queue holds: 7 reminder(s) 12-26 18h, 12-27 18h, 12-28 18h, 12-29 18h, 12-30 18h, 12-31 18h, 01-01 18h
+    ScheduledMatchesPlan: true
+
+--- Level 0-a: 18h -> tap 20h -> tap OFF
+    +  0 ms  PLAYER        taps "20 h"
+    +  0 ms  PLAYER        taps the reminder switch (off)
+    +  0 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  0 ms  OS            cancel-all removes 7 alarm(s)
+    saved setting : OFF
+    plan wants    : 0 reminder(s) 
+    OS queue holds: 0 reminder(s) 
+    ScheduledMatchesPlan: true
+
+--- Level 0-b: 18h -> tap 20h -> tap 12h
+    +  0 ms  PLAYER        taps "20 h"
+    +  0 ms  PLAYER        taps "12 h"
+    +  0 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  0 ms  OS            cancel-all removes 7 alarm(s)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-26 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-27 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-28 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-29 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-30 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-31 12h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(01-01 12h)
+    saved setting : on, 12h
+    plan wants    : 7 reminder(s) 12-26 12h, 12-27 12h
+    OS queue holds: 7 reminder(s) 12-26 12h, 12-27 12h, 12-28 12h, 12-29 12h, 12-30 12h, 12-31 12h, 01-01 12h
+    ScheduledMatchesPlan: true
+
+--- Control: 18h -> tap 20h -> 1 s -> tap OFF
+    +  0 ms  PLAYER        taps "20 h"
+    +  0 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  0 ms  OS            cancel-all removes 7 alarm(s)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-26 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-27 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-28 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-29 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-30 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(12-31 20h)
+    +  3 ms  JS -> native  scheduleNotificationAsync(01-01 20h)
+    +1000 ms  PLAYER        taps the reminder switch (off)
+    +1000 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +1000 ms  OS            cancel-all removes 7 alarm(s)
+    saved setting : OFF
+    plan wants    : 0 reminder(s) 
+    OS queue holds: 0 reminder(s) 
+    ScheduledMatchesPlan: true
+
+--- Level 1-a: counterexample order (launch sync, OFF, late schedule)
+    +  1 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +  1 ms  OS            cancel-all removes 7 alarm(s)
+    +600 ms  PLAYER        taps the reminder switch (off)
+    +800 ms  OS            answers the launch sync's getPermissionsAsync()
+    +800 ms  JS -> native  scheduleNotificationAsync(12-26 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-27 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-28 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-29 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-30 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(12-31 18h)
+    +800 ms  JS -> native  scheduleNotificationAsync(01-01 18h)
+    +802 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +803 ms  OS            cancel-all removes 7 alarm(s)
+    saved setting : OFF
+    plan wants    : 0 reminder(s) 
+    OS queue holds: 0 reminder(s) 
+    ScheduledMatchesPlan: true
+
+--- Level 1-b: OFF -> double tap 80 ms apart (assumed 80 ms per broadcast round trip)
+    +  0 ms  PLAYER        taps the reminder switch (on)
+    +  3 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    + 43 ms  OS            cancel-all removes 0 alarm(s)
+    + 80 ms  PLAYER        taps the reminder switch (off)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-26 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-27 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-28 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-29 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-30 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(12-31 18h)
+    + 89 ms  JS -> native  scheduleNotificationAsync(01-01 18h)
+    +169 ms  JS -> native  cancelAllScheduledNotificationsAsync()
+    +209 ms  OS            cancel-all removes 7 alarm(s)
+    saved setting : OFF
+    plan wants    : 0 reminder(s) 
+    OS queue holds: 0 reminder(s) 
+    ScheduledMatchesPlan: true
+
+--- Consequence 1: setting OFF, app not opened again
+    no notification shown
+
+--- Consequence 2: setting OFF, app reopened
+    back the same day at 14h      : 0 reminder(s) still queued
+    that evening                  : 0 notification(s) shown
+    back the next day at 9h       : 0 reminder(s) still queued
+
+--- Consequence 3: setting OFF, process restarted
+    0 reminder(s) queued before the launch, 0 after it
+PASS Android tests/zz_bugMC-20.test.tsx (17.129 s)
+  ✓ setup: real Android build path, reminders supported, feature on as in a store build (3 ms)
+  ✓ setup: one undisturbed launch queues exactly the plan (1735 ms)
+  Level 0: two taps handled before the first native answer, no added delay
+    ✓ changes the hour, then switches reminders off: reminders stay queued (490 ms)
+    ✓ taps two hours in a row: every day rings twice (567 ms)
+    ✓ control: the same taps, the second after the first sync ended (357 ms)
+  Level 1: native answers take time
+    ✓ replays the counterexample: launch sync still running when reminders go off (528 ms)
+    ✓ double tap on the switch: reminders stay queued although it ends up off (332 ms)
+  Level 1-c: gaps between two taps (ON then OFF) that leave reminders queued
+    ○ skipped broadcast round trip 10 ms
+    ○ skipped broadcast round trip 20 ms
+    ○ skipped broadcast round trip 40 ms
+    ○ skipped broadcast round trip 80 ms
+    ○ skipped broadcast round trip 160 ms
+  consequence: what the player gets, and what repairs it
+    ✓ rings every day of the week although reminders are off, if the app stays closed (406 ms)
+    ✓ survives coming back the same day; the next day or a new launch repairs it (624 ms)
+    ✓ a new launch repairs it (589 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 skipped, 10 passed, 15 total
+Snapshots:   0 total
+Time:        17.378 s
+Ran all test suites matching /tests\/zz_bugMC-20.test.tsx/i with tests matching "^(?!.*Level 1-c)".
+
+################ 4-patched-tap-gaps (exit 0)
+Level 1-c, broadcast round trip  10 ms: 0 of 50 gaps (5..250 ms) leave reminders queued
+Level 1-c, broadcast round trip  20 ms: 0 of 50 gaps (5..250 ms) leave reminders queued
+Level 1-c, broadcast round trip  40 ms: 0 of 50 gaps (5..250 ms) leave reminders queued
+Level 1-c, broadcast round trip  80 ms: 0 of 50 gaps (5..250 ms) leave reminders queued
+Level 1-c, broadcast round trip 160 ms: 0 of 50 gaps (5..250 ms) leave reminders queued
+PASS Android tests/zz_bugMC-20.test.tsx (30.921 s)
+  ○ skipped setup: real Android build path, reminders supported, feature on as in a store build
+  ○ skipped setup: one undisturbed launch queues exactly the plan
+  Level 0: two taps handled before the first native answer, no added delay
+    ○ skipped changes the hour, then switches reminders off: reminders stay queued
+    ○ skipped taps two hours in a row: every day rings twice
+    ○ skipped control: the same taps, the second after the first sync ended
+  Level 1: native answers take time
+    ○ skipped replays the counterexample: launch sync still running when reminders go off
+    ○ skipped double tap on the switch: reminders stay queued although it ends up off
+  Level 1-c: gaps between two taps (ON then OFF) that leave reminders queued
+    ✓ broadcast round trip 10 ms (7228 ms)
+    ✓ broadcast round trip 20 ms (5037 ms)
+    ✓ broadcast round trip 40 ms (5713 ms)
+    ✓ broadcast round trip 80 ms (4258 ms)
+    ✓ broadcast round trip 160 ms (3929 ms)
+  consequence: what the player gets, and what repairs it
+    ○ skipped rings every day of the week although reminders are off, if the app stays closed
+    ○ skipped survives coming back the same day; the next day or a new launch repairs it
+    ○ skipped a new launch repairs it
+
+Test Suites: 1 passed, 1 total
+Tests:       10 skipped, 5 passed, 15 total
+Snapshots:   0 total
+Time:        30.995 s
+Ran all test suites matching /tests\/zz_bugMC-20.test.tsx/i with tests matching "Level 1-c".
+
+################ 5-patched-existing-tests (exit 0)
+PASS tests/HomeScreen.test.tsx (11.483 s)
+PASS tests/app/shareDaily.test.ts
+PASS tests/app/reminders.test.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       28 passed, 28 total
+Snapshots:   0 total
+Time:        12.248 s
+Ran all test suites matching /tests\/app|tests\/HomeScreen.test.tsx/i.
+
+overall: every part as expected

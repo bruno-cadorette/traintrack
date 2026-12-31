@@ -1,0 +1,43 @@
+source cef8782, changed files: 0
+
+### Control: the app stays closed between midnight and landing
+  Tokyo, daily puzzle solved : device 2026-11-06 20:00, saved ticketDay {"date":"2026-11-06","startTickets":0}, server day 2026-11-06 dayTickets 105 tickets 105
+  Today board: {"mine":105,"rows":["1. Alice (you), 105"]}
+  Los Angeles, same Friday    : device 2026-11-06 17:00, saved ticketDay {"date":"2026-11-06","startTickets":0}, server day 2026-11-06 dayTickets 105 tickets 105
+  Today board: {"mine":105,"rows":["1. Alice (you), 105"]}
+  Los Angeles, 21:00, restarted: device 2026-11-06 21:00, saved ticketDay {"date":"2026-11-06","startTickets":0}, server day 2026-11-06 dayTickets 105 tickets 105
+  Bob's Today board (2026-11-06 21:05): ["1. Alice, 105","2. Bob (you), 0"]
+
+### Bug, app restarted: it is opened once after midnight
+  Tokyo, daily puzzle solved : device 2026-11-06 20:00, saved ticketDay {"date":"2026-11-06","startTickets":0}, server day 2026-11-06 dayTickets 105 tickets 105
+  Today board: {"mine":105,"rows":["1. Alice (you), 105"]}
+  Tokyo, after midnight, app opened: device 2026-11-07 00:10, saved ticketDay {"date":"2026-11-07","startTickets":105}, server day 2026-11-07 dayTickets 0 tickets 105
+  Los Angeles, same Friday    : device 2026-11-06 17:00, saved ticketDay {"date":"2026-11-06","startTickets":105}, server day 2026-11-06 dayTickets 0 tickets 105
+  Today board: {"mine":0,"rows":["1. Alice (you), 0"]}
+  Los Angeles, 21:00, restarted: device 2026-11-06 21:00, saved ticketDay {"date":"2026-11-06","startTickets":105}, server day 2026-11-06 dayTickets 0 tickets 105
+  Bob's Today board (2026-11-06 21:05): ["1. Alice, 0","2. Bob (you), 0"]
+
+### Bug, app left open: one setting changed after midnight (counterexample order)
+  Tokyo, daily puzzle solved : device 2026-11-06 20:00, saved ticketDay {"date":"2026-11-06","startTickets":0}, server day 2026-11-06 dayTickets 105 tickets 105
+  Today board: {"mine":105,"rows":["1. Alice (you), 105"]}
+  Tokyo, after midnight, setting changed: device 2026-11-07 00:10, saved ticketDay {"date":"2026-11-07","startTickets":105}, server day 2026-11-07 dayTickets 0 tickets 105
+  Los Angeles, same Friday    : device 2026-11-06 17:00, saved ticketDay {"date":"2026-11-07","startTickets":105}, server day 2026-11-07 dayTickets 0 tickets 105
+  Today board: {"mine":0,"rows":["1. Alice (you), 0"]}
+  Los Angeles, 21:00, restarted: device 2026-11-06 21:00, saved ticketDay {"date":"2026-11-06","startTickets":105}, server day 2026-11-06 dayTickets 0 tickets 105
+  Bob's Today board (2026-11-06 21:05): ["1. Alice, 0","2. Bob (you), 0"]
+
+### Checks
+ok   Friday's tickets reach the board: 105
+ok   control: Friday still has 105 after the flight (got 105)
+ok   restarted: Friday had 105 before midnight (got 105)
+ok   restarted: the total never changed (105 -> 105)
+ok   restarted: BUG the player's own Today total for the same Friday is 0, expected 105
+ok   restarted: BUG the server record for 2026-11-06 stays at 0, expected 105
+ok   restarted: BUG another player sees "1. Alice, 0"
+ok   left open: Friday had 105 before midnight (got 105)
+ok   left open: the total never changed (105 -> 105)
+ok   left open: BUG the player's own Today total for the same Friday is 0, expected 105
+ok   left open: BUG the server record for 2026-11-06 stays at 0, expected 105
+ok   left open: BUG another player sees "1. Alice, 0"
+
+MC-13 REPRODUCED

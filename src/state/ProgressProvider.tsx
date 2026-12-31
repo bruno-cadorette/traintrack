@@ -8,34 +8,44 @@ import {
   useRef,
   useState,
 } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { AppLanguage } from '../app/locale';
 import type { ThemeMode } from '../app/ThemeProvider';
 import {
   AppSettings,
   DailyDraft,
+  PROGRESS_STORAGE_KEY,
   ProgressDocument,
   SavedDraft,
   StarCount,
   WeeklyDraft,
+  backUpStoredProgress,
   createEmptyProgress,
   loadProgress,
   normalizePlayerName,
+  readOtherTabProgress,
   saveProgress,
 } from '../storage/progressStorage';
 import { Grid, Terrain } from '../game/types';
-import { updateDailyBestTime } from '../game/dailyProgress';
+import { getLocalDateKey } from '../game/daily';
+import { betterTime, updateDailyBestTime } from '../game/dailyProgress';
 import { bestStars } from '../game/stars';
-import { getTicketBalance } from '../game/wallet';
+import { getTicketBalance, startTicketDay } from '../game/wallet';
 import { getCosmetic, isCosmeticOwned } from '../content/cosmetics';
-import { freePlaySizeKey, parseFreePuzzleId } from '../content/freePlay';
+import { freePlaySizeKey, isFreeBoardSolved, parseFreePuzzleId } from '../content/freePlay';
 import { parseHellPuzzleId } from '../content/hell';
 
-export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
+export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed' | 'untouched'>;
+export type DateDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'untouched'>;
 
 type ProgressContextValue = {
   progress: ProgressDocument;
   isLoading: boolean;
+  /** False while the save cannot be read: nothing done now would be kept. */
+  canPersist: boolean;
+  /** Goes up with each imported save, so open games start again from it. */
+  importCount: number;
   storageError: string | null;
   saveCampaignDraft: (
     puzzleId: string,
@@ -43,12 +53,12 @@ type ProgressContextValue = {
     meta?: CampaignDraftMeta,
   ) => Promise<boolean>;
   completeCampaign: (puzzleId: string, stars?: StarCount) => Promise<boolean>;
-  prepareDailySession: (date: string, puzzleId: string) => Promise<boolean>;
   saveDailyDraft: (
     date: string,
     puzzleId: string,
     grid: Grid,
     startedAtMs: number,
+    meta?: DateDraftMeta,
   ) => Promise<boolean>;
   completeDaily: (
     date: string,
@@ -60,6 +70,7 @@ type ProgressContextValue = {
     puzzleId: string,
     grid: Grid,
     startedAtMs: number,
+    meta?: DateDraftMeta,
   ) => Promise<boolean>;
   completeArchive: (
     date: string,
@@ -73,6 +84,7 @@ type ProgressContextValue = {
     puzzleId: string,
     grid: Grid,
     elapsedMs: number,
+    untouched?: boolean,
   ) => Promise<boolean>;
   completeWeekly: (week: string, puzzleId: string, durationMs: number) => Promise<boolean>;
   getWeeklyDraft: (week: string, puzzleId: string) => WeeklyDraft | undefined;
@@ -80,7 +92,12 @@ type ProgressContextValue = {
   saveFreeDraft: (puzzleId: string, grid: Grid, elapsedMs: number) => Promise<boolean>;
   /** Counts a solved free play board once, whatever the number of replays. */
   completeFree: (puzzleId: string) => Promise<boolean>;
-  saveHellDraft: (puzzleId: string, grid: Grid, elapsedMs: number) => Promise<boolean>;
+  saveHellDraft: (
+    puzzleId: string,
+    grid: Grid,
+    elapsedMs: number,
+    untouched?: boolean,
+  ) => Promise<boolean>;
   /** Clears a hardcore level; only the next one in the climb moves it on. */
   completeHell: (puzzleId: string) => Promise<boolean>;
   getHellDraft: (puzzleId: string) => SavedDraft | undefined;
@@ -95,10 +112,12 @@ type ProgressContextValue = {
   setSoundEnabled: (enabled: boolean) => Promise<boolean>;
   setReverseDragErases: (enabled: boolean) => Promise<boolean>;
   setPlayerName: (name: string) => Promise<boolean>;
-  /** Starts the local day's ticket count for the daily leaderboard. */
-  setTicketDay: (date: string, startTickets: number) => Promise<boolean>;
+  /** Starts the local day's ticket count, if no change has started it yet. */
+  beginTicketDay: () => Promise<boolean>;
   /** Saves the leaderboard id the first time; later calls keep the first one. */
   setPlayerId: (playerId: string) => Promise<boolean>;
+  /** The player's online record was emptied after they gave up their name. */
+  markLeaderboardRemoved: () => Promise<boolean>;
   /** Replaces the whole progress with an imported save. */
   replaceProgress: (next: ProgressDocument) => Promise<boolean>;
   markTutorialSeen: () => Promise<boolean>;
@@ -116,457 +135,546 @@ type ProgressContextValue = {
 
 const ProgressContext = createContext<ProgressContextValue | undefined>(undefined);
 
+const SAVE_FAILED = 'La dernière modification n’a pas pu être sauvegardée.';
+/** A save still not written after this long is announced as failed, until it lands. */
+const SLOW_SAVE_MS = 10_000;
+/** Waits between two tries at reading a save the phone would not give. */
+const FIRST_RETRY_MS = 2_000;
+const LAST_RETRY_MS = 60_000;
+/** Free boards remembered as solved, so that finding one again does not count twice. */
+const FREE_SOLVED_MEMORY = 50;
+
+/**
+ * One change to the progress. It must work on any document, not only the one on
+ * screen: it is applied again when the save turns out to be another one, read
+ * late or written by another tab.
+ */
+type Change = (current: ProgressDocument) => ProgressDocument;
+
 function addUnique(items: string[], value: string): string[] {
   return items.includes(value) ? items : [...items, value];
+}
+
+/** The day's ticket count starts from what was earned before the change. */
+function applyChange(current: ProgressDocument, change: Change): ProgressDocument {
+  const today = getLocalDateKey();
+  // Twice, because an import brings its own ticket day.
+  return startTicketDay(change(startTicketDay(current, today)), today);
+}
+
+function changeSettings(settings: Partial<AppSettings>): Change {
+  return (current) =>
+    Object.entries(settings).every(
+      ([key, value]) => current.settings[key as keyof AppSettings] === value,
+    )
+      ? current
+      : { ...current, settings: { ...current.settings, ...settings } };
+}
+
+/**
+ * One draft is kept per mode. A board that was only looked at does not take the
+ * place of another one the player has worked on.
+ */
+function keepsDraft(kept: SavedDraft | null, next: SavedDraft, sameGame: boolean): boolean {
+  return kept !== null && !sameGame && next.untouched === true && !kept.untouched;
+}
+
+function equip(document: ProgressDocument, id: string): ProgressDocument {
+  const item = getCosmetic(id);
+  if (!item) {
+    return document;
+  }
+  switch (item.kind) {
+    case 'train':
+      return { ...document, equippedTrain: id };
+    case 'rail':
+      return { ...document, equippedRail: id };
+    case 'model':
+      return { ...document, equippedModel: id };
+    case 'smoke':
+      return { ...document, equippedSmoke: id };
+  }
+}
+
+function canBuy(document: ProgressDocument, id: string): boolean {
+  const item = getCosmetic(id);
+  return (
+    item !== undefined &&
+    !isCosmeticOwned(id, document.ownedCosmetics) &&
+    getTicketBalance(document) >= item.price
+  );
 }
 
 export function ProgressProvider({ children }: PropsWithChildren) {
   const [progress, setProgress] = useState<ProgressDocument>(createEmptyProgress);
   const [isLoading, setIsLoading] = useState(true);
+  const [canPersist, setCanPersist] = useState(false);
+  const [importCount, setImportCount] = useState(0);
   const [storageError, setStorageError] = useState<string | null>(null);
   const progressRef = useRef(progress);
   const canPersistRef = useRef(false);
   const mountedRef = useRef(true);
+  /** Changes made here that no finished save holds yet, oldest first. */
+  const unsavedRef = useRef<Change[]>([]);
+  const readingRef = useRef<Promise<void> | null>(null);
+  /** The save could not be read, but may be later. */
+  const retryableRef = useRef(false);
+  const retryDelayRef = useRef(FIRST_RETRY_MS);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    const hydrateProgress = async () => {
+  const show = useCallback((next: ProgressDocument) => {
+    progressRef.current = next;
+    if (mountedRef.current) {
+      setProgress(next);
+    }
+  }, []);
+
+  /** Moves this session's unsaved changes onto a save that was not made here. */
+  const rebase = useCallback(
+    (document: ProgressDocument) => show(unsavedRef.current.reduce(applyChange, document)),
+    [show],
+  );
+
+  const write = useCallback(async (): Promise<boolean> => {
+    const last = unsavedRef.current[unsavedRef.current.length - 1];
+    const setError = (message: string | null) => {
+      if (mountedRef.current) {
+        setStorageError(message);
+      }
+    };
+    const slowTimer = setTimeout(() => setError(SAVE_FAILED), SLOW_SAVE_MS);
+    try {
+      await saveProgress(progressRef.current);
+      const saved = last ? unsavedRef.current.indexOf(last) + 1 : 0;
+      unsavedRef.current.splice(0, saved);
+      setError(null);
+      return true;
+    } catch {
+      setError(SAVE_FAILED);
+      return false;
+    } finally {
+      clearTimeout(slowTimer);
+    }
+  }, []);
+
+  /**
+   * Reads the save, or joins the read under way. After a failed one the game is
+   * played without saving, and the read is tried again: a save must never be
+   * replaced because it could not be read once.
+   */
+  const read = useCallback((): Promise<void> => {
+    if (readingRef.current) {
+      return readingRef.current;
+    }
+    const attempt = async () => {
       const result = await loadProgress();
+      readingRef.current = null;
       if (!mountedRef.current) {
         return;
       }
-      progressRef.current = result.document;
-      setProgress(result.document);
+      retryableRef.current = result.retryable === true;
       canPersistRef.current = result.canPersist;
+      setCanPersist(result.canPersist);
       setStorageError(result.warning ?? null);
+      if (result.canPersist) {
+        rebase(result.document);
+        if (unsavedRef.current.length > 0) {
+          void write();
+        }
+      }
       setIsLoading(false);
+      if (retryableRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = setTimeout(() => void read(), retryDelayRef.current);
+        retryDelayRef.current = Math.min(LAST_RETRY_MS, retryDelayRef.current * 2);
+      }
     };
+    readingRef.current = attempt();
+    return readingRef.current;
+  }, [rebase, write]);
 
-    void hydrateProgress();
-
+  useEffect(() => {
+    mountedRef.current = true;
+    void read();
+    const subscription = AppState.addEventListener('change', (status) => {
+      if (status === 'active' && retryableRef.current) {
+        void read();
+      }
+    });
     return () => {
       mountedRef.current = false;
+      clearTimeout(retryTimerRef.current);
+      subscription.remove();
     };
-  }, []);
+  }, [read]);
 
-  const commit = useCallback(
-    async (next: ProgressDocument): Promise<boolean> => {
-      progressRef.current = next;
-      setProgress(next);
-      if (!canPersistRef.current) {
-        return false;
+  // Another tab of the web version saved: show its progress here too, so that
+  // the next change made in this tab does not bring the old one back.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof globalThis.addEventListener !== 'function') {
+      return undefined;
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== PROGRESS_STORAGE_KEY || !canPersistRef.current) {
+        return;
       }
+      const document = readOtherTabProgress();
+      if (document) {
+        rebase(document);
+      }
+    };
+    globalThis.addEventListener('storage', onStorage);
+    return () => globalThis.removeEventListener('storage', onStorage);
+  }, [rebase]);
 
-      try {
-        await saveProgress(next);
-        if (mountedRef.current) {
-          setStorageError((current) =>
-            current?.includes('indisponible') ? current : null,
-          );
+  /** Applies a change, shows it, and saves it; false if it could not be saved. */
+  const update = useCallback(
+    async (change: Change): Promise<boolean> => {
+      if (canPersistRef.current) {
+        const document = readOtherTabProgress();
+        if (document) {
+          rebase(document);
         }
+      }
+      const next = applyChange(progressRef.current, change);
+      if (next === progressRef.current) {
         return true;
-      } catch {
-        if (mountedRef.current) {
-          setStorageError('La dernière modification n’a pas pu être sauvegardée.');
-        }
-        return false;
       }
+      unsavedRef.current.push(change);
+      show(next);
+      if (!canPersistRef.current) {
+        if (readingRef.current || retryableRef.current) {
+          await read();
+        }
+        // Once the save is read, the change is applied to it and written with it.
+        return canPersistRef.current ? await write() : false;
+      }
+      return await write();
     },
-    [],
+    [read, rebase, show, write],
   );
 
   const saveCampaignDraft = useCallback(
-    async (puzzleId: string, grid: Grid, meta: CampaignDraftMeta = {}) => {
-      const current = progressRef.current;
-      const next: ProgressDocument = {
+    (puzzleId: string, grid: Grid, meta: CampaignDraftMeta = {}) =>
+      update((current) => ({
         ...current,
-        campaignDrafts: {
-          ...current.campaignDrafts,
-          [puzzleId]: { puzzleId, grid, ...meta },
-        },
-      };
-      return await commit(next);
-    },
-    [commit],
+        campaignDrafts: { ...current.campaignDrafts, [puzzleId]: { puzzleId, grid, ...meta } },
+      })),
+    [update],
   );
 
   const completeCampaign = useCallback(
-    async (puzzleId: string, stars: StarCount = 1) => {
-      const current = progressRef.current;
-      const campaignDrafts = { ...current.campaignDrafts };
-      delete campaignDrafts[puzzleId];
-      const next: ProgressDocument = {
-        ...current,
-        completedCampaignIds: addUnique(current.completedCampaignIds, puzzleId),
-        campaignDrafts,
-        campaignStars: {
-          ...current.campaignStars,
-          [puzzleId]: bestStars(current.campaignStars[puzzleId], stars),
-        },
-      };
-      return await commit(next);
-    },
-    [commit],
-  );
-
-  const prepareDailySession = useCallback(
-    async (date: string, puzzleId: string) => {
-      const current = progressRef.current;
-      if (
-        !current.dailyDraft ||
-        (current.dailyDraft.date === date && current.dailyDraft.puzzleId === puzzleId)
-      ) {
-        return true;
-      }
-      return await commit({ ...current, dailyDraft: null });
-    },
-    [commit],
+    (puzzleId: string, stars: StarCount = 1) =>
+      update((current) => {
+        const campaignDrafts = { ...current.campaignDrafts };
+        delete campaignDrafts[puzzleId];
+        return {
+          ...current,
+          completedCampaignIds: addUnique(current.completedCampaignIds, puzzleId),
+          campaignDrafts,
+          campaignStars: {
+            ...current.campaignStars,
+            [puzzleId]: bestStars(current.campaignStars[puzzleId], stars),
+          },
+        };
+      }),
+    [update],
   );
 
   const saveDailyDraft = useCallback(
-    async (date: string, puzzleId: string, grid: Grid, startedAtMs: number) => {
-      const current = progressRef.current;
-      const next: ProgressDocument = {
-        ...current,
-        dailyDraft: { date, puzzleId, grid, startedAtMs },
-      };
-      return await commit(next);
-    },
-    [commit],
+    (date: string, puzzleId: string, grid: Grid, startedAtMs: number, meta: DateDraftMeta = {}) =>
+      update((current) => {
+        const kept = current.dailyDraft;
+        // A game of an earlier day left open past midnight must not erase today's.
+        if (kept && kept.date > date && kept.date <= getLocalDateKey()) {
+          return current;
+        }
+        return { ...current, dailyDraft: { date, puzzleId, grid, startedAtMs, ...meta } };
+      }),
+    [update],
   );
 
   const completeDaily = useCallback(
-    async (date: string, puzzleId: string, durationMs: number) => {
-      const current = progressRef.current;
-      const next: ProgressDocument = {
+    (date: string, puzzleId: string, durationMs: number) =>
+      update((current) => ({
         ...current,
-        dailyDraft: null,
-        completedDaily: {
-          ...current.completedDaily,
-          [date]: puzzleId,
-        },
-        dailyBestTimes: updateDailyBestTime(
-          current.dailyBestTimes,
-          date,
-          durationMs,
-        ),
-      };
-      return await commit(next);
-    },
-    [commit],
+        dailyDraft:
+          current.dailyDraft?.date === date && current.dailyDraft.puzzleId === puzzleId
+            ? null
+            : current.dailyDraft,
+        completedDaily: { ...current.completedDaily, [date]: puzzleId },
+        dailyBestTimes: updateDailyBestTime(current.dailyBestTimes, date, durationMs),
+      })),
+    [update],
   );
 
   const saveArchiveDraft = useCallback(
-    async (date: string, puzzleId: string, grid: Grid, startedAtMs: number) => {
-      const current = progressRef.current;
-      return await commit({
-        ...current,
-        archiveDraft: { date, puzzleId, grid, startedAtMs },
-      });
-    },
-    [commit],
+    (date: string, puzzleId: string, grid: Grid, startedAtMs: number, meta: DateDraftMeta = {}) =>
+      update((current) => {
+        const draft: DailyDraft = { date, puzzleId, grid, startedAtMs, ...meta };
+        return keepsDraft(current.archiveDraft, draft, current.archiveDraft?.date === date)
+          ? current
+          : { ...current, archiveDraft: draft };
+      }),
+    [update],
   );
 
   const completeArchive = useCallback(
-    async (date: string, puzzleId: string, durationMs: number) => {
-      const current = progressRef.current;
-      const archiveDraft =
-        current.archiveDraft?.date === date && current.archiveDraft.puzzleId === puzzleId
-          ? null
-          : current.archiveDraft;
-      return await commit({
+    (date: string, puzzleId: string, durationMs: number) =>
+      update((current) => ({
         ...current,
-        archiveDraft,
+        archiveDraft:
+          current.archiveDraft?.date === date && current.archiveDraft.puzzleId === puzzleId
+            ? null
+            : current.archiveDraft,
         archiveBestTimes: updateDailyBestTime(current.archiveBestTimes, date, durationMs),
-      });
-    },
-    [commit],
+      })),
+    [update],
   );
 
   const saveWeeklyDraft = useCallback(
-    async (week: string, puzzleId: string, grid: Grid, elapsedMs: number) => {
-      const current = progressRef.current;
-      return await commit({
-        ...current,
-        weeklyDraft: { week, puzzleId, grid, elapsedMs },
-      });
-    },
-    [commit],
+    (week: string, puzzleId: string, grid: Grid, elapsedMs: number, untouched = false) =>
+      update((current) => {
+        const draft: WeeklyDraft = {
+          week,
+          puzzleId,
+          grid,
+          elapsedMs,
+          ...(untouched ? { untouched } : {}),
+        };
+        return keepsDraft(current.weeklyDraft, draft, current.weeklyDraft?.week === week)
+          ? current
+          : { ...current, weeklyDraft: draft };
+      }),
+    [update],
   );
 
   const completeWeekly = useCallback(
-    async (week: string, puzzleId: string, durationMs: number) => {
-      const current = progressRef.current;
-      const weeklyDraft =
-        current.weeklyDraft?.week === week && current.weeklyDraft.puzzleId === puzzleId
-          ? null
-          : current.weeklyDraft;
-      const best = current.weeklyBestTimes[week];
-      return await commit({
+    (week: string, puzzleId: string, durationMs: number) =>
+      update((current) => ({
         ...current,
-        weeklyDraft,
+        weeklyDraft:
+          current.weeklyDraft?.week === week && current.weeklyDraft.puzzleId === puzzleId
+            ? null
+            : current.weeklyDraft,
         weeklyBestTimes: {
           ...current.weeklyBestTimes,
-          [week]: best === undefined ? durationMs : Math.min(best, durationMs),
+          [week]: betterTime(current.weeklyBestTimes[week], durationMs),
         },
-      });
-    },
-    [commit],
+      })),
+    [update],
   );
 
   const saveFreeDraft = useCallback(
-    async (puzzleId: string, grid: Grid, elapsedMs: number) => {
-      const current = progressRef.current;
-      return await commit({ ...current, freeDraft: { puzzleId, grid, elapsedMs } });
-    },
-    [commit],
+    (puzzleId: string, grid: Grid, elapsedMs: number) =>
+      update((current) => ({ ...current, freeDraft: { puzzleId, grid, elapsedMs } })),
+    [update],
   );
 
   const completeFree = useCallback(
-    async (puzzleId: string) => {
-      const current = progressRef.current;
-      const freeDraft = current.freeDraft?.puzzleId === puzzleId ? null : current.freeDraft;
-      const settings = parseFreePuzzleId(puzzleId);
-      if (!settings || current.freeLastSolvedId === puzzleId) {
-        return await commit({ ...current, freeDraft });
-      }
-      const key = freePlaySizeKey(settings.size);
-      return await commit({
-        ...current,
-        freeDraft,
-        freeSolves: { ...current.freeSolves, [key]: (current.freeSolves[key] ?? 0) + 1 },
-        freeLastSolvedId: puzzleId,
-      });
-    },
-    [commit],
+    (puzzleId: string) =>
+      update((current) => {
+        const freeDraft = current.freeDraft?.puzzleId === puzzleId ? null : current.freeDraft;
+        const settings = parseFreePuzzleId(puzzleId);
+        if (!settings || isFreeBoardSolved(current, puzzleId)) {
+          return freeDraft === current.freeDraft ? current : { ...current, freeDraft };
+        }
+        const key = freePlaySizeKey(settings.size);
+        return {
+          ...current,
+          freeDraft,
+          freeSolves: { ...current.freeSolves, [key]: (current.freeSolves[key] ?? 0) + 1 },
+          freeLastSolvedId: puzzleId,
+          freeSolvedIds: [...current.freeSolvedIds, puzzleId].slice(-FREE_SOLVED_MEMORY),
+        };
+      }),
+    [update],
   );
 
   const saveHellDraft = useCallback(
-    async (puzzleId: string, grid: Grid, elapsedMs: number) => {
-      const current = progressRef.current;
-      return await commit({ ...current, hellDraft: { puzzleId, grid, elapsedMs } });
-    },
-    [commit],
+    (puzzleId: string, grid: Grid, elapsedMs: number, untouched = false) =>
+      update((current) => {
+        const draft: SavedDraft = {
+          puzzleId,
+          grid,
+          elapsedMs,
+          ...(untouched ? { untouched } : {}),
+        };
+        return keepsDraft(current.hellDraft, draft, current.hellDraft?.puzzleId === puzzleId)
+          ? current
+          : { ...current, hellDraft: draft };
+      }),
+    [update],
   );
 
   const completeHell = useCallback(
-    async (puzzleId: string) => {
-      const current = progressRef.current;
-      const hellDraft = current.hellDraft?.puzzleId === puzzleId ? null : current.hellDraft;
-      const level = parseHellPuzzleId(puzzleId);
-      const hellCleared =
-        level === current.hellCleared + 1 ? level : current.hellCleared;
-      return await commit({ ...current, hellDraft, hellCleared });
-    },
-    [commit],
+    (puzzleId: string) =>
+      update((current) => {
+        const level = parseHellPuzzleId(puzzleId);
+        return {
+          ...current,
+          hellDraft: current.hellDraft?.puzzleId === puzzleId ? null : current.hellDraft,
+          hellCleared: level === current.hellCleared + 1 ? level : current.hellCleared,
+        };
+      }),
+    [update],
   );
 
   const setReminder = useCallback(
-    async (enabled: boolean, hour?: number) => {
-      const current = progressRef.current;
-      const reminderHour = hour ?? current.settings.reminderHour;
-      if (
-        current.settings.reminderEnabled === enabled &&
-        current.settings.reminderHour === reminderHour
-      ) {
-        return true;
-      }
-      const settings: AppSettings = {
-        ...current.settings,
-        reminderEnabled: enabled,
-        reminderHour,
-      };
-      return await commit({ ...current, settings });
-    },
-    [commit],
+    (enabled: boolean, hour?: number) =>
+      update(
+        changeSettings({
+          reminderEnabled: enabled,
+          ...(hour === undefined ? {} : { reminderHour: hour }),
+        }),
+      ),
+    [update],
   );
-
-  const equipIn = (document: ProgressDocument, id: string): ProgressDocument => {
-    const item = getCosmetic(id);
-    if (!item) {
-      return document;
-    }
-    switch (item.kind) {
-      case 'train':
-        return { ...document, equippedTrain: id };
-      case 'rail':
-        return { ...document, equippedRail: id };
-      case 'model':
-        return { ...document, equippedModel: id };
-      case 'smoke':
-        return { ...document, equippedSmoke: id };
-    }
-  };
 
   const buyCosmetic = useCallback(
     async (id: string) => {
-      const current = progressRef.current;
-      const item = getCosmetic(id);
-      if (
-        !item ||
-        isCosmeticOwned(id, current.ownedCosmetics) ||
-        getTicketBalance(current) < item.price
-      ) {
+      if (!canBuy(progressRef.current, id)) {
         return false;
       }
-      return await commit(
-        equipIn({ ...current, ownedCosmetics: [...current.ownedCosmetics, id] }, id),
+      const saved = await update((current) =>
+        canBuy(current, id)
+          ? equip({ ...current, ownedCosmetics: [...current.ownedCosmetics, id] }, id)
+          : current,
       );
+      return saved && isCosmeticOwned(id, progressRef.current.ownedCosmetics);
     },
-    [commit],
+    [update],
   );
 
   const equipCosmetic = useCallback(
     async (id: string) => {
-      const current = progressRef.current;
-      if (!isCosmeticOwned(id, current.ownedCosmetics)) {
+      if (!isCosmeticOwned(id, progressRef.current.ownedCosmetics)) {
         return false;
       }
-      return await commit(equipIn(current, id));
+      return await update((current) =>
+        isCosmeticOwned(id, current.ownedCosmetics) ? equip(current, id) : current,
+      );
     },
-    [commit],
+    [update],
   );
 
   const markAchievementsSeen = useCallback(
-    async (ids: readonly string[]) => {
-      const current = progressRef.current;
-      const seen = current.seenAchievements ?? [];
-      const fresh = ids.filter((id) => !seen.includes(id));
-      if (current.seenAchievements !== null && fresh.length === 0) {
-        return true;
-      }
-      return await commit({ ...current, seenAchievements: [...seen, ...fresh] });
-    },
-    [commit],
+    (ids: readonly string[]) =>
+      update((current) => {
+        const seen = current.seenAchievements ?? [];
+        const fresh = ids.filter((id) => !seen.includes(id));
+        return current.seenAchievements !== null && fresh.length === 0
+          ? current
+          : { ...current, seenAchievements: [...seen, ...fresh] };
+      }),
+    [update],
   );
 
   const setThemeMode = useCallback(
-    async (themeMode: ThemeMode) => {
-      const current = progressRef.current;
-      if (current.settings.themeMode === themeMode) {
-        return true;
-      }
-      return await commit({ ...current, settings: { ...current.settings, themeMode } });
-    },
-    [commit],
+    (themeMode: ThemeMode) => update(changeSettings({ themeMode })),
+    [update],
   );
 
   const setLanguage = useCallback(
-    async (language: AppLanguage) => {
-      const current = progressRef.current;
-      if (current.settings.language === language) {
-        return true;
-      }
-      const settings: AppSettings = { ...current.settings, language };
-      return await commit({ ...current, settings });
-    },
-    [commit],
+    (language: AppLanguage) => update(changeSettings({ language })),
+    [update],
   );
 
   const setVibrationEnabled = useCallback(
-    async (enabled: boolean) => {
-      const current = progressRef.current;
-      if (current.settings.vibrationEnabled === enabled) {
-        return true;
-      }
-      const settings: AppSettings = {
-        ...current.settings,
-        vibrationEnabled: enabled,
-      };
-      return await commit({ ...current, settings });
-    },
-    [commit],
+    (vibrationEnabled: boolean) => update(changeSettings({ vibrationEnabled })),
+    [update],
+  );
+
+  const setReverseDragErases = useCallback(
+    (reverseDragErases: boolean) => update(changeSettings({ reverseDragErases })),
+    [update],
+  );
+
+  const setSoundEnabled = useCallback(
+    (soundEnabled: boolean) => update(changeSettings({ soundEnabled })),
+    [update],
   );
 
   const setPlayerName = useCallback(
-    async (name: string) => {
-      const current = progressRef.current;
+    (name: string) => {
       const playerName = normalizePlayerName(name);
-      if (current.settings.playerName === playerName) {
-        return true;
-      }
-      return await commit({ ...current, settings: { ...current.settings, playerName } });
+      return update((current) => {
+        const next = changeSettings({ playerName })(current);
+        return next === current
+          ? current
+          : { ...next, leaderboardRemoval: playerName === '' && current.playerId !== null };
+      });
     },
-    [commit],
+    [update],
   );
 
-  const setTicketDay = useCallback(
-    async (date: string, startTickets: number) => {
-      const current = progressRef.current;
-      if (current.ticketDay?.date === date) {
-        return true;
-      }
-      return await commit({ ...current, ticketDay: { date, startTickets } });
-    },
-    [commit],
+  const beginTicketDay = useCallback(
+    // Every change starts the day it is made on: this one changes nothing else.
+    () => update((current) => current),
+    [update],
+  );
+
+  const setPlayerId = useCallback(
+    (playerId: string) =>
+      update((current) => (current.playerId ? current : { ...current, playerId })),
+    [update],
+  );
+
+  const markLeaderboardRemoved = useCallback(
+    () =>
+      update((current) =>
+        current.leaderboardRemoval ? { ...current, leaderboardRemoval: false } : current,
+      ),
+    [update],
   );
 
   const replaceProgress = useCallback(
     async (next: ProgressDocument) => {
-      const current = progressRef.current;
-      // A save from before the leaderboard keeps this device's player id.
-      return await commit({ ...next, playerId: next.playerId ?? current.playerId });
-    },
-    [commit],
-  );
-
-  const setPlayerId = useCallback(
-    async (playerId: string) => {
-      const current = progressRef.current;
-      if (current.playerId) {
-        return true;
+      if (readingRef.current) {
+        await readingRef.current;
       }
-      return await commit({ ...current, playerId });
-    },
-    [commit],
-  );
-
-  const setReverseDragErases = useCallback(
-    async (enabled: boolean) => {
-      const current = progressRef.current;
-      if (current.settings.reverseDragErases === enabled) {
-        return true;
+      if (!canPersistRef.current) {
+        // The player chose to replace a save that this version could not use.
+        clearTimeout(retryTimerRef.current);
+        retryableRef.current = false;
+        await backUpStoredProgress();
+        canPersistRef.current = true;
+        setCanPersist(true);
       }
-      return await commit({
-        ...current,
-        settings: { ...current.settings, reverseDragErases: enabled },
+      unsavedRef.current = [];
+      setImportCount((count) => count + 1);
+      return await update((current) => {
+        // A save from before the leaderboard keeps this device's player id.
+        const playerId = next.playerId ?? current.playerId;
+        const leavesLeaderboard =
+          playerId !== null &&
+          playerId === current.playerId &&
+          (current.settings.playerName !== '' || current.leaderboardRemoval);
+        return {
+          ...next,
+          playerId,
+          leaderboardRemoval:
+            next.settings.playerName === '' && (next.leaderboardRemoval || leavesLeaderboard),
+        };
       });
     },
-    [commit],
+    [update],
   );
 
-  const setSoundEnabled = useCallback(
-    async (enabled: boolean) => {
-      const current = progressRef.current;
-      if (current.settings.soundEnabled === enabled) {
-        return true;
-      }
-      const settings: AppSettings = {
-        ...current.settings,
-        soundEnabled: enabled,
-      };
-      return await commit({ ...current, settings });
-    },
-    [commit],
+  const markTutorialSeen = useCallback(
+    () =>
+      update((current) => (current.tutorialSeen ? current : { ...current, tutorialSeen: true })),
+    [update],
   );
-
-  const markTutorialSeen = useCallback(async () => {
-    const current = progressRef.current;
-    if (current.tutorialSeen) {
-      return true;
-    }
-    return await commit({ ...current, tutorialSeen: true });
-  }, [commit]);
 
   const markTerrainSeen = useCallback(
-    async (terrain: Terrain) => {
-      const current = progressRef.current;
-      if (current.seenTerrains.includes(terrain)) {
-        return true;
-      }
-      return await commit({ ...current, seenTerrains: [...current.seenTerrains, terrain] });
-    },
-    [commit],
+    (terrain: Terrain) =>
+      update((current) =>
+        current.seenTerrains.includes(terrain)
+          ? current
+          : { ...current, seenTerrains: [...current.seenTerrains, terrain] },
+      ),
+    [update],
   );
 
   // A fresh object on every provider render would redraw every consumer,
@@ -575,10 +683,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     () => ({
       progress,
       isLoading,
+      canPersist,
+      importCount,
       storageError,
       saveCampaignDraft,
       completeCampaign,
-      prepareDailySession,
       saveDailyDraft,
       completeDaily,
       saveArchiveDraft,
@@ -618,8 +727,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setSoundEnabled,
       setReverseDragErases,
       setPlayerName,
-      setTicketDay,
+      beginTicketDay,
       setPlayerId,
+      markLeaderboardRemoved,
       replaceProgress,
       markTutorialSeen,
       markTerrainSeen,
@@ -646,9 +756,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       completeCampaign,
       completeDaily,
       isLoading,
+      canPersist,
+      importCount,
       markTutorialSeen,
       markTerrainSeen,
-      prepareDailySession,
       progress,
       saveCampaignDraft,
       saveDailyDraft,
@@ -656,8 +767,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setSoundEnabled,
       setReverseDragErases,
       setPlayerName,
-      setTicketDay,
+      beginTicketDay,
       setPlayerId,
+      markLeaderboardRemoved,
       replaceProgress,
       setVibrationEnabled,
       storageError,

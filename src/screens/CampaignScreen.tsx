@@ -39,6 +39,7 @@ import { useReduceMotion } from '../components/menuMotion';
 import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { getEquippedLook } from '../content/cosmetics';
 import { useProgress } from '../state/ProgressProvider';
+import { isUnderWay } from '../storage/progressStorage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Campaign'>;
 
@@ -123,7 +124,7 @@ export function CampaignScreen({ navigation }: Props) {
       ? 'completed'
       : !unlockedZones[Math.floor(index / CAMPAIGN_LEVELS_PER_ZONE)]
         ? 'locked'
-        : progress.getCampaignDraft(id)
+        : isUnderWay(progress.getCampaignDraft(id))
           ? 'inProgress'
           : 'ready',
   );

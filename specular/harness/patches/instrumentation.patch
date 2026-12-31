@@ -1,0 +1,1053 @@
+diff --git a/src/app/navigation.tsx b/src/app/navigation.tsx
+index b2251f9..cd57467 100644
+--- a/src/app/navigation.tsx
++++ b/src/app/navigation.tsx
+@@ -17,6 +17,7 @@ import { ShopScreen } from '../screens/ShopScreen';
+ import { StampBookScreen } from '../screens/StampBookScreen';
+ import { StatsScreen } from '../screens/StatsScreen';
+ import { TutorialScreen } from '../screens/TutorialScreen';
++import { traceEvent } from '../specular/trace';
+ 
+ export type RootStackParamList = {
+   Home: undefined;
+@@ -47,9 +48,23 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
+ /** Lets overlays drawn outside the navigator, like achievement banners, open a screen. */
+ export const navigationRef = createNavigationContainerRef<RootStackParamList>();
+ 
++/** The system back button calls goBack() on the container's ref: emit after that call. */
++function traceSystemBack() {
++  const container = navigationRef.current as null | { goBack: () => void; traced?: boolean };
++  if (!container || container.traced) {
++    return;
++  }
++  const goBack = container.goBack;
++  container.traced = true;
++  container.goBack = () => {
++    goBack();
++    traceEvent('Back');
++  };
++}
++
+ export function AppNavigation() {
+   return (
+-    <NavigationContainer ref={navigationRef}>
++    <NavigationContainer onReady={traceSystemBack} ref={navigationRef}>
+       <Stack.Navigator
+         initialRouteName="Home"
+         screenOptions={{
+diff --git a/src/app/reminders.ts b/src/app/reminders.ts
+index a10c880..ca1f1ee 100644
+--- a/src/app/reminders.ts
++++ b/src/app/reminders.ts
+@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
+ 
+ import { FEATURES } from './features';
+ import { AppLanguage, t } from './locale';
++import { traceEvent } from '../specular/trace';
+ 
+ export const REMINDER_CHANNEL_ID = 'daily-reminder';
+ /** Reminders queued ahead, so they keep coming for a week without opening the app. */
+@@ -79,7 +80,11 @@ export async function syncDailyReminders(plan: ReminderPlan, now = new Date()):
+   try {
+     const Notifications = loadNotifications();
+     await Notifications.cancelAllScheduledNotificationsAsync();
++    if (plan.enabled) {
++      traceEvent('CancelDone', { plan, returning: false });
++    }
+     if (!plan.enabled || !(await Notifications.getPermissionsAsync()).granted) {
++      traceEvent('CancelDone', { plan, returning: true });
+       return;
+     }
+     if (Platform.OS === 'android') {
+@@ -107,7 +112,9 @@ export async function syncDailyReminders(plan: ReminderPlan, now = new Date()):
+         }),
+       ),
+     );
+-  } catch {
++    traceEvent('ScheduleDone', { plan });
++  } catch (error) {
++    traceEvent('reminderSyncFailed', { error });
+     // A reminder is a convenience: failing to schedule it must never break the game.
+   }
+ }
+diff --git a/src/components/AchievementToaster.tsx b/src/components/AchievementToaster.tsx
+index fd190b1..5e04528 100644
+--- a/src/components/AchievementToaster.tsx
++++ b/src/components/AchievementToaster.tsx
+@@ -7,6 +7,7 @@ import { navigationRef } from '../app/navigation';
+ import { makeStyles } from '../app/ThemeProvider';
+ import { getAchievement, getUnlockedAchievementIds } from '../game/achievements';
+ import { playSound } from '../game/sounds';
++import { traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ import { Badge } from './Badge';
+ import { TicketIcon } from './Stars';
+@@ -89,6 +90,7 @@ export function AchievementToaster() {
+             setQueue((current) => current.slice(1));
+             if (navigationRef.isReady()) {
+               navigationRef.navigate('Achievements');
++              traceEvent('OpenMenu');
+             }
+           }}
+           style={styles.toast}
+diff --git a/src/content/freePlay.ts b/src/content/freePlay.ts
+index 0a39aec..0708f5f 100644
+--- a/src/content/freePlay.ts
++++ b/src/content/freePlay.ts
+@@ -1,4 +1,5 @@
+ import { Terrain, TERRAINS, PuzzleDefinition } from '../game/types';
++import { traceEvent } from '../specular/trace';
+ import {
+   GeneratedPuzzle,
+   generatePuzzleWithGround,
+@@ -99,7 +100,9 @@ export function newFreePlaySeed(random: () => number = Math.random): string {
+ }
+ 
+ export function newFreePuzzleId(settings: FreePlaySettings, random?: () => number): string {
+-  return getFreePuzzleId(settings, newFreePlaySeed(random));
++  const id = getFreePuzzleId(settings, newFreePlaySeed(random));
++  traceEvent('newFreePuzzleId', { id });
++  return id;
+ }
+ 
+ /** How much of each ground a free board gets, scaled like the campaign zones. */
+diff --git a/src/game/useGame.ts b/src/game/useGame.ts
+index 9acf49a..35f397d 100644
+--- a/src/game/useGame.ts
++++ b/src/game/useGame.ts
+@@ -8,6 +8,7 @@ import { createGameState, gameReducer } from './reducer';
+ import { SoundEffect, playSound } from './sounds';
+ import { CampaignStarResult, computeCampaignStars } from './stars';
+ import { CellState, GameAction, GameState, PuzzleDefinition } from './types';
++import { probes, traceEvent } from '../specular/trace';
+ 
+ /**
+  * Archive games replay a past daily puzzle without touching the streak.
+@@ -28,6 +29,8 @@ export type UseGameOptions = {
+   mode: GameMode;
+   puzzle: PuzzleDefinition;
+   date?: string;
++  /** Route key of the game screen; the tutorial passes none and is not traced. */
++  traceKey?: string;
+ };
+ 
+ function changesGrid(action: GameAction): boolean {
+@@ -42,6 +45,12 @@ function changesGrid(action: GameAction): boolean {
+   );
+ }
+ 
++const TRACED_ACTIONS: Partial<Record<GameAction['type'], string>> = {
++  undo: 'Undo',
++  redo: 'Redo',
++  restart: 'Restart',
++};
++
+ function soundForCell(cell: CellState | undefined): SoundEffect {
+   if (cell?.kind === 'rail' || cell?.kind === 'placeholder') {
+     return 'place';
+@@ -70,7 +79,7 @@ function soundForAction(action: GameAction, next: GameState): SoundEffect | null
+   }
+ }
+ 
+-export function useGame({ mode, puzzle, date }: UseGameOptions) {
++export function useGame({ mode, puzzle, date, traceKey }: UseGameOptions) {
+   const progress = useProgress();
+   const isDateMode = mode === 'daily' || mode === 'archive' || mode === 'weekly';
+   const isTimed = mode !== 'tutorial';
+@@ -91,6 +100,21 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+   } | null>(null);
+   const initializedSessionRef = useRef<string | null>(null);
+   const completionRequestedRef = useRef(false);
++  if (traceKey) {
++    probes.sessions.set(traceKey, {
++      mode,
++      puzzle,
++      stateRef,
++      startedAtRef,
++      hintUsedRef,
++      completionRequestedRef,
++    });
++  }
++  const traceSession = (name: string) => {
++    if (traceKey) {
++      traceEvent(name, { traceKey });
++    }
++  };
+ 
+   const analyzeAndCache = useCallback(
+     (grid: GameState['grid']) => {
+@@ -151,6 +175,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+     if (mode === 'daily' && date) {
+       void progress.prepareDailySession(date, puzzle.id);
+     }
++    traceSession('InitSession');
+   }, [date, isDateMode, mode, progress, puzzle, sessionKey, setState]);
+ 
+   const elapsedNow = useCallback(() => {
+@@ -283,6 +308,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+       } else {
+         saveDraft(next.grid);
+       }
++      traceSession(TRACED_ACTIONS[action.type] ?? 'Move');
+     },
+     [
+       analyzeAndCache,
+@@ -309,6 +335,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+     hintUsedRef.current = true;
+     setHintUsed(true);
+     saveDraft(stateRef.current.grid);
++    traceSession('MarkHintUsed');
+   }, [mode, saveDraft, sessionKey]);
+ 
+   const analysis = useMemo(() => {
+@@ -328,6 +355,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+       return;
+     }
+     recordCompletion();
++    traceSession('SolvedEffect');
+   }, [analysis, recordCompletion, sessionKey]);
+ 
+   return {
+diff --git a/src/leaderboard/LeaderboardSync.tsx b/src/leaderboard/LeaderboardSync.tsx
+index 340c361..4c54eaf 100644
+--- a/src/leaderboard/LeaderboardSync.tsx
++++ b/src/leaderboard/LeaderboardSync.tsx
+@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
+ 
+ import { getLocalDateKey } from '../game/daily';
+ import { getEarnedTickets } from '../game/wallet';
++import { probes, rejectionEvent, traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ import { isLeaderboardConfigured, submitScore } from './api';
+ import { getLeaderboardStats, newPlayerId } from './stats';
+@@ -25,11 +26,15 @@ export function LeaderboardSync() {
+       return;
+     }
+     if (!document.playerId) {
+-      void setPlayerId(newPlayerId());
++      const playerId = newPlayerId();
++      void setPlayerId(playerId);
++      traceEvent('EffPlayerId', { playerId });
+     }
+     const today = getLocalDateKey();
+     if (document.ticketDay?.date !== today) {
+-      void setTicketDay(today, getEarnedTickets(document));
++      const startTickets = getEarnedTickets(document);
++      void setTicketDay(today, startTickets);
++      traceEvent('EffTicketDay', { date: today, startTickets, document });
+     }
+   }, [document, isLoading, setPlayerId, setTicketDay]);
+ 
+@@ -42,21 +47,42 @@ export function LeaderboardSync() {
+       ? { playerId, name, day, ...stats }
+       : null;
+   const key = submission ? JSON.stringify(submission) : null;
++  probes.leaderboard = { lastSentRef, day };
+ 
++  const firstSubmitRef = useRef(true);
+   useEffect(() => {
++    const traceSubmit = () => {
++      if (firstSubmitRef.current) {
++        firstSubmitRef.current = false;
++        return;
++      }
++      traceEvent('EffSubmit', { key, document });
++    };
+     if (!key || key === lastSentRef.current) {
++      traceSubmit();
+       return undefined;
+     }
+     const timer = setTimeout(() => {
+       lastSentRef.current = key;
+-      submitScore(JSON.parse(key)).catch(() => {
++      const sentSubmission = JSON.parse(key);
++      const sent = submitScore(sentSubmission);
++      traceEvent('TimerFires', { key, submission: sentSubmission, sent });
++      sent.then(
++        () => traceEvent('ClientSees', { submission: sentSubmission, answer: 'ok' }),
++        () => undefined,
++      );
++      sent.catch((error) => {
+         // Sent again with the next change; a failed send never retries in a loop.
+         if (lastSentRef.current === key) {
+           lastSentRef.current = null;
+         }
++        traceEvent(rejectionEvent(error), { submission: sentSubmission, answer: '400' });
+       });
+     }, SEND_DELAY_MS);
++    probes.submitTimer = timer;
++    traceSubmit();
+     return () => clearTimeout(timer);
++    // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [key]);
+ 
+   return null;
+diff --git a/src/leaderboard/api.ts b/src/leaderboard/api.ts
+index 79ab7c6..784d2cf 100644
+--- a/src/leaderboard/api.ts
++++ b/src/leaderboard/api.ts
+@@ -1,5 +1,6 @@
+ import { LEADERBOARD_URL } from './config';
+ import { LeaderboardStats } from './stats';
++import { probes, traceEvent } from '../specular/trace';
+ 
+ /**
+  * Client for the leaderboard server, a PocketBase instance used as a plain
+@@ -72,7 +73,9 @@ async function request(
+     if (error instanceof LeaderboardError) {
+       throw error;
+     }
+-    throw new LeaderboardError('network', 'Serveur du classement injoignable');
++    throw Object.assign(new LeaderboardError('network', 'Serveur du classement injoignable'), {
++      traceAborted: controller.signal.aborted,
++    });
+   } finally {
+     clearTimeout(timer);
+   }
+@@ -124,12 +127,15 @@ export async function submitScore(
+     body: JSON.stringify(fields),
+   };
+   try {
++    probes.requestMethod.set(submission, 'patch');
+     await request(`${recordsUrl(base)}/${id}`, { ...init, method: 'PATCH' }, fetchImpl);
+   } catch (error) {
+     // PocketBase answers 404 for a record that does not exist yet.
+     if (!(error instanceof LeaderboardError) || error.status !== 404) {
+       throw error;
+     }
++    traceEvent('ClientSees', { submission, answer: '404' });
++    probes.requestMethod.set(submission, 'post');
+     await request(
+       recordsUrl(base),
+       { ...init, method: 'POST', body: JSON.stringify({ id, ...fields }) },
+diff --git a/src/screens/CampaignScreen.tsx b/src/screens/CampaignScreen.tsx
+index 1f1fe72..312073c 100644
+--- a/src/screens/CampaignScreen.tsx
++++ b/src/screens/CampaignScreen.tsx
+@@ -38,6 +38,7 @@ import { BackButton, MenuIcon } from '../components/GameMenu';
+ import { useReduceMotion } from '../components/menuMotion';
+ import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
+ import { getEquippedLook } from '../content/cosmetics';
++import { traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ 
+ type Props = NativeStackScreenProps<RootStackParamList, 'Campaign'>;
+@@ -180,7 +181,10 @@ export function CampaignScreen({ navigation }: Props) {
+         <View style={styles.hudRow}>
+           <BackButton
+             accessibilityLabel={t(language, 'backToMenu')}
+-            onPress={() => navigation.goBack()}
++            onPress={() => {
++              navigation.goBack();
++              traceEvent('Back');
++            }}
+           />
+           <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
+             {t(language, 'campaign')}
+@@ -348,6 +352,7 @@ export function CampaignScreen({ navigation }: Props) {
+                       mode: 'campaign',
+                       puzzleId: id,
+                     });
++                    traceEvent('OpenCampaign', { puzzleId: id });
+                   }}
+                   point={point}
+                   stars={progress.getCampaignStars(id) ?? 0}
+diff --git a/src/screens/DailyArchiveScreen.tsx b/src/screens/DailyArchiveScreen.tsx
+index 4de71a3..90ce61e 100644
+--- a/src/screens/DailyArchiveScreen.tsx
++++ b/src/screens/DailyArchiveScreen.tsx
+@@ -1,5 +1,5 @@
+ import { NativeStackScreenProps } from '@react-navigation/native-stack';
+-import { useState } from 'react';
++import { useLayoutEffect, useRef, useState } from 'react';
+ import {
+   Pressable,
+   ScrollView,
+@@ -25,6 +25,7 @@ import {
+   shiftMonth,
+ } from '../game/archive';
+ import { getLocalDateKey } from '../game/daily';
++import { traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ 
+ type Props = NativeStackScreenProps<RootStackParamList, 'DailyArchive'>;
+@@ -190,6 +191,16 @@ export function DailyArchiveScreen({ navigation }: Props) {
+   const isFirstMonth = shown.year * 12 + shown.month <= startYear * 12 + startMonth;
+   const isLastMonth = shown.year * 12 + shown.month >= todayYear * 12 + todayMonth;
+ 
++  // First render only. The ref matters: a covered screen is frozen, and thawing it runs layout effects again.
++  const tracedOpeningRef = useRef(false);
++  useLayoutEffect(() => {
++    if (!tracedOpeningRef.current) {
++      tracedOpeningRef.current = true;
++      traceEvent('ReopenMenu', { today });
++    }
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, []);
++
+   const openDay = (day: ArchiveDay) => {
+     const puzzleId = getDailyPuzzleId(day.date);
+     if (day.date === today) {
+@@ -199,9 +210,11 @@ export function DailyArchiveScreen({ navigation }: Props) {
+       } else {
+         navigation.navigate('Game', { mode: 'daily', puzzleId, date: day.date });
+       }
++      traceEvent('OpenDaily', { from: 'archive', board: day.date, today });
+       return;
+     }
+     navigation.navigate('Game', { mode: 'archive', puzzleId, date: day.date });
++    traceEvent('OpenArchive', { board: day.date, today });
+   };
+ 
+   return (
+@@ -210,7 +223,10 @@ export function DailyArchiveScreen({ navigation }: Props) {
+         <View style={styles.hudRow}>
+           <BackButton
+             accessibilityLabel={t(language, 'backToMenu')}
+-            onPress={() => navigation.goBack()}
++            onPress={() => {
++              navigation.goBack();
++              traceEvent('Back');
++            }}
+           />
+           <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
+             {t(language, 'archive')}
+diff --git a/src/screens/DailySummaryScreen.tsx b/src/screens/DailySummaryScreen.tsx
+index fca8666..d56e47c 100644
+--- a/src/screens/DailySummaryScreen.tsx
++++ b/src/screens/DailySummaryScreen.tsx
+@@ -37,6 +37,7 @@ import {
+ import { EquippedLook, getEquippedLook } from '../content/cosmetics';
+ import { getPuzzleById } from '../content/puzzles';
+ import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
++import { traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ 
+ type Props = NativeStackScreenProps<RootStackParamList, 'DailySummary'>;
+@@ -463,7 +464,10 @@ export function DailySummaryScreen({ navigation, route }: Props) {
+           <View style={styles.topBar}>
+             <BackButton
+               accessibilityLabel={t(language, 'backToMenu')}
+-              onPress={() => navigation.navigate('Home')}
++              onPress={() => {
++                navigation.navigate('Home');
++                traceEvent('OpenMenu');
++              }}
+             />
+             <View style={[styles.titleRibbon, { backgroundColor: zone.bannerDark }]}>
+               <Text numberOfLines={1} style={styles.titleText}>
+@@ -547,7 +551,10 @@ export function DailySummaryScreen({ navigation, route }: Props) {
+               <View style={styles.secondaryAction}>
+                 <GameButton
+                   label={t(language, 'replay')}
+-                  onPress={() => navigation.replace('Game', { mode: 'daily', puzzleId, date })}
++                  onPress={() => {
++                    navigation.replace('Game', { mode: 'daily', puzzleId, date });
++                    traceEvent('ReplayDaily');
++                  }}
+                   variant="secondary"
+                 />
+               </View>
+@@ -555,7 +562,10 @@ export function DailySummaryScreen({ navigation, route }: Props) {
+                 <GameButton
+                   accessibilityLabel={t(language, 'backToMenu')}
+                   label={t(language, 'menu')}
+-                  onPress={() => navigation.navigate('Home')}
++                  onPress={() => {
++                    navigation.navigate('Home');
++                    traceEvent('OpenMenu');
++                  }}
+                   variant="secondary"
+                 />
+               </View>
+diff --git a/src/screens/FreePlayScreen.tsx b/src/screens/FreePlayScreen.tsx
+index 0a3c390..8f415c1 100644
+--- a/src/screens/FreePlayScreen.tsx
++++ b/src/screens/FreePlayScreen.tsx
+@@ -23,6 +23,7 @@ import {
+ import { TerrainPreview } from '../game/components/TerrainIntro';
+ import { Terrain, TERRAINS } from '../game/types';
+ import { TICKETS_PER_FREE } from '../game/wallet';
++import { traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ 
+ type Props = NativeStackScreenProps<RootStackParamList, 'FreePlay'>;
+@@ -172,7 +173,10 @@ export function FreePlayScreen({ navigation }: Props) {
+         <View style={styles.hudRow}>
+           <BackButton
+             accessibilityLabel={t(language, 'backToMenu')}
+-            onPress={() => navigation.goBack()}
++            onPress={() => {
++              navigation.goBack();
++              traceEvent('Back');
++            }}
+           />
+           <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
+             {t(language, 'freePlayTitle')}
+@@ -189,9 +193,10 @@ export function FreePlayScreen({ navigation }: Props) {
+                 detail={describeGrounds(draftPuzzle.terrains, language)}
+                 detailColor={c.statusDraft}
+                 eyebrow={t(language, 'freePlayResumeEyebrow', { size: sizeLabel(draftPuzzle.size) })}
+-                onPress={() =>
+-                  navigation.navigate('Game', { mode: 'free', puzzleId: draft.puzzleId })
+-                }
++                onPress={() => {
++                  navigation.navigate('Game', { mode: 'free', puzzleId: draft.puzzleId });
++                  traceEvent('ResumeFree');
++                }}
+                 stub={
+                   <InkStamp color={c.outline} faint style={styles.stampTilt} width={38}>
+                     <Text style={styles.stampText}>{sizeLabel(draftPuzzle.size)}</Text>
+@@ -245,9 +250,10 @@ export function FreePlayScreen({ navigation }: Props) {
+ 
+           <GameButton
+             label={t(language, 'freePlayStart')}
+-            onPress={() =>
+-              navigation.navigate('Game', { mode: 'free', puzzleId: newFreePuzzleId(settings) })
+-            }
++            onPress={() => {
++              navigation.navigate('Game', { mode: 'free', puzzleId: newFreePuzzleId(settings) });
++              traceEvent('OpenFree');
++            }}
+           />
+ 
+           <Text style={styles.note}>
+diff --git a/src/screens/GameScreen.tsx b/src/screens/GameScreen.tsx
+index 7be8c06..60a09d8 100644
+--- a/src/screens/GameScreen.tsx
++++ b/src/screens/GameScreen.tsx
+@@ -49,6 +49,7 @@ import { GameAction, PuzzleDefinition } from '../game/types';
+ import { useGame } from '../game/useGame';
+ import { TICKETS_PER_FREE, TICKETS_PER_WEEKLY } from '../game/wallet';
+ import { getWeekMonday, getWeekNumber } from '../game/weekly';
++import { traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ 
+ type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
+@@ -148,7 +149,7 @@ function GameContent({
+   const styles = useStyles();
+   const dialogStyles = useDialogStyles();
+   const { mode, date } = route.params;
+-  const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
++  const game = useGame({ mode, puzzle, ...(date ? { date } : {}), traceKey: route.key });
+   const preferences = useProgress();
+   const { language, reverseDragErases, soundEnabled, vibrationEnabled } =
+     preferences.progress.settings;
+@@ -231,6 +232,7 @@ function GameContent({
+         puzzleId: puzzle.id,
+         durationMs: game.completionDurationMs,
+       });
++      traceEvent('ShowSummary');
+       return;
+     }
+ 
+@@ -381,6 +383,7 @@ function GameContent({
+           onPress: () => {
+             setShowResult(false);
+             navigation.replace('Game', { mode: 'campaign', puzzleId: nextPuzzleId });
++            traceEvent('NextBoard');
+           },
+         }
+       : mode === 'daily'
+@@ -398,6 +401,7 @@ function GameContent({
+               onPress: () => {
+                 setShowResult(false);
+                 navigation.replace('Game', { mode: 'free', puzzleId: newFreePuzzleId(freePlay) });
++                traceEvent('NextBoard');
+               },
+             }
+           : hellLevel !== undefined && hellLevel < 9999
+@@ -409,6 +413,7 @@ function GameContent({
+                     mode: 'hell',
+                     puzzleId: getHellPuzzleId(hellLevel + 1),
+                   });
++                  traceEvent('NextBoard');
+                 },
+               }
+             : undefined;
+@@ -420,6 +425,7 @@ function GameContent({
+         onPress: () => {
+           setShowResult(false);
+           navigation.navigate('FreePlay');
++          traceEvent('OpenMenu');
+         },
+       }
+     : {
+@@ -432,6 +438,7 @@ function GameContent({
+           navigation.navigate(
+             backsToMenu ? 'Home' : mode === 'archive' ? 'DailyArchive' : 'Campaign',
+           );
++          traceEvent('OpenMenu');
+         },
+       };
+ 
+@@ -470,7 +477,10 @@ function GameContent({
+               <IconButton
+                 accessibilityLabel={t(language, 'previousScreen')}
+                 icon="back"
+-                onPress={() => navigation.goBack()}
++                onPress={() => {
++                  navigation.goBack();
++                  traceEvent('Back');
++                }}
+                 size={headerButtonSize}
+               />
+             </View>
+@@ -604,6 +614,7 @@ function GameContent({
+           onReplayTutorial={() => {
+             setShowHelp(false);
+             navigation.navigate('Tutorial');
++            traceEvent('OpenMenu');
+           }}
+           visible={showHelp}
+         />
+diff --git a/src/screens/HomeScreen.tsx b/src/screens/HomeScreen.tsx
+index 859d96e..e654a2d 100644
+--- a/src/screens/HomeScreen.tsx
++++ b/src/screens/HomeScreen.tsx
+@@ -31,6 +31,7 @@ import { HellMenuButton } from '../components/HellTheme';
+ import { getWeeklyProfile, getWeeklySelection } from '../content/weekly';
+ import { formatDailyTime } from '../game/dailyProgress';
+ import { daysLeftInWeek, getWeekNumber } from '../game/weekly';
++import { traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ import { describeGrounds } from './FreePlayScreen';
+ 
+@@ -254,6 +255,7 @@ export function HomeScreen({ navigation }: Props) {
+                   puzzleId: daily.puzzleId,
+                   durationMs: currentDailyBestTime,
+                 });
++                traceEvent('OpenDaily', { from: 'home', board: daily.date, today: daily.date });
+                 return;
+               }
+ 
+@@ -262,6 +264,7 @@ export function HomeScreen({ navigation }: Props) {
+                 puzzleId: daily.puzzleId,
+                 date: daily.date,
+               });
++              traceEvent('OpenDaily', { from: 'home', board: daily.date, today: daily.date });
+             }}
+             subtitle={formatDailyDate(daily.date, language)}
+             title={t(language, 'dailyPuzzle')}
+@@ -286,13 +289,14 @@ export function HomeScreen({ navigation }: Props) {
+                 size: `${weeklyProfile.size}×${weeklyProfile.size}`,
+                 status: weeklyStatus.toUpperCase(),
+               })}
+-              onPress={() =>
++              onPress={() => {
+                 navigation.navigate('Game', {
+                   mode: 'weekly',
+                   puzzleId: weekly.puzzleId,
+                   date: weekly.week,
+-                })
+-              }
++                });
++                traceEvent('OpenWeekly');
++              }}
+               stub={
+                 // The week's stamp, inked once the challenge is beaten.
+                 weeklyBestTime !== undefined ? (
+@@ -355,12 +359,13 @@ export function HomeScreen({ navigation }: Props) {
+             animated={animated}
+             compact={compact}
+             disabled={progress.isLoading}
+-            onPress={() =>
++            onPress={() => {
+               navigation.navigate('Game', {
+                 mode: 'hell',
+                 puzzleId: getHellPuzzleId(hellNextLevel),
+-              })
+-            }
++              });
++              traceEvent('OpenHell');
++            }}
+             subtitle={t(language, 'hellButtonSubtitle', {
+               level: hellNextLevel,
+               size: `${hellLevelSize(hellNextLevel)}×${hellLevelSize(hellNextLevel)}`,
+diff --git a/src/screens/TutorialScreen.tsx b/src/screens/TutorialScreen.tsx
+index 8a57a4e..26a1816 100644
+--- a/src/screens/TutorialScreen.tsx
++++ b/src/screens/TutorialScreen.tsx
+@@ -25,6 +25,7 @@ import { GameToolbox, IconButton } from '../game/components/GameControls';
+ import { PuzzleBoard } from '../game/components/PuzzleBoard';
+ import { playSound } from '../game/sounds';
+ import { useGame } from '../game/useGame';
++import { traceEvent } from '../specular/trace';
+ import { useProgress } from '../state/ProgressProvider';
+ 
+ type Props = NativeStackScreenProps<RootStackParamList, 'Tutorial'>;
+@@ -71,7 +72,10 @@ function TutorialStepBoard({
+         <IconButton
+           accessibilityLabel={t(language, 'previousScreen')}
+           icon="back"
+-          onPress={() => navigation.goBack()}
++          onPress={() => {
++            navigation.goBack();
++            traceEvent('Back');
++          }}
+           size={headerButtonSize}
+         />
+         <View pointerEvents="none" style={styles.headerTitle}>
+@@ -93,7 +97,10 @@ function TutorialStepBoard({
+           accessibilityLabel={t(language, 'tutorialSkipAccessibility')}
+           accessibilityRole="button"
+           hitSlop={8}
+-          onPress={() => navigation.goBack()}
++          onPress={() => {
++            navigation.goBack();
++            traceEvent('Back');
++          }}
+           style={styles.skipButton}
+         >
+           <Text style={styles.skipText}>{t(language, 'tutorialSkip')}</Text>
+diff --git a/src/state/DailyReminderSync.tsx b/src/state/DailyReminderSync.tsx
+index 966979c..dbaf945 100644
+--- a/src/state/DailyReminderSync.tsx
++++ b/src/state/DailyReminderSync.tsx
+@@ -1,9 +1,10 @@
+-import { useEffect, useState } from 'react';
++import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+ import { AppState } from 'react-native';
+ 
+ import { syncDailyReminders } from '../app/reminders';
+ import { getLocalDateKey } from '../game/daily';
+ import { getDailyProgressSummary } from '../game/dailyProgress';
++import { probes, traceEvent } from '../specular/trace';
+ import { useProgress } from './ProgressProvider';
+ 
+ /**
+@@ -12,7 +13,8 @@ import { useProgress } from './ProgressProvider';
+  * day queues the next week again.
+  */
+ export function DailyReminderSync() {
+-  const { isLoading, progress } = useProgress();
++  const context = useProgress();
++  const { isLoading, progress } = context;
+   const [today, setToday] = useState(() => getLocalDateKey(new Date()));
+   const { language, reminderEnabled, reminderHour } = progress.settings;
+   const todayDone = Boolean(progress.completedDaily[today]);
+@@ -22,10 +24,27 @@ export function DailyReminderSync() {
+     today,
+   ).currentStreak;
+ 
++  const firstRenderRef = useRef(true);
++  useLayoutEffect(() => {
++    probes.reminderToday = today;
++    if (firstRenderRef.current) {
++      firstRenderRef.current = false;
++      return;
++    }
++    traceEvent('Render', {
++      document: context.progress,
++      isLoading: context.isLoading,
++      storageError: context.storageError,
++      today,
++    });
++  }, [context, today]);
++
+   useEffect(() => {
+     const subscription = AppState.addEventListener('change', (status) => {
+       if (status === 'active') {
+-        setToday(getLocalDateKey(new Date()));
++        const resumedOn = getLocalDateKey(new Date());
++        setToday(resumedOn);
++        traceEvent('Resume', { today: resumedOn });
+       }
+     });
+     return () => subscription.remove();
+@@ -35,13 +54,16 @@ export function DailyReminderSync() {
+     if (isLoading) {
+       return;
+     }
+-    void syncDailyReminders({
++    const plan = {
+       enabled: reminderEnabled,
+       hour: reminderHour,
+       language,
+       streak,
+       todayDone,
+-    });
++    };
++    const promise = syncDailyReminders(plan);
++    probes.reminderSyncs.push({ plan, promise, returned: false });
++    traceEvent('EffReminder', { plan, today });
+   }, [isLoading, language, reminderEnabled, reminderHour, streak, today, todayDone]);
+ 
+   return null;
+diff --git a/src/state/ProgressProvider.tsx b/src/state/ProgressProvider.tsx
+index d95c81d..d2c8282 100644
+--- a/src/state/ProgressProvider.tsx
++++ b/src/state/ProgressProvider.tsx
+@@ -30,6 +30,7 @@ import { getTicketBalance } from '../game/wallet';
+ import { getCosmetic, isCosmeticOwned } from '../content/cosmetics';
+ import { freePlaySizeKey, parseFreePuzzleId } from '../content/freePlay';
+ import { parseHellPuzzleId } from '../content/hell';
++import { probes, traceEvent } from '../specular/trace';
+ 
+ export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
+ 
+@@ -131,9 +132,14 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+ 
+   useEffect(() => {
+     mountedRef.current = true;
++    probes.provider = { progressRef, canPersistRef };
++    probes.isLoading = isLoading;
++    // Crash (first mount of a relaunched process) or Remount (same process).
++    traceEvent('ProviderMount', { document: progress, isLoading, storageError });
+     const hydrateProgress = async () => {
+       const result = await loadProgress();
+       if (!mountedRef.current) {
++        probes.loads = probes.loads.filter((load) => load !== probes.loadOf.get(result));
+         return;
+       }
+       progressRef.current = result.document;
+@@ -141,6 +147,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       canPersistRef.current = result.canPersist;
+       setStorageError(result.warning ?? null);
+       setIsLoading(false);
++      probes.isLoading = false;
++      traceEvent('HydrateApply', { result });
+     };
+ 
+     void hydrateProgress();
+@@ -377,7 +385,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+         reminderEnabled: enabled,
+         reminderHour,
+       };
+-      return await commit({ ...current, settings });
++      const saved = commit({ ...current, settings });
++      traceEvent('SetReminder', { on: enabled, hour: reminderHour });
++      return await saved;
+     },
+     [commit],
+   );
+@@ -410,9 +420,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       ) {
+         return false;
+       }
+-      return await commit(
++      const saved = commit(
+         equipIn({ ...current, ownedCosmetics: [...current.ownedCosmetics, id] }, id),
+       );
++      traceEvent('BuyCosmetic');
++      return await saved;
+     },
+     [commit],
+   );
+@@ -423,7 +435,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (!isCosmeticOwned(id, current.ownedCosmetics)) {
+         return false;
+       }
+-      return await commit(equipIn(current, id));
++      const saved = commit(equipIn(current, id));
++      traceEvent('CommitOther');
++      return await saved;
+     },
+     [commit],
+   );
+@@ -436,7 +450,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (current.seenAchievements !== null && fresh.length === 0) {
+         return true;
+       }
+-      return await commit({ ...current, seenAchievements: [...seen, ...fresh] });
++      const saved = commit({ ...current, seenAchievements: [...seen, ...fresh] });
++      traceEvent('CommitOther');
++      return await saved;
+     },
+     [commit],
+   );
+@@ -447,7 +463,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (current.settings.themeMode === themeMode) {
+         return true;
+       }
+-      return await commit({ ...current, settings: { ...current.settings, themeMode } });
++      const saved = commit({ ...current, settings: { ...current.settings, themeMode } });
++      traceEvent('CommitOther');
++      return await saved;
+     },
+     [commit],
+   );
+@@ -474,7 +492,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+         ...current.settings,
+         vibrationEnabled: enabled,
+       };
+-      return await commit({ ...current, settings });
++      const saved = commit({ ...current, settings });
++      traceEvent('CommitOther');
++      return await saved;
+     },
+     [commit],
+   );
+@@ -485,7 +505,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (current.settings.board3d === enabled) {
+         return true;
+       }
+-      return await commit({ ...current, settings: { ...current.settings, board3d: enabled } });
++      const saved = commit({ ...current, settings: { ...current.settings, board3d: enabled } });
++      traceEvent('CommitOther');
++      return await saved;
+     },
+     [commit],
+   );
+@@ -497,7 +519,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (current.settings.playerName === playerName) {
+         return true;
+       }
+-      return await commit({ ...current, settings: { ...current.settings, playerName } });
++      const saved = commit({ ...current, settings: { ...current.settings, playerName } });
++      traceEvent('SetPlayerName', { playerName });
++      return await saved;
+     },
+     [commit],
+   );
+@@ -517,7 +541,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+     async (next: ProgressDocument) => {
+       const current = progressRef.current;
+       // A save from before the leaderboard keeps this device's player id.
+-      return await commit({ ...next, playerId: next.playerId ?? current.playerId });
++      const saved = commit({ ...next, playerId: next.playerId ?? current.playerId });
++      traceEvent('Import', { imported: next });
++      return await saved;
+     },
+     [commit],
+   );
+@@ -539,10 +565,12 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (current.settings.reverseDragErases === enabled) {
+         return true;
+       }
+-      return await commit({
++      const saved = commit({
+         ...current,
+         settings: { ...current.settings, reverseDragErases: enabled },
+       });
++      traceEvent('CommitOther');
++      return await saved;
+     },
+     [commit],
+   );
+@@ -557,7 +585,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+         ...current.settings,
+         soundEnabled: enabled,
+       };
+-      return await commit({ ...current, settings });
++      const saved = commit({ ...current, settings });
++      traceEvent('SetPreference');
++      return await saved;
+     },
+     [commit],
+   );
+@@ -567,7 +597,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+     if (current.tutorialSeen) {
+       return true;
+     }
+-    return await commit({ ...current, tutorialSeen: true });
++    const saved = commit({ ...current, tutorialSeen: true });
++    traceEvent('CommitOther');
++    return await saved;
+   }, [commit]);
+ 
+   const markTerrainSeen = useCallback(
+@@ -576,7 +608,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (current.seenTerrains.includes(terrain)) {
+         return true;
+       }
+-      return await commit({ ...current, seenTerrains: [...current.seenTerrains, terrain] });
++      const saved = commit({ ...current, seenTerrains: [...current.seenTerrains, terrain] });
++      traceEvent('CommitOther');
++      return await saved;
+     },
+     [commit],
+   );
+diff --git a/src/storage/progressStorage.ts b/src/storage/progressStorage.ts
+index 945bbeb..cd1dded 100644
+--- a/src/storage/progressStorage.ts
++++ b/src/storage/progressStorage.ts
+@@ -12,6 +12,7 @@ import { isDateKey } from '../game/daily';
+ import { isWeekKey } from '../game/weekly';
+ import { CellState, Grid, RailConnections, Terrain, TERRAINS } from '../game/types';
+ import { isDirection, isValidConnections } from '../game/rules';
++import { probes, traceEvent, traceLoad, traceLoadResult } from '../specular/trace';
+ 
+ export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v2';
+ export const PROGRESS_VERSION = 2 as const;
+@@ -563,41 +564,42 @@ export function parseProgress(value: unknown): {
+ export async function loadProgress(
+   storage: StorageLike = AsyncStorage,
+ ): Promise<ProgressLoadResult> {
++  const load = traceLoad();
+   let raw: string | null;
+   try {
+     raw = await storage.getItem(PROGRESS_STORAGE_KEY);
+   } catch {
+-    return {
++    return traceLoadResult('HydrateReadFail', load, {
+       document: createEmptyProgress(),
+       found: false,
+       canPersist: false,
+       warning: 'La progression locale est indisponible pour le moment.',
+-    };
++    });
+   }
+ 
+   if (raw === null) {
+-    return {
++    return traceLoadResult('HydrateRead', load, {
+       document: createEmptyProgress(),
+       found: false,
+       canPersist: true,
+-    };
++    });
+   }
+ 
+   try {
+     const parsed = parseProgress(JSON.parse(raw));
+-    return {
++    return traceLoadResult('HydrateRead', load, {
+       document: parsed.document,
+       found: true,
+       canPersist: !parsed.warning || parsed.recovered,
+       ...(parsed.warning ? { warning: parsed.warning } : {}),
+-    };
++    });
+   } catch {
+-    return {
++    return traceLoadResult('HydrateRead', load, {
+       document: createEmptyProgress(),
+       found: true,
+       canPersist: false,
+       warning: 'La progression locale est illisible et n’a pas été remplacée.',
+-    };
++    });
+   }
+ }
+ 
+@@ -617,6 +619,7 @@ type QueuedWrite = {
+ 
+ /** The write waiting for the one in flight; it always holds the newest snapshot. */
+ let waitingWrite: QueuedWrite | null = null;
++probes.waitingWrite = () => waitingWrite;
+ 
+ async function writeAfter(
+   previousWrite: Promise<void>,
+@@ -630,10 +633,17 @@ async function writeAfter(
+   if (waitingWrite === entry) {
+     waitingWrite = null;
+   }
+-  await entry.storage.setItem(
+-    PROGRESS_STORAGE_KEY,
+-    serializeProgress(entry.document),
+-  );
++  const written = serializeProgress(entry.document);
++  const writing = entry.storage.setItem(PROGRESS_STORAGE_KEY, written);
++  probes.setItem = writing;
++  traceEvent('StartWrite', { written });
++  try {
++    await writing;
++  } catch (error) {
++    traceEvent('FailWrite');
++    throw error;
++  }
++  traceEvent('FinishWrite');
+ }
+ 
+ async function keepQueueAlive(operation: Promise<void>): Promise<void> {

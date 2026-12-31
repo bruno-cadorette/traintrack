@@ -1,0 +1,86 @@
+================================
+TLC Model Checking Mode
+================================
+Spec File:       MC.tla
+Config File:     run.cfg
+Memory Limit:    2000M
+Off-heap Memory: 800M
+Workers:         2
+Timeout:         30 minutes
+--- Model Checking Settings ---
+Depth Limit:     0
+Checkpoint:      0 minutes
+Log File:        mc_MC_20261225_204145.log
+================================
+Executing Command:
+java -XX:+UseParallelGC -Dtlc2.tool.fp.FPSet.impl=tlc2.tool.fp.OffHeapDiskFPSet -XX:MaxDirectMemorySize=800M -Xmx2000M -Xms2000M -cp <specular-runtime>/lib/CommunityModules-deps.jar:<specular-runtime>/lib/tla2tools.jar tlc2.TLC -config run.cfg MC.tla -workers 2 -deadlock -metadir /tmp/tlc-states-Gjg0Lp 
+
+TLC resource budget (Specular run):
+  memory source: user config (8G)
+  external memory use: not included in this configured run bound
+  memory limit: 8 GiB
+  active TLC reserved before request: 2.15 GiB (this agent: 2.15 GiB)
+  this request: 2.73 GiB (heap 1.95 GiB + off-heap 800 MiB)
+  remaining before request: 5.85 GiB
+  remaining after admission: 3.12 GiB
+  worker limit: unbounded (report only)
+  active TLC workers before request: 2 (this agent: 2)
+  this request workers: 2 (2)
+  result: admitted
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=45143 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+TLC2 Version 2026.12.24.201134 (rev: cc8aa01)
+Running breadth-first search Model-Checking with fp 24 and seed 7659493393904831208 with 2 workers on 4 cores with 1917MB heap and 800MB offheap memory [pid: 6882] (Linux 6.18.44-fc-v5705 amd64, Ubuntu 21.0.13.1 64bit, OffHeapDiskFPSet, DiskStateQueue).
+Parsing file /tmp/val/run/MC_bfs/MC.tla
+Parsing file /tmp/val/run/MC_bfs/base.tla
+Parsing file /tmp/tlc-16160043527659711812/_TLCTrace.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-16160043527659711812/Integers.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-16160043527659711812/Sequences.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-16160043527659711812/FiniteSets.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-16160043527659711812/TLC.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-16160043527659711812/Naturals.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-16160043527659711812/TLCExt.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module base
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module MC
+Linting of module base
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module MC
+Starting... (2026-12-25 20:41:46)
+Computing initial states...
+Computed 2 initial states...
+Computed 4 initial states...
+Finished computing initial states: 5 distinct states generated at 2026-12-25 20:41:46.
+Progress(16) at 2026-12-25 20:41:49: 41,652 states generated (41,652 s/min), 22,336 distinct states found (22,336 ds/min), 9,910 states left on queue.
+Progress(23) at 2026-12-25 20:42:49: 1,438,052 states generated (1,396,400 s/min), 600,314 distinct states found (577,978 ds/min), 191,208 states left on queue.
+Progress(24) at 2026-12-25 20:43:49: 2,625,883 states generated (1,187,831 s/min), 1,057,080 distinct states found (456,766 ds/min), 289,629 states left on queue.
+Progress(26) at 2026-12-25 20:44:49: 3,840,332 states generated (1,214,449 s/min), 1,486,726 distinct states found (429,646 ds/min), 360,100 states left on queue.
+Progress(27) at 2026-12-25 20:45:49: 5,167,191 states generated (1,326,859 s/min), 1,933,539 distinct states found (446,813 ds/min), 409,228 states left on queue.
+Progress(28) at 2026-12-25 20:46:49: 6,644,139 states generated (1,476,948 s/min), 2,420,769 distinct states found (487,230 ds/min), 438,628 states left on queue.
+Progress(29) at 2026-12-25 20:47:49: 8,106,339 states generated (1,462,200 s/min), 2,895,334 distinct states found (474,565 ds/min), 452,966 states left on queue.
+Progress(30) at 2026-12-25 20:48:49: 10,040,158 states generated (1,933,819 s/min), 3,500,283 distinct states found (604,949 ds/min), 435,623 states left on queue.
+Progress(32) at 2026-12-25 20:49:49: 11,745,685 states generated (1,705,527 s/min), 4,017,756 distinct states found (517,473 ds/min), 396,573 states left on queue.
+Progress(33) at 2026-12-25 20:50:49: 13,276,748 states generated (1,531,063 s/min), 4,450,397 distinct states found (432,641 ds/min), 333,347 states left on queue.
+Progress(35) at 2026-12-25 20:51:49: 14,858,101 states generated (1,581,353 s/min), 4,886,172 distinct states found (435,775 ds/min), 226,096 states left on queue.
+Progress(39) at 2026-12-25 20:52:49: 16,641,449 states generated (1,783,348 s/min), 5,352,383 distinct states found (466,211 ds/min), 57,227 states left on queue.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 3.4E-6
+  based on the actual fingerprints:  val = 4.9E-5
+17025177 states generated, 5441975 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 51.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 9 and the 95th percentile is 3).
+Finished in 11min 21s at (2026-12-25 20:53:07)
+
+================================
+✓ Completed successfully
+No errors found
+================================

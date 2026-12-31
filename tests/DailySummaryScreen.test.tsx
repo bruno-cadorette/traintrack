@@ -7,6 +7,7 @@ import { getPuzzleById } from '../src/content/puzzles';
 import { DailySummaryScreen } from '../src/screens/DailySummaryScreen';
 import { createEmptyProgress } from '../src/storage/progressStorage';
 import { useProgress } from '../src/state/ProgressProvider';
+import { mockNavigation, mockProgressContext } from './mocks';
 
 jest.mock('../src/state/ProgressProvider', () => ({
   useProgress: jest.fn(),
@@ -16,11 +17,7 @@ const mockedUseProgress = jest.mocked(useProgress);
 const share = jest
   .spyOn(Share, 'share')
   .mockResolvedValue({ action: Share.sharedAction } as never);
-const navigation = {
-  goBack: jest.fn(),
-  navigate: jest.fn(),
-  replace: jest.fn(),
-};
+const navigation = mockNavigation();
 const route = {
   key: 'DailySummary',
   name: 'DailySummary',
@@ -38,49 +35,8 @@ beforeEach(() => {
   progress.dailyBestTimes['2025-01-02'] = 90000;
   progress.dailyBestTimes['2025-01-03'] = 70000;
 
-  mockedUseProgress.mockReturnValue({
-    progress,
-    isLoading: false,
-    storageError: null,
-    saveCampaignDraft: jest.fn(async () => true),
-    completeCampaign: jest.fn(async () => true),
-    prepareDailySession: jest.fn(async () => true),
-    saveDailyDraft: jest.fn(async () => true),
-    completeDaily: jest.fn(async () => true),
-    getCampaignDraft: () => undefined,
-    getDailyDraft: () => undefined,
-    isCampaignCompleted: () => false,
-    isDailyCompleted: () => false,
-    setLanguage: jest.fn(async () => true),
-    setVibrationEnabled: jest.fn(async () => true),
-    setSoundEnabled: jest.fn(async () => true),
-    setReverseDragErases: jest.fn(async () => true),
-    setPlayerName: jest.fn(async () => true),
-    setTicketDay: jest.fn(async () => true),
-    setPlayerId: jest.fn(async () => true),
-    replaceProgress: jest.fn(async () => true),
-    markTutorialSeen: jest.fn(async () => true),
-    markTerrainSeen: jest.fn(async () => true),
-    saveWeeklyDraft: jest.fn(async () => true),
-    completeWeekly: jest.fn(async () => true),
-    getWeeklyDraft: () => undefined,
-    saveFreeDraft: jest.fn(async () => true),
-    completeFree: jest.fn(async () => true),
-    saveHellDraft: jest.fn(async () => true),
-    completeHell: jest.fn(async () => true),
-    getHellDraft: jest.fn(() => undefined),
-    getFreeDraft: () => undefined,
-    saveArchiveDraft: jest.fn(async () => true),
-    completeArchive: jest.fn(async () => true),
-    getArchiveDraft: () => undefined,
-    getCampaignStars: () => undefined,
-    setReminder: jest.fn(async () => true),
-    buyCosmetic: jest.fn(async () => true),
-    equipCosmetic: jest.fn(async () => true),
-    setThemeMode: jest.fn(async () => true),
-    markAchievementsSeen: jest.fn(async () => true),
-  });
-  navigation.navigate.mockClear();
+  mockedUseProgress.mockReturnValue(mockProgressContext({ progress }));
+  navigation.popToTop.mockClear();
   navigation.replace.mockClear();
   jest.mocked(Sharing.shareAsync).mockClear();
   jest.mocked(captureRef).mockClear();
@@ -170,13 +126,14 @@ it('shares the ticket picture and offers replay or return to the home screen', a
 
   fireEvent.press(screen.getByRole('button', { name: 'Rejouer' }));
   expect(navigation.replace).toHaveBeenCalledWith('Game', {
-    mode: 'daily',
+    // Its day is over: played again, it belongs to the archive.
+    mode: 'archive',
     puzzleId: 'daily-2025-01-04',
     date: '2025-01-04',
   });
 
   fireEvent.press(screen.getAllByRole('button', { name: 'Retour au menu' })[1]!);
-  expect(navigation.navigate).toHaveBeenCalledWith('Home');
+  expect(navigation.popToTop).toHaveBeenCalled();
 });
 
 it('falls back to a text recap when the picture cannot be taken', async () => {

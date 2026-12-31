@@ -36,7 +36,8 @@ import {
 } from '../components/TicketArt';
 import { EquippedLook, getEquippedLook } from '../content/cosmetics';
 import { getPuzzleById } from '../content/puzzles';
-import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
+import { getLocalDateKey } from '../game/daily';
+import { betterTime, formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
 import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DailySummary'>;
@@ -398,7 +399,7 @@ export function DailySummaryScreen({ navigation, route }: Props) {
   const currentDateBest = progress.progress.dailyBestTimes[date];
   const dailyBestTimes = {
     ...progress.progress.dailyBestTimes,
-    [date]: Math.min(currentDateBest ?? durationMs, durationMs),
+    [date]: betterTime(currentDateBest, durationMs),
   };
   const summary = getDailyProgressSummary(
     completedDaily,
@@ -463,7 +464,7 @@ export function DailySummaryScreen({ navigation, route }: Props) {
           <View style={styles.topBar}>
             <BackButton
               accessibilityLabel={t(language, 'backToMenu')}
-              onPress={() => navigation.navigate('Home')}
+              onPress={() => navigation.popToTop()}
             />
             <View style={[styles.titleRibbon, { backgroundColor: zone.bannerDark }]}>
               <Text numberOfLines={1} style={styles.titleText}>
@@ -547,7 +548,15 @@ export function DailySummaryScreen({ navigation, route }: Props) {
               <View style={styles.secondaryAction}>
                 <GameButton
                   label={t(language, 'replay')}
-                  onPress={() => navigation.replace('Game', { mode: 'daily', puzzleId, date })}
+                  onPress={() =>
+                    // Only today's puzzle is played as the daily one; an earlier day is replayed
+                    // from the archive, apart from the game of the day.
+                    navigation.replace('Game', {
+                      mode: date === getLocalDateKey() ? 'daily' : 'archive',
+                      puzzleId,
+                      date,
+                    })
+                  }
                   variant="secondary"
                 />
               </View>
@@ -555,7 +564,7 @@ export function DailySummaryScreen({ navigation, route }: Props) {
                 <GameButton
                   accessibilityLabel={t(language, 'backToMenu')}
                   label={t(language, 'menu')}
-                  onPress={() => navigation.navigate('Home')}
+                  onPress={() => navigation.popToTop()}
                   variant="secondary"
                 />
               </View>

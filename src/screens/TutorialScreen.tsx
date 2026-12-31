@@ -171,11 +171,11 @@ function TutorialStepBoard({
               <>
                 <GameButton
                   label={t(language, 'tutorialStartCampaign')}
-                  onPress={() => navigation.replace('Campaign')}
+                  onPress={() => navigation.popTo('Campaign')}
                 />
                 <GameButton
                   label={t(language, 'backToMenu')}
-                  onPress={() => navigation.navigate('Home')}
+                  onPress={() => navigation.popToTop()}
                   variant="secondary"
                 />
               </>

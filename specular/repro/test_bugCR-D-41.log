@@ -1,0 +1,60 @@
+===== source cef8782, original code =====
+--- A. web build in real Chrome (exit 0)
+Chrome 159.0.8154.112, web build confirmation/CR-D-41/worktree/dist/web
+[saved] Continue button (click): typed="Zoe" stored="Zoe" after restart="Zoe" "Choisir mon nom" banner still shown=false field on reopening=(banner gone) names sent to leaderboard=["Zoe"]
+[saved] backdrop (click): typed="Zoe" stored="Zoe" after restart="Zoe" "Choisir mon nom" banner still shown=false field on reopening=(banner gone) names sent to leaderboard=["Zoe"]
+[LOST ] Escape key -> onRequestClose: typed="Zoe" stored="" after restart="" "Choisir mon nom" banner still shown=true field on reopening="" names sent to leaderboard=[]
+[saved] Enter, then Escape (control): typed="Zoe" stored="Zoe" after restart="Zoe" "Choisir mon nom" banner still shown=false field on reopening=(banner gone) names sent to leaderboard=["Zoe"]
+all 4 cases as expected
+--- B. Android production bundle on a modelled native host (exit 0)
+Android bundle index-6be59d587b07a188c6bd23153afba428.js
+[LOST ] Continue, keyboard open
+        typed="Zoe" dialog closed=true stored="" after restart="" "Choisir mon nom" still shown=true field on reopening="" names sent=[]
+        Modal view removed, dialog dismissed
+        keyboard closes
+        topBlur -> JS (view already unmounted, target is null)
+[LOST ] backdrop, keyboard open
+        typed="Zoe" dialog closed=true stored="" after restart="" "Choisir mon nom" still shown=true field on reopening="" names sent=[]
+        Modal view removed, dialog dismissed
+        keyboard closes
+        topBlur -> JS (view already unmounted, target is null)
+[LOST ] Back (keyboard), Back (dialog)
+        typed="Zoe" dialog closed=true stored="" after restart="" "Choisir mon nom" still shown=true field on reopening="" names sent=[]
+        Back: the system closes the keyboard, the app gets no event
+        keyboard closes
+        Back: dialog asks JS to close
+        topRequestClose -> JS
+        Modal view removed, dialog dismissed
+        topBlur -> JS (view already unmounted, target is null)
+[LOST ] Back (keyboard), Continue
+        typed="Zoe" dialog closed=true stored="" after restart="" "Choisir mon nom" still shown=true field on reopening="" names sent=[]
+        Back: the system closes the keyboard, the app gets no event
+        keyboard closes
+        Modal view removed, dialog dismissed
+        topBlur -> JS (view already unmounted, target is null)
+[LOST ] Continue, late blur still delivered to React
+        typed="Zoe" dialog closed=true stored="" after restart="" "Choisir mon nom" still shown=true field on reopening="" names sent=[]
+        Modal view removed, dialog dismissed
+        keyboard closes
+        topBlur -> JS (view already unmounted, delivered anyway)
+[LOST ] Back, Back, late blur still delivered to React
+        typed="Zoe" dialog closed=true stored="" after restart="" "Choisir mon nom" still shown=true field on reopening="" names sent=[]
+        Back: the system closes the keyboard, the app gets no event
+        keyboard closes
+        Back: dialog asks JS to close
+        topRequestClose -> JS
+        Modal view removed, dialog dismissed
+        topBlur -> JS (view already unmounted, delivered anyway)
+[saved] control: Done key, Continue
+        typed="Zoe" dialog closed=true stored="Zoe" after restart="Zoe" "Choisir mon nom" still shown=false field on reopening=(banner gone) names sent=["Zoe"]
+        keyboard closes
+        topSubmitEditing -> JS
+        topBlur -> JS
+        Modal view removed, dialog dismissed
+[saved] control: tap the scroll area, Continue
+        typed="Zoe" dialog closed=true stored="Zoe" after restart="Zoe" "Choisir mon nom" still shown=false field on reopening=(banner gone) names sent=["Zoe"]
+        view command "blur"
+        keyboard closes
+        topBlur -> JS
+        Modal view removed, dialog dismissed
+all 8 cases as expected

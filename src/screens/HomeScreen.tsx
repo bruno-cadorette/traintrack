@@ -1,8 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
 import {
-  AppState,
-  AppStateStatus,
   Pressable,
   StyleSheet,
   Text,
@@ -15,6 +13,7 @@ import Svg, { Path } from 'react-native-svg';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
 import { makeStyles, useColors } from '../app/ThemeProvider';
+import { useToday } from '../app/useToday';
 import { GameLogo, MenuButton, MenuTile } from '../components/GameMenu';
 import { RailStage, SkyBackdrop } from '../components/HomeScene';
 import { useReduceMotion } from '../components/menuMotion';
@@ -32,61 +31,20 @@ import { getWeeklyProfile, getWeeklySelection } from '../content/weekly';
 import { formatDailyTime } from '../game/dailyProgress';
 import { daysLeftInWeek, getWeekNumber } from '../game/weekly';
 import { useProgress } from '../state/ProgressProvider';
+import { isUnderWay } from '../storage/progressStorage';
 import { describeGrounds } from './FreePlayScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
-function useCurrentDailySelection() {
-  const [selection, setSelection] = useState(() => getDailySelectionForDate(new Date()));
-
-  useEffect(() => {
-    let midnightTimer: ReturnType<typeof setTimeout> | undefined;
-
-    const refresh = () => {
-      setSelection(getDailySelectionForDate(new Date()));
-    };
-    const scheduleMidnightRefresh = () => {
-      if (midnightTimer) {
-        clearTimeout(midnightTimer);
-      }
-      const now = new Date();
-      const nextMidnight = new Date(now);
-      nextMidnight.setHours(24, 0, 0, 50);
-      midnightTimer = setTimeout(() => {
-        refresh();
-        scheduleMidnightRefresh();
-      }, Math.max(1000, nextMidnight.getTime() - now.getTime()));
-    };
-    const onAppStateChange = (status: AppStateStatus) => {
-      if (status === 'active') {
-        refresh();
-        scheduleMidnightRefresh();
-      }
-    };
-
-    const subscription = AppState.addEventListener('change', onAppStateChange);
-    refresh();
-    scheduleMidnightRefresh();
-    return () => {
-      subscription.remove();
-      if (midnightTimer) {
-        clearTimeout(midnightTimer);
-      }
-    };
-  }, []);
-
-  return selection;
-}
-
 function getDailyStatus(
   dailyDone: boolean,
-  hasDraft: boolean,
+  underWay: boolean,
   language: AppLanguage,
 ): string {
   if (dailyDone) {
     return t(language, 'completed');
   }
-  return hasDraft ? t(language, 'inProgress') : t(language, 'toPlay');
+  return underWay ? t(language, 'inProgress') : t(language, 'toPlay');
 }
 
 function formatDailyDate(dateKey: string, language: AppLanguage): string {
@@ -106,7 +64,7 @@ export function HomeScreen({ navigation }: Props) {
   const styles = useStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
-  const daily = useCurrentDailySelection();
+  const daily = getDailySelectionForDate(useToday());
   const reduceMotion = useReduceMotion();
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const [stageHeight, setStageHeight] = useState(220);
@@ -114,11 +72,11 @@ export function HomeScreen({ navigation }: Props) {
   const currentDailyBestTime = progress.progress.dailyBestTimes[daily.date];
   const dailyDone =
     progress.isDailyCompleted(daily.date) && currentDailyBestTime !== undefined;
-  const dailyDraft = progress.getDailyDraft(daily.date, daily.puzzleId);
+  const dailyUnderWay = isUnderWay(progress.getDailyDraft(daily.date, daily.puzzleId));
   const completedCampaignCount = CAMPAIGN_PUZZLE_IDS.filter((id) =>
     progress.isCampaignCompleted(id),
   ).length;
-  const dailyStatus = getDailyStatus(dailyDone, Boolean(dailyDraft), language);
+  const dailyStatus = getDailyStatus(dailyDone, dailyUnderWay, language);
   const campaignProgress = t(language, 'campaignStopsProgress', {
     completed: completedCampaignCount,
     total: CAMPAIGN_PUZZLE_IDS.length,
@@ -127,8 +85,8 @@ export function HomeScreen({ navigation }: Props) {
   const weekly = getWeeklySelection(daily.date);
   const weeklyProfile = getWeeklyProfile(weekly.week);
   const weeklyBestTime = progress.progress.weeklyBestTimes[weekly.week];
-  const weeklyDraft = progress.getWeeklyDraft(weekly.week, weekly.puzzleId);
-  const weeklyStatus = getDailyStatus(weeklyBestTime !== undefined, Boolean(weeklyDraft), language);
+  const weeklyUnderWay = isUnderWay(progress.getWeeklyDraft(weekly.week, weekly.puzzleId));
+  const weeklyStatus = getDailyStatus(weeklyBestTime !== undefined, weeklyUnderWay, language);
   const weeklyDaysLeft = daysLeftInWeek(daily.date);
   const weeklyDaysLeftLabel =
     weeklyDaysLeft === 1
@@ -238,7 +196,7 @@ export function HomeScreen({ navigation }: Props) {
             badge={{
               color: dailyDone
                 ? c.statusDone
-                : dailyDraft
+                : dailyUnderWay
                   ? c.statusDraft
                   : c.statusTodo,
               label: dailyStatus,
@@ -277,7 +235,7 @@ export function HomeScreen({ navigation }: Props) {
               detailColor={
                 weeklyBestTime !== undefined
                   ? c.statusDone
-                  : weeklyDraft
+                  : weeklyUnderWay
                     ? c.statusDraft
                     : c.statusTodo
               }

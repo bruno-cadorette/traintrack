@@ -1,13 +1,11 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { TUTORIAL_STEPS } from '../src/content/tutorial';
-import { createGameState } from '../src/game/reducer';
-import { analyzeGrid } from '../src/game/rules';
 import { PuzzleDefinition } from '../src/game/types';
 import { useGame } from '../src/game/useGame';
 import { TutorialScreen } from '../src/screens/TutorialScreen';
-import { createEmptyProgress } from '../src/storage/progressStorage';
 import { useProgress } from '../src/state/ProgressProvider';
+import { mockGame, mockNavigation, mockProgressContext } from './mocks';
 
 const mockBoardProps: { current: { onTrainArrived?: () => void; trainRunning?: boolean } } = {
   current: {},
@@ -26,30 +24,12 @@ jest.mock('../src/state/ProgressProvider', () => ({
 const mockedUseGame = jest.mocked(useGame);
 const mockedUseProgress = jest.mocked(useProgress);
 const markTutorialSeen = jest.fn(async () => true);
-const navigation = {
-  goBack: jest.fn(),
-  navigate: jest.fn(),
-  replace: jest.fn(),
-};
+const navigation = mockNavigation();
 let solved = false;
 
 function gameFor(puzzle: PuzzleDefinition): ReturnType<typeof useGame> {
-  const state = createGameState(puzzle);
-  const analysis = analyzeGrid(puzzle, state.grid);
-  return {
-    state,
-    analysis: { ...analysis, isSolved: solved },
-    dispatch: jest.fn(),
-    startedAtMs: null,
-    completionDurationMs: null,
-    hintUsed: false,
-    markHintUsed: jest.fn(),
-    campaignResult: null,
-    isReady: true,
-    canUndo: false,
-    canRedo: false,
-    hasStorageError: null,
-  };
+  const game = mockGame(puzzle);
+  return { ...game, analysis: { ...game.analysis, isSolved: solved } };
 }
 
 function renderTutorial() {
@@ -71,10 +51,7 @@ beforeEach(() => {
   solved = false;
   jest.clearAllMocks();
   mockedUseGame.mockImplementation(({ puzzle }) => gameFor(puzzle));
-  mockedUseProgress.mockReturnValue({
-    progress: createEmptyProgress(),
-    markTutorialSeen,
-  } as unknown as ReturnType<typeof useProgress>);
+  mockedUseProgress.mockReturnValue(mockProgressContext({ markTutorialSeen }));
 });
 
 it('marks the tutorial as seen as soon as it opens', () => {
@@ -123,7 +100,7 @@ it('ends by sending the player to the campaign', () => {
 
   expect(screen.getByText('TUTORIEL TERMINÉ')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Commencer la campagne' }));
-  expect(navigation.replace).toHaveBeenCalledWith('Campaign');
+  expect(navigation.popTo).toHaveBeenCalledWith('Campaign');
 });
 
 it('can be skipped at any time', () => {
