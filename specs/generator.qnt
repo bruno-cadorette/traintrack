@@ -36,12 +36,12 @@
  *   quint verify generator.qnt --main=BOARD --backend=tlc
  *   quint verify generator.qnt --main=BOARD --backend=tlc --temporal=terminates
  *
- * Those check one size of board at a time. Six invariants are also proved for every size
- * and every option: the proofs are in generator.lean, and Veil checks them:
+ * Those check one size of board at a time. Seven invariants are also proved for every
+ * size and every option: the proofs are in generator.lean, and Veil checks them:
  *
  *   quint verify generator.qnt --main=generator --backend=veil --proofs=generator.lean \
  *     --invariants everyStepIsSound routeIsContinuous routeOnlyMeetsItselfOnTheBridge \
- *     groundIsWellPlaced railsAreEnough solutionIsUnique
+ *     groundIsWellPlaced routeSolvesThePuzzle railsAreEnough solutionIsUnique
  */
 module generator {
   // ------------------------------------------------------------------ options

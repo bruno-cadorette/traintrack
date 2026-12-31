@@ -5,7 +5,7 @@ The proofs of generator.qnt, for every size of board and every option:
 
   quint verify generator.qnt --main=generator --backend=veil --proofs=generator.lean \
     --invariants everyStepIsSound routeIsContinuous routeOnlyMeetsItselfOnTheBridge groundIsWellPlaced \
-    railsAreEnough solutionIsUnique
+    routeSolvesThePuzzle railsAreEnough solutionIsUnique
 
 `quint_module` reads the spec itself: when the spec changes, the proofs are checked against the new one. This file
 defines nothing: every word of the theorems comes from the spec.
@@ -13,7 +13,7 @@ defines nothing: every word of the theorems comes from the spec.
   1. `everyStepIsSound`: each step of the generator keeps what `isSound` asks for in its phase (`sound_step`).
      The route is a walk, from neighbor to neighbor and never twice on a cell but the bridge, crossed straight. The
      three invariants on the route and the grounds are parts of it (`sound_rules`).
-  2. Such a route always wins its board (`route_solved`).
+  2. `routeSolvesThePuzzle`: such a route always wins its board (`route_solved`).
   3. Another route that wins has the same rails on every given cell. It starts at the same entry, so it comes to
      the same cells by the same sides and leaves them by the same sides, up to the exit (`route_unique`).
   4. `railsAreEnough`: the search of `solutionsOf` therefore finds the route, and nothing else (`single_solution`).
@@ -22,7 +22,8 @@ defines nothing: every word of the theorems comes from the spec.
 -/
 
 quint_module "generator.qnt" (main := generator) (invariants := [everyStepIsSound, routeIsContinuous,
-  routeOnlyMeetsItselfOnTheBridge, groundIsWellPlaced, railsAreEnough, solutionIsUnique]) (declared := false)
+  routeOnlyMeetsItselfOnTheBridge, groundIsWellPlaced, routeSolvesThePuzzle, railsAreEnough,
+  solutionIsUnique]) (declared := false)
 
 end generator
 
@@ -2167,6 +2168,14 @@ theorem routeOnlyMeetsItselfOnTheBridge_holds : holds% routeOnlyMeetsItselfOnThe
 theorem groundIsWellPlaced_holds : holds% groundIsWellPlaced := by
   intro OP BR MB MBW MW R ST SR C STN I th st h
   exact (sound_rules th (everyStepIsSound_holds OP BR MB MBW MW R ST SR C STN I th st h)).2.2
+
+theorem routeSolvesThePuzzle_holds : holds% routeSolvesThePuzzle := by
+  intro OP BR MB MBW MW R ST SR C STN I th st h
+  show st.gen.phase = .Done → isSolved (puzzleOf st.gen) (trackAlong st.gen.route st.gen.entry st.gen.exit) th = true
+  intro hp
+  have hs : isSound st.gen th = true := everyStepIsSound_holds OP BR MB MBW MW R ST SR C STN I th st h
+  obtain ⟨hj, hc, hw, -, hr⟩ := (isSound_placed th (by simp [hp])).mp hs
+  exact route_solved th hj hc hw hr
 
 theorem railsAreEnough_holds : holds% railsAreEnough := by
   intro OP BR MB MBW MW R ST SR C STN I th st h
