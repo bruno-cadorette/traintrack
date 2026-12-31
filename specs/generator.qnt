@@ -20,6 +20,7 @@
  *   - The odds. The code takes a crossing within reach 3 times out of 4; here it
  *     may take it or not.
  *   - The clues. The code counts them along the finished route: they are no choice.
+ *     Only `solutions` looks at them, to tell which other routes win.
  *   - The order of stations, ice and obstacles, which the code sorts. They are
  *     sets here, picked one cell at a time instead of shuffled then cut.
  *
@@ -670,6 +671,48 @@ module generator {
   invariant routeSolvesThePuzzle =
     isDone implies isSolved(puzzle, trackAlong(gen.route, gen.entry, gen.exit))
 
+  /** The clues of the board: how many cells of the route each row and column holds. */
+  pure def rowClue(route: List[Position], row: int): int =
+    cellsOf(route).filter(cell => cell.row == row).size()
+
+  pure def columnClue(route: List[Position], column: int): int =
+    cellsOf(route).filter(cell => cell.column == column).size()
+
+  /**
+   * Every route that wins the board. They all start like the walk of the
+   * generator, from the entry and over the bridge if there is one.
+   */
+  val solutions: Set[List[Position]] = {
+    def isFull(walk: Generation): bool = walk.route.length() == gen.route.length()
+    def fitsTheClues(walk: Generation): bool = and {
+      0.to(ROWS - 1).forall(row => rowClue(walk.route, row) <= rowClue(gen.route, row)),
+      0.to(COLUMNS - 1).forall(column =>
+        columnClue(walk.route, column) <= columnClue(gen.route, column)),
+    }
+    // The clues give the length of every solution.
+    val walks = range(1, gen.route.length()).foldl(
+      Set({ ...gen, route: [gen.entry.position], crossed: Set() }),
+      (known, _) => known
+        .map(walk =>
+          if (isFull(walk)) Set(walk)
+          else movesFrom(walk).map(chosen => take(walk, chosen)))
+        .flatten()
+        .filter(walk => fitsTheClues(walk))
+    )
+    walks.map(walk => walk.route).filter(route => and {
+      last(route) == gen.exit.position,
+      isSolved(puzzle, trackAlong(route, gen.entry, gen.exit)),
+    })
+  }
+
+  /**
+   * The route of the generator is the only one that wins. The boards below ask for
+   * it, but for the finale, which has too many routes to go through.
+   *
+   * The generator does not see to it yet: plain4x4 and daily6x6 break it.
+   */
+  val hasASingleSolution = isDone implies solutions == Set(gen.route)
+
   /** The generator always ends, given that it keeps running. */
   temporal terminates = weakFair(step, gen) implies eventually(isDone)
 
@@ -696,16 +739,19 @@ module plain3x3 {
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 1
   ).*
 
+  invariant solutionIsUnique = hasASingleSolution
   observation deadEnd = walkedIntoADeadEnd
   observation fallback = fellBackToAnL
 }
 
-/** A size up, where the walks have more room. */
+/** A size up, where some boards have several solutions. */
 module plain4x4 {
   import generator(
     ROWS = 4, COLUMNS = 4, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
   ).*
+
+  invariant solutionIsUnique = hasASingleSolution
 }
 
 /** One row: every cell is on the edge twice. */
@@ -715,6 +761,7 @@ module line1x4 {
     BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 2
   ).*
 
+  invariant solutionIsUnique = hasASingleSolution
   observation fallback = fellBackToAnL
 }
 
@@ -725,6 +772,7 @@ module grounds3x4 {
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
   ).*
 
+  invariant solutionIsUnique = hasASingleSolution
   observation lessRouteIce = finishedWithLessRouteIce
 }
 
@@ -735,6 +783,7 @@ module bridge3x4 {
     BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 2
   ).*
 
+  invariant solutionIsUnique = hasASingleSolution
   observation withBridge = finishedWithABridge
   observation otherSeed = triedAnotherSeed
   observation withoutBridge = finishedWithoutItsBridge
@@ -748,6 +797,8 @@ module daily6x6 {
     ROWS = 6, COLUMNS = 6, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
     BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1
   ).*
+
+  invariant solutionIsUnique = hasASingleSolution
 }
 
 /**
