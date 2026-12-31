@@ -1,5 +1,3 @@
-// -*- mode: Bluespec; -*-
-
 /**
  * The board generator of TrainTrack: src/content/generator.ts, then makeSolvable
  * in src/content/solver.ts.
