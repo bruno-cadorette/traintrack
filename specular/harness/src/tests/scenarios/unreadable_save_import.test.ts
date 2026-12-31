@@ -1,4 +1,4 @@
-/** D-14: the stored save cannot be read; an imported one is accepted but never stored. */
+/** MC-10: the stored save cannot be read; it is copied aside and the imported one is stored. */
 import { boards, save, scenario } from '../app';
 
 const imported = () =>
@@ -18,8 +18,7 @@ scenario('unreadable_save_import', () => ({ save: '{"version":2,"settings":{"lan
     await app.kill();
   },
   async (app) => {
-    await app.launch();
-    await app.tap('tutorialSkipAccessibility');
+    await app.launch(); // the imported save, stored this time
     await app.openSettings();
     await app.tap('sound');
   },

@@ -1,45 +1,16 @@
-================================
-TLC Model Checking Mode
-================================
-Spec File:       MC.tla
-Config File:     run.cfg
-Memory Limit:    1200M
-Off-heap Memory: 700M
-Workers:         1
-Timeout:         30 minutes
---- Model Checking Settings ---
-Depth Limit:     0
-Checkpoint:      0 minutes
-Log File:        mc_MC_20261225_201434.log
-================================
-Executing Command:
-java -XX:+UseParallelGC -Dtlc2.tool.fp.FPSet.impl=tlc2.tool.fp.OffHeapDiskFPSet -XX:MaxDirectMemorySize=700M -Xmx1200M -Xms1200M -cp <specular-runtime>/lib/CommunityModules-deps.jar:<specular-runtime>/lib/tla2tools.jar tlc2.TLC -config run.cfg MC.tla -workers 1 -deadlock -metadir /tmp/tlc-states-GVF2w7 
-
-TLC resource budget (Specular run):
-  memory source: user config (8G)
-  external memory use: not included in this configured run bound
-  memory limit: 8 GiB
-  active TLC reserved before request: 5.57 GiB (this agent: 5.57 GiB)
-  this request: 1.86 GiB (heap 1.17 GiB + off-heap 700 MiB)
-  remaining before request: 2.43 GiB
-  remaining after admission: 592 MiB
-  worker limit: unbounded (report only)
-  active TLC workers before request: 3 (this agent: 3)
-  this request workers: 1 (1)
-  result: admitted
-Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40535 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=35549 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
 Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
-TLC2 Version 2026.12.24.201134 (rev: cc8aa01)
-Running breadth-first search Model-Checking with fp 80 and seed -1784904659002293561 with 1 worker on 4 cores with 1150MB heap and 700MB offheap memory [pid: 2045] (Linux 6.18.44-fc-v5705 amd64, Ubuntu 21.0.13.1 64bit, OffHeapDiskFPSet, DiskStateQueue).
-Parsing file /tmp/val/run/MC_hunt_render_gap_bfs/MC.tla
-Parsing file /tmp/val/run/MC_hunt_render_gap_bfs/base.tla
-Parsing file /tmp/tlc-13502881910872287788/_TLCTrace.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
-Parsing file /tmp/tlc-13502881910872287788/Integers.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
-Parsing file /tmp/tlc-13502881910872287788/Sequences.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Parsing file /tmp/tlc-13502881910872287788/FiniteSets.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file /tmp/tlc-13502881910872287788/TLC.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
-Parsing file /tmp/tlc-13502881910872287788/Naturals.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file /tmp/tlc-13502881910872287788/TLCExt.tla (jar:file:<specular-runtime>/lib/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+TLC2 Version 2026.12.27.014309 (rev: 52a6ba2)
+Running breadth-first search Model-Checking with fp 10 and seed 3423682932096121429 with 1 worker on 4 cores with 1437MB heap and 500MB offheap memory [pid: 30998] (Linux 6.18.44-fc-v5796 amd64, Ubuntu 21.0.13.1 64bit, OffHeapDiskFPSet, DiskStateQueue).
+Parsing file specular/spec/MC.tla
+Parsing file specular/spec/base.tla
+Parsing file /tmp/tlc-8281619165312224031/_TLCTrace.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-8281619165312224031/Integers.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-8281619165312224031/Sequences.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-8281619165312224031/FiniteSets.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-8281619165312224031/TLC.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-8281619165312224031/Naturals.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-8281619165312224031/TLCExt.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
 Semantic processing of module Naturals
 Semantic processing of module Integers
 Semantic processing of module Sequences
@@ -53,13 +24,14 @@ Linting of module base
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module MC
-Starting... (2026-12-25 20:14:35)
+Starting... (2026-12-27 21:54:43)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-25 20:14:35.
+Finished computing initial states: 1 distinct state generated at 2026-12-27 21:54:44.
 Error: Invariant SlotKeepsNewestGame is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -71,19 +43,30 @@ State 1: <Initial predicate>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {},
@@ -92,48 +75,64 @@ State 1: <Initial predicate>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 0, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = << [ doc |->
          [ hell |-> 0,
            earn |-> <<0>>,
@@ -144,20 +143,38 @@ State 1: <Initial predicate>
            stars |-> <<0>>,
            remOn |-> FALSE,
            draft |->
-               [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+               [ hell |->
+                     [ board |-> 0,
+                       grid |-> 0,
+                       clk |-> 0,
+                       el |-> 0,
+                       hint |-> FALSE,
+                       u |-> FALSE ] ],
+           rmv |-> FALSE,
            best |-> <<>>,
            freeN |-> 0,
            freeLast |-> 0,
+           freeSet |-> {},
            shop |-> 0,
            pref |-> 0,
            remHour |-> 18,
+           hist |-> <<0>>,
            ep |-> 0,
            freeIds |-> {} ],
-     err |-> "none",
      st |-> "reading",
+     queued |-> FALSE,
+     err |-> "none",
      can |-> FALSE ] >>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -169,22 +186,68 @@ State 1: <Initial predicate>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = TRUE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 0,
@@ -195,17 +258,19 @@ State 1: <Initial predicate>
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = FALSE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -216,19 +281,30 @@ State 1: <Initial predicate>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -239,27 +315,39 @@ State 1: <Initial predicate>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> TRUE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> FALSE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = FALSE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
 
-State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
+State 2: <MCHydrateRead line 167, col 22 to line 167, col 84 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -271,19 +359,30 @@ State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {},
@@ -292,48 +391,64 @@ State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 0, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = << [ doc |->
          [ hell |-> 0,
            earn |-> <<0>>,
@@ -344,20 +459,38 @@ State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
            stars |-> <<0>>,
            remOn |-> FALSE,
            draft |->
-               [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+               [ hell |->
+                     [ board |-> 0,
+                       grid |-> 0,
+                       clk |-> 0,
+                       el |-> 0,
+                       hint |-> FALSE,
+                       u |-> FALSE ] ],
+           rmv |-> FALSE,
            best |-> <<>>,
            freeN |-> 0,
            freeLast |-> 0,
+           freeSet |-> {},
            shop |-> 0,
            pref |-> 0,
            remHour |-> 18,
+           hist |-> <<0>>,
            ep |-> 0,
            freeIds |-> {} ],
-     err |-> "none",
      st |-> "read",
+     queued |-> FALSE,
+     err |-> "none",
      can |-> TRUE ] >>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -369,22 +502,68 @@ State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = TRUE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 0,
@@ -395,17 +574,19 @@ State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = FALSE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -416,19 +597,30 @@ State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -439,27 +631,39 @@ State 2: <MCHydrateRead line 137, col 22 to line 137, col 74 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> TRUE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> FALSE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = FALSE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
 
-State 3: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
+State 3: <MCHydrateApply line 168, col 22 to line 168, col 75 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -471,19 +675,30 @@ State 3: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -492,51 +707,75 @@ State 3: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 0, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -548,22 +787,68 @@ State 3: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 0,
@@ -574,17 +859,19 @@ State 3: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -595,19 +882,30 @@ State 3: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -618,27 +916,39 @@ State 3: <MCHydrateApply line 138, col 22 to line 138, col 75 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> TRUE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> FALSE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = TRUE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
 
-State 4: <MCRender line 139, col 22 to line 139, col 44 of module MC>
+State 4: <MCRender line 172, col 22 to line 172, col 44 of module MC>
 /\ effq = <<"reminder">>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -650,19 +960,30 @@ State 4: <MCRender line 139, col 22 to line 139, col 44 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -671,51 +992,75 @@ State 4: <MCRender line 139, col 22 to line 139, col 44 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 0, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -727,22 +1072,68 @@ State 4: <MCRender line 139, col 22 to line 139, col 44 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 0,
@@ -753,17 +1144,19 @@ State 4: <MCRender line 139, col 22 to line 139, col 44 of module MC>
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -774,19 +1167,30 @@ State 4: <MCRender line 139, col 22 to line 139, col 44 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -797,27 +1201,39 @@ State 4: <MCRender line 139, col 22 to line 139, col 44 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = FALSE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
 
-State 5: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
+State 5: <MCEffReminder line 173, col 22 to line 173, col 49 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -829,19 +1245,30 @@ State 5: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -850,51 +1277,75 @@ State 5: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 0, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -906,22 +1357,68 @@ State 5: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 0,
@@ -932,17 +1429,19 @@ State 5: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -953,19 +1452,30 @@ State 5: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -976,27 +1486,39 @@ State 5: <MCEffReminder line 140, col 22 to line 140, col 49 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = FALSE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-State 6: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
+State 6: <MCOpenHell line 202, col 19 to line 202, col 87 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -1008,19 +1530,30 @@ State 6: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -1029,69 +1562,101 @@ State 6: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ],
+     over |-> FALSE,
+     blind |-> FALSE ],
    [ start |-> 0,
      kind |-> "game",
      board |-> 1,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "hell",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 0, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -1103,22 +1668,68 @@ State 6: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 1,
@@ -1129,17 +1740,19 @@ State 6: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1150,19 +1763,30 @@ State 6: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1173,27 +1797,39 @@ State 6: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = FALSE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-State 7: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
+State 7: <MCInitSession line 177, col 22 to line 177, col 76 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -1205,19 +1841,30 @@ State 7: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -1226,69 +1873,101 @@ State 7: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ],
+     over |-> FALSE,
+     blind |-> FALSE ],
    [ start |-> 0,
      kind |-> "game",
      board |-> 1,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> TRUE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "hell",
+     key |-> 0,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 1, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -1300,22 +1979,68 @@ State 7: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 1,
@@ -1326,17 +2051,19 @@ State 7: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1347,19 +2074,30 @@ State 7: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1370,27 +2108,39 @@ State 7: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = FALSE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-State 8: <MCMove line 174, col 41 to line 174, col 111 of module MC>
+State 8: <MCBack line 211, col 19 to line 211, col 47 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -1402,19 +2152,30 @@ State 8: <MCMove line 174, col 41 to line 174, col 111 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -1423,69 +2184,100 @@ State 8: <MCMove line 174, col 41 to line 174, col 111 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ],
-   [ start |-> 0,
-     kind |-> "game",
-     board |-> 1,
-     grid |-> 1,
-     hint |-> FALSE,
-     ready |-> TRUE,
-     seen |-> 1,
-     ep |-> 0,
-     mode |-> "hell",
-     past |-> <<0>>,
-     fut |-> <<>>,
-     latched |-> FALSE,
-     opened |-> 1,
-     hep |-> 0,
-     rec |-> 0,
-     own |-> TRUE,
-     stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 1, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = << [ start |-> 0,
+     kind |-> "game",
+     board |-> 1,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
+     mode |-> "hell",
+     key |-> 0,
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -1497,43 +2289,376 @@ State 8: <MCMove line 174, col 41 to line 174, col 111 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 1,
   menu |-> 0,
-  move |-> 1,
+  move |-> 0,
   crash |-> 0,
   remount |-> 0,
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
+/\ waiting = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
+/\ ui = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  err |-> "none",
+  imp |-> 0,
+  day |-> 1,
+  can |-> TRUE ]
+/\ clock = 0
+/\ nchg = 0
+/\ dirty = FALSE
+/\ remForce = FALSE
+/\ server = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+
+State 9: <MCLeaveClosed line 181, col 22 to line 181, col 49 of module MC>
+/\ effq = <<>>
+/\ rtimer = FALSE
+/\ scheduled = <<>>
+/\ inflight = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  who |-> {},
+  cur |-> FALSE,
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
+/\ ref = [ hell |-> 0,
+  earn |-> <<0>>,
+  chg |-> {0},
+  pid |-> 80,
+  tday |-> [date |-> 1, start |-> 0],
+  name |-> "",
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  draft |->
+      [ hell |->
+            [ board |-> 1,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> TRUE ] ],
+  rmv |-> FALSE,
+  best |-> <<>>,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  hist |-> <<0>>,
+  ep |-> 0,
+  freeIds |-> {} ]
+/\ runs = <<>>
+/\ res = <<>>
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
+/\ lbClean = TRUE
+/\ stack = << [ start |-> 0,
+     kind |-> "hub",
+     board |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     seen |-> 1,
+     ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
+     mode |-> "",
+     key |-> -1,
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     own |-> FALSE,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+/\ late = FALSE
+/\ app = "active"
+/\ expect = <<>>
+/\ spent = [hell |-> [board |-> 1, t |-> 0]]
+/\ gen = 1
+/\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
+/\ hyd = <<>>
+/\ epoch = 0
+/\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {0},
+        pid |-> 80,
+        tday |-> [date |-> 1, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ] ]
+/\ now = 1
+/\ lastImp = 0
+/\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
+/\ loading = FALSE
+/\ cnt = [ name |-> 0,
+  pref |-> 0,
+  slow |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 1,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
+/\ canPersist = TRUE
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1544,19 +2669,30 @@ State 8: <MCMove line 174, col 41 to line 174, col 111 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 1,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> TRUE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> TRUE,
   who |-> {},
   cur |-> TRUE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1567,27 +2703,39 @@ State 8: <MCMove line 174, col 41 to line 174, col 111 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = TRUE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-State 9: <MCStartWrite line 135, col 22 to line 135, col 48 of module MC>
+State 10: <MCStartWrite line 165, col 22 to line 165, col 48 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -1599,19 +2747,30 @@ State 9: <MCStartWrite line 135, col 22 to line 135, col 48 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 1,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> TRUE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> TRUE,
   who |-> {},
   cur |-> TRUE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -1620,69 +2779,75 @@ State 9: <MCStartWrite line 135, col 22 to line 135, col 48 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 1,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> TRUE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ],
-   [ start |-> 0,
-     kind |-> "game",
-     board |-> 1,
-     grid |-> 1,
-     hint |-> FALSE,
-     ready |-> TRUE,
-     seen |-> 1,
-     ep |-> 0,
-     mode |-> "hell",
-     past |-> <<0>>,
-     fut |-> <<>>,
-     latched |-> FALSE,
-     opened |-> 1,
-     hep |-> 0,
-     rec |-> 0,
-     own |-> TRUE,
-     stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 1, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -1694,43 +2859,91 @@ State 9: <MCStartWrite line 135, col 22 to line 135, col 48 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 1,
   menu |-> 0,
-  move |-> 1,
+  move |-> 0,
   crash |-> 0,
   remount |-> 0,
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1741,19 +2954,30 @@ State 9: <MCStartWrite line 135, col 22 to line 135, col 48 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1764,27 +2988,39 @@ State 9: <MCStartWrite line 135, col 22 to line 135, col 48 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = TRUE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-State 10: <MCFinishWrite line 136, col 22 to line 136, col 49 of module MC>
+State 11: <MCFinishWrite line 166, col 22 to line 166, col 59 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -1796,19 +3032,30 @@ State 10: <MCFinishWrite line 136, col 22 to line 136, col 49 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -1817,69 +3064,75 @@ State 10: <MCFinishWrite line 136, col 22 to line 136, col 49 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 1,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> TRUE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ],
-   [ start |-> 0,
-     kind |-> "game",
-     board |-> 1,
-     grid |-> 1,
-     hint |-> FALSE,
-     ready |-> TRUE,
-     seen |-> 1,
-     ep |-> 0,
-     mode |-> "hell",
-     past |-> <<0>>,
-     fut |-> <<>>,
-     latched |-> FALSE,
-     opened |-> 1,
-     hep |-> 0,
-     rec |-> 0,
-     own |-> TRUE,
-     stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 1, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -1891,43 +3144,91 @@ State 10: <MCFinishWrite line 136, col 22 to line 136, col 49 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 1,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> TRUE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 1,
   menu |-> 0,
-  move |-> 1,
+  move |-> 0,
   crash |-> 0,
   remount |-> 0,
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1938,19 +3239,30 @@ State 10: <MCFinishWrite line 136, col 22 to line 136, col 49 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -1961,27 +3273,39 @@ State 10: <MCFinishWrite line 136, col 22 to line 136, col 49 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = TRUE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-State 11: <MCBack line 172, col 19 to line 172, col 47 of module MC>
+State 12: <MCOpenHell line 202, col 19 to line 202, col 87 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -1993,19 +3317,30 @@ State 11: <MCBack line 172, col 19 to line 172, col 47 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -2014,248 +3349,101 @@ State 11: <MCBack line 172, col 19 to line 172, col 47 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 1,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> TRUE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
-/\ late = FALSE
-/\ app = "active"
-/\ expect = <<>>
-/\ spent = [hell |-> [board |-> 1, t |-> 0]]
-/\ gen = 1
-/\ remToday = 1
-/\ err = "none"
-/\ hyd = <<>>
-/\ epoch = 0
-/\ viol = {}
-/\ disk = [ kind |-> "ok",
-  doc |->
-      [ hell |-> 0,
-        earn |-> <<0>>,
-        chg |-> {0},
-        pid |-> 80,
-        tday |-> [date |-> 1, start |-> 0],
-        name |-> "",
-        stars |-> <<0>>,
-        remOn |-> FALSE,
-        draft |->
-            [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
-        best |-> <<>>,
-        freeN |-> 0,
-        freeLast |-> 0,
-        shop |-> 0,
-        pref |-> 0,
-        remHour |-> 18,
-        ep |-> 0,
-        freeIds |-> {} ] ]
-/\ now = 1
-/\ lastImp = 0
-/\ usedFree = {}
-/\ loading = FALSE
-/\ cnt = [ name |-> 0,
-  pref |-> 0,
-  hour |-> 0,
-  reminder |-> 0,
-  away |-> 0,
-  open |-> 1,
-  menu |-> 0,
-  move |-> 1,
-  crash |-> 0,
-  remount |-> 0,
-  readFail |-> 0,
-  writeFail |-> 0,
-  hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
-  midnight |-> 0,
-  stepBack |-> 0,
-  tick |-> 0,
-  netFail |-> 0,
-  timeout |-> 0 ]
-/\ disk0 = "ok"
-/\ canPersist = TRUE
-/\ flushing = FALSE
-/\ waiting = [ doc |->
-      [ hell |-> 0,
-        earn |-> <<0>>,
-        chg |-> {},
-        pid |-> 0,
-        tday |-> [date |-> 0, start |-> 0],
-        name |-> "",
-        stars |-> <<0>>,
-        remOn |-> FALSE,
-        draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
-        best |-> <<>>,
-        freeN |-> 0,
-        freeLast |-> 0,
-        shop |-> 0,
-        pref |-> 0,
-        remHour |-> 18,
-        ep |-> 0,
-        freeIds |-> {} ],
-  on |-> FALSE,
-  who |-> {},
-  cur |-> FALSE,
-  hung |-> FALSE ]
-/\ ui = [ doc |->
-      [ hell |-> 0,
-        earn |-> <<0>>,
-        chg |-> {0},
-        pid |-> 80,
-        tday |-> [date |-> 1, start |-> 0],
-        name |-> "",
-        stars |-> <<0>>,
-        remOn |-> FALSE,
-        draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
-        best |-> <<>>,
-        freeN |-> 0,
-        freeLast |-> 0,
-        shop |-> 0,
-        pref |-> 0,
-        remHour |-> 18,
-        ep |-> 0,
-        freeIds |-> {} ],
-  loading |-> FALSE,
-  err |-> "none",
-  day |-> 1,
-  rday |-> 1 ]
-/\ clock = 0
-/\ nchg = 0
-/\ dirty = TRUE
-/\ server = <<>>
-/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
-
-State 12: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
-/\ effq = <<>>
-/\ scheduled = <<>>
-/\ inflight = [ doc |->
-      [ hell |-> 0,
-        earn |-> <<0>>,
-        chg |-> {},
-        pid |-> 0,
-        tday |-> [date |-> 0, start |-> 0],
-        name |-> "",
-        stars |-> <<0>>,
-        remOn |-> FALSE,
-        draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
-        best |-> <<>>,
-        freeN |-> 0,
-        freeLast |-> 0,
-        shop |-> 0,
-        pref |-> 0,
-        remHour |-> 18,
-        ep |-> 0,
-        freeIds |-> {} ],
-  on |-> FALSE,
-  who |-> {},
-  cur |-> FALSE,
-  hung |-> FALSE ]
-/\ ref = [ hell |-> 0,
-  earn |-> <<0>>,
-  chg |-> {0},
-  pid |-> 80,
-  tday |-> [date |-> 1, start |-> 0],
-  name |-> "",
-  stars |-> <<0>>,
-  remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
-  best |-> <<>>,
-  freeN |-> 0,
-  freeLast |-> 0,
-  shop |-> 0,
-  pref |-> 0,
-  remHour |-> 18,
-  ep |-> 0,
-  freeIds |-> {} ]
-/\ runs = <<>>
-/\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ lbClean = TRUE
-/\ stack = << [ start |-> 0,
-     kind |-> "hub",
-     board |-> 0,
-     grid |-> 0,
-     hint |-> FALSE,
-     ready |-> FALSE,
-     seen |-> 1,
-     ep |-> 0,
-     mode |-> "",
-     past |-> <<>>,
-     fut |-> <<>>,
-     latched |-> FALSE,
-     opened |-> 1,
-     hep |-> 0,
-     rec |-> 0,
-     own |-> FALSE,
-     stale |-> FALSE,
-     over |-> FALSE ],
+     over |-> FALSE,
+     blind |-> FALSE ],
    [ start |-> 0,
      kind |-> "game",
      board |-> 1,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "hell",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 1, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -2267,43 +3455,91 @@ State 12: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 1,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> TRUE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 2,
   menu |-> 0,
-  move |-> 1,
+  move |-> 0,
   crash |-> 0,
   remount |-> 0,
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -2314,19 +3550,30 @@ State 12: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -2337,27 +3584,39 @@ State 12: <MCOpenHell line 163, col 19 to line 163, col 87 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = TRUE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-State 13: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
+State 13: <MCInitSession line 177, col 22 to line 177, col 76 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -2369,19 +3628,30 @@ State 13: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -2390,69 +3660,101 @@ State 13: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 1,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> TRUE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ],
+     over |-> FALSE,
+     blind |-> FALSE ],
    [ start |-> 0,
      kind |-> "game",
      board |-> 1,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> TRUE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "hell",
+     key |-> 0,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> TRUE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 1, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -2464,43 +3766,91 @@ State 13: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 1,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> TRUE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 2,
   menu |-> 0,
-  move |-> 1,
+  move |-> 0,
   crash |-> 0,
   remount |-> 0,
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -2511,19 +3861,30 @@ State 13: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -2534,27 +3895,39 @@ State 13: <MCInitSession line 144, col 22 to line 144, col 76 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = TRUE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-State 14: <MCMove line 174, col 41 to line 174, col 111 of module MC>
+State 14: <MCMove line 215, col 41 to line 215, col 97 of module MC>
 /\ effq = <<>>
+/\ rtimer = FALSE
 /\ scheduled = <<>>
 /\ inflight = [ doc |->
       [ hell |-> 0,
@@ -2566,19 +3939,30 @@ State 14: <MCMove line 174, col 41 to line 174, col 111 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> FALSE,
   who |-> {},
   cur |-> FALSE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ref = [ hell |-> 0,
   earn |-> <<0>>,
   chg |-> {0},
@@ -2587,69 +3971,101 @@ State 14: <MCMove line 174, col 41 to line 174, col 111 of module MC>
   name |-> "",
   stars |-> <<0>>,
   remOn |-> FALSE,
-  draft |-> [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+  draft |->
+      [ hell |->
+            [ board |-> 1,
+              grid |-> 1,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  rmv |-> FALSE,
   best |-> <<>>,
   freeN |-> 0,
   freeLast |-> 0,
+  freeSet |-> {},
   shop |-> 0,
   pref |-> 0,
   remHour |-> 18,
+  hist |-> <<0>>,
   ep |-> 0,
   freeIds |-> {} ]
 /\ runs = <<>>
 /\ res = <<>>
-/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
-/\ timer = [ on |-> FALSE,
-  key |-> [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0] ]
-/\ reqs = <<>>
-/\ lastSent = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0]
+/\ lbKey = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ imp = 0
 /\ lbClean = TRUE
 /\ stack = << [ start |-> 0,
      kind |-> "hub",
      board |-> 0,
      grid |-> 0,
      hint |-> FALSE,
-     ready |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 0, el |-> 0, on |-> FALSE],
      mode |-> "",
+     key |-> -1,
      past |-> <<>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> FALSE,
      stale |-> FALSE,
-     over |-> FALSE ],
+     over |-> FALSE,
+     blind |-> FALSE ],
    [ start |-> 0,
      kind |-> "game",
      board |-> 1,
      grid |-> 1,
      hint |-> FALSE,
-     ready |-> TRUE,
+     ret |-> FALSE,
+     latched |-> FALSE,
      seen |-> 1,
      ep |-> 0,
+     last |-> [grid |-> 1, el |-> 0, on |-> TRUE],
      mode |-> "hell",
+     key |-> 0,
      past |-> <<0>>,
      fut |-> <<>>,
-     latched |-> FALSE,
+     zu |-> TRUE,
+     won |-> FALSE,
+     played |-> 0,
+     since |-> 0,
+     act |-> TRUE,
      opened |-> 1,
      hep |-> 0,
      rec |-> 0,
      own |-> TRUE,
      stale |-> FALSE,
-     over |-> FALSE ] >>
+     over |-> FALSE,
+     blind |-> FALSE ] >>
 /\ late = FALSE
 /\ app = "active"
 /\ expect = <<>>
 /\ spent = [hell |-> [board |-> 1, t |-> 0]]
 /\ gen = 1
-/\ remToday = 1
 /\ err = "none"
+/\ closing = <<>>
+/\ retryable = FALSE
 /\ hyd = <<>>
 /\ epoch = 0
 /\ viol = {"olderMove"}
+/\ job = [ st |-> "none",
+  key |->
+      [ pid |-> 0,
+        name |-> "",
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
 /\ disk = [ kind |-> "ok",
   doc |->
       [ hell |-> 0,
@@ -2661,43 +4077,91 @@ State 14: <MCMove line 174, col 41 to line 174, col 111 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 1,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> TRUE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ] ]
 /\ now = 1
 /\ lastImp = 0
 /\ usedFree = {}
+/\ impq = <<>>
+/\ settled = [pid |-> 0, name |-> "", day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ lateW = 0
+/\ old = [ doc |->
+      [ hell |-> 0,
+        earn |-> <<0>>,
+        chg |-> {},
+        pid |-> 0,
+        tday |-> [date |-> 0, start |-> 0],
+        name |-> "",
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        draft |->
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
+        best |-> <<>>,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        hist |-> <<0>>,
+        ep |-> 0,
+        freeIds |-> {} ],
+  on |-> FALSE,
+  can |-> FALSE ]
 /\ loading = FALSE
 /\ cnt = [ name |-> 0,
   pref |-> 0,
+  slow |-> 0,
   hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
   reminder |-> 0,
   away |-> 0,
   open |-> 2,
   menu |-> 0,
-  move |-> 2,
+  move |-> 1,
   crash |-> 0,
   remount |-> 0,
   readFail |-> 0,
   writeFail |-> 0,
   hang |-> 0,
-  import |-> 0,
-  other |-> 0,
-  buy |-> 0,
   midnight |-> 0,
   stepBack |-> 0,
   tick |-> 0,
   netFail |-> 0,
   timeout |-> 0 ]
 /\ disk0 = "ok"
+/\ refr = FALSE
+/\ snds = <<>>
 /\ canPersist = TRUE
 /\ flushing = FALSE
+/\ unsaved = <<>>
+/\ orph = <<>>
+/\ bak = "none"
 /\ waiting = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -2708,19 +4172,30 @@ State 14: <MCMove line 174, col 41 to line 174, col 111 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 1, grid |-> 1, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 1,
+                    grid |-> 1,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   on |-> TRUE,
   who |-> {},
   cur |-> TRUE,
-  hung |-> FALSE ]
+  hung |-> FALSE,
+  slow |-> FALSE,
+  cov |-> 0 ]
 /\ ui = [ doc |->
       [ hell |-> 0,
         earn |-> <<0>>,
@@ -2731,31 +4206,39 @@ State 14: <MCMove line 174, col 41 to line 174, col 111 of module MC>
         stars |-> <<0>>,
         remOn |-> FALSE,
         draft |->
-            [hell |-> [board |-> 0, grid |-> 0, clk |-> 0, hint |-> FALSE]],
+            [ hell |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        rmv |-> FALSE,
         best |-> <<>>,
         freeN |-> 0,
         freeLast |-> 0,
+        freeSet |-> {},
         shop |-> 0,
         pref |-> 0,
         remHour |-> 18,
+        hist |-> <<0>>,
         ep |-> 0,
         freeIds |-> {} ],
   loading |-> FALSE,
   err |-> "none",
+  imp |-> 0,
   day |-> 1,
-  rday |-> 1 ]
+  can |-> TRUE ]
 /\ clock = 0
 /\ nchg = 0
 /\ dirty = TRUE
+/\ remForce = FALSE
 /\ server = <<>>
 /\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
 
-229 states generated, 173 distinct states found, 60 states left on queue.
+271 states generated, 190 distinct states found, 72 states left on queue.
 The depth of the complete state graph search is 14.
-Finished in 01s at (2026-12-25 20:14:36)
-Trace exploration spec path: ./MC_TTrace_1798229674.tla
-
-================================
-⚠ Invariant violation found!
-Please check log: mc_MC_20261225_201434.log
-================================
+Checkpointing of run /tmp/tlc-states-nd69Wv/26-12-27-21-54-41.664
+Checkpointing completed at (2026-12-27 21:54:45)
+Finished in 03s at (2026-12-27 21:54:45)
+Trace exploration spec path: ./MC_TTrace_1798408481.tla

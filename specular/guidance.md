@@ -106,3 +106,26 @@ totals to a leaderboard.
 - Treat GitHub as read-only: do not push, and do not create or comment on issues
   or pull requests.
 - The machine has 4 CPUs and 15 GB of RAM. Keep model constants small.
+
+## This update: e2d8cde → ed7b97c
+
+- Look only at what changed between the two versions, and at how the changes
+  interact with the rest. The previous version was already analyzed in full: do
+  not search it again for independent defects.
+- The update is meant to fix the findings of the previous run (39 unresolved
+  records). For each one, decide whether the fix works on the new source, and
+  look for defects that the fixes themselves introduce.
+- Intended behavior, confirmed by the project owner. Do not report it as a defect:
+  - CR-D-38: a daily puzzle already solved pays no tickets when it is replayed
+    from the archive, even though some players' totals go down.
+  - CR-D-40: restarting a level already won clears the used hint, so the no-hint
+    star can be earned again.
+  - The new version must read the data and the save codes written by the old one.
+    The old version does not need to read the new one's, and compatibility of
+    the communication with the leaderboard server does not matter.
+- The source is a private copy: its leaderboard points to `127.0.0.1:18090`, and
+  the `specular/` folder of the repository (the previous results) was removed.
+  That local address is not part of the update.
+- The prior harness and reproduction scripts were exported from the previous run:
+  their default checkout `specular/.checkout` does not exist here. Pass the new
+  source with `TRAINTRACK_SRC`, and use `SPECULAR_ROOT` for the TLA+ JARs.

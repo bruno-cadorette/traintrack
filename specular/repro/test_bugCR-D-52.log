@@ -1,0 +1,26 @@
+== new (ed7b97c)
+OBSERVED new codes: {"fresh":"TRAINTRACK2.","draftSave":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3490,"hintUsed":true}}}
+OBSERVED new same-tab-import: {"before":{"completed":[],"stars":{},"draft":{"filledCells":7,"elapsedMs":2169,"hintUsed":true}},"afterMove":{"completed":[],"stars":{},"draft":{"filledCells":3,"elapsedMs":1657,"hintUsed":true}}}
+OBSERVED new tabs-draft: {"tabAWhileImporting":"hidden","tabAAfter":"visible","imported":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3490,"hintUsed":true}},"beforeMove":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3490,"hintUsed":true}},"afterMove":{"completed":[],"stars":{},"draft":{"filledCells":9,"elapsedMs":3970,"hintUsed":true}}}
+OBSERVED new windows-draft: {"tabAWhileImporting":"visible","tabAAfter":"visible","imported":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3490,"hintUsed":true}},"beforeMove":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3490,"hintUsed":true}},"afterMove":{"completed":[],"stars":{},"draft":{"filledCells":4,"elapsedMs":11242,"hintUsed":true}}}
+OBSERVED new tabs-no-draft: {"tabAWhileImporting":"hidden","tabAAfter":"visible","imported":{"completed":[],"stars":{},"draft":null},"beforeMove":{"completed":[],"stars":{},"draft":null},"afterMove":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3795,"hintUsed":true}},"afterSolve":{"completed":["campaign-01"],"stars":{"campaign-01":2},"draft":null},"afterReopening":{"completed":["campaign-01"],"stars":{"campaign-01":2},"draft":null},"levelLabel":"Niveau 1, grille 3 par 3, VICTOIRE"}
+ok   tab A was really hidden during the import, and is visible again
+ok   the import in tab B was stored: nothing played, nothing won
+ok   BUG: one move in tab A puts the old grid in the imported save
+ok   BUG: the solve of the old game is credited to the imported save, for good
+ok   BUG: two windows side by side: the imported draft is replaced by the old grid
+ok   safeguard: with a draft in the import, a tab that was hidden loads it
+ok   control: the same import in the playing tab starts the board again
+== old (e2d8cde)
+OBSERVED old codes: {"fresh":"TRAINTRACK1.","draftSave":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3027,"hintUsed":true}}}
+OBSERVED old same-tab-import: {"before":{"completed":[],"stars":{},"draft":{"filledCells":7,"elapsedMs":2378,"hintUsed":true}},"afterMove":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":8718,"hintUsed":true}}}
+OBSERVED old tabs-draft: {"tabAWhileImporting":"hidden","tabAAfter":"visible","imported":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3027,"hintUsed":true}},"beforeMove":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3027,"hintUsed":true}},"afterMove":{"completed":[],"stars":{},"draft":{"filledCells":4,"elapsedMs":10110,"hintUsed":true}}}
+OBSERVED old windows-draft: {"tabAWhileImporting":"visible","tabAAfter":"visible","imported":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3027,"hintUsed":true}},"beforeMove":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":3027,"hintUsed":true}},"afterMove":{"completed":[],"stars":{},"draft":{"filledCells":4,"elapsedMs":10748,"hintUsed":true}}}
+OBSERVED old tabs-no-draft: {"tabAWhileImporting":"hidden","tabAAfter":"visible","imported":{"completed":[],"stars":{},"draft":null},"beforeMove":{"completed":[],"stars":{},"draft":null},"afterMove":{"completed":[],"stars":{},"draft":{"filledCells":8,"elapsedMs":10587,"hintUsed":true}},"afterSolve":{"completed":["campaign-01"],"stars":{"campaign-01":2},"draft":null},"afterReopening":{"completed":["campaign-01"],"stars":{"campaign-01":2},"draft":null},"levelLabel":"Niveau 1, grille 3 par 3, VICTOIRE"}
+ok   tab A was really hidden during the import, and is visible again
+ok   the import in tab B was stored: nothing played, nothing won
+== exit 0 (0: the bug shows on the update)
+
+real	0m34.110s
+user	0m6.526s
+sys	0m1.689s

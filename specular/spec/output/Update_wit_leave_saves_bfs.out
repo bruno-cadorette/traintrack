@@ -1,0 +1,4022 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=35549 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+TLC2 Version 2026.12.27.014309 (rev: 52a6ba2)
+Running breadth-first search Model-Checking with fp 74 and seed -1021906312105938250 with 1 worker on 4 cores with 1437MB heap and 500MB offheap memory [pid: 1943] (Linux 6.18.44-fc-v5796 amd64, Ubuntu 21.0.13.1 64bit, OffHeapDiskFPSet, DiskStateQueue).
+Parsing file specular/spec/Update.tla
+Parsing file specular/spec/MC.tla
+Parsing file /tmp/tlc-1763913375611997557/_TLCTrace.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file specular/spec/base.tla
+Parsing file /tmp/tlc-1763913375611997557/Integers.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-1763913375611997557/Sequences.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-1763913375611997557/FiniteSets.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-1763913375611997557/TLC.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-1763913375611997557/Naturals.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-1763913375611997557/TLCExt.tla (jar:file:~/.specular/runtime/lib/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module base
+Semantic processing of module MC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module Update
+Linting of module base
+Linting of module MC
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module Update
+Starting... (2026-12-27 21:58:42)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-27 21:58:43.
+Error: Invariant WitnessLeaveSaves is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 0, t |-> 0],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 0
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = TRUE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  day |-> 1,
+  can |-> FALSE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 0, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 0,
+  ep |-> 0,
+  chg |-> {},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = << [ st |-> "reading",
+     err |-> "none",
+     doc |->
+         [ draft |->
+               [ daily |->
+                     [ board |-> 0,
+                       grid |-> 0,
+                       clk |-> 0,
+                       el |-> 0,
+                       hint |-> FALSE,
+                       u |-> FALSE ],
+                 weekly |->
+                     [ board |-> 0,
+                       grid |-> 0,
+                       clk |-> 0,
+                       el |-> 0,
+                       hint |-> FALSE,
+                       u |-> FALSE ],
+                 camp1 |->
+                     [ board |-> 0,
+                       grid |-> 0,
+                       clk |-> 0,
+                       el |-> 0,
+                       hint |-> FALSE,
+                       u |-> FALSE ] ],
+           best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+           tday |-> [date |-> 0, start |-> 0],
+           hist |-> <<0>>,
+           name |-> "",
+           rmv |-> FALSE,
+           pid |-> 0,
+           ep |-> 0,
+           chg |-> {},
+           earn |-> <<0>>,
+           stars |-> <<0>>,
+           remOn |-> FALSE,
+           hell |-> 0,
+           freeN |-> 0,
+           freeLast |-> 0,
+           freeSet |-> {},
+           shop |-> 0,
+           pref |-> 0,
+           remHour |-> 18,
+           freeIds |-> {} ],
+     queued |-> FALSE,
+     can |-> FALSE ] >>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = FALSE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = FALSE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 2: <MCHydrateRead line 167, col 22 to line 167, col 84 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 0, t |-> 0],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 0
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = TRUE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  day |-> 1,
+  can |-> FALSE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 0, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 0,
+  ep |-> 0,
+  chg |-> {},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = << [ st |-> "read",
+     err |-> "none",
+     doc |->
+         [ draft |->
+               [ daily |->
+                     [ board |-> 0,
+                       grid |-> 0,
+                       clk |-> 0,
+                       el |-> 0,
+                       hint |-> FALSE,
+                       u |-> FALSE ],
+                 weekly |->
+                     [ board |-> 0,
+                       grid |-> 0,
+                       clk |-> 0,
+                       el |-> 0,
+                       hint |-> FALSE,
+                       u |-> FALSE ],
+                 camp1 |->
+                     [ board |-> 0,
+                       grid |-> 0,
+                       clk |-> 0,
+                       el |-> 0,
+                       hint |-> FALSE,
+                       u |-> FALSE ] ],
+           best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+           tday |-> [date |-> 1, start |-> 0],
+           hist |-> <<0>>,
+           name |-> "",
+           rmv |-> FALSE,
+           pid |-> 80,
+           ep |-> 0,
+           chg |-> {0},
+           earn |-> <<0>>,
+           stars |-> <<0>>,
+           remOn |-> FALSE,
+           hell |-> 0,
+           freeN |-> 0,
+           freeLast |-> 0,
+           freeSet |-> {},
+           shop |-> 0,
+           pref |-> 0,
+           remHour |-> 18,
+           freeIds |-> {} ],
+     queued |-> FALSE,
+     can |-> TRUE ] >>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = FALSE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = FALSE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 3: <MCHydrateApply line 168, col 22 to line 168, col 75 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 0, t |-> 0],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 0
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = FALSE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> TRUE,
+  day |-> 1,
+  can |-> FALSE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 1, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 80,
+  ep |-> 0,
+  chg |-> {0},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = <<>>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = TRUE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = TRUE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 4: <MCRender line 172, col 22 to line 172, col 44 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 0, t |-> 0],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<"reminder">>
+/\ now = 1
+/\ clock = 0
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = FALSE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  day |-> 1,
+  can |-> TRUE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 1, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 80,
+  ep |-> 0,
+  chg |-> {0},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = <<>>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = TRUE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = FALSE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 0, hour |-> 0, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 5: <MCEffReminder line 173, col 22 to line 173, col 49 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 0, t |-> 0],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 0
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 0,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = FALSE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  day |-> 1,
+  can |-> TRUE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 1, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 80,
+  ep |-> 0,
+  chg |-> {0},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = <<>>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = TRUE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = FALSE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 6: <MCOpenWeekly line 201, col 19 to line 201, col 89 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 0, t |-> 0],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 0
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 1,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = FALSE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  day |-> 1,
+  can |-> TRUE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 1, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 80,
+  ep |-> 0,
+  chg |-> {0},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = <<>>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = TRUE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = FALSE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ],
+   [ seen |-> 1,
+     kind |-> "game",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 1,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "weekly",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 7: <MCInitSession line 177, col 22 to line 177, col 76 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 1, t |-> 0],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 0
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 1,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 0,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = FALSE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  day |-> 1,
+  can |-> TRUE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 1, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 80,
+  ep |-> 0,
+  chg |-> {0},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = <<>>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = TRUE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = FALSE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ],
+   [ seen |-> 1,
+     kind |-> "game",
+     ep |-> 0,
+     key |-> 0,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 1,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "weekly",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 8: <MCTick line 240, col 19 to line 240, col 76 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 1, t |-> 1],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 1
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 1,
+  menu |-> 0,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 1,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = FALSE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  day |-> 1,
+  can |-> TRUE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 1, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 80,
+  ep |-> 0,
+  chg |-> {0},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = <<>>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = TRUE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = FALSE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ],
+   [ seen |-> 1,
+     kind |-> "game",
+     ep |-> 0,
+     key |-> 0,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 1,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "weekly",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 9: <MCOpenMenu line 209, col 19 to line 209, col 87 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 1, t |-> 1],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 1
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 1,
+  menu |-> 1,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 1,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = FALSE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  day |-> 1,
+  can |-> TRUE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 1, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 80,
+  ep |-> 0,
+  chg |-> {0},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = <<>>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = TRUE
+/\ waiting = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = FALSE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ],
+   [ seen |-> 1,
+     kind |-> "game",
+     ep |-> 0,
+     key |-> 0,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 1,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "weekly",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ],
+   [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+State 10: <MCLeaveSession line 179, col 22 to line 179, col 77 of module MC>
+/\ nchg = 0
+/\ imp = 0
+/\ runs = <<>>
+/\ app = "active"
+/\ spent = [ daily |-> [board |-> 0, t |-> 0],
+  weekly |-> [board |-> 1, t |-> 1],
+  camp1 |-> [board |-> 0, t |-> 0] ]
+/\ expect = <<>>
+/\ usedFree = {}
+/\ epoch = 0
+/\ server = <<>>
+/\ viol = {}
+/\ late = FALSE
+/\ effq = <<>>
+/\ now = 1
+/\ clock = 1
+/\ disk0 = "ok"
+/\ cnt = [ name |-> 0,
+  slow |-> 0,
+  pref |-> 0,
+  hour |-> 0,
+  buy |-> 0,
+  import |-> 0,
+  other |-> 0,
+  reminder |-> 0,
+  away |-> 0,
+  open |-> 1,
+  menu |-> 1,
+  move |-> 0,
+  crash |-> 0,
+  remount |-> 0,
+  readFail |-> 0,
+  writeFail |-> 0,
+  hang |-> 0,
+  midnight |-> 0,
+  stepBack |-> 0,
+  tick |-> 1,
+  netFail |-> 0,
+  timeout |-> 0 ]
+/\ loading = FALSE
+/\ settled = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ bak = "none"
+/\ impq = <<>>
+/\ lbKey = [name |-> "", pid |-> 0, day |-> 0, total |-> 0, dayT |-> 0, rm |-> FALSE]
+/\ ui = [ imp |-> 0,
+  err |-> "none",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  loading |-> FALSE,
+  day |-> 1,
+  can |-> TRUE ]
+/\ ref = [ draft |->
+      [ daily |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ],
+        weekly |->
+            [ board |-> 1,
+              grid |-> 0,
+              clk |-> 1,
+              el |-> 1,
+              hint |-> FALSE,
+              u |-> TRUE ],
+        camp1 |->
+            [ board |-> 0,
+              grid |-> 0,
+              clk |-> 0,
+              el |-> 0,
+              hint |-> FALSE,
+              u |-> FALSE ] ],
+  best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+  tday |-> [date |-> 1, start |-> 0],
+  hist |-> <<0>>,
+  name |-> "",
+  rmv |-> FALSE,
+  pid |-> 80,
+  ep |-> 0,
+  chg |-> {0},
+  earn |-> <<0>>,
+  stars |-> <<0>>,
+  remOn |-> FALSE,
+  hell |-> 0,
+  freeN |-> 0,
+  freeLast |-> 0,
+  freeSet |-> {},
+  shop |-> 0,
+  pref |-> 0,
+  remHour |-> 18,
+  freeIds |-> {} ]
+/\ res = <<>>
+/\ rtimer = FALSE
+/\ gen = 1
+/\ retryable = FALSE
+/\ err = "none"
+/\ hyd = <<>>
+/\ closing = <<>>
+/\ lateW = 0
+/\ job = [ st |-> "none",
+  key |->
+      [ name |-> "",
+        pid |-> 0,
+        day |-> 0,
+        total |-> 0,
+        dayT |-> 0,
+        rm |-> FALSE ] ]
+/\ lastImp = 0
+/\ old = [ on |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  can |-> FALSE ]
+/\ scheduled = <<>>
+/\ lbClean = TRUE
+/\ canPersist = TRUE
+/\ waiting = [ on |-> TRUE,
+  hung |-> FALSE,
+  cur |-> TRUE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 1,
+                    grid |-> 0,
+                    clk |-> 1,
+                    el |-> 1,
+                    hint |-> FALSE,
+                    u |-> TRUE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ dirty = TRUE
+/\ refr = FALSE
+/\ snds = <<>>
+/\ remDeps = [on |-> FALSE, today |-> 1, hour |-> 18, streak |-> 0, done |-> FALSE]
+/\ inflight = [ on |-> FALSE,
+  hung |-> FALSE,
+  cur |-> FALSE,
+  slow |-> FALSE,
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 0, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 0,
+        ep |-> 0,
+        chg |-> {},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ],
+  who |-> {},
+  cov |-> 0 ]
+/\ flushing = FALSE
+/\ unsaved = <<>>
+/\ remForce = FALSE
+/\ disk = [ kind |-> "ok",
+  doc |->
+      [ draft |->
+            [ daily |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              weekly |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ],
+              camp1 |->
+                  [ board |-> 0,
+                    grid |-> 0,
+                    clk |-> 0,
+                    el |-> 0,
+                    hint |-> FALSE,
+                    u |-> FALSE ] ],
+        best |-> [daily |-> <<-1>>, weekly |-> <<-1>>],
+        tday |-> [date |-> 1, start |-> 0],
+        hist |-> <<0>>,
+        name |-> "",
+        rmv |-> FALSE,
+        pid |-> 80,
+        ep |-> 0,
+        chg |-> {0},
+        earn |-> <<0>>,
+        stars |-> <<0>>,
+        remOn |-> FALSE,
+        hell |-> 0,
+        freeN |-> 0,
+        freeLast |-> 0,
+        freeSet |-> {},
+        shop |-> 0,
+        pref |-> 0,
+        remHour |-> 18,
+        freeIds |-> {} ] ]
+/\ orph = <<>>
+/\ stack = << [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ],
+   [ seen |-> 1,
+     kind |-> "game",
+     ep |-> 0,
+     key |-> 0,
+     act |-> FALSE,
+     own |-> TRUE,
+     played |-> 1,
+     board |-> 1,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> TRUE, grid |-> 0, el |-> 1],
+     mode |-> "weekly",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> -1,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ],
+   [ seen |-> 1,
+     kind |-> "hub",
+     ep |-> 0,
+     key |-> -1,
+     act |-> TRUE,
+     own |-> FALSE,
+     played |-> 0,
+     board |-> 0,
+     start |-> 0,
+     grid |-> 0,
+     hint |-> FALSE,
+     ret |-> FALSE,
+     latched |-> FALSE,
+     last |-> [on |-> FALSE, grid |-> 0, el |-> 0],
+     mode |-> "",
+     past |-> <<>>,
+     fut |-> <<>>,
+     zu |-> TRUE,
+     won |-> FALSE,
+     since |-> 0,
+     opened |-> 1,
+     hep |-> 0,
+     rec |-> 0,
+     stale |-> FALSE,
+     over |-> FALSE,
+     blind |-> FALSE ] >>
+
+238 states generated, 171 distinct states found, 67 states left on queue.
+The depth of the complete state graph search is 10.
+Checkpointing of run /tmp/tlc-states-GSNXtH/26-12-27-21-58-40.636
+Checkpointing completed at (2026-12-27 21:58:44)
+Finished in 03s at (2026-12-27 21:58:44)
+Trace exploration spec path: ./Update_TTrace_1798408720.tla

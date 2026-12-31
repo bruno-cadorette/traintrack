@@ -44,19 +44,26 @@ http
   })
   .listen(PORT, '127.0.0.1');
 
-/** PocketBase's answers: 404 to a PATCH of a missing record, 400 to a POST of a known id. */
+/**
+ * PocketBase's answers (docs/leaderboard-api.md): 404 to a GET or PATCH of a missing
+ * record and to a PATCH whose `rev` is not above the stored one (the Update rule),
+ * 400 to a POST of a known id. A number field that was never sent reads 0.
+ */
 function apply(entry) {
-  const recordId = entry.method === 'PATCH' ? entry.url.slice(COLLECTION.length + 1) : entry.body.id;
+  const recordId = entry.method === 'POST' ? entry.body.id : entry.url.slice(COLLECTION.length + 1);
   const known = records.has(recordId);
-  if (entry.method === 'PATCH' && known) {
+  if (entry.method === 'GET') {
+    entry.applied = known ? 200 : 404;
+  } else if (entry.method === 'PATCH' && known && entry.body.rev > records.get(recordId).rev) {
     records.set(recordId, { ...records.get(recordId), ...entry.body });
     entry.applied = 200;
   } else if (entry.method === 'POST' && !known) {
-    records.set(recordId, { ...entry.body });
+    records.set(recordId, { rev: 0, ...entry.body });
     entry.applied = 200;
   } else {
     entry.applied = entry.method === 'PATCH' ? 404 : 400;
   }
+  entry.answer = entry.applied === 200 ? { ...records.get(recordId) } : {};
   return { status: entry.applied, recordId, record: records.get(recordId) ?? null, gone: entry.gone };
 }
 
@@ -73,7 +80,7 @@ http
         return json(response, 200, {});
       case '/state':
         return json(response, 200, {
-          requests: [...requests.values()].map(({ response: _response, ...item }) => item),
+          requests: [...requests.values()].map(({ response: _response, answer: _answer, ...item }) => item),
           records: Object.fromEntries(records),
         });
       case '/apply': {
@@ -84,7 +91,7 @@ http
         return json(response, 200, result);
       }
       case '/respond':
-        json(entry.response, entry.applied, records.get(entry.id) ?? {});
+        json(entry.response, entry.applied, entry.answer);
         requests.delete(entry.id);
         return json(response, 200, {});
       case '/refuse':

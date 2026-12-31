@@ -36,7 +36,7 @@ index b2251f9..cd57467 100644
          initialRouteName="Home"
          screenOptions={{
 diff --git a/src/app/reminders.ts b/src/app/reminders.ts
-index a10c880..ca1f1ee 100644
+index 5ea23df..ba1d608 100644
 --- a/src/app/reminders.ts
 +++ b/src/app/reminders.ts
 @@ -3,6 +3,7 @@ import { Platform } from 'react-native';
@@ -47,7 +47,15 @@ index a10c880..ca1f1ee 100644
  
  export const REMINDER_CHANNEL_ID = 'daily-reminder';
  /** Reminders queued ahead, so they keep coming for a week without opening the app. */
-@@ -79,7 +80,11 @@ export async function syncDailyReminders(plan: ReminderPlan, now = new Date()):
+@@ -84,6 +85,7 @@ export function syncDailyReminders(plan: ReminderPlan, now = new Date()): Promis
+   latestSync += 1;
+   const sync = latestSync;
+   syncQueue = syncQueue.then(async () => {
++    traceEvent('SyncTurn', { plan, skipped: sync !== latestSync });
+     if (sync === latestSync) {
+       await replaceReminders(plan, now);
+     }
+@@ -98,7 +100,11 @@ async function replaceReminders(plan: ReminderPlan, now: Date): Promise<void> {
    try {
      const Notifications = loadNotifications();
      await Notifications.cancelAllScheduledNotificationsAsync();
@@ -59,7 +67,7 @@ index a10c880..ca1f1ee 100644
        return;
      }
      if (Platform.OS === 'android') {
-@@ -107,7 +112,9 @@ export async function syncDailyReminders(plan: ReminderPlan, now = new Date()):
+@@ -132,7 +138,9 @@ async function replaceReminders(plan: ReminderPlan, now: Date): Promise<void> {
          }),
        ),
      );
@@ -91,16 +99,17 @@ index fd190b1..5e04528 100644
            }}
            style={styles.toast}
 diff --git a/src/content/freePlay.ts b/src/content/freePlay.ts
-index 0a39aec..0708f5f 100644
+index a8d297d..70a9111 100644
 --- a/src/content/freePlay.ts
 +++ b/src/content/freePlay.ts
-@@ -1,4 +1,5 @@
+@@ -1,5 +1,6 @@
  import { Terrain, TERRAINS, PuzzleDefinition } from '../game/types';
+ import type { ProgressDocument } from '../storage/progressStorage';
 +import { traceEvent } from '../specular/trace';
  import {
    GeneratedPuzzle,
    generatePuzzleWithGround,
-@@ -99,7 +100,9 @@ export function newFreePlaySeed(random: () => number = Math.random): string {
+@@ -100,7 +101,9 @@ export function newFreePlaySeed(random: () => number = Math.random): string {
  }
  
  export function newFreePuzzleId(settings: FreePlaySettings, random?: () => number): string {
@@ -112,10 +121,10 @@ index 0a39aec..0708f5f 100644
  
  /** How much of each ground a free board gets, scaled like the campaign zones. */
 diff --git a/src/game/useGame.ts b/src/game/useGame.ts
-index 9acf49a..35f397d 100644
+index 9f06c27..958ebc2 100644
 --- a/src/game/useGame.ts
 +++ b/src/game/useGame.ts
-@@ -8,6 +8,7 @@ import { createGameState, gameReducer } from './reducer';
+@@ -12,6 +12,7 @@ import { createGameState, gameReducer, gridsEqual, isUntouchedGrid } from './red
  import { SoundEffect, playSound } from './sounds';
  import { CampaignStarResult, computeCampaignStars } from './stars';
  import { CellState, GameAction, GameState, PuzzleDefinition } from './types';
@@ -123,7 +132,7 @@ index 9acf49a..35f397d 100644
  
  /**
   * Archive games replay a past daily puzzle without touching the streak.
-@@ -28,6 +29,8 @@ export type UseGameOptions = {
+@@ -32,6 +33,8 @@ export type UseGameOptions = {
    mode: GameMode;
    puzzle: PuzzleDefinition;
    date?: string;
@@ -132,7 +141,7 @@ index 9acf49a..35f397d 100644
  };
  
  function changesGrid(action: GameAction): boolean {
-@@ -42,6 +45,12 @@ function changesGrid(action: GameAction): boolean {
+@@ -46,6 +49,12 @@ function changesGrid(action: GameAction): boolean {
    );
  }
  
@@ -145,7 +154,7 @@ index 9acf49a..35f397d 100644
  function soundForCell(cell: CellState | undefined): SoundEffect {
    if (cell?.kind === 'rail' || cell?.kind === 'placeholder') {
      return 'place';
-@@ -70,7 +79,7 @@ function soundForAction(action: GameAction, next: GameState): SoundEffect | null
+@@ -99,7 +108,7 @@ function isAlreadyWon(
    }
  }
  
@@ -154,98 +163,193 @@ index 9acf49a..35f397d 100644
    const progress = useProgress();
    const isDateMode = mode === 'daily' || mode === 'archive' || mode === 'weekly';
    const isTimed = mode !== 'tutorial';
-@@ -91,6 +100,21 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
-   } | null>(null);
-   const initializedSessionRef = useRef<string | null>(null);
-   const completionRequestedRef = useRef(false);
+@@ -155,6 +164,31 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+     return Math.max(0, Math.round(Math.max(played, sinceStart)));
+   }, []);
+ 
 +  if (traceKey) {
 +    probes.sessions.set(traceKey, {
 +      mode,
 +      puzzle,
++      date,
 +      stateRef,
 +      startedAtRef,
 +      hintUsedRef,
 +      completionRequestedRef,
++      initializedSessionRef,
++      wonRef,
++      activeRef,
++      runningSinceRef,
++      lastDraftRef,
++      elapsedNow,
 +    });
 +  }
-+  const traceSession = (name: string) => {
++  const traceSession = (name: string, detail: Record<string, unknown> = {}) => {
 +    if (traceKey) {
-+      traceEvent(name, { traceKey });
++      traceEvent(name, { traceKey, ...detail });
 +    }
 +  };
- 
-   const analyzeAndCache = useCallback(
-     (grid: GameState['grid']) => {
-@@ -151,6 +175,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
-     if (mode === 'daily' && date) {
-       void progress.prepareDailySession(date, puzzle.id);
++  const traceSessionRef = useRef(traceSession);
++  traceSessionRef.current = traceSession;
++
+   /** Sets the clock to `playedMs`, running unless the player is away. */
+   const setClock = useCallback((playedMs: number, startedAtMs: number | null) => {
+     startedAtRef.current = startedAtMs;
+@@ -217,6 +251,9 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+       const returned = checkedReturnRef.current !== returnCount;
+       checkedReturnRef.current = returnCount;
+       if (!returned || completionRequestedRef.current) {
++        if (returned) {
++          traceSessionRef.current('ReturnKeeps');
++        }
+         return;
+       }
+       // Back on this screen: the same board may have been played on another one
+@@ -226,6 +263,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+         ? !last || draft.elapsedMs !== last.elapsedMs || !gridsEqual(draft.grid, last.grid)
+         : alreadyWon && !wonRef.current;
+       if (!playedElsewhere) {
++        traceSessionRef.current('ReturnKeeps');
+         return;
+       }
      }
-+    traceSession('InitSession');
-   }, [date, isDateMode, mode, progress, puzzle, sessionKey, setState]);
+@@ -251,6 +289,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+       // Its time runs from now on, even if the player leaves before the first move.
+       saveDraft(hydrated.grid);
+     }
++    traceSessionRef.current('InitSession');
+   }, [date, mode, progress, puzzle, returnCount, runsWhileAway, saveDraft, sessionKey, setClock]);
  
-   const elapsedNow = useCallback(() => {
-@@ -283,6 +308,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
-       } else {
+   // Leaving keeps the time spent since the last move.
+@@ -270,6 +309,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+         return;
+       }
+       saveDraft(grid);
++      probes.leaveSaved = true;
+     };
+   }, [isTimed, mode, puzzle, runsWhileAway, saveDraft, sessionKey]);
+ 
+@@ -277,7 +317,9 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+     mountedRef.current = true;
+     return () => {
+       if (activeRef.current) {
++        probes.leaveSaved = false;
+         saveOnLeaveRef.current();
++        traceSessionRef.current('LeaveSession', { saved: probes.leaveSaved });
+       }
+       mountedRef.current = false;
+     };
+@@ -292,6 +334,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+       runningSinceRef.current = monotonicNow();
+       setReturnCount((count) => count + 1);
+     } else {
++      probes.leaveSaved = false;
+       saveOnLeaveRef.current();
+       if (runningSinceRef.current !== null) {
+         playedMsRef.current += monotonicNow() - runningSinceRef.current;
+@@ -299,6 +342,11 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+       }
+     }
+     activeRef.current = active;
++    if (active) {
++      traceSessionRef.current('ReturnSession');
++    } else {
++      traceSessionRef.current('LeaveSession', { saved: probes.leaveSaved });
++    }
+   }, []);
+ 
+   const recordCompletion = useCallback(() => {
+@@ -410,6 +458,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+         // Moves on a board already won, such as an undo, are not a game under way.
          saveDraft(next.grid);
        }
-+      traceSession(TRACED_ACTIONS[action.type] ?? 'Move');
++      traceSessionRef.current(TRACED_ACTIONS[action.type] ?? 'Move');
      },
      [
        analyzeAndCache,
-@@ -309,6 +335,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+@@ -441,6 +490,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
      hintUsedRef.current = true;
      setHintUsed(true);
      saveDraft(stateRef.current.grid);
-+    traceSession('MarkHintUsed');
++    traceSessionRef.current('MarkHintUsed');
    }, [mode, saveDraft, sessionKey]);
  
    const analysis = useMemo(() => {
-@@ -328,6 +355,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
+@@ -460,6 +510,7 @@ export function useGame({ mode, puzzle, date }: UseGameOptions) {
        return;
      }
      recordCompletion();
-+    traceSession('SolvedEffect');
++    traceSessionRef.current('SolvedEffect');
    }, [analysis, recordCompletion, sessionKey]);
  
    return {
+diff --git a/src/game/wallet.ts b/src/game/wallet.ts
+index 90072b3..b66ba2d 100644
+--- a/src/game/wallet.ts
++++ b/src/game/wallet.ts
+@@ -2,6 +2,7 @@ import { getCosmetic } from '../content/cosmetics';
+ import { countRewardedFreeSolves } from '../content/freePlay';
+ import { TICKETS_PER_HELL } from '../content/hell';
+ import type { ProgressDocument } from '../storage/progressStorage';
++import { traceEvent } from '../specular/trace';
+ import { getAchievementRewards } from './achievements';
+ import { countArchiveSolves } from './archive';
+ import { debugBonusTickets } from './debug';
+@@ -71,13 +72,15 @@ export function startTicketDay(progress: ProgressDocument, today: string): Progr
+   if (previous) {
+     others[previous.date] = Math.max(0, earned - previous.startTickets);
+   }
+-  return {
++  const started = {
+     ...progress,
+     ticketDay: { date: today, startTickets: Math.max(0, earned - alreadyEarned) },
+     ticketHistory: Object.fromEntries(
+       Object.entries(others).sort().slice(-TICKET_HISTORY_DAYS),
+     ),
+   };
++  traceEvent('newTicketDay', { from: progress, to: started });
++  return started;
+ }
+ 
+ export function getSpentTickets(ownedCosmetics: readonly string[]): number {
 diff --git a/src/leaderboard/LeaderboardSync.tsx b/src/leaderboard/LeaderboardSync.tsx
-index 340c361..4c54eaf 100644
+index 486e309..172b153 100644
 --- a/src/leaderboard/LeaderboardSync.tsx
 +++ b/src/leaderboard/LeaderboardSync.tsx
 @@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
+ import { AppState } from 'react-native';
  
- import { getLocalDateKey } from '../game/daily';
- import { getEarnedTickets } from '../game/wallet';
-+import { probes, rejectionEvent, traceEvent } from '../specular/trace';
+ import { useToday } from '../app/useToday';
++import { Delivery, LeaderboardJob, probes, rejectionEvent, traceEvent } from '../specular/trace';
  import { useProgress } from '../state/ProgressProvider';
- import { isLeaderboardConfigured, submitScore } from './api';
- import { getLeaderboardStats, newPlayerId } from './stats';
-@@ -25,11 +26,15 @@ export function LeaderboardSync() {
+ import {
+   isLeaderboardConfigured,
+@@ -46,10 +47,13 @@ export function LeaderboardSync() {
        return;
      }
      if (!document.playerId) {
 -      void setPlayerId(newPlayerId());
-+      const playerId = newPlayerId();
-+      void setPlayerId(playerId);
-+      traceEvent('EffPlayerId', { playerId });
++      const newId = newPlayerId();
++      void setPlayerId(newId);
++      traceEvent('EffPlayerId', { playerId: newId });
      }
-     const today = getLocalDateKey();
      if (document.ticketDay?.date !== today) {
--      void setTicketDay(today, getEarnedTickets(document));
-+      const startTickets = getEarnedTickets(document);
-+      void setTicketDay(today, startTickets);
-+      traceEvent('EffTicketDay', { date: today, startTickets, document });
+       void beginTicketDay();
++      traceEvent('EffTicketDay');
      }
-   }, [document, isLoading, setPlayerId, setTicketDay]);
+   }, [beginTicketDay, document, isReady, setPlayerId, today]);
  
-@@ -42,21 +47,42 @@ export function LeaderboardSync() {
-       ? { playerId, name, day, ...stats }
-       : null;
-   const key = submission ? JSON.stringify(submission) : null;
-+  probes.leaderboard = { lastSentRef, day };
- 
+@@ -71,9 +75,22 @@ export function LeaderboardSync() {
+   const settledKeyRef = useRef<string | null>(null);
+   /** The send under way, if any; it never fails. */
+   const sendingRef = useRef<Promise<void>>(Promise.resolve());
++  probes.leaderboard = { settledKeyRef, day: today };
 +  const firstSubmitRef = useRef(true);
+ 
    useEffect(() => {
++    // The state of this effect's own variables (timer, replaced, retrying), kept for the recorder.
++    const traced: LeaderboardJob = { st: 'none', key };
++    probes.job = traced;
 +    const traceSubmit = () => {
 +      if (firstSubmitRef.current) {
 +        firstSubmitRef.current = false;
@@ -253,75 +357,149 @@ index 340c361..4c54eaf 100644
 +      }
 +      traceEvent('EffSubmit', { key, document });
 +    };
-     if (!key || key === lastSentRef.current) {
+     if (!key || key === settledKeyRef.current) {
 +      traceSubmit();
        return undefined;
      }
-     const timer = setTimeout(() => {
-       lastSentRef.current = key;
--      submitScore(JSON.parse(key)).catch(() => {
-+      const sentSubmission = JSON.parse(key);
-+      const sent = submitScore(sentSubmission);
-+      traceEvent('TimerFires', { key, submission: sentSubmission, sent });
-+      sent.then(
-+        () => traceEvent('ClientSees', { submission: sentSubmission, answer: 'ok' }),
-+        () => undefined,
-+      );
-+      sent.catch((error) => {
-         // Sent again with the next change; a failed send never retries in a loop.
-         if (lastSentRef.current === key) {
-           lastSentRef.current = null;
+     const current = JSON.parse(key) as Message;
+@@ -83,6 +100,9 @@ export function LeaderboardSync() {
+     let timer: ReturnType<typeof setTimeout> | undefined;
+ 
+     const deliver = async () => {
++      const delivery: Delivery = { key, op: 'get', open: true };
++      probes.sends.push(delivery);
++      probes.startingSend = delivery;
+       try {
+         if ('score' in current) {
+           await submitScore(current.score);
+@@ -91,6 +111,9 @@ export function LeaderboardSync() {
+           void markLeaderboardRemoved();
          }
-+        traceEvent(rejectionEvent(error), { submission: sentSubmission, answer: '400' });
-       });
-     }, SEND_DELAY_MS);
-+    probes.submitTimer = timer;
+         settledKeyRef.current = key;
++        delivery.open = false;
++        traced.st = 'none';
++        traceEvent('ClientSees', { delivery });
+       } catch (error) {
+         if (!isTemporaryError(error)) {
+           settledKeyRef.current = key;
+@@ -99,20 +122,32 @@ export function LeaderboardSync() {
+           timer = setTimeout(() => void send(), retryDelay);
+           retryDelay = Math.min(LAST_RETRY_MS, retryDelay * 2);
+         }
++        delivery.open = false;
++        traced.st = retrying ? 'retry' : 'none';
++        traceEvent(rejectionEvent(delivery, error), { delivery });
+       }
+     };
+     const send = async () => {
+       clearTimeout(timer);
+       retrying = false;
++      traced.st = 'queued';
++      traceEvent('TimerFires', { key });
+       // One send at a time, or an older one could land last. Whatever changed
+       // while waiting has replaced this message with the newest one.
+       await sendingRef.current;
+       if (!replaced && settledKeyRef.current !== key) {
+         sendingRef.current = deliver();
++        traced.st = 'sending';
++        traceEvent('SendStarts', { key });
++      } else if (!replaced) {
++        traced.st = 'none';
++        traceEvent('SendStarts', { key });
+       }
+     };
+ 
+     timer = setTimeout(() => void send(), SEND_DELAY_MS);
++    traced.st = 'delay';
 +    traceSubmit();
-     return () => clearTimeout(timer);
+     const subscription = AppState.addEventListener('change', (status) => {
+       if (status === 'active' && retrying) {
+         retryDelay = FIRST_RETRY_MS;
+@@ -124,6 +159,7 @@ export function LeaderboardSync() {
+       clearTimeout(timer);
+       subscription.remove();
+     };
 +    // eslint-disable-next-line react-hooks/exhaustive-deps
-   }, [key]);
+   }, [key, markLeaderboardRemoved]);
  
    return null;
 diff --git a/src/leaderboard/api.ts b/src/leaderboard/api.ts
-index 79ab7c6..784d2cf 100644
+index 321daed..71716ca 100644
 --- a/src/leaderboard/api.ts
 +++ b/src/leaderboard/api.ts
 @@ -1,5 +1,6 @@
  import { LEADERBOARD_URL } from './config';
  import { LeaderboardStats } from './stats';
-+import { probes, traceEvent } from '../specular/trace';
++import { Delivery, takeDelivery, traceAnswer } from '../specular/trace';
  
  /**
   * Client for the leaderboard server, a PocketBase instance used as a plain
-@@ -72,7 +73,9 @@ async function request(
-     if (error instanceof LeaderboardError) {
-       throw error;
-     }
--    throw new LeaderboardError('network', 'Serveur du classement injoignable');
-+    throw Object.assign(new LeaderboardError('network', 'Serveur du classement injoignable'), {
-+      traceAborted: controller.signal.aborted,
-+    });
-   } finally {
-     clearTimeout(timer);
-   }
-@@ -124,12 +127,15 @@ export async function submitScore(
-     body: JSON.stringify(fields),
-   };
-   try {
-+    probes.requestMethod.set(submission, 'patch');
-     await request(`${recordsUrl(base)}/${id}`, { ...init, method: 'PATCH' }, fetchImpl);
-   } catch (error) {
-     // PocketBase answers 404 for a record that does not exist yet.
-     if (!(error instanceof LeaderboardError) || error.status !== 404) {
-       throw error;
-     }
-+    traceEvent('ClientSees', { submission, answer: '404' });
-+    probes.requestMethod.set(submission, 'post');
+@@ -67,6 +68,8 @@ type RequestOptions = {
+   fetchImpl?: typeof fetch;
+   /** Gives up the request, when nobody waits for its answer any more. */
+   signal?: AbortSignal;
++  /** The delivery of LeaderboardSync this request belongs to. */
++  delivery?: Delivery;
+ };
+ 
+ const TIMEOUT_MS = 10_000;
+@@ -80,7 +83,7 @@ export function isLeaderboardConfigured(baseUrl: string = LEADERBOARD_URL): bool
+ async function request<T>(
+   url: string,
+   init: RequestInit,
+-  { fetchImpl = fetch, signal }: RequestOptions,
++  { fetchImpl = fetch, signal, delivery }: RequestOptions,
+   read: (response: Response) => Promise<T>,
+ ): Promise<T> {
+   const controller = new AbortController();
+@@ -92,7 +95,12 @@ async function request<T>(
+       reject(new LeaderboardError('network', 'Serveur du classement injoignable'));
+     };
+   });
+-  const timer = setTimeout(giveUp, TIMEOUT_MS);
++  const timer = setTimeout(() => {
++    if (delivery) {
++      delivery.timedOut = true;
++    }
++    giveUp();
++  }, TIMEOUT_MS);
+   signal?.addEventListener('abort', giveUp);
+   const exchange = async () => {
+     const response = await fetchImpl(url, { ...init, signal: controller.signal });
+@@ -225,10 +233,13 @@ export async function submitScore(
+   { baseUrl = LEADERBOARD_URL, ...options }: RequestOptions = {},
+ ): Promise<void> {
+   const base = baseUrlOrThrow(baseUrl);
++  const delivery = takeDelivery();
++  options.delivery = delivery;
+   // Only the collection's own fields: the player is known by the record id.
+   const { playerId, ...fields } = submission;
+   const id = scoreRecordId(playerId);
+   const stored = await readRecord(base, id, options);
++  traceAnswer(delivery, stored ? 'ok' : '404', stored ? 'patch' : 'post');
+   if (!stored) {
      await request(
        recordsUrl(base),
-       { ...init, method: 'POST', body: JSON.stringify({ id, ...fields }) },
+@@ -269,11 +280,17 @@ export async function removeScore(
+   { baseUrl = LEADERBOARD_URL, ...options }: RequestOptions = {},
+ ): Promise<void> {
+   const base = baseUrlOrThrow(baseUrl);
++  const delivery = takeDelivery();
++  options.delivery = delivery;
+   const id = scoreRecordId(playerId);
+   const stored = await readRecord(base, id, options);
+   if (!stored) {
++    if (delivery) {
++      delivery.answer = '404';
++    }
+     return;
+   }
++  traceAnswer(delivery, 'ok', 'patch');
+   const empty = { name: REMOVED_NAME, stars: 0, levels: 0, tickets: 0, dayTickets: 0 };
+   await updateRecord(base, id, stored, empty, options);
+ }
 diff --git a/src/screens/CampaignScreen.tsx b/src/screens/CampaignScreen.tsx
-index 1f1fe72..312073c 100644
+index 3dff18b..b510525 100644
 --- a/src/screens/CampaignScreen.tsx
 +++ b/src/screens/CampaignScreen.tsx
 @@ -38,6 +38,7 @@ import { BackButton, MenuIcon } from '../components/GameMenu';
@@ -330,9 +508,9 @@ index 1f1fe72..312073c 100644
  import { getEquippedLook } from '../content/cosmetics';
 +import { traceEvent } from '../specular/trace';
  import { useProgress } from '../state/ProgressProvider';
+ import { isUnderWay } from '../storage/progressStorage';
  
- type Props = NativeStackScreenProps<RootStackParamList, 'Campaign'>;
-@@ -180,7 +181,10 @@ export function CampaignScreen({ navigation }: Props) {
+@@ -181,7 +182,10 @@ export function CampaignScreen({ navigation }: Props) {
          <View style={styles.hudRow}>
            <BackButton
              accessibilityLabel={t(language, 'backToMenu')}
@@ -344,7 +522,7 @@ index 1f1fe72..312073c 100644
            />
            <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
              {t(language, 'campaign')}
-@@ -348,6 +352,7 @@ export function CampaignScreen({ navigation }: Props) {
+@@ -349,6 +353,7 @@ export function CampaignScreen({ navigation }: Props) {
                        mode: 'campaign',
                        puzzleId: id,
                      });
@@ -353,7 +531,7 @@ index 1f1fe72..312073c 100644
                    point={point}
                    stars={progress.getCampaignStars(id) ?? 0}
 diff --git a/src/screens/DailyArchiveScreen.tsx b/src/screens/DailyArchiveScreen.tsx
-index 4de71a3..90ce61e 100644
+index 557d77c..5330d1e 100644
 --- a/src/screens/DailyArchiveScreen.tsx
 +++ b/src/screens/DailyArchiveScreen.tsx
 @@ -1,5 +1,5 @@
@@ -363,7 +541,7 @@ index 4de71a3..90ce61e 100644
  import {
    Pressable,
    ScrollView,
-@@ -25,6 +25,7 @@ import {
+@@ -26,6 +26,7 @@ import {
    shiftMonth,
  } from '../game/archive';
  import { getLocalDateKey } from '../game/daily';
@@ -371,7 +549,7 @@ index 4de71a3..90ce61e 100644
  import { useProgress } from '../state/ProgressProvider';
  
  type Props = NativeStackScreenProps<RootStackParamList, 'DailyArchive'>;
-@@ -190,6 +191,16 @@ export function DailyArchiveScreen({ navigation }: Props) {
+@@ -191,6 +192,16 @@ export function DailyArchiveScreen({ navigation }: Props) {
    const isFirstMonth = shown.year * 12 + shown.month <= startYear * 12 + startMonth;
    const isLastMonth = shown.year * 12 + shown.month >= todayYear * 12 + todayMonth;
  
@@ -387,8 +565,8 @@ index 4de71a3..90ce61e 100644
 +
    const openDay = (day: ArchiveDay) => {
      const puzzleId = getDailyPuzzleId(day.date);
-     if (day.date === today) {
-@@ -199,9 +210,11 @@ export function DailyArchiveScreen({ navigation }: Props) {
+     // Asked again at the tap: only the day that is really today counts as the daily puzzle.
+@@ -201,9 +212,11 @@ export function DailyArchiveScreen({ navigation }: Props) {
        } else {
          navigation.navigate('Game', { mode: 'daily', puzzleId, date: day.date });
        }
@@ -400,7 +578,7 @@ index 4de71a3..90ce61e 100644
    };
  
    return (
-@@ -210,7 +223,10 @@ export function DailyArchiveScreen({ navigation }: Props) {
+@@ -212,7 +225,10 @@ export function DailyArchiveScreen({ navigation }: Props) {
          <View style={styles.hudRow}>
            <BackButton
              accessibilityLabel={t(language, 'backToMenu')}
@@ -413,49 +591,57 @@ index 4de71a3..90ce61e 100644
            <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
              {t(language, 'archive')}
 diff --git a/src/screens/DailySummaryScreen.tsx b/src/screens/DailySummaryScreen.tsx
-index fca8666..d56e47c 100644
+index 2f52e13..f15faf2 100644
 --- a/src/screens/DailySummaryScreen.tsx
 +++ b/src/screens/DailySummaryScreen.tsx
-@@ -37,6 +37,7 @@ import {
- import { EquippedLook, getEquippedLook } from '../content/cosmetics';
+@@ -38,6 +38,7 @@ import { EquippedLook, getEquippedLook } from '../content/cosmetics';
  import { getPuzzleById } from '../content/puzzles';
- import { formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
+ import { getLocalDateKey } from '../game/daily';
+ import { betterTime, formatDailyTime, getDailyProgressSummary } from '../game/dailyProgress';
 +import { traceEvent } from '../specular/trace';
  import { useProgress } from '../state/ProgressProvider';
  
  type Props = NativeStackScreenProps<RootStackParamList, 'DailySummary'>;
-@@ -463,7 +464,10 @@ export function DailySummaryScreen({ navigation, route }: Props) {
+@@ -464,7 +465,10 @@ export function DailySummaryScreen({ navigation, route }: Props) {
            <View style={styles.topBar}>
              <BackButton
                accessibilityLabel={t(language, 'backToMenu')}
--              onPress={() => navigation.navigate('Home')}
+-              onPress={() => navigation.popToTop()}
 +              onPress={() => {
-+                navigation.navigate('Home');
-+                traceEvent('OpenMenu');
++                navigation.popToTop();
++                traceEvent('BackToMenu');
 +              }}
              />
              <View style={[styles.titleRibbon, { backgroundColor: zone.bannerDark }]}>
                <Text numberOfLines={1} style={styles.titleText}>
-@@ -547,7 +551,10 @@ export function DailySummaryScreen({ navigation, route }: Props) {
+@@ -548,15 +552,16 @@ export function DailySummaryScreen({ navigation, route }: Props) {
                <View style={styles.secondaryAction}>
                  <GameButton
                    label={t(language, 'replay')}
--                  onPress={() => navigation.replace('Game', { mode: 'daily', puzzleId, date })}
+-                  onPress={() =>
 +                  onPress={() => {
-+                    navigation.replace('Game', { mode: 'daily', puzzleId, date });
+                     // Only today's puzzle is played as the daily one; an earlier day is replayed
+                     // from the archive, apart from the game of the day.
+                     navigation.replace('Game', {
+                       mode: date === getLocalDateKey() ? 'daily' : 'archive',
+                       puzzleId,
+                       date,
+-                    })
+-                  }
++                    });
 +                    traceEvent('ReplayDaily');
 +                  }}
                    variant="secondary"
                  />
                </View>
-@@ -555,7 +562,10 @@ export function DailySummaryScreen({ navigation, route }: Props) {
+@@ -564,7 +569,10 @@ export function DailySummaryScreen({ navigation, route }: Props) {
                  <GameButton
                    accessibilityLabel={t(language, 'backToMenu')}
                    label={t(language, 'menu')}
--                  onPress={() => navigation.navigate('Home')}
+-                  onPress={() => navigation.popToTop()}
 +                  onPress={() => {
-+                    navigation.navigate('Home');
-+                    traceEvent('OpenMenu');
++                    navigation.popToTop();
++                    traceEvent('BackToMenu');
 +                  }}
                    variant="secondary"
                  />
@@ -513,10 +699,10 @@ index 0a3c390..8f415c1 100644
  
            <Text style={styles.note}>
 diff --git a/src/screens/GameScreen.tsx b/src/screens/GameScreen.tsx
-index 7be8c06..60a09d8 100644
+index 6679405..4dd7317 100644
 --- a/src/screens/GameScreen.tsx
 +++ b/src/screens/GameScreen.tsx
-@@ -49,6 +49,7 @@ import { GameAction, PuzzleDefinition } from '../game/types';
+@@ -51,6 +51,7 @@ import { GameAction, PuzzleDefinition } from '../game/types';
  import { useGame } from '../game/useGame';
  import { TICKETS_PER_FREE, TICKETS_PER_WEEKLY } from '../game/wallet';
  import { getWeekMonday, getWeekNumber } from '../game/weekly';
@@ -524,16 +710,16 @@ index 7be8c06..60a09d8 100644
  import { useProgress } from '../state/ProgressProvider';
  
  type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
-@@ -148,7 +149,7 @@ function GameContent({
+@@ -150,7 +151,7 @@ function GameContent({
    const styles = useStyles();
    const dialogStyles = useDialogStyles();
    const { mode, date } = route.params;
 -  const game = useGame({ mode, puzzle, ...(date ? { date } : {}) });
 +  const game = useGame({ mode, puzzle, ...(date ? { date } : {}), traceKey: route.key });
+   const { getElapsedMs, isReady, sessionId, setActive } = game;
+   useScreenActivity(navigation, setActive);
    const preferences = useProgress();
-   const { language, reverseDragErases, soundEnabled, vibrationEnabled } =
-     preferences.progress.settings;
-@@ -231,6 +232,7 @@ function GameContent({
+@@ -242,6 +243,7 @@ function GameContent({
          puzzleId: puzzle.id,
          durationMs: game.completionDurationMs,
        });
@@ -541,7 +727,7 @@ index 7be8c06..60a09d8 100644
        return;
      }
  
-@@ -381,6 +383,7 @@ function GameContent({
+@@ -394,6 +396,7 @@ function GameContent({
            onPress: () => {
              setShowResult(false);
              navigation.replace('Game', { mode: 'campaign', puzzleId: nextPuzzleId });
@@ -549,7 +735,7 @@ index 7be8c06..60a09d8 100644
            },
          }
        : mode === 'daily'
-@@ -398,6 +401,7 @@ function GameContent({
+@@ -411,6 +414,7 @@ function GameContent({
                onPress: () => {
                  setShowResult(false);
                  navigation.replace('Game', { mode: 'free', puzzleId: newFreePuzzleId(freePlay) });
@@ -557,7 +743,7 @@ index 7be8c06..60a09d8 100644
                },
              }
            : hellLevel !== undefined && hellLevel < 9999
-@@ -409,6 +413,7 @@ function GameContent({
+@@ -422,6 +426,7 @@ function GameContent({
                      mode: 'hell',
                      puzzleId: getHellPuzzleId(hellLevel + 1),
                    });
@@ -565,23 +751,26 @@ index 7be8c06..60a09d8 100644
                  },
                }
              : undefined;
-@@ -420,6 +425,7 @@ function GameContent({
+@@ -433,6 +438,7 @@ function GameContent({
          onPress: () => {
            setShowResult(false);
-           navigation.navigate('FreePlay');
-+          traceEvent('OpenMenu');
+           navigation.popTo('FreePlay');
++          traceEvent('Back');
          },
        }
      : {
-@@ -432,6 +438,7 @@ function GameContent({
-           navigation.navigate(
-             backsToMenu ? 'Home' : mode === 'archive' ? 'DailyArchive' : 'Campaign',
-           );
-+          traceEvent('OpenMenu');
+@@ -446,8 +452,10 @@ function GameContent({
+           // back later with an old board and save it over a newer one.
+           if (backsToMenu) {
+             navigation.popToTop();
++            traceEvent('BackToMenu');
+           } else {
+             navigation.popTo(mode === 'archive' ? 'DailyArchive' : 'Campaign');
++            traceEvent('Back');
+           }
          },
        };
- 
-@@ -470,7 +477,10 @@ function GameContent({
+@@ -487,7 +495,10 @@ function GameContent({
                <IconButton
                  accessibilityLabel={t(language, 'previousScreen')}
                  icon="back"
@@ -593,7 +782,7 @@ index 7be8c06..60a09d8 100644
                  size={headerButtonSize}
                />
              </View>
-@@ -604,6 +614,7 @@ function GameContent({
+@@ -619,6 +630,7 @@ function GameContent({
            onReplayTutorial={() => {
              setShowHelp(false);
              navigation.navigate('Tutorial');
@@ -602,18 +791,18 @@ index 7be8c06..60a09d8 100644
            visible={showHelp}
          />
 diff --git a/src/screens/HomeScreen.tsx b/src/screens/HomeScreen.tsx
-index 859d96e..e654a2d 100644
+index 71c1ee3..acf235b 100644
 --- a/src/screens/HomeScreen.tsx
 +++ b/src/screens/HomeScreen.tsx
-@@ -31,6 +31,7 @@ import { HellMenuButton } from '../components/HellTheme';
+@@ -30,6 +30,7 @@ import { HellMenuButton } from '../components/HellTheme';
  import { getWeeklyProfile, getWeeklySelection } from '../content/weekly';
  import { formatDailyTime } from '../game/dailyProgress';
  import { daysLeftInWeek, getWeekNumber } from '../game/weekly';
 +import { traceEvent } from '../specular/trace';
  import { useProgress } from '../state/ProgressProvider';
+ import { isUnderWay } from '../storage/progressStorage';
  import { describeGrounds } from './FreePlayScreen';
- 
-@@ -254,6 +255,7 @@ export function HomeScreen({ navigation }: Props) {
+@@ -212,6 +213,7 @@ export function HomeScreen({ navigation }: Props) {
                    puzzleId: daily.puzzleId,
                    durationMs: currentDailyBestTime,
                  });
@@ -621,7 +810,7 @@ index 859d96e..e654a2d 100644
                  return;
                }
  
-@@ -262,6 +264,7 @@ export function HomeScreen({ navigation }: Props) {
+@@ -220,6 +222,7 @@ export function HomeScreen({ navigation }: Props) {
                  puzzleId: daily.puzzleId,
                  date: daily.date,
                });
@@ -629,7 +818,7 @@ index 859d96e..e654a2d 100644
              }}
              subtitle={formatDailyDate(daily.date, language)}
              title={t(language, 'dailyPuzzle')}
-@@ -286,13 +289,14 @@ export function HomeScreen({ navigation }: Props) {
+@@ -244,13 +247,14 @@ export function HomeScreen({ navigation }: Props) {
                  size: `${weeklyProfile.size}×${weeklyProfile.size}`,
                  status: weeklyStatus.toUpperCase(),
                })}
@@ -647,7 +836,7 @@ index 859d96e..e654a2d 100644
                stub={
                  // The week's stamp, inked once the challenge is beaten.
                  weeklyBestTime !== undefined ? (
-@@ -355,12 +359,13 @@ export function HomeScreen({ navigation }: Props) {
+@@ -313,12 +317,13 @@ export function HomeScreen({ navigation }: Props) {
              animated={animated}
              compact={compact}
              disabled={progress.isLoading}
@@ -665,7 +854,7 @@ index 859d96e..e654a2d 100644
                level: hellNextLevel,
                size: `${hellLevelSize(hellNextLevel)}×${hellLevelSize(hellNextLevel)}`,
 diff --git a/src/screens/TutorialScreen.tsx b/src/screens/TutorialScreen.tsx
-index 8a57a4e..26a1816 100644
+index e32bd24..32ec895 100644
 --- a/src/screens/TutorialScreen.tsx
 +++ b/src/screens/TutorialScreen.tsx
 @@ -25,6 +25,7 @@ import { GameToolbox, IconButton } from '../game/components/GameControls';
@@ -700,8 +889,28 @@ index 8a57a4e..26a1816 100644
            style={styles.skipButton}
          >
            <Text style={styles.skipText}>{t(language, 'tutorialSkip')}</Text>
+@@ -171,11 +178,17 @@ function TutorialStepBoard({
+               <>
+                 <GameButton
+                   label={t(language, 'tutorialStartCampaign')}
+-                  onPress={() => navigation.popTo('Campaign')}
++                  onPress={() => {
++                    navigation.popTo('Campaign');
++                    traceEvent('BackToMap');
++                  }}
+                 />
+                 <GameButton
+                   label={t(language, 'backToMenu')}
+-                  onPress={() => navigation.popToTop()}
++                  onPress={() => {
++                    navigation.popToTop();
++                    traceEvent('BackToMenu');
++                  }}
+                   variant="secondary"
+                 />
+               </>
 diff --git a/src/state/DailyReminderSync.tsx b/src/state/DailyReminderSync.tsx
-index 966979c..dbaf945 100644
+index a65ae63..eb155cd 100644
 --- a/src/state/DailyReminderSync.tsx
 +++ b/src/state/DailyReminderSync.tsx
 @@ -1,9 +1,10 @@
@@ -710,7 +919,7 @@ index 966979c..dbaf945 100644
  import { AppState } from 'react-native';
  
  import { syncDailyReminders } from '../app/reminders';
- import { getLocalDateKey } from '../game/daily';
+ import { useToday } from '../app/useToday';
  import { getDailyProgressSummary } from '../game/dailyProgress';
 +import { probes, traceEvent } from '../specular/trace';
  import { useProgress } from './ProgressProvider';
@@ -723,10 +932,10 @@ index 966979c..dbaf945 100644
 -  const { isLoading, progress } = useProgress();
 +  const context = useProgress();
 +  const { isLoading, progress } = context;
-   const [today, setToday] = useState(() => getLocalDateKey(new Date()));
-   const { language, reminderEnabled, reminderHour } = progress.settings;
-   const todayDone = Boolean(progress.completedDaily[today]);
-@@ -22,10 +24,27 @@ export function DailyReminderSync() {
+   const today = useToday();
+   // Reminders are queued at absolute times: another UTC offset means another hour.
+   const utcOffset = new Date().getTimezoneOffset();
+@@ -26,6 +28,16 @@ export function DailyReminderSync() {
      today,
    ).currentStreak;
  
@@ -737,25 +946,13 @@ index 966979c..dbaf945 100644
 +      firstRenderRef.current = false;
 +      return;
 +    }
-+    traceEvent('Render', {
-+      document: context.progress,
-+      isLoading: context.isLoading,
-+      storageError: context.storageError,
-+      today,
-+    });
-+  }, [context, today]);
++    traceEvent('Render', { context, today });
++  }, [context, resumes, today]);
 +
    useEffect(() => {
      const subscription = AppState.addEventListener('change', (status) => {
        if (status === 'active') {
--        setToday(getLocalDateKey(new Date()));
-+        const resumedOn = getLocalDateKey(new Date());
-+        setToday(resumedOn);
-+        traceEvent('Resume', { today: resumedOn });
-       }
-     });
-     return () => subscription.remove();
-@@ -35,13 +54,16 @@ export function DailyReminderSync() {
+@@ -39,13 +51,16 @@ export function DailyReminderSync() {
      if (isLoading) {
        return;
      }
@@ -768,230 +965,335 @@ index 966979c..dbaf945 100644
        todayDone,
 -    });
 +    };
-+    const promise = syncDailyReminders(plan);
-+    probes.reminderSyncs.push({ plan, promise, returned: false });
++    void syncDailyReminders(plan);
++    probes.reminderSyncs.push({ plan, returned: false });
 +    traceEvent('EffReminder', { plan, today });
-   }, [isLoading, language, reminderEnabled, reminderHour, streak, today, todayDone]);
- 
-   return null;
+   }, [
+     isLoading,
+     language,
 diff --git a/src/state/ProgressProvider.tsx b/src/state/ProgressProvider.tsx
-index d95c81d..d2c8282 100644
+index 43f1f59..1449b03 100644
 --- a/src/state/ProgressProvider.tsx
 +++ b/src/state/ProgressProvider.tsx
-@@ -30,6 +30,7 @@ import { getTicketBalance } from '../game/wallet';
+@@ -35,6 +35,7 @@ import { getTicketBalance, startTicketDay } from '../game/wallet';
  import { getCosmetic, isCosmeticOwned } from '../content/cosmetics';
- import { freePlaySizeKey, parseFreePuzzleId } from '../content/freePlay';
+ import { freePlaySizeKey, isFreeBoardSolved, parseFreePuzzleId } from '../content/freePlay';
  import { parseHellPuzzleId } from '../content/hell';
-+import { probes, traceEvent } from '../specular/trace';
++import { probes, traceEvent, traceQueuedLoad } from '../specular/trace';
  
- export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed'>;
- 
-@@ -131,9 +132,14 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+ export type CampaignDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'hintUsed' | 'untouched'>;
+ export type DateDraftMeta = Pick<SavedDraft, 'elapsedMs' | 'untouched'>;
+@@ -243,9 +244,15 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+         setStorageError(message);
+       }
+     };
+-    const slowTimer = setTimeout(() => setError(SAVE_FAILED), SLOW_SAVE_MS);
++    const slowTimer = setTimeout(() => {
++      setError(SAVE_FAILED);
++      traceEvent('SlowWrite', { message: SAVE_FAILED, waits: probes.waitingWrite() === entry });
++    }, SLOW_SAVE_MS);
++    let entry: unknown = null;
+     try {
+-      await saveProgress(progressRef.current);
++      const saving = saveProgress(progressRef.current);
++      entry = probes.waitingWrite();
++      await saving;
+       const saved = last ? unsavedRef.current.indexOf(last) + 1 : 0;
+       unsavedRef.current.splice(0, saved);
+       setError(null);
+@@ -284,11 +291,17 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+         }
+       }
+       setIsLoading(false);
++      probes.isLoading = false;
+       if (retryableRef.current) {
+         clearTimeout(retryTimerRef.current);
+-        retryTimerRef.current = setTimeout(() => void read(), retryDelayRef.current);
++        retryTimerRef.current = setTimeout(() => {
++          void read();
++          traceEvent('RetryRead');
++          traceQueuedLoad();
++        }, retryDelayRef.current);
+         retryDelayRef.current = Math.min(LAST_RETRY_MS, retryDelayRef.current * 2);
+       }
++      traceEvent('HydrateApply', { result });
+     };
+     readingRef.current = attempt();
+     return readingRef.current;
+@@ -296,10 +309,22 @@ export function ProgressProvider({ children }: PropsWithChildren) {
  
    useEffect(() => {
      mountedRef.current = true;
-+    probes.provider = { progressRef, canPersistRef };
-+    probes.isLoading = isLoading;
++    probes.provider = {
++      progressRef, canPersistRef, retryableRef, retryTimerRef, unsavedRef, readingRef,
++    };
++    probes.isLoading = true;
++    probes.imports = 0;
+     void read();
 +    // Crash (first mount of a relaunched process) or Remount (same process).
-+    traceEvent('ProviderMount', { document: progress, isLoading, storageError });
-     const hydrateProgress = async () => {
-       const result = await loadProgress();
-       if (!mountedRef.current) {
-+        probes.loads = probes.loads.filter((load) => load !== probes.loadOf.get(result));
-         return;
++    traceEvent('ProviderMount');
++    traceQueuedLoad();
+     const subscription = AppState.addEventListener('change', (status) => {
+       if (status === 'active' && retryableRef.current) {
++        const asked = readingRef.current === null;
+         void read();
++        if (asked) {
++          traceEvent('RetryRead');
++        }
        }
-       progressRef.current = result.document;
-@@ -141,6 +147,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       canPersistRef.current = result.canPersist;
-       setStorageError(result.warning ?? null);
-       setIsLoading(false);
-+      probes.isLoading = false;
-+      traceEvent('HydrateApply', { result });
-     };
+     });
+     return () => {
+@@ -348,13 +373,35 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+           await read();
+         }
+         // Once the save is read, the change is applied to it and written with it.
+-        return canPersistRef.current ? await write() : false;
++        if (!canPersistRef.current) {
++          return false;
++        }
++        const written = write();
++        traceEvent('LateWrite');
++        return await written;
+       }
+       return await write();
+     },
+     [read, rebase, show, write],
+   );
  
-     void hydrateProgress();
-@@ -377,7 +385,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-         reminderEnabled: enabled,
-         reminderHour,
-       };
--      return await commit({ ...current, settings });
-+      const saved = commit({ ...current, settings });
-+      traceEvent('SetReminder', { on: enabled, hour: reminderHour });
-+      return await saved;
-     },
-     [commit],
++  /** Starts the change and emits its event, unless it changed nothing. */
++  const traced = useCallback(
++    (
++      name: string,
++      change: () => Promise<boolean>,
++      detail: () => Record<string, unknown> = () => ({}),
++    ) => {
++      const before = progressRef.current;
++      const saved = change();
++      if (progressRef.current !== before) {
++        traceEvent(name, detail());
++      }
++      return saved;
++    },
++    [],
++  );
++
+   const saveCampaignDraft = useCallback(
+     (puzzleId: string, grid: Grid, meta: CampaignDraftMeta = {}) =>
+       update((current) => ({
+@@ -523,13 +570,13 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+ 
+   const setReminder = useCallback(
+     (enabled: boolean, hour?: number) =>
+-      update(
++      traced('SetReminder', () => update(
+         changeSettings({
+           reminderEnabled: enabled,
+           ...(hour === undefined ? {} : { reminderHour: hour }),
+         }),
+-      ),
+-    [update],
++      ), () => ({ on: enabled, hour: progressRef.current.settings.reminderHour })),
++    [traced, update],
    );
-@@ -410,9 +420,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       ) {
+ 
+   const buyCosmetic = useCallback(
+@@ -537,14 +584,15 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (!canBuy(progressRef.current, id)) {
          return false;
        }
--      return await commit(
-+      const saved = commit(
-         equipIn({ ...current, ownedCosmetics: [...current.ownedCosmetics, id] }, id),
-       );
-+      traceEvent('BuyCosmetic');
-+      return await saved;
+-      const saved = await update((current) =>
++      const saving = traced('BuyCosmetic', () => update((current) =>
+         canBuy(current, id)
+           ? equip({ ...current, ownedCosmetics: [...current.ownedCosmetics, id] }, id)
+           : current,
+-      );
++      ));
++      const saved = await saving;
+       return saved && isCosmeticOwned(id, progressRef.current.ownedCosmetics);
      },
-     [commit],
+-    [update],
++    [traced, update],
    );
-@@ -423,7 +435,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       if (!isCosmeticOwned(id, current.ownedCosmetics)) {
+ 
+   const equipCosmetic = useCallback(
+@@ -552,66 +600,66 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+       if (!isCosmeticOwned(id, progressRef.current.ownedCosmetics)) {
          return false;
        }
--      return await commit(equipIn(current, id));
-+      const saved = commit(equipIn(current, id));
-+      traceEvent('CommitOther');
-+      return await saved;
+-      return await update((current) =>
++      return await traced('CommitOther', () => update((current) =>
+         isCosmeticOwned(id, current.ownedCosmetics) ? equip(current, id) : current,
+-      );
++      ));
      },
-     [commit],
+-    [update],
++    [traced, update],
    );
-@@ -436,7 +450,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       if (current.seenAchievements !== null && fresh.length === 0) {
-         return true;
+ 
+   const markAchievementsSeen = useCallback(
+     (ids: readonly string[]) =>
+-      update((current) => {
++      traced('CommitOther', () => update((current) => {
+         const seen = current.seenAchievements ?? [];
+         const fresh = ids.filter((id) => !seen.includes(id));
+         return current.seenAchievements !== null && fresh.length === 0
+           ? current
+           : { ...current, seenAchievements: [...seen, ...fresh] };
+-      }),
+-    [update],
++      })),
++    [traced, update],
+   );
+ 
+   const setThemeMode = useCallback(
+-    (themeMode: ThemeMode) => update(changeSettings({ themeMode })),
+-    [update],
++    (themeMode: ThemeMode) => traced('CommitOther', () => update(changeSettings({ themeMode }))),
++    [traced, update],
+   );
+ 
+   const setLanguage = useCallback(
+-    (language: AppLanguage) => update(changeSettings({ language })),
+-    [update],
++    (language: AppLanguage) => traced('CommitOther', () => update(changeSettings({ language }))),
++    [traced, update],
+   );
+ 
+   const setVibrationEnabled = useCallback(
+-    (vibrationEnabled: boolean) => update(changeSettings({ vibrationEnabled })),
+-    [update],
++    (vibrationEnabled: boolean) => traced('CommitOther', () => update(changeSettings({ vibrationEnabled }))),
++    [traced, update],
+   );
+ 
+   const setBoard3d = useCallback(
+-    (board3d: boolean) => update(changeSettings({ board3d })),
+-    [update],
++    (board3d: boolean) => traced('CommitOther', () => update(changeSettings({ board3d }))),
++    [traced, update],
+   );
+ 
+   const setReverseDragErases = useCallback(
+-    (reverseDragErases: boolean) => update(changeSettings({ reverseDragErases })),
+-    [update],
++    (reverseDragErases: boolean) => traced('CommitOther', () => update(changeSettings({ reverseDragErases }))),
++    [traced, update],
+   );
+ 
+   const setSoundEnabled = useCallback(
+-    (soundEnabled: boolean) => update(changeSettings({ soundEnabled })),
+-    [update],
++    (soundEnabled: boolean) => traced('SetPreference', () => update(changeSettings({ soundEnabled }))),
++    [traced, update],
+   );
+ 
+   const setPlayerName = useCallback(
+     (name: string) => {
+       const playerName = normalizePlayerName(name);
+-      return update((current) => {
++      return traced('SetPlayerName', () => update((current) => {
+         const next = changeSettings({ playerName })(current);
+         return next === current
+           ? current
+           : { ...next, leaderboardRemoval: playerName === '' && current.playerId !== null };
+-      });
++      }), () => ({ playerName }));
+     },
+-    [update],
++    [traced, update],
+   );
+ 
+   const beginTicketDay = useCallback(
+@@ -643,13 +691,15 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+         // The player chose to replace a save that this version could not use.
+         clearTimeout(retryTimerRef.current);
+         retryableRef.current = false;
++        traceEvent('ImportBackup', { imported: next });
+         await backUpStoredProgress();
+         canPersistRef.current = true;
+         setCanPersist(true);
        }
--      return await commit({ ...current, seenAchievements: [...seen, ...fresh] });
-+      const saved = commit({ ...current, seenAchievements: [...seen, ...fresh] });
-+      traceEvent('CommitOther');
-+      return await saved;
-     },
-     [commit],
-   );
-@@ -447,7 +463,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       if (current.settings.themeMode === themeMode) {
-         return true;
-       }
--      return await commit({ ...current, settings: { ...current.settings, themeMode } });
-+      const saved = commit({ ...current, settings: { ...current.settings, themeMode } });
-+      traceEvent('CommitOther');
-+      return await saved;
-     },
-     [commit],
-   );
-@@ -474,7 +492,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-         ...current.settings,
-         vibrationEnabled: enabled,
-       };
--      return await commit({ ...current, settings });
-+      const saved = commit({ ...current, settings });
-+      traceEvent('CommitOther');
-+      return await saved;
-     },
-     [commit],
-   );
-@@ -485,7 +505,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       if (current.settings.board3d === enabled) {
-         return true;
-       }
--      return await commit({ ...current, settings: { ...current.settings, board3d: enabled } });
-+      const saved = commit({ ...current, settings: { ...current.settings, board3d: enabled } });
-+      traceEvent('CommitOther');
-+      return await saved;
-     },
-     [commit],
-   );
-@@ -497,7 +519,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       if (current.settings.playerName === playerName) {
-         return true;
-       }
--      return await commit({ ...current, settings: { ...current.settings, playerName } });
-+      const saved = commit({ ...current, settings: { ...current.settings, playerName } });
-+      traceEvent('SetPlayerName', { playerName });
-+      return await saved;
-     },
-     [commit],
-   );
-@@ -517,7 +541,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-     async (next: ProgressDocument) => {
-       const current = progressRef.current;
-       // A save from before the leaderboard keeps this device's player id.
--      return await commit({ ...next, playerId: next.playerId ?? current.playerId });
-+      const saved = commit({ ...next, playerId: next.playerId ?? current.playerId });
-+      traceEvent('Import', { imported: next });
-+      return await saved;
-     },
-     [commit],
-   );
-@@ -539,10 +565,12 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       if (current.settings.reverseDragErases === enabled) {
-         return true;
-       }
--      return await commit({
-+      const saved = commit({
-         ...current,
-         settings: { ...current.settings, reverseDragErases: enabled },
+       unsavedRef.current = [];
+       setImportCount((count) => count + 1);
+-      return await update((current) => {
++      probes.imports += 1;
++      const imported = update((current) => {
+         // A save from before the leaderboard keeps this device's player id.
+         const playerId = next.playerId ?? current.playerId;
+         const leavesLeaderboard =
+@@ -663,24 +713,26 @@ export function ProgressProvider({ children }: PropsWithChildren) {
+             next.settings.playerName === '' && (next.leaderboardRemoval || leavesLeaderboard),
+         };
        });
-+      traceEvent('CommitOther');
-+      return await saved;
++      traceEvent('Import', { imported: next });
++      return await imported;
      },
-     [commit],
+     [update],
    );
-@@ -557,7 +585,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-         ...current.settings,
-         soundEnabled: enabled,
-       };
--      return await commit({ ...current, settings });
-+      const saved = commit({ ...current, settings });
-+      traceEvent('SetPreference');
-+      return await saved;
-     },
-     [commit],
+ 
+   const markTutorialSeen = useCallback(
+     () =>
+-      update((current) => (current.tutorialSeen ? current : { ...current, tutorialSeen: true })),
+-    [update],
++      traced('CommitOther', () => update((current) => (current.tutorialSeen ? current : { ...current, tutorialSeen: true }))),
++    [traced, update],
    );
-@@ -567,7 +597,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-     if (current.tutorialSeen) {
-       return true;
-     }
--    return await commit({ ...current, tutorialSeen: true });
-+    const saved = commit({ ...current, tutorialSeen: true });
-+    traceEvent('CommitOther');
-+    return await saved;
-   }, [commit]);
  
    const markTerrainSeen = useCallback(
-@@ -576,7 +608,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
-       if (current.seenTerrains.includes(terrain)) {
-         return true;
-       }
--      return await commit({ ...current, seenTerrains: [...current.seenTerrains, terrain] });
-+      const saved = commit({ ...current, seenTerrains: [...current.seenTerrains, terrain] });
-+      traceEvent('CommitOther');
-+      return await saved;
-     },
-     [commit],
+     (terrain: Terrain) =>
+-      update((current) =>
++      traced('CommitOther', () => update((current) =>
+         current.seenTerrains.includes(terrain)
+           ? current
+           : { ...current, seenTerrains: [...current.seenTerrains, terrain] },
+-      ),
+-    [update],
++      )),
++    [traced, update],
    );
+ 
+   // A fresh object on every provider render would redraw every consumer,
 diff --git a/src/storage/progressStorage.ts b/src/storage/progressStorage.ts
-index 945bbeb..cd1dded 100644
+index be0da56..7e2d457 100644
 --- a/src/storage/progressStorage.ts
 +++ b/src/storage/progressStorage.ts
-@@ -12,6 +12,7 @@ import { isDateKey } from '../game/daily';
+@@ -13,6 +13,7 @@ import { isDateKey } from '../game/daily';
  import { isWeekKey } from '../game/weekly';
  import { CellState, Grid, RailConnections, Terrain, TERRAINS } from '../game/types';
  import { isDirection, isValidConnections } from '../game/rules';
-+import { probes, traceEvent, traceLoad, traceLoadResult } from '../specular/trace';
++import { probes, traceEvent, traceLoadResult } from '../specular/trace';
  
  export const PROGRESS_STORAGE_KEY = '@traintrack/progress-v2';
- export const PROGRESS_VERSION = 2 as const;
-@@ -563,41 +564,42 @@ export function parseProgress(value: unknown): {
- export async function loadProgress(
-   storage: StorageLike = AsyncStorage,
- ): Promise<ProgressLoadResult> {
-+  const load = traceLoad();
+ /** Where a save this version cannot use is kept before an import replaces it. */
+@@ -649,46 +650,48 @@ export async function loadProgress(
+   // Reopened while a save is still being written: that save is the newest one,
+   // and the storage may still hold the one before.
+   if (newestWrite?.storage === storage) {
+-    return { document: newestWrite.document, found: true, canPersist: true };
++    const queued = { document: newestWrite.document, found: true, canPersist: true };
++    probes.queuedLoad = queued;
++    return queued;
+   }
+ 
    let raw: string | null;
    try {
      raw = await storage.getItem(PROGRESS_STORAGE_KEY);
    } catch {
 -    return {
-+    return traceLoadResult('HydrateReadFail', load, {
++    return traceLoadResult('HydrateReadFail', {
        document: createEmptyProgress(),
        found: false,
        canPersist: false,
+       retryable: true,
        warning: 'La progression locale est indisponible pour le moment.',
 -    };
 +    });
    }
+   rememberText(raw);
  
    if (raw === null) {
 -    return {
-+    return traceLoadResult('HydrateRead', load, {
++    return traceLoadResult('HydrateRead', {
        document: createEmptyProgress(),
        found: false,
        canPersist: true,
@@ -1002,7 +1304,7 @@ index 945bbeb..cd1dded 100644
    try {
      const parsed = parseProgress(JSON.parse(raw));
 -    return {
-+    return traceLoadResult('HydrateRead', load, {
++    return traceLoadResult('HydrateRead', {
        document: parsed.document,
        found: true,
        canPersist: !parsed.warning || parsed.recovered,
@@ -1011,7 +1313,7 @@ index 945bbeb..cd1dded 100644
 +    });
    } catch {
 -    return {
-+    return traceLoadResult('HydrateRead', load, {
++    return traceLoadResult('HydrateRead', {
        document: createEmptyProgress(),
        found: true,
        canPersist: false,
@@ -1021,33 +1323,33 @@ index 945bbeb..cd1dded 100644
    }
  }
  
-@@ -617,6 +619,7 @@ type QueuedWrite = {
+@@ -722,6 +725,7 @@ type QueuedWrite = {
  
  /** The write waiting for the one in flight; it always holds the newest snapshot. */
  let waitingWrite: QueuedWrite | null = null;
 +probes.waitingWrite = () => waitingWrite;
+ /** The last write queued, until it settles: what the storage will hold in the end. */
+ let newestWrite: QueuedWrite | null = null;
  
- async function writeAfter(
-   previousWrite: Promise<void>,
-@@ -630,10 +633,17 @@ async function writeAfter(
-   if (waitingWrite === entry) {
-     waitingWrite = null;
-   }
--  await entry.storage.setItem(
--    PROGRESS_STORAGE_KEY,
--    serializeProgress(entry.document),
--  );
-+  const written = serializeProgress(entry.document);
-+  const writing = entry.storage.setItem(PROGRESS_STORAGE_KEY, written);
-+  probes.setItem = writing;
-+  traceEvent('StartWrite', { written });
-+  try {
+@@ -741,14 +745,20 @@ async function writeAfter(
+   const previousText = knownText;
+   rememberText(text);
+   try {
+-    await entry.storage.setItem(PROGRESS_STORAGE_KEY, text);
++    const writing = entry.storage.setItem(PROGRESS_STORAGE_KEY, text);
++    probes.setItem = writing;
++    traceEvent('StartWrite', { written: text });
 +    await writing;
-+  } catch (error) {
-+    traceEvent('FailWrite');
-+    throw error;
-+  }
-+  traceEvent('FinishWrite');
+   } catch (error) {
+     rememberText(previousText);
++    probes.writeEnded = 'FailWrite';
+     throw error;
+   } finally {
+     if (newestWrite === entry) {
+       newestWrite = null;
+     }
++    traceEvent(probes.writeEnded);
++    probes.writeEnded = 'FinishWrite';
+   }
  }
  
- async function keepQueueAlive(operation: Promise<void>): Promise<void> {

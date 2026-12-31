@@ -1,5 +1,7 @@
-# Copie jetable créée par prepare.sh
+# Copies jetables créées par prepare.sh, et versions web pour test_bugCR-D-52
 .checkout/
+.checkout-old/
+.web-builds/
 # Les journaux de TLC et des reproductions font partie des résultats
 !*.log
 __pycache__/
@@ -9,3 +11,5 @@ states/
 confirmation/*/*.log
 confirmation/*/logs/
 confirmation/*/build/
+# Exclu par le .gitignore de la racine
+!spec/persistent-findings.tgz

@@ -1,0 +1,58 @@
+### previous version, e2d8cde
+PASS tests/crd51.test.tsx (19.721 s)
+[old 0] no name yet           name="" playerId=set leaderboardRemoval=undefined  requests: 0
+[old 1] name set to "Ann"     name="Ann" playerId=set leaderboardRemoval=undefined  requests: PATCH /{id} name="Ann" -> 404 | POST  name="Ann" -> 200
+[old 2] name cleared, 1 min   name="" playerId=set leaderboardRemoval=undefined  requests: 0
+        record on the server  {"id":"7kca0f7fg31ppgu","name":"Ann","day":"2026-12-27","stars":6,"levels":2,"tickets":80,"dayTickets":0}
+        own board             ["1. Ann (toi), 6"]
+[old 3] save code exported    TRAINTRACK1.eyJ2ZXJzaW9u...
+
+Test Suites: 1 passed, 1 total
+Tests:       1 passed, 1 total
+Snapshots:   0 total
+Time:        20.071 s
+exit 0
+### new version, ed7b97c
+PASS tests/crd51.test.tsx (47.907 s)
+[A1] updated app, 31 min      name="" playerId=set leaderboardRemoval=undefined  requests: []
+                              record: name="Ann" stars=6 rev=0
+[A2] own board                []
+[A3] started again next day   name="" playerId=set leaderboardRemoval=false  requests: []
+                              record: name="Ann" stars=6 rev=0
+[A4] another player's board   ["1. Ann, 6"]
+==> CR-D-51 TRIGGERED: the name is empty on the phone, the old record is still public
+[B]  control, cleared in new  name="" playerId=set leaderboardRemoval=false  requests: ["GET /{id} -> 200","PATCH /{id} name=\"-\" -> 200"]
+                              record: name="-" stars=0 rev=2  another player's board: []
+[C]  typed "x", cleared again name="" playerId=set leaderboardRemoval=false  requests: ["GET /{id} -> 200","PATCH /{id} name=\"x\" -> 200","GET /{id} -> 200","PATCH /{id} name=\"-\" -> 200"]
+                              record: name="-" stars=0 rev=2
+[D]  old save code imported   name="" playerId=set leaderboardRemoval=false same player: true  requests: []
+                              record: name="Ann" stars=6 rev=0
+[E]  never had a name         name="" playerId=set leaderboardRemoval=undefined  requests: []  records: 0
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        48.496 s
+exit 0
+### new version, ed7b97c, with the patch
+PASS tests/crd51.test.tsx (49.738 s)
+[A1] updated app, 31 min      name="" playerId=set leaderboardRemoval=false  requests: ["GET /{id} -> 200","PATCH /{id} name=\"-\" -> 200"]
+                              record: name="-" stars=0 rev=1
+[A2] own board                []
+[A3] started again next day   name="" playerId=set leaderboardRemoval=false  requests: []
+                              record: name="-" stars=0 rev=1
+[A4] another player's board   []
+==> CR-D-51 not triggered: the record was emptied
+[B]  control, cleared in new  name="" playerId=set leaderboardRemoval=false  requests: ["GET /{id} -> 200","PATCH /{id} name=\"-\" -> 200"]
+                              record: name="-" stars=0 rev=2  another player's board: []
+[C]  typed "x", cleared again name="" playerId=set leaderboardRemoval=false  requests: ["GET /{id} -> 200","PATCH /{id} name=\"x\" -> 200","GET /{id} -> 200","PATCH /{id} name=\"-\" -> 200"]
+                              record: name="-" stars=0 rev=3
+[D]  old save code imported   name="" playerId=set leaderboardRemoval=false same player: true  requests: ["GET /{id} -> 200","PATCH /{id} name=\"-\" -> 200"]
+                              record: name="-" stars=0 rev=1
+[E]  never had a name         name="" playerId=set leaderboardRemoval=false  requests: ["GET /{id} -> 404"]  records: 0
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        50.652 s
+exit 0

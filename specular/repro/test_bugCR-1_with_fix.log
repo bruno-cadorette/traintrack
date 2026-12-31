@@ -1,0 +1,51 @@
+source: specular/confirmation/CR-1/with-fix
+=== 0-old-version
+    [old version, undo] A=free-6x6-t-odeg7a: stored freeSolves={"6x6":1} last=free-6x6-t-odeg7a remembered=no list draft=free-6x6-t-odeg7a tickets=5
+    [old version, reset] A=free-6x6-t-s42so0: stored freeSolves={"6x6":1} last=free-6x6-t-s42so0 remembered=no list draft=free-6x6-t-s42so0 tickets=5
+    ✓ board A won, then undo (1747 ms)
+    ✓ board A won, then reset (1148 ms)
+Tests:       2 passed, 2 total
+=== limit-49
+    [new save] 1. A won and reset: stored freeSolves={"6x6":1} last=free-6x6-t-vv8yg5 remembered=1 draft=free-6x6-t-vv8yg5 tickets=5
+    [new save] 2. 49 boards of 4×4 solved, one stroke each: stored freeSolves={"6x6":1,"4x4":49} last=free-4x4-t-3a6ysw remembered=50 draft=free-6x6-t-vv8yg5 tickets=5
+    [new save] 3. A resumed and finished, card "Trip already completed: it only counts once.": stored freeSolves={"6x6":1,"4x4":49} last=free-4x4-t-3a6ysw remembered=50 draft=none tickets=5
+    [new save] RESULT: 50 boards solved, 50 counted
+    ✓ CONTROL 49 boards in between: A is counted once (17717 ms)
+Tests:       6 skipped, 1 passed, 7 total
+exit 0
+=== old-save
+    [read undo] last=A freeSolvedIds=[]
+    [read undo] last=A freeSolvedIds=[]
+    [read reset] last=A freeSolvedIds=[]
+    [read reset] last=A freeSolvedIds=[]
+    [old save, control] opened: stored freeSolves={"6x6":1} last=free-6x6-t-odeg7a remembered=no list draft=free-6x6-t-odeg7a tickets=5
+    [old save, control] A finished again, card "Trip already completed: it only counts once.": stored freeSolves={"6x6":1} last=free-6x6-t-odeg7a remembered=0 draft=none tickets=5
+    [old save, undo] 1. opened in the new version: stored freeSolves={"6x6":1} last=free-6x6-t-odeg7a remembered=no list draft=free-6x6-t-odeg7a tickets=5
+    [old save, undo] 2. one 4×4 board solved in one stroke: stored freeSolves={"6x6":1,"4x4":1} last=free-4x4-t-lx0es7 remembered=2 draft=free-6x6-t-odeg7a tickets=5
+    [old save, undo] 3. A resumed and finished, card "Trip already completed: it only counts once.": stored freeSolves={"6x6":1,"4x4":1} last=free-4x4-t-lx0es7 remembered=2 draft=none tickets=5
+    [old save, undo] RESULT: 2 boards solved, 2 counted; shop balance after a restart: 5
+    [old save, reset] 1. opened in the new version: stored freeSolves={"6x6":1} last=free-6x6-t-s42so0 remembered=no list draft=free-6x6-t-s42so0 tickets=5
+    [old save, reset] 2. one 4×4 board solved in one stroke: stored freeSolves={"6x6":1,"4x4":1} last=free-4x4-t-3xckjf remembered=2 draft=free-6x6-t-s42so0 tickets=5
+    [old save, reset] 3. A resumed and finished, card "Trip already completed: it only counts once.": stored freeSolves={"6x6":1,"4x4":1} last=free-4x4-t-3xckjf remembered=2 draft=none tickets=5
+    [old save, reset] RESULT: 2 boards solved, 2 counted; shop balance after a restart: 5
+    ✓ CONTROL the old save and the old code are read, but A is only known as the last one (8 ms)
+    ✓ CONTROL old save: A finished again at once is not counted (2398 ms)
+    ✓ BUG old save (undo): A is counted once (1512 ms)
+    ✓ BUG old save (reset): A is counted once (1421 ms)
+Tests:       3 skipped, 4 passed, 7 total
+exit 0
+=== orders
+    [orders campaign] 300 games, {"wins":851,"rewins":377,"undoAfterWin":508,"reopened":1881,"checks":13500}
+    [orders daily] 300 games, {"wins":871,"rewins":574,"undoAfterWin":534,"reopened":1881,"checks":13500}
+    [orders archive] 300 games, {"wins":813,"rewins":354,"undoAfterWin":497,"reopened":1881,"checks":13500}
+    [orders weekly] 300 games, {"wins":813,"rewins":354,"undoAfterWin":497,"reopened":1881,"checks":13500}
+    [orders free] 300 games, {"wins":812,"rewins":353,"undoAfterWin":497,"reopened":1881,"checks":13500}
+    [orders hell] 300 games, {"wins":822,"rewins":373,"undoAfterWin":481,"reopened":1878,"checks":13500}
+  ✓ campaign: no order brings a won board back or counts it twice (4064 ms)
+  ✓ daily: no order brings a won board back or counts it twice (3066 ms)
+  ✓ archive: no order brings a won board back or counts it twice (3065 ms)
+  ✓ weekly: no order brings a won board back or counts it twice (3887 ms)
+  ✓ free: no order brings a won board back or counts it twice (3214 ms)
+  ✓ hell: no order brings a won board back or counts it twice (2686 ms)
+Tests:       6 passed, 6 total
+exit 0

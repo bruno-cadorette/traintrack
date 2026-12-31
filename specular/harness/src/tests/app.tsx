@@ -22,14 +22,14 @@ import { getEarnedTickets } from '../../src/game/wallet';
 import { getWeeklySelection } from '../../src/content/weekly';
 import { LEADERBOARD_URL } from '../../src/leaderboard/config';
 import { getLeaderboardStats } from '../../src/leaderboard/stats';
-import { probes } from '../../src/specular/trace';
+import { connectTrace, probes } from '../../src/specular/trace';
 import { createEmptyProgress, ProgressDocument, serializeProgress } from '../../src/storage/progressStorage';
 import { exportSaveCode } from '../../src/storage/saveCode';
 import { pressDialogButton } from './device/phone';
 import { notificationDevice } from './device/notifications';
 import { storageDevice } from './device/storage';
 import { deviceDir, phase, realNode, traceDir, waitFor } from './node';
-import { Carried, Recorder } from './recorder';
+import { Carried, HeldRequest, Recorder } from './recorder';
 import { recordIdOf, server, ServerRequest } from './server';
 import { solutionGrid } from '../routeSolution';
 import { countRight, ScenarioConfig, Tables } from './values';
@@ -177,7 +177,7 @@ export class TrainTrack {
       const t0 = timeOf(this.config.day, at);
       fakeClock(t0);
       const tables: Tables = {
-        baseDate: dateOf(1), t0, freeIds: {}, playerIds: {}, dayStarts: {}, submissions: {},
+        baseDate: dateOf(1), t0, freeIds: {}, playerIds: {}, dayStarts: {}, histories: {}, submissions: {},
       };
       this.recorder = new Recorder(file, this.config, this.notifGranted, tables, null);
       const { save: stored = null } = this.options;
@@ -238,12 +238,15 @@ export class TrainTrack {
 
   /** Android recreates the activity: the tree is built again in the same JavaScript runtime. */
   async remount(): Promise<void> {
+    this.recorder.unmounting = true;
     this.screen!.unmount();
+    this.recorder.unmounting = false;
     await this.mount();
   }
 
   /** Also after a failure: an open storage thread would keep jest from exiting. */
   async close(): Promise<void> {
+    connectTrace(null);
     cleanup();
     this.screen = null;
     await storageDevice.close();
@@ -341,10 +344,7 @@ export class TrainTrack {
 
   /** The app leaves the screen; its timers stand still until it is back. */
   async leaveApp(): Promise<void> {
-    await this.event(() => {
-      DeviceEventEmitter.emit('appStateDidChange', { app_state: 'background' });
-      this.recorder.environment('GoAway');
-    });
+    await this.event(() => DeviceEventEmitter.emit('appStateDidChange', { app_state: 'background' }));
   }
   async sleepUntil(day: number, clock: string): Promise<void> {
     await this.sleep(timeOf(day, clock) - Date.now());
@@ -492,8 +492,8 @@ export class TrainTrack {
     await this.pass(9000);
   }
 
-  /** Help > Replay the tutorial, through all its boards with hints, then its Menu button. */
-  async tutorialToMenu(): Promise<void> {
+  /** Help > Replay the tutorial, through all its boards with hints, then one of its two buttons. */
+  async tutorialTo(target: 'backToMenu' | 'tutorialStartCampaign'): Promise<void> {
     await this.tap('help');
     await this.tap('tutorialReplay');
     for (const last of [false, false, true]) {
@@ -504,7 +504,7 @@ export class TrainTrack {
           await this.tap('hint');
         }
       }
-      await this.tap(last ? 'backToMenu' : 'tutorialNextStep');
+      await this.tap(last ? target : 'tutorialNextStep');
     }
   }
 
@@ -538,6 +538,7 @@ export class TrainTrack {
     for (let attempt = 0; attempt < 400; attempt += 1) {
       const requests = await server.requests();
       if (requests.filter(({ applied }) => applied === null).length >= count) {
+        this.recorder.sees(requests.filter(({ applied, gone }) => applied === null && !gone).map(held));
         return requests;
       }
       await realNode.immediate();
@@ -548,9 +549,8 @@ export class TrainTrack {
 
   /** The server carries the request out; its answer stays on the way. */
   async serverHandles(request: ServerRequest): Promise<void> {
-    const key = this.recorder.values.submission(recordIdOf(request), request.body as never);
     const { status, recordId, record } = await server.apply(request.id);
-    this.recorder.serverHandles({ method: request.method, key }, { status, recordId, record });
+    this.recorder.serverHandles(held(request), { status, recordId, record });
   }
 
   /** Waits for the next event of the given kind while real sockets do their work. */
@@ -586,16 +586,24 @@ export class TrainTrack {
     return this.requests(waiting);
   }
 
-  /** One undisturbed submission: request, server, answer (twice when the record is new). */
+  /** The request the open delivery waits for: the newest one the server has not carried out. */
+  async nextRequest(): Promise<ServerRequest> {
+    return (await this.requests(1)).filter(({ applied, gone }) => applied === null && !gone).pop()!;
+  }
+
+  /** One undisturbed step of a delivery: request, server, answer. */
+  async step(): Promise<ServerRequest> {
+    const request = await this.nextRequest();
+    await this.serverHandles(request);
+    await this.answerArrives(request);
+    return request;
+  }
+
+  /** One undisturbed delivery: a GET, then the PATCH or POST that follows. */
   async exchange(): Promise<void> {
-    for (;;) {
-      const request = (await this.requests(1)).find(({ applied }) => applied === null)!;
-      await this.serverHandles(request);
-      const again = (await server.requests()).find(({ id }) => id === request.id)!.applied === 404;
-      await this.answerArrives(request);
-      if (!again) {
-        return;
-      }
+    await this.step();
+    if (probes.sends.some(({ open }) => open)) {
+      await this.step();
     }
   }
 
@@ -603,8 +611,8 @@ export class TrainTrack {
     const day = dateOf(this.config.day);
     const { playerId } = document;
     const fields = { name: document.settings.playerName, day, ...getLeaderboardStats(document, day) };
-    this.recorder.values.registerSubmission(JSON.stringify({ playerId, ...fields }), document);
-    return { [playerId!.slice(0, 15)]: fields };
+    this.recorder.values.registerSubmission(JSON.stringify({ score: { playerId, ...fields } }), document);
+    return { [playerId!.slice(0, 15)]: { ...fields, rev: 0 } };
   }
 
   // --- numbers for ids that come from outside --------------------------------------------------------------
@@ -614,7 +622,7 @@ export class TrainTrack {
     if (document.playerId) {
       tables.playerIds[document.playerId] ??= 80 + Object.values(tables.playerIds).filter((id) => id >= 80).length;
     }
-    for (const id of [document.freeLastSolvedId, document.freeDraft?.puzzleId]) {
+    for (const id of [document.freeLastSolvedId, document.freeDraft?.puzzleId, ...document.freeSolvedIds]) {
       if (id) {
         tables.freeIds[id] ??= 50 + Object.values(tables.freeIds).filter((number) => number >= 50).length;
       }
@@ -625,7 +633,7 @@ export class TrainTrack {
       if (startTickets !== earned) {
         throw new Error('specular: stored ticket days start from the document they are in');
       }
-      this.recorder.values.registerDayStart(date, startTickets, document);
+      this.recorder.values.registerDayStart(date, startTickets, this.recorder.values.modelTickets(document));
     }
   }
 }
@@ -664,11 +672,15 @@ function pick(options: Options): Partial<ScenarioConfig> {
   return config;
 }
 
-/** The app's clock: jest's timers, but real promises, I/O callbacks and timestamps. */
+function held(request: ServerRequest): HeldRequest {
+  return { id: request.id, method: request.method, recordId: recordIdOf(request), body: request.body };
+}
+
+/** The app's clock: jest's timers and performance.now, but real promises, I/O callbacks and timestamps. */
 function fakeClock(now: number): void {
   jest.useFakeTimers({
     now,
-    doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'setImmediate', 'clearImmediate'],
+    doNotFake: ['hrtime', 'nextTick', 'queueMicrotask', 'setImmediate', 'clearImmediate'],
   });
 }
 

@@ -1,0 +1,22 @@
+--- a/src/state/ProgressProvider.tsx
++++ b/src/state/ProgressProvider.tsx
+@@ -481,12 +481,18 @@
+           return freeDraft === current.freeDraft ? current : { ...current, freeDraft };
+         }
+         const key = freePlaySizeKey(settings.size);
++        // Saves of older versions only name the last board solved: keep it in the list too.
++        const last = current.freeLastSolvedId;
++        const solvedIds =
++          last === null || current.freeSolvedIds.includes(last)
++            ? current.freeSolvedIds
++            : [...current.freeSolvedIds, last];
+         return {
+           ...current,
+           freeDraft,
+           freeSolves: { ...current.freeSolves, [key]: (current.freeSolves[key] ?? 0) + 1 },
+           freeLastSolvedId: puzzleId,
+-          freeSolvedIds: [...current.freeSolvedIds, puzzleId].slice(-FREE_SOLVED_MEMORY),
++          freeSolvedIds: [...solvedIds, puzzleId].slice(-FREE_SOLVED_MEMORY),
+         };
+       }),
+     [update],

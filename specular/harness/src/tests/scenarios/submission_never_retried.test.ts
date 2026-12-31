@@ -1,16 +1,16 @@
-/** D-27: the connection breaks, later a 503; the network is back but nothing is sent again. */
+/** MC-17: a broken connection and a 503 are tried again, by timer and on the return to the app. */
 import { save, scenario } from '../app';
 
 scenario('submission_never_retried', () => ({ save: save(1, (document) => { document.settings.playerName = 'Ann'; }), record: true }), [
   async (app) => {
     await app.launch();
-    const [lost] = await app.sendDelay();
-    await app.connectionDrops(lost!);
-    await app.pass(5000);
-    await app.tap('dailyPuzzle');
-    await app.draw(1);
-    const [refused] = await app.sendDelay();
-    await app.serverRefuses(refused!);
-    await app.pass(5000);
+    await app.sendDelay();
+    await app.connectionDrops(await app.nextRequest());
+    await app.pass(15100);
+    await app.serverRefuses(await app.nextRequest());
+    await app.leaveApp();
+    await app.sleep(5000);
+    await app.returnToApp();
+    await app.exchange();
   },
 ]);

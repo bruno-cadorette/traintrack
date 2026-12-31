@@ -1,0 +1,19 @@
+diff --git a/src/storage/progressStorage.ts b/src/storage/progressStorage.ts
+index be0da56..2713eb1 100644
+--- a/src/storage/progressStorage.ts
++++ b/src/storage/progressStorage.ts
+@@ -596,7 +596,13 @@ export function parseProgress(value: unknown): {
+         typeof value.playerId === 'string' && PLAYER_ID.test(value.playerId)
+           ? value.playerId
+           : null,
+-      leaderboardRemoval: value.leaderboardRemoval === true,
++      // Older versions left the record online when the name was cleared: empty it now.
++      leaderboardRemoval:
++        typeof value.leaderboardRemoval === 'boolean'
++          ? value.leaderboardRemoval
++          : parsedSettings.settings.playerName === '' &&
++            typeof value.playerId === 'string' &&
++            PLAYER_ID.test(value.playerId),
+     },
+     recovered,
+     ...(recovered

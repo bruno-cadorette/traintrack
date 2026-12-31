@@ -1,0 +1,262 @@
+===== new (ed7b97c), expecting: stuck
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (.checkout/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugMC-23_settled_message_skipped.test.tsx:17:1)
+
+
+[control: with a pause between the changes, the record follows the name]
+  Ann -> Lou -> Ann, 10 s apart
+    t=3.1s GET -> 404
+    t=3.3s POST name="Ann" stars=3 -> 200
+    t=5.7s GET -> 200
+    t=5.9s PATCH name="Lou" stars=3 -> 200
+    t=15.7s GET -> 200
+    t=15.9s PATCH name="Ann" stars=3 -> 200
+  record=Ann/3
+
+[level 0: name A, B, A at several delays, for several answer times]
+  answer time 0 ms: the record always ends as "Ann"
+  answer time 100 ms: record keeps "Lou" when "Ann" comes back 2000, 2100 ms after (2 of 15 delays)
+  answer time 1000 ms: record keeps "Lou" when "Ann" comes back 2000, 2100, 2200, 2500, 3000 ms after (5 of 15 delays)
+  answer time 3000 ms: record keeps "Lou" when "Ann" comes back 2000, 2100, 2200, 2500, 3000, 4000, 5000, 6000, 7000, 7900 ms after (10 of 15 delays)
+
+[name A, B, A while B is being sent: the other players keep seeing B]
+  Ann -> Lou, then back to Ann 2.5 s later (answer time 1 s)
+    t=3.5s GET -> 404
+    t=4.5s POST name="Ann" stars=3 -> 200
+    t=8.5s GET -> 200
+    t=9.5s PATCH name="Lou" stars=3 -> 200
+  requests in the next 6 hours, 6 returns to the game: 0
+  record=Lou/3  Ann's screen=["1. Ann (toi), 3"]  Bob's screen=["1. Lou, 3"]
+
+[counterexample: name cleared, then typed again while the removal is being sent]
+  Ann -> (empty), then Ann again 3.6 s later (answer time 1 s)
+    t=3.5s GET -> 404
+    t=4.5s POST name="Ann" stars=3 -> 200
+    t=8.5s GET -> 200
+    t=9.5s PATCH name="-" stars=0 -> 200
+  requests in the next 6 hours, 6 returns to the game: 0
+  record=-/0  Ann's screen=["1. Ann (toi), 3"]  Bob's screen=[]
+  after a new launch
+    t=21696.1s GET -> 200
+    t=21697.1s PATCH name="Ann" stars=3 -> 200
+  record=Ann/3
+
+[name cleared, typed and cleared again: the player who left stays listed]
+  Ann -> (empty): taken off
+    t=3.5s GET -> 404
+    t=4.5s POST name="Ann" stars=3 -> 200
+    t=8.5s GET -> 200
+    t=9.5s PATCH name="-" stars=0 -> 200
+  Ann typed again, cleared 2.5 s later (answer time 1 s)
+    t=28.5s GET -> 200
+    t=29.5s PATCH name="Ann" stars=3 -> 200
+  requests in the next 26 hours (one midnight), 26 returns to the game: 0
+  record=Ann/3  Bob's screen=["1. Ann, 3"]
+
+[B reached the server but its answer was lost: going back to A sends nothing]
+  Ann -> Lou (answer lost), then back to Ann 8 s later
+    t=3.1s GET -> 404
+    t=3.5s POST name="Ann" stars=3 -> 200
+    t=6.0s GET -> 200
+    t=6.3s PATCH name="Lou" stars=3 -> 200
+    (the answer to this PATCH is lost)
+  requests in the next 6 hours, 6 returns to the game: 0
+  record=Lou/3
+PASS tests/test_bugMC-23_settled_message_skipped.test.tsx (68.443 s)
+  ✓ control: with a pause between the changes, the record follows the name (2928 ms)
+  ✓ level 0: name A, B, A at several delays, for several answer times (38686 ms)
+  ✓ name A, B, A while B is being sent: the other players keep seeing B (2192 ms)
+  ✓ counterexample: name cleared, then typed again while the removal is being sent (2961 ms)
+  ✓ name cleared, typed and cleared again: the player who left stays listed (3546 ms)
+  ✓ B reached the server but its answer was lost: going back to A sends nothing (833 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       6 passed, 6 total
+Snapshots:   0 total
+Time:        68.93 s
+Ran all test suites within paths "tests/test_bugMC-23_settled_message_skipped.test.tsx".
+--- /dev/fd/63	2026-12-28 00:23:53.736029385 +0000
++++ /tmp/tmp.SDu7Devf6h/fixed/src/leaderboard/LeaderboardSync.tsx	2026-12-28 00:23:53.735804168 +0000
+@@ -83,6 +83,8 @@
+     let timer: ReturnType<typeof setTimeout> | undefined;
+ 
+     const deliver = async () => {
++      // Until the answer, nobody knows what the server holds.
++      settledKeyRef.current = null;
+       try {
+         if ('score' in current) {
+           await submitScore(current.score);
+===== fixed (ed7b97c), expecting: converges
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (.checkout/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugMC-23_settled_message_skipped.test.tsx:17:1)
+
+
+[control: with a pause between the changes, the record follows the name]
+  Ann -> Lou -> Ann, 10 s apart
+    t=3.1s GET -> 404
+    t=3.3s POST name="Ann" stars=3 -> 200
+    t=5.7s GET -> 200
+    t=5.9s PATCH name="Lou" stars=3 -> 200
+    t=15.7s GET -> 200
+    t=15.9s PATCH name="Ann" stars=3 -> 200
+  record=Ann/3
+
+[level 0: name A, B, A at several delays, for several answer times]
+  answer time 0 ms: the record always ends as "Ann"
+  answer time 100 ms: the record always ends as "Ann"
+  answer time 1000 ms: the record always ends as "Ann"
+  answer time 3000 ms: the record always ends as "Ann"
+
+[name A, B, A while B is being sent: the other players keep seeing B]
+  Ann -> Lou, then back to Ann 2.5 s later (answer time 1 s)
+    t=3.5s GET -> 404
+    t=4.5s POST name="Ann" stars=3 -> 200
+    t=8.5s GET -> 200
+    t=9.5s PATCH name="Lou" stars=3 -> 200
+    t=11.0s GET -> 200
+    t=12.0s PATCH name="Ann" stars=3 -> 200
+  requests in the next 6 hours, 6 returns to the game: 0
+  record=Ann/3  Ann's screen=["1. Ann (toi), 3"]  Bob's screen=["1. Ann, 3"]
+
+[counterexample: name cleared, then typed again while the removal is being sent]
+  Ann -> (empty), then Ann again 3.6 s later (answer time 1 s)
+    t=3.5s GET -> 404
+    t=4.5s POST name="Ann" stars=3 -> 200
+    t=8.5s GET -> 200
+    t=9.5s PATCH name="-" stars=0 -> 200
+    t=12.1s GET -> 200
+    t=13.1s PATCH name="Ann" stars=3 -> 200
+  requests in the next 6 hours, 6 returns to the game: 0
+  record=Ann/3  Ann's screen=["1. Ann (toi), 3"]  Bob's screen=["1. Ann, 3"]
+  after a new launch
+    t=21696.1s GET -> 200
+    t=21697.1s PATCH name="Ann" stars=3 -> 200
+  record=Ann/3
+
+[name cleared, typed and cleared again: the player who left stays listed]
+  Ann -> (empty): taken off
+    t=3.5s GET -> 404
+    t=4.5s POST name="Ann" stars=3 -> 200
+    t=8.5s GET -> 200
+    t=9.5s PATCH name="-" stars=0 -> 200
+  Ann typed again, cleared 2.5 s later (answer time 1 s)
+    t=28.5s GET -> 200
+    t=29.5s PATCH name="Ann" stars=3 -> 200
+    t=31.0s GET -> 200
+    t=32.0s PATCH name="-" stars=0 -> 200
+  requests in the next 26 hours (one midnight), 26 returns to the game: 0
+  record=-/0  Bob's screen=[]
+
+[B reached the server but its answer was lost: going back to A sends nothing]
+  Ann -> Lou (answer lost), then back to Ann 8 s later
+    t=3.1s GET -> 404
+    t=3.5s POST name="Ann" stars=3 -> 200
+    t=6.0s GET -> 200
+    t=6.3s PATCH name="Lou" stars=3 -> 200
+    (the answer to this PATCH is lost)
+    t=14.1s GET -> 200
+    t=14.3s PATCH name="Ann" stars=3 -> 200
+  requests in the next 6 hours, 6 returns to the game: 0
+  record=Ann/3
+PASS tests/test_bugMC-23_settled_message_skipped.test.tsx (66.992 s)
+  ✓ control: with a pause between the changes, the record follows the name (2878 ms)
+  ✓ level 0: name A, B, A at several delays, for several answer times (37752 ms)
+  ✓ name A, B, A while B is being sent: the other players keep seeing B (1842 ms)
+  ✓ counterexample: name cleared, then typed again while the removal is being sent (2141 ms)
+  ✓ name cleared, typed and cleared again: the player who left stays listed (4005 ms)
+  ✓ B reached the server but its answer was lost: going back to A sends nothing (1040 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       6 passed, 6 total
+Snapshots:   0 total
+Time:        67.506 s
+Ran all test suites within paths "tests/test_bugMC-23_settled_message_skipped.test.tsx".
+===== old (e2d8cde), expecting: converges
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (.checkout/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugMC-23_settled_message_skipped.test.tsx:17:1)
+
+
+[control: with a pause between the changes, the record follows the name]
+  Ann -> Lou -> Ann, 10 s apart
+    t=3.1s PATCH name="Ann" stars=3 -> 404
+    t=3.3s POST name="Ann" stars=3 -> 200
+    t=5.7s PATCH name="Lou" stars=3 -> 200
+    t=15.7s PATCH name="Ann" stars=3 -> 200
+  record=Ann/3
+
+[level 0: name A, B, A at several delays, for several answer times]
+  answer time 0 ms: the record always ends as "Ann"
+  answer time 100 ms: the record always ends as "Ann"
+  answer time 1000 ms: the record always ends as "Ann"
+  answer time 3000 ms: the record always ends as "Ann"
+
+[name A, B, A while B is being sent: the other players keep seeing B]
+  Ann -> Lou, then back to Ann 2.5 s later (answer time 1 s)
+    t=3.5s PATCH name="Ann" stars=3 -> 404
+    t=4.5s POST name="Ann" stars=3 -> 200
+    t=8.5s PATCH name="Lou" stars=3 -> 200
+    t=11.0s PATCH name="Ann" stars=3 -> 200
+  requests in the next 6 hours, 6 returns to the game: 0
+  record=Ann/3  Ann's screen=["1. Ann (toi), 3"]  Bob's screen=["1. Ann, 3"]
+
+[counterexample: name cleared, then typed again while the removal is being sent]
+  Ann -> (empty), then Ann again 3.6 s later (answer time 1 s)
+    t=3.5s PATCH name="Ann" stars=3 -> 404
+    t=4.5s POST name="Ann" stars=3 -> 200
+  requests in the next 6 hours, 6 returns to the game: 0
+  record=Ann/3  Ann's screen=["1. Ann (toi), 3"]  Bob's screen=["1. Ann, 3"]
+  after a new launch
+    t=21696.1s PATCH name="Ann" stars=3 -> 200
+  record=Ann/3
+PASS tests/test_bugMC-23_settled_message_skipped.test.tsx (66.757 s)
+  ✓ control: with a pause between the changes, the record follows the name (2624 ms)
+  ✓ level 0: name A, B, A at several delays, for several answer times (43076 ms)
+  ✓ name A, B, A while B is being sent: the other players keep seeing B (1749 ms)
+  ✓ counterexample: name cleared, then typed again while the removal is being sent (2196 ms)
+  ○ skipped name cleared, typed and cleared again: the player who left stays listed
+  ○ skipped B reached the server but its answer was lost: going back to A sends nothing
+
+Test Suites: 1 passed, 1 total
+Tests:       2 skipped, 4 passed, 6 total
+Snapshots:   0 total
+Time:        67.146 s
+Ran all test suites within paths "tests/test_bugMC-23_settled_message_skipped.test.tsx".

@@ -32,5 +32,5 @@ export const server = {
 };
 
 export function recordIdOf(request: ServerRequest): string {
-  return request.method === 'PATCH' ? request.url.split('/').pop()! : String(request.body.id);
+  return request.method === 'POST' ? String(request.body.id) : request.url.split('/').pop()!;
 }

@@ -1,0 +1,112 @@
+FAIL tests/game/GameScreen.test.tsx (19.362 s)
+  ✓ ouvre la page de bilan après la victoire au défi quotidien (5838 ms)
+  ✓ pose l’action de l’indice sans ouvrir de fenêtre (93 ms)
+  ✓ ouvre les règles et les mouvements depuis le bouton d’aide (138 ms)
+  ✓ ouvre les paramètres, modifie les préférences et réinitialise le niveau (196 ms)
+  ✓ shows the stars earned on a campaign level and what each one needs (155 ms)
+  ✕ returns archive wins to the archive instead of the daily summary (288 ms)
+  ✕ shows the weekly challenge result with its time and reward (118 ms)
+  ✕ announces tickets for the first win only when the board is replayed at once (307 ms)
+  ✕ offers one more free play board with the same settings (203 ms)
+  ✓ marque d’un X la case que l’indice veut laisser vide (76 ms)
+FAIL tests/state/ProgressProvider.test.tsx (45.87 s)
+  ✕ counts each free board once, even when two boards alternate (11 ms)
+    ✕ keeps today’s daily when an older one is played or completed (76 ms)
+    ✕ keeps a game under way when another board is only looked at (13 ms)
+    ✕ keeps a change made while the save is still being read (2 ms)
+    ✕ reads the save again after a failed read, then saves what was played meanwhile (6 ms)
+    ✕ finds a change again when the app is reopened before it is written (3 ms)
+    ✕ tells the player when a write gets no answer, and stops once it lands (2 ms)
+    ✕ stores an import over a save it cannot read, and keeps a copy of that save (20001 ms)
+    ✕ counts the first win of a new day (20004 ms)
+    ✕ are found again after the date was moved and set back
+    ✕ remembers that the online record is still to be emptied (1 ms)
+    ✕ adds its change to what the other tab saved (1 ms)
+FAIL tests/shop.test.tsx
+    ✓ offers one free default of each kind and unique ids (1 ms)
+    ✓ earns tickets from stars, daily and archive puzzles, minus purchases (2 ms)
+    ✕ does not pay a second time for a daily puzzle replayed from the archive
+    ✓ only draws items the player owns (1 ms)
+    ✓ keeps purchases when saved and starts older saves with the defaults (1 ms)
+    ✓ spends tickets, then equips the new train (55 ms)
+    ✓ refuses what the player cannot afford or already owns (56 ms)
+    ✓ asks before buying, then equips the item (1041 ms)
+    ✓ sells engines and smoke effects that change the train itself (541 ms)
+    ✕ tells the player that a purchase was not saved (334 ms)
+    ✕ shows how many tickets are missing for items out of reach (190 ms)
+                        [0m✓ Équipé[0m
+FAIL tests/game/gameSession.test.tsx
+  ✕ starts again from the imported save, and writes nothing old into it (2 ms)
+  ✕ takes up the newer grid when the same board was played on another screen (2 ms)
+    ✕ stops while the player is away from the board (10 ms)
+    ✕ counts the time since the last move when the game is left (3 ms)
+    ✕ keeps running on a daily puzzle from its first opening (11 ms)
+    ✕ keeps the time played when the phone’s clock is set back (7 ms)
+    ✕ is not saved as a game under way when a move is undone (9 ms)
+    ✕ starts its next replay at zero after a reset that was not followed by a move (4 ms)
+    ✕ ignores a reset confirmed once the screen is closed (2 ms)
+    ✕ gives back the no-hint star when it is restarted (4 ms)
+FAIL tests/SettingsDialog.test.tsx
+    ✕ is saved when the dialog closes, even if the field never loses the focus (247 ms)
+    ✕ is saved when the whole screen goes away (115 ms)
+    ✕ follows an import made while the dialog is open (123 ms)
+    ✕ warns before replacing the game with a save it cannot read in full (165 ms)
+      ✕ asks the phone for the permission (77 ms)
+      ✕ turns them off, and says so, when the permission is refused (73 ms)
+FAIL tests/LeaderboardSync.test.tsx
+  ✓ sends the totals once, after a short wait (22 ms)
+  ✕ tries a failed send again, less and less often, and at once when the player is back (2 ms)
+  ✓ does not insist when the server refuses the record (1 ms)
+  ✕ waits for the send under way, then sends only the newest values (2 ms)
+  ✕ sends nothing and makes no player id while the save cannot be read (7 ms)
+  ✕ takes a player who cleared their name off the boards, once (2 ms)
+FAIL tests/app/reminders.test.ts
+    ✓ queues a week of reminders at the chosen hour (1 ms)
+    ✓ skips today once the puzzle is solved or the hour has passed
+    ✓ stays silent while the feature is switched off (1 ms)
+    ✓ replaces the queue and mentions the streak on the day that can still save it (1 ms)
+    ✓ mentions the streak tomorrow once today’s puzzle is solved
+    ✕ does not promise a streak that today’s missed puzzle will have ended (1 ms)
+    ✕ runs one sync at a time and drops the plans replaced meanwhile (8 ms)
+    ✓ only clears the queue when reminders are off
+FAIL tests/storage/saveCode.test.ts
+    ✕ round-trips a whole game, accents and emoji included (1 ms)
+    ✓ ignores spaces and line breaks picked up while copying (1 ms)
+    ✓ tells apart text that is not a code, a damaged code and another version (1 ms)
+    ✕ refuses a code in which a single character changed (1 ms)
+    ✕ refuses the codes of versions it does not know (1 ms)
+    ✕ says when part of the save had to be left out (1 ms)
+      ✕ are still read, even from a save without the newest fields (2 ms)
+      ✕ are refused when cut short, and flagged when part of them cannot be read (1 ms)
+FAIL tests/LeaderboardScreen.test.tsx
+  ✕ asks for the real rank of a player past the end of the list (116 ms)
+  ✕ does not make up a rank when the server cannot tell (53 ms)
+  ✓ ranks from the list itself when it is not full (17 ms)
+  ✕ hides the record of a player who has just cleared their name (381 ms)
+  ✕ says that nothing is saved instead of asking for a name that would be lost (2160 ms)
+PASS tests/export_old.test.ts
+  ✓ exports with the old code (21 ms)
+FAIL tests/state/DailyReminderSync.test.tsx
+  ✕ plans again at midnight while the app stays open (4 ms)
+  ✕ plans again when the player comes back, in case the permission changed (1 ms)
+  ✕ plans again when the time zone changed (7 ms)
+FAIL tests/leaderboard.test.ts (40.6 s)
+    ✓ counts stars, levels from both modes and tickets earned since the day began (1 ms)
+    ✓ counts nothing for today until the day has a starting count (1 ms)
+    ✓ makes valid player ids
+    ✓ stays off until a server URL is set (19 ms)
+    ✕ updates the player record under its fixed id (6 ms)
+    ✓ creates the record with that id the first time (1 ms)
+    ✓ does not create a record when the update fails for another reason
+    ✕ never lowers the totals sent by a newer copy of the save (2 ms)
+    ✕ numbers each update after the one the server holds (1 ms)
+    ✕ asks for another try when the server refuses a late update
+    ✕ empties the record of a player who gave up their name
+    ✕ ranks a player by counting those ahead
+    ✕ gives up on an answer whose body never ends (20004 ms)
+    ✕ gives up when the board is closed (20007 ms)
+    ✕ knows which failures are worth another try
+    ✓ sorts on the board field, filters the daily board and keeps well-formed rows (3 ms)
+    ✓ reports server and network failures with a code (7 ms)
+    ✓ adds or refreshes the player in rank order
+Tests:       63 failed, 35 passed, 98 total

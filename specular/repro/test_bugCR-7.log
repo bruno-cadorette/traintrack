@@ -1,0 +1,137 @@
+worktree commit ed7b97c
+
+################ old (exit 0)
+
+[source: old]
+A1 20 h then OFF: 7 reminder(s) queued, plan wants 0
+A1 20 h then 12 h: 14 reminder(s) queued, plan wants 7
+A2 random, 1800 actions: queue different from the plan at the end of
+   62 of 200 runs where every native call works
+   25 of 100 runs where one schedule call may fail on the way
+   first: run 3 [off, lang, lang, off, on20, on9] plan 7, queued 14
+B  opened 08:30, back at 18:05, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  opened 08:30, not back, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  opened 08:30, back at 17:50, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  opened 08:30, back at 18:05, alarm on time
+     shown today: 12-28 18:00 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  back at 18:05 and picks 20 h, alarm 20 min late
+     shown today: 12-28 20:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  closed since 27 Dec, launched at 18:05, alarm 20 min late
+     shown today: NOTHING
+PASS Android tests/zz_bugCR-7.test.tsx (24.142 s)
+  ✓ setup: Android, reminders on as in a store build (20 ms)
+  A. hypothesis: overlapping syncs
+    ✓ real App, two taps in a row: 20 h then OFF (2554 ms)
+    ✓ real App, two taps in a row: 20 h then 12 h (589 ms)
+    ✓ random changes, returns, solves and native delays: the queue ends equal to the plan (1629 ms)
+  B. a return to the app before Android delivers a late reminder
+    ✓ back at 18:05, reminder 20 min late (467 ms)
+    ✓ control: not back before the delivery (256 ms)
+    ✓ control: back before the hour (428 ms)
+    ✓ control: exact alarm (iOS, Android 11 or older) (298 ms)
+    ✓ control: another hour chosen at 18:05 replaces the late reminder (518 ms)
+    ✓ scope: a new launch at 18:05 already lost it in the old version (840 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       10 passed, 10 total
+Snapshots:   0 total
+Time:        24.473 s
+Ran all test suites matching /tests\/zz_bugCR-7.test.tsx/i.
+
+################ new (exit 0)
+
+[source: new]
+A1 20 h then OFF: 0 reminder(s) queued, plan wants 0
+A1 20 h then 12 h: 7 reminder(s) queued, plan wants 7
+A2 random, 1800 actions: queue different from the plan at the end of
+   0 of 200 runs where every native call works
+   0 of 100 runs where one schedule call may fail on the way
+B  opened 08:30, back at 18:05, alarm 20 min late
+     shown today: NOTHING
+B  opened 08:30, not back, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  opened 08:30, back at 17:50, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  opened 08:30, back at 18:05, alarm on time
+     shown today: 12-28 18:00 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  back at 18:05 and picks 20 h, alarm 20 min late
+     shown today: 12-28 20:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  closed since 27 Dec, launched at 18:05, alarm 20 min late
+     shown today: NOTHING
+PASS Android tests/zz_bugCR-7.test.tsx (24.363 s)
+  ✓ setup: Android, reminders on as in a store build (18 ms)
+  A. hypothesis: overlapping syncs
+    ✓ real App, two taps in a row: 20 h then OFF (2418 ms)
+    ✓ real App, two taps in a row: 20 h then 12 h (618 ms)
+    ✓ random changes, returns, solves and native delays: the queue ends equal to the plan (1887 ms)
+  B. a return to the app before Android delivers a late reminder
+    ✓ back at 18:05, reminder 20 min late (354 ms)
+    ✓ control: not back before the delivery (306 ms)
+    ✓ control: back before the hour (378 ms)
+    ✓ control: exact alarm (iOS, Android 11 or older) (244 ms)
+    ✓ control: another hour chosen at 18:05 replaces the late reminder (451 ms)
+    ✓ scope: a new launch at 18:05 already lost it in the old version (708 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       10 passed, 10 total
+Snapshots:   0 total
+Time:        24.707 s
+Ran all test suites matching /tests\/zz_bugCR-7.test.tsx/i.
+
+################ fixed (exit 0)
+
+[source: fixed]
+A1 20 h then OFF: 0 reminder(s) queued, plan wants 0
+A1 20 h then 12 h: 7 reminder(s) queued, plan wants 7
+A2 random, 1800 actions: queue different from the plan at the end of
+   0 of 200 runs where every native call works
+   0 of 100 runs where one schedule call may fail on the way
+B  opened 08:30, back at 18:05, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  opened 08:30, not back, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  opened 08:30, back at 17:50, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  opened 08:30, back at 18:05, alarm on time
+     shown today: 12-28 18:00 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  back at 18:05 and picks 20 h, alarm 20 min late
+     shown today: 12-28 20:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+B  closed since 27 Dec, launched at 18:05, alarm 20 min late
+     shown today: 12-28 18:20 "Your 3-day streak is on the line: connect the rails before midnight!"
+PASS Android tests/zz_bugCR-7.test.tsx (24.594 s)
+  ✓ setup: Android, reminders on as in a store build (20 ms)
+  A. hypothesis: overlapping syncs
+    ✓ real App, two taps in a row: 20 h then OFF (2451 ms)
+    ✓ real App, two taps in a row: 20 h then 12 h (603 ms)
+    ✓ random changes, returns, solves and native delays: the queue ends equal to the plan (1729 ms)
+  B. a return to the app before Android delivers a late reminder
+    ✓ back at 18:05, reminder 20 min late (401 ms)
+    ✓ control: not back before the delivery (282 ms)
+    ✓ control: back before the hour (383 ms)
+    ✓ control: exact alarm (iOS, Android 11 or older) (381 ms)
+    ✓ control: another hour chosen at 18:05 replaces the late reminder (511 ms)
+    ✓ scope: a new launch at 18:05 already lost it in the old version (570 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       10 passed, 10 total
+Snapshots:   0 total
+Time:        24.927 s
+Ran all test suites matching /tests\/zz_bugCR-7.test.tsx/i.
+
+################ fixed-project-checks (exit 0)
+PASS tests/app/reminders.test.ts
+PASS tests/state/DailyReminderSync.test.tsx
+
+Test Suites: 2 passed, 2 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        5.388 s
+Ran all test suites matching /tests\/app\/reminders.test.ts|tests\/state\/DailyReminderSync.test.tsx/i.
+type check: no error
+
+real	0m25.748s
+user	1m30.027s
+sys	0m4.082s

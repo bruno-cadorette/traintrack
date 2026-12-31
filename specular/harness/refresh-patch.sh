@@ -5,11 +5,12 @@ set -euo pipefail
 HARNESS="$(cd "$(dirname "$0")" && pwd)"
 SRC="${TRAINTRACK_SRC:-$HARNESS/../.checkout}"
 
-others="$(git -C "$SRC" diff --name-only -- . ':!src')"
+# Not part of the instrumentation: the local leaderboard address and the removed results folder.
+others="$(git -C "$SRC" diff --name-only -- . ':!src' ':!specular')"
 if [ -n "$others" ]; then
   echo "changes outside src, not part of the instrumentation:" >&2
   echo "$others" >&2
   exit 1
 fi
-git -C "$SRC" diff -- src > "$HARNESS/patches/instrumentation.patch"
+git -C "$SRC" diff -- src ':!src/leaderboard/config.ts' > "$HARNESS/patches/instrumentation.patch"
 echo "patches/instrumentation.patch: $(grep -c '^+++' "$HARNESS/patches/instrumentation.patch") files"

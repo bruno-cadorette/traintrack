@@ -58,7 +58,7 @@ def main(traces):
                 kind = (line['event']['name'], '.'.join(map(str, path)))
                 jobs.append((kind, trace.stem, lines, number, path, value))
     classpath = jars()
-    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(3) as pool:
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(4) as pool:
         def run(item):
             index, (kind, name, lines, number, path, value) = item
             copied = copy.deepcopy(lines)

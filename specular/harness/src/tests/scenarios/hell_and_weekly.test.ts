@@ -1,4 +1,4 @@
-/** Hell: clear a level, go down, leave, come back. Weekly: solve it and replay it. */
+/** Hell: clear a level, go down, leave, come back. Weekly: solve it and replay it, then back to the menu. */
 import { save, scenario } from '../app';
 
 scenario('hell_and_weekly', () => ({ modes: ['hell', 'weekly'], save: save(1) }), [
