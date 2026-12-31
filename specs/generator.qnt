@@ -255,38 +255,52 @@ module generator {
     0.to(COLUMNS - 1).forall(column => cellsOf(route).exists(cell => cell.column == column)),
   }
 
+  /** The bridge, if the walk has one, is crossed both ways. */
+  pure def hasCrossedBothWays(g: Generation): bool =
+    g.bridge != None implies g.crossed == Set(Vertical, Horizontal)
+
   /** What stops a walk, looked at after every step. */
   pure def isFinished(g: Generation): bool = and {
-    g.bridge != None implies g.crossed == Set(Vertical, Horizontal),
+    hasCrossedBothWays(g),
     g.route.length() >= MIN_ROUTE_LENGTH,
     visitsEveryLine(g.route),
     isBoundary(last(g.route)),
   }
 
+  /** The same generation on another route. */
+  pure def withRoute(g: Generation, route: List[Position], crossed: Set[Axis]): Generation =
+    { ...g, route: route, crossed: crossed }
+
   /** The walk with one more step. */
-  pure def goOn(g: Generation, chosen: Move): Generation = {
-    ...g,
-    route: g.route.concat(chosen.cells),
-    crossed: match chosen.axis {
+  pure def goOn(g: Generation, chosen: Move): Generation =
+    withRoute(g, g.route.concat(chosen.cells), match chosen.axis {
       | Some(axis) => g.crossed.union(Set(axis))
       | None => g.crossed
-    },
-  }
+    })
 
   pure def take(g: Generation, chosen: Move): Generation = {
     pure val moved = goOn(g, chosen)
     { ...moved, phase: if (isFinished(moved)) ChoosingExit else Walking }
   }
 
+  /** The line `step` lines away from one edge of the board, `start`, toward the other. */
+  pure def awayFrom(start: int, lines: int, step: int): int =
+    if (start == 0) step else lines - 1 - step
+
+  /** The first `count` cells from a corner along its row. */
+  pure def alongRow(corner: Position, count: int): List[Position] =
+    range(0, count).foldl([], (route, step) =>
+      route.append({ row: corner.row, column: awayFrom(corner.column, COLUMNS, step) }))
+
+  /** The whole row of the corner, then the far column up to `count` rows. */
+  pure def alongRowThenColumn(corner: Position, count: int): List[Position] =
+    range(1, count).foldl(alongRow(corner, COLUMNS), (route, step) => route.append({
+      row: awayFrom(corner.row, ROWS, step),
+      column: awayFrom(corner.column, COLUMNS, COLUMNS - 1),
+    }))
+
   /** createFallbackPath: along the row of the corner, then along the far column. */
-  pure def fallbackRoute(corner: Position): List[Position] = {
-    pure def columnAt(step: int): int = if (corner.column == 0) step else COLUMNS - 1 - step
-    pure def rowAt(step: int): int = if (corner.row == 0) step else ROWS - 1 - step
-    pure val alongRow = range(0, COLUMNS).foldl([], (route, step) =>
-      route.append({ row: corner.row, column: columnAt(step) }))
-    range(1, ROWS).foldl(alongRow, (route, step) =>
-      route.append({ row: rowAt(step), column: columnAt(COLUMNS - 1) }))
-  }
+  pure def fallbackRoute(corner: Position): List[Position] = alongRowThenColumn(corner, ROWS)
 
   pure val CORNERS: Set[Position] =
     tuples(Set(0, ROWS - 1), Set(0, COLUMNS - 1))
@@ -548,39 +562,50 @@ module generator {
   /** The cells that carry track, and the sides each of them reaches. */
   type Track = Position -> Set[Direction]
 
+  /** The side a route comes to its cell number `index` by. */
+  pure def sideBefore(route: List[Position], entry: Endpoint, index: int): Direction =
+    if (index == 0) entry.side else directionTo(route[index], route[index - 1])
+
+  /** The side a route leaves its cell number `index` by. */
+  pure def sideAfter(route: List[Position], exit: Endpoint, index: int): Direction =
+    if (index == route.length() - 1) exit.side else directionTo(route[index], route[index + 1])
+
   /** The track a player lays to follow a route from the entry to the exit. */
-  pure def trackAlong(route: List[Position], entry: Endpoint, exit: Endpoint): Track = {
-    pure val end = route.length() - 1
+  pure def trackAlong(route: List[Position], entry: Endpoint, exit: Endpoint): Track =
     cellsOf(route).mapBy(cell =>
-      route.indices().filter(index => route[index] == cell).map(index => Set(
-        if (index == 0) entry.side else directionTo(cell, route[index - 1]),
-        if (index == end) exit.side else directionTo(cell, route[index + 1])
-      )).flatten())
-  }
+      route.indices().filter(index => route[index] == cell)
+        .map(index => Set(sideBefore(route, entry, index), sideAfter(route, exit, index)))
+        .flatten())
+
+  /** Where the train is. Going in, `at.side` is the side it comes from. */
+  type Train = { at: Endpoint, passes: int, isOut: bool }
+
+  /** The side the train leaves its cell by: straight over a bridge, else along the rail. */
+  pure def sideOut(puzzle: Puzzle, track: Track, at: Endpoint): Direction =
+    if (at.position.in(puzzle.bridges)) opposite(at.side)
+    else track.get(at.position).exclude(Set(at.side)).getOnlyElement()
+
+  /** The train one cell further, or out of the board. */
+  pure def rideOn(puzzle: Puzzle, track: Track, train: Train): Train =
+    if (train.isOut) train
+    else {
+      pure val side = sideOut(puzzle, track, train.at)
+      pure val neighbor = move(train.at.position, side)
+      if (isInside(neighbor))
+        { ...train, at: { position: neighbor, side: opposite(side) }, passes: train.passes + 1 }
+      else
+        { at: { position: train.at.position, side: side }, passes: train.passes + 1, isOut: true }
+    }
 
   /**
    * checkPath: rides the track from the entry, straight over a bridge, until it
    * leaves the board. A bridge counts once per crossing. The track has to be
    * well connected, which `isSolved` checks first.
    */
-  pure def ride(puzzle: Puzzle, track: Track): { at: Endpoint, passes: int, isOut: bool } =
+  pure def ride(puzzle: Puzzle, track: Track): Train =
     range(0, 2 * ROWS * COLUMNS).foldl(
       { at: puzzle.entry, passes: 0, isOut: false },
-      (train, _) =>
-        if (train.isOut) train
-        else {
-          // Going in, `at.side` is the side the train comes from.
-          pure val cell = train.at.position
-          pure val from = train.at.side
-          pure val side =
-            if (cell.in(puzzle.bridges)) opposite(from)
-            else track.get(cell).exclude(Set(from)).getOnlyElement()
-          pure val neighbor = move(cell, side)
-          if (isInside(neighbor))
-            { ...train, at: { position: neighbor, side: opposite(side) }, passes: train.passes + 1 }
-          else
-            { at: { position: cell, side: side }, passes: train.passes + 1, isOut: true }
-        }
+      (train, _) => rideOn(puzzle, track, train)
     )
 
   /** analyzeGrid(...).isSolved, without the clues, for a board whose cells are all decided. */
@@ -730,29 +755,36 @@ module generator {
   pure def columnClue(route: List[Position], column: int): int =
     cellsOf(route).filter(cell => cell.column == column).size()
 
+  /** The lines of the last cell of a walk are not over the clues of `g`. */
+  pure def fitsTheClues(g: Generation, walk: Generation): bool = {
+    pure val cell = last(walk.route)
+    and {
+      rowClue(walk.route, cell.row) <= rowClue(g.route, cell.row),
+      columnClue(walk.route, cell.column) <= columnClue(g.route, cell.column),
+    }
+  }
+
+  /**
+   * Every walk of `known` with one more step, whatever the step, as long as it
+   * fits the clues. The clues give the length of every solution: a walk as long as
+   * the route stays as it is.
+   */
+  pure def searchOn(g: Generation, known: Set[Generation]): Set[Generation] =
+    known
+      .map(walk =>
+        if (walk.route.length() == g.route.length()) Set(walk)
+        else movesFrom(walk).map(chosen => goOn(walk, chosen)))
+      .flatten()
+      .filter(walk => fitsTheClues(g, walk))
+
   /**
    * Every route that wins the board. They all start like the walk of the
    * generator, from the entry and over the bridge if there is one.
    */
   pure def solutionsOf(g: Generation): Set[List[Position]] = {
-    pure def isFull(walk: Generation): bool = walk.route.length() == g.route.length()
-    // Looked at after every step: the lines of the last cell are not over their clue.
-    pure def fitsTheClues(walk: Generation): bool = {
-      pure val cell = last(walk.route)
-      and {
-        rowClue(walk.route, cell.row) <= rowClue(g.route, cell.row),
-        columnClue(walk.route, cell.column) <= columnClue(g.route, cell.column),
-      }
-    }
-    // The clues give the length of every solution.
     pure val walks = range(1, g.route.length()).foldl(
-      Set({ ...g, route: [g.entry.position], crossed: Set() }),
-      (known, _) => known
-        .map(walk =>
-          if (isFull(walk)) Set(walk)
-          else movesFrom(walk).map(chosen => goOn(walk, chosen)))
-        .flatten()
-        .filter(walk => fitsTheClues(walk))
+      Set(withRoute(g, [g.entry.position], Set())),
+      (known, _) => searchOn(g, known)
     )
     walks.map(walk => walk.route).filter(route => and {
       last(route) == g.exit.position,
