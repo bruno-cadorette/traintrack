@@ -1,7 +1,8 @@
 // -*- mode: Bluespec; -*-
 
 /**
- * The board generator of TrainTrack: src/content/generator.ts.
+ * The board generator of TrainTrack: src/content/generator.ts, then makeSolvable
+ * in src/content/solver.ts.
  *
  * The generator draws a route first and derives the puzzle from it:
  *
@@ -10,7 +11,8 @@
  *   2. when too many walks fail, take an L from one corner to the opposite one;
  *   3. impose the rails of its two ends;
  *   4. scatter stations, ice and obstacles around the finished route;
- *   5. a board that should have a bridge and has none tries the next seed.
+ *   5. a board that should have a bridge and has none tries the next seed;
+ *   6. impose more rails of the route until no other route wins.
  *
  * What the model leaves out:
  *
@@ -20,9 +22,12 @@
  *   - The odds. The code takes a crossing within reach 3 times out of 4; here it
  *     may take it or not.
  *   - The clues. The code counts them along the finished route: they are no choice.
- *     Only `solutions` looks at them, to tell which other routes win.
+ *     Only `solutionsOf` looks at them, to tell which other routes win.
  *   - The order of stations, ice and obstacles, which the code sorts. They are
  *     sets here, picked one cell at a time instead of shuffled then cut.
+ *   - The reasoning of the solver. The code imposes rails until its reasoning
+ *     settles the board, which it only does when a single route wins. Here it may
+ *     stop as soon as a single route wins, or go on.
  *
  * Commands, with one of the boards at the end of this file as BOARD:
  *
@@ -61,6 +66,18 @@ module generator {
    * which never tries another seed.
    */
   const SEED_TRIES: int
+
+  /**
+   * makeSolvable, which every board of the game goes through. Boards with too many
+   * routes to go through leave it out here.
+   */
+  const SINGLE_SOLUTION: bool
+
+  /**
+   * Whether a rail may still be imposed when a single route wins already: true in
+   * the game, false to check a board faster.
+   */
+  const SPARE_RAILS: bool
 
   /** Any other size makes the code throw a RangeError. */
   assume validSize = ROWS > 0 and COLUMNS > 0 and ROWS * COLUMNS >= 2
@@ -161,6 +178,7 @@ module generator {
     | PlacingGroundIce
     | PlacingObstacles
     | CheckingBridge
+    | ImposingRails
     | Done
 
   type Generation = {
@@ -181,6 +199,8 @@ module generator {
     routeIce: Set[Position],
     groundIce: Set[Position],
     obstacles: Set[Position],
+    /** Cells of the route given from the start, on top of its two ends. */
+    rails: Set[Position],
   }
 
   var gen: Generation
@@ -202,6 +222,7 @@ module generator {
     routeIce: Set(),
     groundIce: Set(),
     obstacles: Set(),
+    rails: Set(),
   }
 
   // ---------------------------------------------------------------- the walks
@@ -241,15 +262,18 @@ module generator {
     isBoundary(last(g.route)),
   }
 
+  /** The walk with one more step. */
+  pure def goOn(g: Generation, chosen: Move): Generation = {
+    ...g,
+    route: g.route.concat(chosen.cells),
+    crossed: match chosen.axis {
+      | Some(axis) => g.crossed.union(Set(axis))
+      | None => g.crossed
+    },
+  }
+
   pure def take(g: Generation, chosen: Move): Generation = {
-    pure val moved = {
-      ...g,
-      route: g.route.concat(chosen.cells),
-      crossed: match chosen.axis {
-        | Some(axis) => g.crossed.union(Set(axis))
-        | None => g.crossed
-      },
-    }
+    pure val moved = goOn(g, chosen)
     { ...moved, phase: if (isFinished(moved)) ChoosingExit else Walking }
   }
 
@@ -419,7 +443,23 @@ module generator {
     if (WANTS_BRIDGE and gen.bridge == None and gen.seedTry + 1 < SEED_TRIES)
       gen' = startSeed(gen.seedTry + 1)
     else
-      gen' = { ...gen, phase: Done },
+      gen' = { ...gen, phase: if (SINGLE_SOLUTION) ImposingRails else Done },
+  }
+
+  // ------------------------------------------- a single solution (solver.ts)
+
+  /** Every inner cell of the route can be given, but the bridge: its track is known. */
+  action imposeRail(cell: Position): bool = all {
+    gen.phase == ImposingRails,
+    cell.in(innerCells(gen).exclude(gen.rails)),
+    gen' = { ...gen, rails: gen.rails.union(Set(cell)) },
+  }
+
+  /** The code stops when its reasoning settles the board: a single route wins. */
+  action finishRails = all {
+    gen.phase == ImposingRails,
+    hasASingleSolution(gen),
+    gen' = { ...gen, phase: Done },
   }
 
   // ------------------------------------------------------------ state machine
@@ -461,8 +501,17 @@ module generator {
         placeObstacle(cell),
       }
     },
+    all {
+      gen.phase == ImposingRails,
+      SPARE_RAILS or not(hasASingleSolution(gen)),
+      {
+        nondet cell = innerCells(gen).exclude(gen.rails).oneOf()
+        imposeRail(cell)
+      },
+    },
     finishGround,
     keepOrReseed,
+    finishRails,
   }
 
   // --------------------------------------------------------------- the puzzle
@@ -483,19 +532,11 @@ module generator {
   pure def puzzleOf(g: Generation): Puzzle = {
     entry: g.entry,
     exit: g.exit,
-    forcedCells: Set(
-      {
-        position: g.entry.position,
-        connections: Set(g.entry.side, directionTo(g.entry.position, g.route[1])),
-      },
-      {
-        position: g.exit.position,
-        connections: Set(
-          directionTo(g.exit.position, g.route[g.route.length() - 2]),
-          g.exit.side
-        ),
-      }
-    ),
+    forcedCells: {
+      pure val track = trackAlong(g.route, g.entry, g.exit)
+      Set(g.entry.position, g.exit.position).union(g.rails)
+        .map(cell => { position: cell, connections: track.get(cell) })
+    },
     stations: g.stations,
     ice: g.routeIce.union(g.groundIce),
     obstacles: g.obstacles,
@@ -625,12 +666,15 @@ module generator {
     puzzle.entry.position != puzzle.exit.position,
   }
 
-  /** The two rails given from the start are real rails, one at each end. */
-  invariant forcedCellsAreTheEnds = isDone implies and {
-    puzzle.forcedCells.map(forced => forced.position) ==
-      Set(puzzle.entry.position, puzzle.exit.position),
-    puzzle.forcedCells.size() == 2,
-    puzzle.forcedCells.forall(forced => forced.connections.size() == 2),
+  /** The rails given from the start are real rails: both ends, then cells of the route. */
+  invariant forcedCellsFollowTheRoute = isDone implies {
+    val given = puzzle.forcedCells.map(forced => forced.position)
+    and {
+      Set(gen.entry.position, gen.exit.position).subseteq(given),
+      given.subseteq(cellsOf(gen.route).exclude(bridgeCells(gen.bridge))),
+      puzzle.forcedCells.size() == given.size(),
+      puzzle.forcedCells.forall(forced => forced.connections.size() == 2),
+    }
   }
 
   /** A cell has one special ground at most, where that ground is allowed. */
@@ -671,7 +715,7 @@ module generator {
   invariant routeSolvesThePuzzle =
     isDone implies isSolved(puzzle, trackAlong(gen.route, gen.entry, gen.exit))
 
-  /** The clues of the board: how many cells of the route each row and column holds. */
+  /** The clues of a route: how many of its cells a row or a column holds. */
   pure def rowClue(route: List[Position], row: int): int =
     cellsOf(route).filter(cell => cell.row == row).size()
 
@@ -682,36 +726,43 @@ module generator {
    * Every route that wins the board. They all start like the walk of the
    * generator, from the entry and over the bridge if there is one.
    */
-  val solutions: Set[List[Position]] = {
-    def isFull(walk: Generation): bool = walk.route.length() == gen.route.length()
-    def fitsTheClues(walk: Generation): bool = and {
-      0.to(ROWS - 1).forall(row => rowClue(walk.route, row) <= rowClue(gen.route, row)),
-      0.to(COLUMNS - 1).forall(column =>
-        columnClue(walk.route, column) <= columnClue(gen.route, column)),
+  pure def solutionsOf(g: Generation): Set[List[Position]] = {
+    pure def isFull(walk: Generation): bool = walk.route.length() == g.route.length()
+    // Looked at after every step: the lines of the last cell are not over their clue.
+    pure def fitsTheClues(walk: Generation): bool = {
+      pure val cell = last(walk.route)
+      and {
+        rowClue(walk.route, cell.row) <= rowClue(g.route, cell.row),
+        columnClue(walk.route, cell.column) <= columnClue(g.route, cell.column),
+      }
     }
     // The clues give the length of every solution.
-    val walks = range(1, gen.route.length()).foldl(
-      Set({ ...gen, route: [gen.entry.position], crossed: Set() }),
+    pure val walks = range(1, g.route.length()).foldl(
+      Set({ ...g, route: [g.entry.position], crossed: Set() }),
       (known, _) => known
         .map(walk =>
           if (isFull(walk)) Set(walk)
-          else movesFrom(walk).map(chosen => take(walk, chosen)))
+          else movesFrom(walk).map(chosen => goOn(walk, chosen)))
         .flatten()
         .filter(walk => fitsTheClues(walk))
     )
     walks.map(walk => walk.route).filter(route => and {
-      last(route) == gen.exit.position,
-      isSolved(puzzle, trackAlong(route, gen.entry, gen.exit)),
+      last(route) == g.exit.position,
+      0.to(ROWS - 1).forall(row => rowClue(route, row) == rowClue(g.route, row)),
+      0.to(COLUMNS - 1).forall(column =>
+        columnClue(route, column) == columnClue(g.route, column)),
+      isSolved(puzzleOf(g), trackAlong(route, g.entry, g.exit)),
     })
   }
 
-  /**
-   * The route of the generator is the only one that wins. The boards below ask for
-   * it, but for the finale, which has too many routes to go through.
-   *
-   * The generator does not see to it yet: plain4x4 and daily6x6 break it.
-   */
-  val hasASingleSolution = isDone implies solutions == Set(gen.route)
+  /** The route of the generator is the only one that wins. */
+  pure def hasASingleSolution(g: Generation): bool = solutionsOf(g) == Set(g.route)
+
+  invariant solutionIsUnique = isDone and SINGLE_SOLUTION implies hasASingleSolution(gen)
+
+  /** Every rail together leaves a single solution: imposing more always ends well. */
+  invariant railsAreEnough = gen.phase == ImposingRails implies
+    hasASingleSolution({ ...gen, rails: innerCells(gen) })
 
   /** The generator always ends, given that it keeps running. */
   temporal terminates = weakFair(step, gen) implies eventually(isDone)
@@ -725,6 +776,7 @@ module generator {
   val finishedWithABridge = isDone and gen.bridge != None
   val finishedWithoutItsBridge = isDone and WANTS_BRIDGE and gen.bridge == None
   val finishedWithLessRouteIce = isDone and gen.routeIce.size() < ICE
+  val neededARail = gen.phase == ImposingRails and not(hasASingleSolution(gen))
 }
 
 // ---------------------------------------------------------------------- boards
@@ -736,32 +788,33 @@ module generator {
 module plain3x3 {
   import generator(
     ROWS = 3, COLUMNS = 3, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
-    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 1
+    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 1,
+    SINGLE_SOLUTION = true, SPARE_RAILS = true
   ).*
 
-  invariant solutionIsUnique = hasASingleSolution
   observation deadEnd = walkedIntoADeadEnd
   observation fallback = fellBackToAnL
 }
 
-/** A size up, where some boards have several solutions. */
+/** A size up, where some boards have several solutions and need one more rail. */
 module plain4x4 {
   import generator(
     ROWS = 4, COLUMNS = 4, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
-    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
+    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
+    SINGLE_SOLUTION = true, SPARE_RAILS = false
   ).*
 
-  invariant solutionIsUnique = hasASingleSolution
+  observation extraRail = neededARail
 }
 
 /** One row: every cell is on the edge twice. */
 module line1x4 {
   import generator(
     ROWS = 1, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
-    BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 2
+    BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 2,
+    SINGLE_SOLUTION = true, SPARE_RAILS = true
   ).*
 
-  invariant solutionIsUnique = hasASingleSolution
   observation fallback = fellBackToAnL
 }
 
@@ -769,10 +822,10 @@ module line1x4 {
 module grounds3x4 {
   import generator(
     ROWS = 3, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
-    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
+    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
+    SINGLE_SOLUTION = true, SPARE_RAILS = false
   ).*
 
-  invariant solutionIsUnique = hasASingleSolution
   observation lessRouteIce = finishedWithLessRouteIce
 }
 
@@ -780,10 +833,10 @@ module grounds3x4 {
 module bridge3x4 {
   import generator(
     ROWS = 3, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
-    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 2
+    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 2,
+    SINGLE_SOLUTION = true, SPARE_RAILS = false
   ).*
 
-  invariant solutionIsUnique = hasASingleSolution
   observation withBridge = finishedWithABridge
   observation otherSeed = triedAnotherSeed
   observation withoutBridge = finishedWithoutItsBridge
@@ -795,10 +848,9 @@ module bridge3x4 {
 module daily6x6 {
   import generator(
     ROWS = 6, COLUMNS = 6, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
-    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1
+    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1,
+    SINGLE_SOLUTION = true, SPARE_RAILS = false
   ).*
-
-  invariant solutionIsUnique = hasASingleSolution
 }
 
 /**
@@ -808,7 +860,8 @@ module daily6x6 {
 module finale9x9 {
   import generator(
     ROWS = 9, COLUMNS = 9, STATIONS = 2, ICE = 2, OBSTACLE_PERCENT = 20,
-    BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1
+    BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1,
+    SINGLE_SOLUTION = false, SPARE_RAILS = false
   ).*
 }
 
@@ -817,7 +870,8 @@ module finale9x9 {
 module scenarios {
   import generator(
     ROWS = 3, COLUMNS = 3, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 50,
-    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
+    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
+    SINGLE_SOLUTION = true, SPARE_RAILS = true
   ).*
 
   pure def at(row: int, column: int): Position = { row: row, column: column }
@@ -853,6 +907,7 @@ module scenarios {
       .then(placeObstacle(at(2, 2)))
       .then(finishGround)
       .then(keepOrReseed)
+      .then(finishRails)
       .expect(and {
         isDone,
         routeSolvesThePuzzle,
