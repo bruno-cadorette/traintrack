@@ -692,6 +692,14 @@ module generator {
     }
   }
 
+  /** An option that is off leaves no special cell of its kind on the board. */
+  invariant onlyTheGroundAskedFor = and {
+    STATIONS == 0 implies gen.stations == Set(),
+    ICE == 0 implies gen.routeIce.union(gen.groundIce) == Set(),
+    OBSTACLE_PERCENT == 0 implies gen.obstacles == Set(),
+    not(BRIDGE) implies gen.bridge == None,
+  }
+
   /** Never more ground than asked for, and less only for want of room. */
   invariant groundHasItsNumber = isDone implies {
     pure def smaller(a: int, b: int): int = if (a < b) a else b
@@ -827,6 +835,33 @@ module grounds3x4 {
   ).*
 
   observation lessRouteIce = finishedWithLessRouteIce
+}
+
+/** Every ground but the stations. */
+module withoutStations3x3 {
+  import generator(
+    ROWS = 3, COLUMNS = 3, STATIONS = 0, ICE = 1, OBSTACLE_PERCENT = 40,
+    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
+    SINGLE_SOLUTION = true, SPARE_RAILS = false
+  ).*
+}
+
+/** Every ground but the ice. */
+module withoutIce3x3 {
+  import generator(
+    ROWS = 3, COLUMNS = 3, STATIONS = 1, ICE = 0, OBSTACLE_PERCENT = 40,
+    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
+    SINGLE_SOLUTION = true, SPARE_RAILS = false
+  ).*
+}
+
+/** Every ground but the obstacles. */
+module withoutObstacles3x3 {
+  import generator(
+    ROWS = 3, COLUMNS = 3, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 0,
+    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1,
+    SINGLE_SOLUTION = true, SPARE_RAILS = false
+  ).*
 }
 
 /** Every ground, on a board the game would find too small for a bridge. */
