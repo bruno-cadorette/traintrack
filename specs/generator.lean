@@ -1,31 +1,28 @@
 import Quint
 
 /-!
-The proofs of `railsAreEnough` and `solutionIsUnique` of generator.qnt, for every size of board and every option:
+The proofs of generator.qnt, for every size of board and every option:
 
-  quint verify generator.qnt --main=generator --backend=veil --invariants railsAreEnough solutionIsUnique \
-    --proofs=generator.lean
+  quint verify generator.qnt --main=generator --backend=veil --proofs=generator.lean \
+    --invariants everyStepIsSound routeIsContinuous routeOnlyMeetsItselfOnTheBridge groundIsWellPlaced \
+    railsAreEnough solutionIsUnique
 
-`quint_module` reads the spec itself: when the spec changes, the proofs are checked against the new one.
+`quint_module` reads the spec itself: when the spec changes, the proofs are checked against the new one. This file
+defines nothing: every word of the theorems comes from the spec.
 
-Every rule of the generator and of the game comes from the spec. The few definitions made here (`Walk`, `Path`,
-`Route`, `Ground`, `Blank`, `Started`, `Good`) only name what the proofs show about them, and `iter` repeats a
-function.
-
-How `railsAreEnough` goes:
-
-  1. Every step of the generator keeps the route a walk: from neighbor to neighbor, on the board, and never twice
-     on a cell but the bridge, crossed straight (`Walk`, `good_step`).
-  2. Such a route always wins its board (`Route.solved`).
+  1. `everyStepIsSound`: each step of the generator keeps what `isSound` asks for in its phase (`sound_step`).
+     The route is a walk, from neighbor to neighbor and never twice on a cell but the bridge, crossed straight. The
+     three invariants on the route and the grounds are parts of it (`sound_rules`).
+  2. Such a route always wins its board (`route_solved`).
   3. Another route that wins has the same rails on every given cell. It starts at the same entry, so it comes to
-     the same cells by the same sides and leaves them by the same sides, up to the exit (`Route.unique`).
-  4. The search of `solutionsOf` therefore finds the route, and nothing else (`single_solution`).
-
-Then `solutionIsUnique`: the generator only stops once a single route wins, and stopping changes no solution
-(`hasASingleSolution_phase`).
+     the same cells by the same sides and leaves them by the same sides, up to the exit (`route_unique`).
+  4. `railsAreEnough`: the search of `solutionsOf` therefore finds the route, and nothing else (`single_solution`).
+  5. `solutionIsUnique`: the generator only stops once a single route wins, and stopping changes no solution
+     (`hasASingleSolution_phase`).
 -/
 
-quint_module "generator.qnt" (main := generator) (invariants := [railsAreEnough, solutionIsUnique]) (declared := false)
+quint_module "generator.qnt" (main := generator) (invariants := [everyStepIsSound, routeIsContinuous,
+  routeOnlyMeetsItselfOnTheBridge, groundIsWellPlaced, railsAreEnough, solutionIsUnique]) (declared := false)
 
 end generator
 
@@ -61,13 +58,6 @@ theorem move_opposite (p : Position) (d : Direction) : move (move p d) (opposite
   apply Position.ext' <;> cases d <;> simp [move_row, move_column, opposite]
 
 theorem move_ne (p : Position) (d : Direction) : move p d ≠ p := by
-  intro h
-  have h1 := congrArg Position.row h
-  have h2 := congrArg Position.column h
-  simp only [move_row, move_column] at h1 h2
-  cases d <;> simp_all <;> omega
-
-theorem move_move_ne (p : Position) (d : Direction) : move (move p d) d ≠ p := by
   intro h
   have h1 := congrArg Position.row h
   have h2 := congrArg Position.column h
@@ -124,11 +114,17 @@ theorem last_eq (r : List Position) : last r = nth r (length r - 1) := rfl
 theorem last_append (r : List Position) (p : Position) : last (r ++ [p]) = p := by
   simp [last_eq]
 
-theorem last_append₂ (r : List Position) (p q : Position) : last (r ++ [p, q]) = q := by
-  have : r ++ [p, q] = (r ++ [p]) ++ [q] := by simp
-  rw [this, last_append]
+theorem range_succ {i j : Int} (h : i ≤ j) : Quint.List.range i (j + 1) = Quint.List.range i j ++ [j] := by
+  unfold Quint.List.range
+  rw [show (j + 1 - i).toNat = (j - i).toNat + 1 by omega, List.range_succ, List.map_append]
+  simp; omega
+
+theorem range_self (i : Int) : Quint.List.range i i = [] := by simp [Quint.List.range]
 
 /-! ## What the definitions of the spec say -/
+
+theorem mem_bridgeCells (p : Position) (b : Option Position) : p ∈ bridgeCells b ↔ b = some p := by
+  cases b <;> simp [bridgeCells, eq_comm]
 
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
   {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
@@ -233,196 +229,399 @@ section
 
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
   {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
-
-/-- The route and the crossings of the walks of the generator: `n` moves from the cell `e`, with the bridge `b`. -/
-inductive Walk (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SPARE_RAILS COLUMNS STATIONS ICE) (b : Option Position) (e : Position) :
-    Nat → List Position → Std.ExtTreeSet Axis compare → Prop
-  | start : Walk th b e 0 [e] (Quint.Set.ofList [])
-  | step {n} {g : Generation} {m : Move} : Walk th b e n g.route g.crossed → g.bridge = b → m ∈ movesFrom g th →
-      Walk th b e (n + 1) (goOn g m).route (goOn g m).crossed
-
-variable {th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
+  {th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
     SPARE_RAILS COLUMNS STATIONS ICE}
-  {b : Option Position} {e : Position} {n : Nat} {r : List Position} {c : Std.ExtTreeSet Axis compare}
+  {g : Generation} {r : List Position} {c : Std.ExtTreeSet Axis compare} {d : Direction}
 
-/-- A move is a step to a neighbor, or a crossing of the bridge. -/
-@[elab_as_elim] theorem Walk.moves
-    {motive : ∀ (n : Nat) (r : List Position) (c : Std.ExtTreeSet Axis compare), Walk th b e n r c → Prop}
-    (start : motive 0 [e] (Quint.Set.ofList []) .start)
-    (plain : ∀ {n r c} (d : Direction) (h : Walk th b e n r c), b ≠ some (move (last r) d) →
-      isInside (move (last r) d) th → move (last r) d ∉ r → ∀ h', motive n r c h →
-      motive (n + 1) (r ++ [move (last r) d]) c h')
-    (cross : ∀ {n r c} (d : Direction) (h : Walk th b e n r c), b = some (move (last r) d) → axisOf d ∉ c →
-      isInside (move (move (last r) d) d) th → move (move (last r) d) d ∉ r → ∀ h', motive n r c h →
-      motive (n + 1) (r ++ [move (last r) d, move (move (last r) d) d])
-        (Quint.Set.union c (Quint.Set.ofList [axisOf d])) h')
-    (h : Walk th b e n r c) : motive n r c h := by
-  induction h with
-  | start => exact start
-  | @step n g m h hb hm ih =>
-    have hm' := (mem_movesFrom th g m).mp hm
-    rw [hb] at hm'
-    obtain ⟨d, ⟨h1, h2, h3, rfl⟩ | ⟨h1, h2, h3, h4, rfl⟩⟩ := hm'
-    · exact plain d h h1 h2 h3 (.step h hb hm) ih
-    · exact cross d h h1 h2 h3 h4 (.step h hb hm) ih
+/-- What `isAWalk` asks for, one line for each rule. -/
+theorem isAWalk_iff : isAWalk g th = true ↔
+    0 < length g.route ∧ nth g.route 0 = g.entry.position ∧ (∀ p ∈ g.route, isInside p th) ∧
+    (∀ i, 0 ≤ i → i + 1 < length g.route → ∃ d, nth g.route (i + 1) = move (nth g.route i) d) ∧
+    (∀ i j, 0 ≤ i → i < j → j < length g.route → nth g.route i = nth g.route j →
+      g.bridge = some (nth g.route i) ∧ axisInto g.route i ≠ axisInto g.route j) ∧
+    (∀ i, 0 ≤ i → i < length g.route → g.bridge = some (nth g.route i) → 0 < i ∧ i + 1 < length g.route ∧
+      directionTo (nth g.route (i - 1)) (nth g.route i) = directionTo (nth g.route i) (nth g.route (i + 1))) ∧
+    (∀ a, a ∈ g.crossed ↔ ∃ i, 0 ≤ i ∧ i < length g.route ∧ g.bridge = some (nth g.route i) ∧
+      axisInto g.route i = a) := by
+  have hne : g.route ≠ [] ↔ 0 < length g.route := by
+    cases g.route <;> simp [length]
+  have hin : isContinuous g.route th = true ↔ (∀ p ∈ g.route, isInside p th) ∧
+      ∀ i, 0 ≤ i → i + 1 < length g.route → ∃ d, nth g.route (i + 1) = move (nth g.route i) d := by
+    have hc := mem_CELLS th
+    cases th
+    show (Quint.Set.subseteq _ _ && Quint.Set.forall _ _) = true ↔ _
+    simp only [Bool.and_eq_true, Quint.Set.subseteq_eq_true, Quint.Set.forall_eq_true, Quint.Set.exists_eq_true,
+      Quint.Set.mem_to, decide_eq_true_eq, mem_cellsOf, hc, mem_DIRECTIONS, true_and]
+    refine and_congr Iff.rfl ⟨fun h i h0 h1 => ?_, fun h i hi => ?_⟩
+    · obtain ⟨d, hd⟩ := h (i + 1) (by omega)
+      rw [show i + 1 - 1 = i by omega] at hd
+      exact ⟨d, hd.symm⟩
+    · obtain ⟨d, hd⟩ := h (i - 1) (by omega) (by omega)
+      rw [show i - 1 + 1 = i by omega] at hd
+      exact ⟨d, hd.symm⟩
+  have hon : onlyMeetsItselfOnTheBridge g = true ↔
+      (∀ i j, 0 ≤ i → i < j → j < length g.route → nth g.route i = nth g.route j →
+        g.bridge = some (nth g.route i) ∧ axisInto g.route i ≠ axisInto g.route j) ∧
+      (∀ i, 0 ≤ i → i < length g.route → g.bridge = some (nth g.route i) → 0 < i ∧ i + 1 < length g.route ∧
+        directionTo (nth g.route (i - 1)) (nth g.route i) = directionTo (nth g.route i) (nth g.route (i + 1))) ∧
+      (∀ a, a ∈ g.crossed ↔ ∃ i, 0 ≤ i ∧ i < length g.route ∧ g.bridge = some (nth g.route i) ∧
+        axisInto g.route i = a) := by
+    have hset : ∀ s t : Std.ExtTreeSet Axis compare, s = t ↔ ∀ a, a ∈ s ↔ a ∈ t :=
+      fun s t => ⟨fun h a => by rw [h], fun h => Std.ExtTreeSet.ext_mem h⟩
+    unfold onlyMeetsItselfOnTheBridge crossingsOf
+    simp only [Bool.and_eq_true, Quint.Set.forall_eq_true, Quint.Set.mem_tuples2, Quint.List.mem_indices,
+      Quint.Set.mem_filter, decide_eq_true_eq, Bool.or_eq_true, Bool.not_eq_true', hset, Quint.Set.mem_map, and_assoc]
+    refine and_congr ?_ (and_congr ?_ ?_)
+    · constructor
+      · intro h i j h0 h1 h2 h3
+        have := h (i, j) (by dsimp only; omega)
+        simpa [h1, h3] using this
+      · rintro h ⟨i, j⟩ hij
+        dsimp only at hij ⊢
+        by_cases h1 : i < j ∧ nth g.route i = nth g.route j
+        · right; exact h i j (by omega) h1.1 (by omega) h1.2
+        · left; simpa using h1
+    · constructor
+      · intro h i h0 h1 h2
+        have := h i ⟨h0, h1, h2⟩
+        exact ⟨this.1, by omega, this.2.2⟩
+      · intro h i hi
+        have := h i hi.1 hi.2.1 hi.2.2
+        exact ⟨this.1, by omega, this.2.2⟩
+    · exact Iff.rfl
+  rw [← hne, ← and_assoc (a := ∀ p ∈ g.route, _), ← hin, ← hon]
+  cases th
+  show (((decide _ && decide _) && _) && _) = true ↔ _
+  simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc]
 
-/-- A walk without a bridge can go to any free neighbor. -/
-theorem Walk.neighbor (d : Direction) (h : Walk th none e n r c) (hi : isInside (move (last r) d) th)
-    (hv : move (last r) d ∉ r) : Walk th none e (n + 1) (r ++ [move (last r) d]) c :=
-  .step (g := withRoute (startSeed 0) r c) h rfl
-    ((mem_movesFrom th _ _).mpr ⟨d, Or.inl ⟨by simp [withRoute, startSeed], hi, hv, rfl⟩⟩)
+theorem axisInto_append {s : List Position} {i : Int} (h : i < length r) : axisInto (r ++ s) i = axisInto r i := by
+  unfold axisInto
+  rw [Quint.List.nth_append_left _ (by omega), Quint.List.nth_append_left _ h]
 
-theorem Walk.length_pos (h : Walk th b e n r c) : (n : Int) + 1 ≤ length r := by
-  induction h using Walk.moves with
-  | start => simp
-  | plain d _ _ _ _ _ ih => simp; omega
-  | cross d _ _ _ _ _ _ ih => simp; omega
+/-- A walk starts as one cell, inside and off the bridge. -/
+theorem walk_start (hi : isInside g.entry.position th) (hb : g.bridge ≠ some g.entry.position) :
+    isAWalk (withRoute g [g.entry.position] (Quint.Set.ofList [])) th = true := by
+  rw [isAWalk_iff]
+  dsimp only [withRoute]
+  have hl : length [g.entry.position] = 1 := rfl
+  have h0 : nth [g.entry.position] 0 = g.entry.position := rfl
+  rw [hl]
+  refine ⟨by omega, h0, by simpa using hi, fun i _ _ => by omega, fun i j _ _ _ => by omega, ?_, ?_⟩
+  · intro i _ _ h
+    obtain rfl : i = 0 := by omega
+    exact absurd h hb
+  · intro a
+    simp only [Quint.Set.mem_ofList, List.not_mem_nil, false_iff]
+    rintro ⟨i, _, _, h, _⟩
+    obtain rfl : i = 0 := by omega
+    exact absurd h hb
 
-theorem Walk.first (h : Walk th b e n r c) : nth r 0 = e := by
-  induction h using Walk.moves with
-  | start => rfl
-  | plain d hw _ _ _ _ ih => rw [Quint.List.nth_append_left _ (by have := hw.length_pos; omega), ih]
-  | cross d hw _ _ _ _ _ ih => rw [Quint.List.nth_append_left _ (by have := hw.length_pos; omega), ih]
+theorem walk_last_mem (h : isAWalk (withRoute g r c) th = true) : last r ∈ r := by
+  have := (isAWalk_iff.mp h).1
+  dsimp only [withRoute] at this
+  exact Quint.List.nth_mem (by omega) (by omega)
 
-theorem Walk.last_mem (h : Walk th b e n r c) : last r ∈ r :=
-  Quint.List.nth_mem (by have := h.length_pos; omega) (by omega)
-
-theorem Walk.inside (h : Walk th b e n r c) (he : isInside e th) : ∀ p ∈ r, isInside p th := by
-  induction h using Walk.moves with
-  | start => simpa using he
-  | plain d hw _ hi _ _ ih => intro p hp; simp at hp; rcases hp with hp | rfl; exacts [ih p hp, hi]
-  | cross d hw _ _ hi _ _ ih =>
-    intro p hp; simp at hp
-    rcases hp with hp | rfl | rfl
-    exacts [ih p hp, isInside_between th (ih _ hw.last_mem) hi, hi]
-
-/-- What the indices of a route say of it: how each cell leads to the next, and that a cell met twice is the
-bridge, crossed straight along another axis each time. -/
-structure Path (b : Option Position) (r : List Position) (c : Std.ExtTreeSet Axis compare) : Prop where
-  next : ∀ i, 0 ≤ i → i + 1 < length r → ∃ d, nth r (i + 1) = move (nth r i) d
-  once : ∀ i j, 0 ≤ i → i < j → j < length r → nth r i = nth r j → b = some (nth r i)
-  straight : ∀ i, 0 ≤ i → i < length r → b = some (nth r i) →
-    0 < i ∧ i + 1 < length r ∧ ∃ d, nth r i = move (nth r (i - 1)) d ∧ nth r (i + 1) = move (nth r i) d ∧ axisOf d ∈ c
-  axes : ∀ i j d d', 0 < i → i < j → j < length r → b = some (nth r i) → b = some (nth r j) →
-    nth r i = move (nth r (i - 1)) d → nth r j = move (nth r (j - 1)) d' → axisOf d ≠ axisOf d'
-
-theorem Walk.path (h : Walk th b e n r c) (he : b ≠ some e) : Path b r c := by
-  induction h using Walk.moves with
-  | start =>
+/-- A step to a free neighbor keeps a walk a walk. -/
+theorem walk_plain (h : isAWalk (withRoute g r c) th = true) (hb : g.bridge ≠ some (move (last r) d))
+    (hi : isInside (move (last r) d) th) (hv : move (last r) d ∉ r) :
+    isAWalk (withRoute g (r ++ [move (last r) d]) c) th = true := by
+  rw [isAWalk_iff] at h ⊢
+  dsimp only [withRoute] at h ⊢
+  obtain ⟨hl, h1, h2, h3, h4, h5, h6⟩ := h
+  have hlast : last r = nth r (length r - 1) := rfl
+  have hnew : nth (r ++ [move (last r) d]) (length r) = move (last r) d := by simp
+  have hold : ∀ i, i < length r → nth (r ++ [move (last r) d]) i = nth r i :=
+    fun i hi => Quint.List.nth_append_left _ hi
+  have hll : length (r ++ [move (last r) d]) = length r + 1 := by simp
+  rw [hll]
+  refine ⟨by omega, by rw [hold _ hl, h1], ?_, ?_, ?_, ?_, ?_⟩
+  · intro p hp; simp at hp; rcases hp with hp | rfl; exacts [h2 p hp, hi]
+  · intro i h0 h7
+    rcases Int.lt_or_eq_of_le (show i + 1 ≤ length r by omega) with h | h
+    · rw [hold _ h, hold _ (by omega)]; exact h3 i h0 h
+    · rw [h, hnew, hold i (by omega), hlast, show length r - 1 = i by omega]; exact ⟨d, rfl⟩
+  · intro i j h0 h7 h8 heq
+    rcases Int.lt_or_eq_of_le (show j ≤ length r by omega) with h | h
+    · rw [hold _ h, hold _ (by omega)] at heq
+      rw [hold _ (by omega), axisInto_append h, axisInto_append (by omega)]; exact h4 i j h0 h7 h heq
+    · rw [h, hnew, hold i (by omega)] at heq
+      exact absurd (heq ▸ Quint.List.nth_mem h0 (by omega)) hv
+  · intro i h0 h7 hbi
+    rcases Int.lt_or_eq_of_le (show i ≤ length r by omega) with h | h
+    · rw [hold _ h] at hbi
+      obtain ⟨h8, h9, h10⟩ := h5 i h0 h hbi
+      refine ⟨h8, by omega, ?_⟩
+      rw [hold _ h, hold _ (by omega), hold _ h9]; exact h10
+    · rw [h, hnew] at hbi; exact absurd hbi hb
+  · intro a
+    rw [h6]
     constructor
-    · intro i h0 h1; simp at h1; omega
-    · intro i j h0 h1 h2; simp at h2; omega
-    · intro i h0 h1 hb; simp at h1; obtain rfl : i = 0 := by omega
-      exact absurd hb he
-    · intro i j _ _ h0 h1 h2; simp at h2; omega
-  | @plain n r c d hw hb hi hv _ ih =>
-    have hl := hw.length_pos
-    have hlast : last r = nth r (length r - 1) := rfl
-    have hnew : nth (r ++ [move (last r) d]) (length r) = move (last r) d := by simp
-    have hold : ∀ i, i < length r → nth (r ++ [move (last r) d]) i = nth r i :=
-      fun i hi => Quint.List.nth_append_left _ hi
-    constructor
-    · intro i h0 h1
-      simp at h1
-      rcases Int.lt_or_eq_of_le (show i + 1 ≤ length r by omega) with h | h
-      · rw [hold _ h, hold _ (by omega)]; exact ih.next i h0 h
-      · rw [h, hnew, hold i (by omega), hlast, show length r - 1 = i by omega]; exact ⟨d, rfl⟩
-    · intro i j h0 h1 h2 heq
-      simp at h2
-      rcases Int.lt_or_eq_of_le (show j ≤ length r by omega) with h | h
-      · rw [hold _ h, hold _ (by omega)] at heq; rw [hold _ (by omega)]; exact ih.once i j h0 h1 h heq
-      · rw [h, hnew, hold i (by omega)] at heq
-        exact absurd (heq ▸ Quint.List.nth_mem h0 (by omega)) hv
-    · intro i h0 h1 hbi
-      simp at h1
+    · rintro ⟨i, h0, h7, h8, h9⟩
+      exact ⟨i, h0, by omega, by rw [hold _ h7]; exact h8, by rw [axisInto_append h7]; exact h9⟩
+    · rintro ⟨i, h0, h7, h8, h9⟩
       rcases Int.lt_or_eq_of_le (show i ≤ length r by omega) with h | h
-      · rw [hold _ h] at hbi
-        obtain ⟨h2, h3, d', h4, h5, h6⟩ := ih.straight i h0 h hbi
-        refine ⟨h2, by simp; omega, d', ?_, ?_, h6⟩
-        · rw [hold _ h, hold _ (by omega)]; exact h4
-        · rw [hold _ h3, hold _ h]; exact h5
-      · rw [h, hnew] at hbi; exact absurd hbi hb
-    · intro i j d1 d2 h0 h1 h2 hbi hbj
-      simp at h2
-      rcases Int.lt_or_eq_of_le (show j ≤ length r by omega) with h | h
-      · rw [hold _ h] at hbj ⊢; rw [hold _ (by omega)] at hbi
-        rw [hold _ (by omega), hold _ (by omega), hold _ (by omega)]
-        exact ih.axes i j d1 d2 h0 h1 h hbi hbj
-      · rw [h, hnew] at hbj; exact absurd hbj hb
-  | @cross n r c d hw hb hx hi hv _ ih =>
-    have hl := hw.length_pos
-    have hlast : last r = nth r (length r - 1) := rfl
-    have hnew : nth (r ++ [move (last r) d, move (move (last r) d) d]) (length r) = move (last r) d := by simp
-    have hnew' : nth (r ++ [move (last r) d, move (move (last r) d) d]) (length r + 1) = move (move (last r) d) d := by
-      rw [Quint.List.nth_append_right _ (by omega), show length r + 1 - length r = 1 by omega]; rfl
-    have hold : ∀ i, i < length r → nth (r ++ [move (last r) d, move (move (last r) d) d]) i = nth r i :=
-      fun i hi => Quint.List.nth_append_left _ hi
-    have hll : length (r ++ [move (last r) d, move (move (last r) d) d]) = length r + 2 := by simp
+      · rw [hold _ h] at h8; rw [axisInto_append h] at h9; exact ⟨i, h0, h, h8, h9⟩
+      · rw [h, hnew] at h8; exact absurd h8 hb
+
+/-- Crossing the bridge along a new axis keeps a walk a walk. -/
+theorem walk_cross (h : isAWalk (withRoute g r c) th = true) (hb : g.bridge = some (move (last r) d))
+    (hx : axisOf d ∉ c) (hi : isInside (move (move (last r) d) d) th) (hv : move (move (last r) d) d ∉ r) :
+    isAWalk (withRoute g (r ++ [move (last r) d, move (move (last r) d) d])
+      (Quint.Set.union c (Quint.Set.ofList [axisOf d]))) th = true := by
+  have hmem := walk_last_mem h
+  rw [isAWalk_iff] at h ⊢
+  dsimp only [withRoute] at h ⊢
+  obtain ⟨hl, h1, h2, h3, h4, h5, h6⟩ := h
+  have hlast : last r = nth r (length r - 1) := rfl
+  have hnew : nth (r ++ [move (last r) d, move (move (last r) d) d]) (length r) = move (last r) d := by simp
+  have hnew' : nth (r ++ [move (last r) d, move (move (last r) d) d]) (length r + 1) = move (move (last r) d) d := by
+    rw [Quint.List.nth_append_right _ (by omega), show length r + 1 - length r = 1 by omega]; rfl
+  have hold : ∀ i, i < length r → nth (r ++ [move (last r) d, move (move (last r) d) d]) i = nth r i :=
+    fun i hi => Quint.List.nth_append_left _ hi
+  have hll : length (r ++ [move (last r) d, move (move (last r) d) d]) = length r + 2 := by simp
+  have hax : axisInto (r ++ [move (last r) d, move (move (last r) d) d]) (length r) = axisOf d := by
+    unfold axisInto; rw [hnew, hold _ (by omega), ← hlast, directionTo_move]
+  have hne : g.bridge ≠ some (move (move (last r) d) d) := by
+    rw [hb]; exact fun h => move_ne _ _ (Option.some.inj h).symm
+  rw [hll]
+  refine ⟨by omega, by rw [hold _ hl, h1], ?_, ?_, ?_, ?_, ?_⟩
+  · intro p hp; simp at hp
+    rcases hp with hp | rfl | rfl
+    exacts [h2 p hp, isInside_between th (h2 _ hmem) hi, hi]
+  · intro i h0 h7
+    rcases Int.lt_trichotomy (i + 1) (length r) with h | h | h
+    · rw [hold _ h, hold _ (by omega)]; exact h3 i h0 h
+    · rw [h, hnew, hold i (by omega), hlast, show length r - 1 = i by omega]; exact ⟨d, rfl⟩
+    · obtain rfl : i = length r := by omega
+      rw [hnew', hnew]; exact ⟨d, rfl⟩
+  · intro i j h0 h7 h8 heq
+    rcases Int.lt_trichotomy j (length r) with h | h | h
+    · rw [hold _ h, hold _ (by omega)] at heq
+      rw [hold _ (by omega), axisInto_append h, axisInto_append (by omega)]; exact h4 i j h0 h7 h heq
+    · subst h
+      rw [hnew, hold _ h7] at heq
+      rw [hold _ h7, hax, axisInto_append h7, heq]
+      refine ⟨hb, fun he => hx ?_⟩
+      rw [← he]
+      exact (h6 _).mpr ⟨i, h0, h7, by rw [heq]; exact hb, rfl⟩
+    · obtain rfl : j = length r + 1 := by omega
+      rw [hnew'] at heq
+      rcases Int.lt_or_eq_of_le (show i ≤ length r by omega) with h' | h'
+      · rw [hold _ h'] at heq
+        exact absurd (heq ▸ Quint.List.nth_mem h0 h') hv
+      · rw [h', hnew] at heq; exact absurd heq.symm (move_ne _ _)
+  · intro i h0 h7 hbi
+    rcases Int.lt_trichotomy i (length r) with h | h | h
+    · rw [hold _ h] at hbi
+      obtain ⟨h8, h9, h10⟩ := h5 i h0 h hbi
+      refine ⟨h8, by omega, ?_⟩
+      rw [hold _ h, hold _ (by omega), hold _ h9]; exact h10
+    · subst h
+      refine ⟨by omega, by omega, ?_⟩
+      rw [hnew, hnew', hold _ (by omega), ← hlast, directionTo_move, directionTo_move]
+    · obtain rfl : i = length r + 1 := by omega
+      rw [hnew'] at hbi; exact absurd hbi hne
+  · intro a
+    rw [Quint.Set.mem_union, h6]
     constructor
-    · intro i h0 h1
-      rw [hll] at h1
-      rcases Int.lt_trichotomy (i + 1) (length r) with h | h | h
-      · rw [hold _ h, hold _ (by omega)]; exact ih.next i h0 h
-      · rw [h, hnew, hold i (by omega), hlast, show length r - 1 = i by omega]; exact ⟨d, rfl⟩
-      · obtain rfl : i = length r := by omega
-        rw [hnew', hnew]; exact ⟨d, rfl⟩
-    · intro i j h0 h1 h2 heq
-      rw [hll] at h2
-      rcases Int.lt_trichotomy j (length r) with h | h | h
-      · rw [hold _ h, hold _ (by omega)] at heq; rw [hold _ (by omega)]; exact ih.once i j h0 h1 h heq
-      · rw [h, hnew] at heq; rw [heq]; exact hb
-      · obtain rfl : j = length r + 1 := by omega
-        rw [hnew'] at heq
-        rcases Int.lt_or_eq_of_le (show i ≤ length r by omega) with h' | h'
-        · rw [hold _ h'] at heq
-          exact absurd (heq ▸ Quint.List.nth_mem h0 h') hv
-        · rw [h', hnew] at heq; exact absurd heq.symm (move_ne _ _)
-    · intro i h0 h1 hbi
-      rw [hll] at h1 ⊢
+    · rintro (⟨i, h0, h7, h8, h9⟩ | h)
+      · exact ⟨i, h0, by omega, by rw [hold _ h7]; exact h8, by rw [axisInto_append h7]; exact h9⟩
+      · simp only [Quint.Set.mem_ofList, List.mem_singleton] at h
+        exact ⟨length r, by omega, by omega, by rw [hnew]; exact hb, by rw [hax, h]⟩
+    · rintro ⟨i, h0, h7, h8, h9⟩
       rcases Int.lt_trichotomy i (length r) with h | h | h
-      · rw [hold _ h] at hbi
-        obtain ⟨h2, h3, d', h4, h5, h6⟩ := ih.straight i h0 h hbi
-        refine ⟨h2, by omega, d', ?_, ?_, by simp [h6]⟩
-        · rw [hold _ h, hold _ (by omega)]; exact h4
-        · rw [hold _ h3, hold _ h]; exact h5
-      · subst h
-        refine ⟨by omega, by omega, d, ?_, ?_, by simp⟩
-        · rw [hnew, hold _ (by omega), ← hlast]
-        · rw [hnew', hnew]
+      · rw [hold _ h] at h8; rw [axisInto_append h] at h9; exact Or.inl ⟨i, h0, h, h8, h9⟩
+      · subst h; rw [hax] at h9; right; simp [h9]
       · obtain rfl : i = length r + 1 := by omega
-        rw [hnew', hb] at hbi
-        exact absurd (Option.some.inj hbi).symm (move_ne _ _)
-    · intro i j d1 d2 h0 h1 h2 hbi hbj
-      rw [hll] at h2
-      rcases Int.lt_trichotomy j (length r) with h | h | h
-      · rw [hold _ h] at hbj ⊢; rw [hold _ (by omega)] at hbi
-        rw [hold _ (by omega), hold _ (by omega), hold _ (by omega)]
-        exact ih.axes i j d1 d2 h0 h1 h hbi hbj
-      · subst h
-        rw [hold _ (by omega)] at hbi
-        rw [hnew, hold i (by omega), hold (i - 1) (by omega), hold (length r - 1) (by omega)]
-        intro h3 h4 h5
-        obtain ⟨_, _, d', h6, _, h7⟩ := ih.straight i (by omega) (by omega) hbi
-        have e1 : d1 = d' := move_inj (h3.symm.trans h6)
-        have e2 : d = d2 := move_inj h4
-        rw [← e1, h5, ← e2] at h7
-        exact hx h7
-      · obtain rfl : j = length r + 1 := by omega
-        rw [hnew', hb] at hbj
-        exact absurd (Option.some.inj hbj).symm (move_ne _ _)
+        rw [hnew'] at h8; exact absurd h8 hne
+
+theorem eq_nil_or_append {α : Type} (l : List α) : l = [] ∨ ∃ k a, l = k ++ [a] := by
+  rcases List.eq_nil_or_concat l with h | ⟨k, a, h⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨k, a, by simpa using h⟩
+
+/-- A walk is a single cell, or a shorter walk and one move. -/
+theorem walk_undo (h : isAWalk (withRoute g r c) th = true) :
+    (r = [g.entry.position] ∧ c = Quint.Set.ofList []) ∨
+    (∃ r' d, r = r' ++ [move (last r') d] ∧ isAWalk (withRoute g r' c) th = true ∧
+      g.bridge ≠ some (move (last r') d) ∧ isInside (move (last r') d) th ∧ move (last r') d ∉ r') ∨
+    (∃ r' c' d, r = r' ++ [move (last r') d, move (move (last r') d) d] ∧
+      c = Quint.Set.union c' (Quint.Set.ofList [axisOf d]) ∧ isAWalk (withRoute g r' c') th = true ∧
+      g.bridge = some (move (last r') d) ∧ axisOf d ∉ c' ∧ isInside (move (move (last r') d) d) th ∧
+      move (move (last r') d) d ∉ r') := by
+  have h' := h
+  rw [isAWalk_iff] at h
+  dsimp only [withRoute] at h
+  obtain ⟨hl, h1, h2, h3, h4, h5, h6⟩ := h
+  rcases eq_nil_or_append r with rfl | ⟨l, p, rfl⟩
+  · simp [length] at hl
+  have hll : length (l ++ [p]) = length l + 1 := by simp
+  have hp : nth (l ++ [p]) (length l) = p := by simp
+  have hold : ∀ i, i < length l → nth (l ++ [p]) i = nth l i := fun i hi => Quint.List.nth_append_left _ hi
+  rw [hll] at h3 h4 h5 h6
+  have hl0 : 0 ≤ length l := Int.natCast_nonneg _
+  have hbp : g.bridge ≠ some p := fun hb => by
+    have := h5 (length l) (by omega) (by omega) (by rw [hp]; exact hb)
+    omega
+  rcases eq_nil_or_append l with rfl | ⟨k, q, rfl⟩
+  · left
+    have hp0 : p = g.entry.position := h1
+    refine ⟨by rw [hp0]; rfl, Std.ExtTreeSet.ext_mem fun a => ?_⟩
+    rw [h6]
+    simp only [Quint.Set.mem_ofList, List.not_mem_nil, iff_false]
+    rintro ⟨i, h0, h7, h8, -⟩
+    have := h5 i h0 h7 h8
+    have : length ([] : List Position) = 0 := rfl
+    omega
+  right
+  have hlk : length (k ++ [q]) = length k + 1 := by simp
+  have hk0 : 0 ≤ length k := Int.natCast_nonneg _
+  have hq : nth (k ++ [q]) (length k) = q := by simp
+  have hlq : last (k ++ [q]) = q := last_append _ _
+  have hpv : ∀ i, 0 ≤ i → i < length (k ++ [q]) → nth (k ++ [q]) i ≠ p := by
+    intro i h0 h7 he
+    have := (h4 i _ h0 h7 (by omega) (by rw [hp, hold _ h7]; exact he)).1
+    rw [hold _ h7, he] at this
+    exact hbp this
+  have hpv' : p ∉ k ++ [q] := by
+    intro hm
+    obtain ⟨i, h0, h7, h8⟩ := mem_iff_nth.mp hm
+    exact hpv i h0 h7 h8
+  obtain ⟨d, hd⟩ := h3 (length k) (by omega) (by omega)
+  rw [← hlk, hp, hold _ (by omega), hq] at hd
+  by_cases hbq : g.bridge = some q
+  · right
+    obtain ⟨h7, h8, h9⟩ := h5 (length k) (by omega) (by omega) (by rw [hold _ (by omega), hq]; exact hbq)
+    have hold' : ∀ i, i < length k → nth ((k ++ [q]) ++ [p]) i = nth k i := fun i hi => by
+      rw [hold _ (by omega)]; exact Quint.List.nth_append_left _ hi
+    have hqq : nth ((k ++ [q]) ++ [p]) (length k) = q := by rw [hold _ (by omega), hq]
+    obtain ⟨d', hd'⟩ := h3 (length k - 1) (by omega) (by omega)
+    rw [show length k - 1 + 1 = length k by omega, hqq, hold' _ (by omega)] at hd'
+    change q = move (last k) d' at hd'
+    have hdd : d' = d := by
+      rw [← hlk, hp, hqq, hold' _ (by omega)] at h9
+      change directionTo (last k) q = _ at h9
+      rw [hd, directionTo_move, hd', directionTo_move] at h9
+      exact h9
+    subst hdd
+    have hax : axisInto ((k ++ [q]) ++ [p]) (length k) = axisOf d' := by
+      unfold axisInto
+      rw [hqq, hold' _ (by omega)]
+      change axisOf (directionTo (last k) q) = _
+      rw [hd', directionTo_move]
+    have hcut : ∀ i, i < length k → axisInto ((k ++ [q]) ++ [p]) i = axisInto k i := fun i hi => by
+      rw [axisInto_append (by omega), axisInto_append hi]
+    have hmem : axisOf d' ∈ c := (h6 _).mpr ⟨length k, by omega, by omega, by rw [hqq]; exact hbq, hax⟩
+    refine ⟨k, Quint.Set.exclude c (Quint.Set.ofList [axisOf d']), d', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [← hd', ← hd]; simp
+    · apply Std.ExtTreeSet.ext_mem
+      intro a
+      simp only [Quint.Set.mem_union, Quint.Set.mem_exclude, Quint.Set.mem_ofList, List.mem_singleton]
+      by_cases ha : a = axisOf d'
+      · subst ha; simp [hmem]
+      · simp [ha]
+    · rw [isAWalk_iff]
+      dsimp only [withRoute]
+      refine ⟨by omega, by rw [← hold' _ (by omega)]; exact h1, fun p' hp' => h2 p' (by simp [hp']), ?_, ?_, ?_, ?_⟩
+      · intro i h10 h11
+        have := h3 i h10 (by omega)
+        rwa [hold' _ h11, hold' _ (by omega)] at this
+      · intro i j h10 h11 h12 h13
+        have := h4 i j h10 h11 (by omega) (by rw [hold' _ h12, hold' _ (by omega)]; exact h13)
+        rwa [hold' _ (by omega), hcut _ h12, hcut _ (by omega)] at this
+      · intro i h10 h11 h12
+        obtain ⟨h13, h14, h15⟩ := h5 i h10 (by omega) (by rw [hold' _ h11]; exact h12)
+        have hik : i + 1 < length k := by
+          refine Classical.byContradiction fun hn => ?_
+          obtain rfl : i = length k - 1 := by omega
+          have e : last k = q := Option.some.inj (h12.symm.trans hbq)
+          rw [e] at hd'
+          exact move_ne _ _ hd'.symm
+        refine ⟨h13, hik, ?_⟩
+        rwa [hold' _ h11, hold' _ (by omega), hold' _ hik] at h15
+      · intro a
+        simp only [Quint.Set.mem_exclude, Quint.Set.mem_ofList, List.mem_singleton, h6]
+        constructor
+        · rintro ⟨⟨i, h10, h11, h12, h13⟩, h14⟩
+          rcases Int.lt_trichotomy i (length k) with h15 | h15 | h15
+          · exact ⟨i, h10, h15, by rw [← hold' _ h15]; exact h12, by rw [← hcut _ h15]; exact h13⟩
+          · rw [h15, hax] at h13; exact absurd h13.symm h14
+          · rw [show i = length (k ++ [q]) by omega, hp] at h12; exact absurd h12 hbp
+        · rintro ⟨i, h10, h11, h12, h13⟩
+          refine ⟨⟨i, h10, by omega, by rw [hold' _ h11]; exact h12, by rw [hcut _ h11]; exact h13⟩, ?_⟩
+          have := (h4 i (length k) h10 h11 (by omega) (by
+            rw [hold' _ h11, hqq]; exact Option.some.inj (h12.symm.trans hbq))).2
+          rwa [hcut _ h11, hax, h13] at this
+    · rw [← hd']; exact hbq
+    · simp
+    · rw [← hd', ← hd]; exact h2 p (by simp)
+    · rw [← hd', ← hd]; exact fun hm => hpv' (by simp [hm])
+  · left
+    refine ⟨k ++ [q], d, by rw [hlq, hd], ?_, by rw [hlq, ← hd]; exact hbp, by rw [hlq, ← hd]; exact h2 p (by simp),
+      by rw [hlq, ← hd]; exact hpv'⟩
+    rw [isAWalk_iff]
+    dsimp only [withRoute]
+    refine ⟨by omega, by rw [← hold _ (by omega)]; exact h1, fun p' hp' => h2 p' (List.mem_append_left _ hp'), ?_, ?_, ?_, ?_⟩
+    · intro i h10 h11
+      have := h3 i h10 (by omega)
+      rwa [hold _ h11, hold _ (by omega)] at this
+    · intro i j h10 h11 h12 h13
+      have := h4 i j h10 h11 (by omega) (by rw [hold _ h12, hold _ (by omega)]; exact h13)
+      rwa [hold _ (by omega), axisInto_append h12, axisInto_append (by omega)] at this
+    · intro i h10 h11 h12
+      obtain ⟨h13, h14, h15⟩ := h5 i h10 (by omega) (by rw [hold _ h11]; exact h12)
+      have hik : i + 1 < length (k ++ [q]) := by
+        refine Classical.byContradiction fun hn => ?_
+        rw [show i = length k by omega, hq] at h12
+        exact hbq h12
+      refine ⟨h13, hik, ?_⟩
+      rwa [hold _ h11, hold _ (by omega), hold _ hik] at h15
+    · intro a
+      rw [h6]
+      constructor
+      · rintro ⟨i, h10, h11, h12, h13⟩
+        rcases Int.lt_or_eq_of_le (show i ≤ length (k ++ [q]) by omega) with h15 | h15
+        · exact ⟨i, h10, h15, by rw [← hold _ h15]; exact h12, by rw [← axisInto_append h15]; exact h13⟩
+        · rw [h15, hp] at h12; exact absurd h12 hbp
+      · rintro ⟨i, h10, h11, h12, h13⟩
+        exact ⟨i, h10, by omega, by rw [hold _ h11]; exact h12, by rw [axisInto_append h11]; exact h13⟩
+
+/-- What holds for a single cell and is kept by every move holds for every walk. -/
+theorem walk_induction {motive : ∀ r c, isAWalk (withRoute g r c) th = true → Prop}
+    (start : ∀ h, motive [g.entry.position] (Quint.Set.ofList []) h)
+    (plain : ∀ r c d hw, g.bridge ≠ some (move (last r) d) → isInside (move (last r) d) th = true →
+      move (last r) d ∉ r → motive r c hw → ∀ h, motive (r ++ [move (last r) d]) c h)
+    (cross : ∀ r c d hw, g.bridge = some (move (last r) d) → axisOf d ∉ c →
+      isInside (move (move (last r) d) d) th = true → move (move (last r) d) d ∉ r → motive r c hw →
+      ∀ h, motive (r ++ [move (last r) d, move (move (last r) d) d]) (Quint.Set.union c (Quint.Set.ofList [axisOf d])) h)
+    {r c} (h : isAWalk (withRoute g r c) th = true) : motive r c h := by
+  suffices H : ∀ n (r : List Position) c, r.length ≤ n → ∀ h : isAWalk (withRoute g r c) th = true, motive r c h from
+    H r.length r c (Nat.le_refl _) h
+  intro n
+  induction n with
+  | zero =>
+    intro r c hn h
+    have := (isAWalk_iff.mp h).1
+    simp [withRoute, length] at this
+    omega
+  | succ n ih =>
+    intro r c hn h
+    rcases walk_undo h with ⟨rfl, rfl⟩ | ⟨r', d, rfl, h1, h2, h3, h4⟩ | ⟨r', c', d, rfl, rfl, h1, h2, h3, h4, h5⟩
+    · exact start h
+    · exact plain r' c d h1 h2 h3 h4 (ih r' c (by simp at hn; omega) h1) h
+    · exact cross r' c' d h1 h2 h3 h4 h5 (ih r' c' (by simp at hn; omega) h1) h
 
 /-- A cell is met once at most, but the bridge, met once for each axis. -/
-theorem Walk.count (h : Walk th b e n r c) (he : b ≠ some e) :
-    (∀ p, b ≠ some p → r.count p ≤ 1) ∧ (∀ p, b = some p → (r.count p : Int) = Quint.Set.size c) := by
-  induction h using Walk.moves with
-  | start =>
+theorem walk_count (he : g.bridge ≠ some g.entry.position) (h : isAWalk (withRoute g r c) th = true) :
+    (∀ p, g.bridge ≠ some p → r.count p ≤ 1) ∧ (∀ p, g.bridge = some p → (r.count p : Int) = Quint.Set.size c) := by
+  induction h using walk_induction with
+  | start _ =>
     constructor
     · intro p _; exact List.count_le_length
-    · rintro p rfl
-      have : ¬ e = p := fun h => he (by rw [h])
+    · intro p hp
+      have : ¬ g.entry.position = p := fun h => he (by rw [h, hp])
       simp [this, Quint.Set.size_ofList]
-  | @plain n r c d hw hb hi hv _ ih =>
+  | plain r c d _ hb hi hv ih _ =>
     constructor
     · intro p hp
       rw [List.count_append, List.count_singleton]
@@ -433,7 +632,7 @@ theorem Walk.count (h : Walk th b e n r c) (he : b ≠ some e) :
       rw [List.count_append, List.count_singleton]
       have : ¬ move (last r) d = p := fun h => hb (by rw [hp, h])
       simpa [this] using ih.2 p hp
-  | @cross n r c d hw hb hx hi hv _ ih =>
+  | cross r c d _ hb hx hi hv ih _ =>
     constructor
     · intro p hp
       have : ¬ move (last r) d = p := fun h => hp (by rw [hb, h])
@@ -465,30 +664,52 @@ variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WA
   {th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
     SPARE_RAILS COLUMNS STATIONS ICE}
 
+/-! ### What a walk says of each cell -/
+
+variable {g : Generation} {r s : List Position} {c c' : Std.ExtTreeSet Axis compare}
+
+theorem walk_pos (h : isAWalk (withRoute g r c) th = true) : 0 < length r := (isAWalk_iff.mp h).1
+
+theorem walk_first (h : isAWalk (withRoute g r c) th = true) : nth r 0 = g.entry.position := (isAWalk_iff.mp h).2.1
+
+theorem walk_inside (h : isAWalk (withRoute g r c) th = true) : ∀ p ∈ r, isInside p th := (isAWalk_iff.mp h).2.2.1
+
+theorem walk_next (h : isAWalk (withRoute g r c) th = true) :
+    ∀ i, 0 ≤ i → i + 1 < length r → ∃ d, nth r (i + 1) = move (nth r i) d := (isAWalk_iff.mp h).2.2.2.1
+
+theorem walk_once (h : isAWalk (withRoute g r c) th = true) :
+    ∀ i j, 0 ≤ i → i < j → j < length r → nth r i = nth r j → g.bridge = some (nth r i) :=
+  fun i j h0 h1 h2 h3 => ((isAWalk_iff.mp h).2.2.2.2.1 i j h0 h1 h2 h3).1
+
+theorem axisInto_eq {i : Int} {d : Direction} (h : nth r i = move (nth r (i - 1)) d) : axisInto r i = axisOf d := by
+  unfold axisInto; rw [h, directionTo_move]
+
+theorem walk_straight (h : isAWalk (withRoute g r c) th = true) : ∀ i, 0 ≤ i → i < length r → g.bridge = some (nth r i) →
+    0 < i ∧ i + 1 < length r ∧ ∃ d, nth r i = move (nth r (i - 1)) d ∧ nth r (i + 1) = move (nth r i) d ∧ axisOf d ∈ c := by
+  intro i h0 h1 hb
+  obtain ⟨h2, h3, h4⟩ := (isAWalk_iff.mp h).2.2.2.2.2.1 i h0 h1 hb
+  obtain ⟨d, hd⟩ := walk_next h (i - 1) (by omega) (by omega)
+  obtain ⟨d', hd'⟩ := walk_next h i h0 h3
+  rw [show i - 1 + 1 = i by omega] at hd
+  dsimp only [withRoute] at h3 h4
+  have e : d = d' := by rwa [hd', directionTo_move, hd, directionTo_move] at h4
+  subst e
+  exact ⟨h2, h3, d, hd, hd', ((isAWalk_iff.mp h).2.2.2.2.2.2 _).mpr ⟨i, h0, h1, hb, axisInto_eq hd⟩⟩
+
+theorem walk_axes (h : isAWalk (withRoute g r c) th = true) : ∀ i j d d', 0 < i → i < j → j < length r →
+    g.bridge = some (nth r i) → g.bridge = some (nth r j) →
+    nth r i = move (nth r (i - 1)) d → nth r j = move (nth r (j - 1)) d' → axisOf d ≠ axisOf d' := by
+  intro i j d d' h0 h1 h2 hi hj hd hd'
+  rw [← axisInto_eq hd, ← axisInto_eq hd']
+  exact ((isAWalk_iff.mp h).2.2.2.2.1 i j (by omega) h1 h2 (Option.some.inj (hi.symm.trans hj))).2
+
 /-- Every axis the bridge was crossed along was, at some index. -/
-theorem Walk.axis_met {b : Option Position} {e : Position} {n : Nat} {r : List Position}
-    {c : Std.ExtTreeSet Axis compare} (h : Walk th b e n r c) : ∀ a ∈ c, ∃ i d, 0 < i ∧ i + 1 < length r ∧
-      b = some (nth r i) ∧ nth r i = move (nth r (i - 1)) d ∧ axisOf d = a := by
-  induction h using Walk.moves with
-  | start => intro a ha; simp at ha
-  | @plain n r c d hw hb hi hv _ ih =>
-    intro a ha
-    obtain ⟨i, d', h0, h1, h2, h3, h4⟩ := ih a ha
-    refine ⟨i, d', h0, by simp; omega, ?_, ?_, h4⟩
-    · rw [Quint.List.nth_append_left _ (by omega)]; exact h2
-    · rw [Quint.List.nth_append_left _ (by omega), Quint.List.nth_append_left _ (by omega)]; exact h3
-  | @cross n r c d hw hb hx hi hv _ ih =>
-    intro a ha
-    have hl := hw.length_pos
-    simp at ha
-    rcases ha with ha | rfl
-    · obtain ⟨i, d', h0, h1, h2, h3, h4⟩ := ih a ha
-      refine ⟨i, d', h0, by simp; omega, ?_, ?_, h4⟩
-      · rw [Quint.List.nth_append_left _ (by omega)]; exact h2
-      · rw [Quint.List.nth_append_left _ (by omega), Quint.List.nth_append_left _ (by omega)]; exact h3
-    · refine ⟨length r, d, by omega, by simp, ?_, ?_, rfl⟩
-      · simpa using hb
-      · rw [Quint.List.nth_append_left (i := length r - 1) _ (by omega)]; simp [last_eq]
+theorem walk_axis_met (h : isAWalk (withRoute g r c) th = true) : ∀ a ∈ c, ∃ i d, 0 < i ∧ i + 1 < length r ∧
+    g.bridge = some (nth r i) ∧ nth r i = move (nth r (i - 1)) d ∧ axisOf d = a := by
+  intro a ha
+  obtain ⟨i, h0, h1, h2, h3⟩ := ((isAWalk_iff.mp h).2.2.2.2.2.2 a).mp ha
+  obtain ⟨h4, h5, d, h6, -⟩ := walk_straight h i h0 h1 h2
+  exact ⟨i, d, h4, h5, h2, h6, (axisInto_eq h6).symm.trans h3⟩
 
 theorem mem_keys_track (r : List Position) (en ex : Endpoint) (p : Position) :
     p ∈ Quint.Map.keys (trackAlong r en ex) ↔ p ∈ r := by
@@ -509,104 +730,116 @@ theorem mem_track {r : List Position} {en ex : Endpoint} {p : Position} (hp : p 
     simp only [Quint.Set.mem_ofList, List.mem_cons, List.not_mem_nil, or_false]
     exact hd
 
-/-- A finished route: a walk of two cells or more that leaves the board at both ends, and never at the bridge. -/
-structure Route (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SPARE_RAILS COLUMNS STATIONS ICE) (b : Option Position) (en ex : Endpoint) (r : List Position)
-    (c : Std.ExtTreeSet Axis compare) : Prop where
-  walk : ∃ n, Walk th b en.position n r c
-  entry : en ∈ PORTS th
-  exit : ex ∈ portsAt (last r) th
-  bridge : ∀ p, b = some p → p ∈ BRIDGE_SITES th
-  two : 2 ≤ length r
+/-! ### What a finished walk says of its two ends -/
 
-namespace Route
+theorem startsWell_iff {g : Generation} : startsWell g th = true ↔
+    g.entry ∈ PORTS th ∧ (∀ p, g.bridge = some p → p ∈ BRIDGE_SITES th) ∧ isAWalk g th = true := by
+  have e : startsWell g th = (Quint.Set.mem g.entry (PORTS th) &&
+      Quint.Set.subseteq (bridgeCells g.bridge) (BRIDGE_SITES th) && isAWalk g th) := by cases th; rfl
+  rw [e]
+  simp only [Bool.and_eq_true, Quint.Set.mem_eq_true, Quint.Set.subseteq_eq_true, mem_bridgeCells, and_assoc]
 
-variable {b : Option Position} {en ex : Endpoint} {r : List Position} {c : Std.ExtTreeSet Axis compare}
+theorem joinsTheEnds_iff {g : Generation} : joinsTheEnds g th = true ↔
+    startsWell g th = true ∧ 2 ≤ length g.route ∧ g.exit ∈ portsAt (last g.route) th := by
+  have e : joinsTheEnds g th = (startsWell g th && decide (length g.route ≥ 2) &&
+      Quint.Set.mem g.exit (portsAt (last g.route) th)) := by cases th; rfl
+  rw [e]
+  simp only [Bool.and_eq_true, Quint.Set.mem_eq_true, decide_eq_true_eq, and_assoc, ge_iff_le]
 
-theorem en_in (h : Route th b en ex r c) : isInside en.position th := ((mem_PORTS th _).mp h.entry).1
+theorem route_walk (h : joinsTheEnds (withRoute g r c) th = true) : isAWalk (withRoute g r c) th = true :=
+  (startsWell_iff.mp (joinsTheEnds_iff.mp h).1).2.2
 
-theorem en_out (h : Route th b en ex r c) : ¬ isInside (move en.position en.side) th := ((mem_PORTS th _).mp h.entry).2
+theorem route_entry (h : joinsTheEnds (withRoute g r c) th = true) : g.entry ∈ PORTS th :=
+  (startsWell_iff.mp (joinsTheEnds_iff.mp h).1).1
 
-theorem ex_out (h : Route th b en ex r c) : ¬ isInside (move ex.position ex.side) th :=
-  ((mem_PORTS th _).mp ((mem_portsAt th _ _).mp h.exit).1).2
+theorem route_bridge (h : joinsTheEnds (withRoute g r c) th = true) : ∀ p, g.bridge = some p → p ∈ BRIDGE_SITES th :=
+  (startsWell_iff.mp (joinsTheEnds_iff.mp h).1).2.1
 
-theorem ex_last (h : Route th b en ex r c) : ex.position = last r := ((mem_portsAt th _ _).mp h.exit).2
+theorem route_two (h : joinsTheEnds (withRoute g r c) th = true) : 2 ≤ length r := (joinsTheEnds_iff.mp h).2.1
 
-theorem bridge_in (h : Route th b en ex r c) : ∀ p, b = some p → ∀ d, isInside (move p d) th :=
-  fun p hp => ((mem_BRIDGE_SITES th p).mp (h.bridge p hp)).2
+theorem route_exit (h : joinsTheEnds (withRoute g r c) th = true) : g.exit ∈ portsAt (last r) th :=
+  (joinsTheEnds_iff.mp h).2.2
 
-theorem entry_ne (h : Route th b en ex r c) : b ≠ some en.position :=
-  fun hb => h.en_out (h.bridge_in _ hb _)
+theorem route_en_in (h : joinsTheEnds (withRoute g r c) th = true) : isInside g.entry.position th := ((mem_PORTS th _).mp (route_entry h)).1
 
-theorem path (h : Route th b en ex r c) : Path b r c := by
-  obtain ⟨n, hw⟩ := h.walk; exact hw.path h.entry_ne
+theorem route_en_out (h : joinsTheEnds (withRoute g r c) th = true) : ¬ isInside (move g.entry.position g.entry.side) th := ((mem_PORTS th _).mp (route_entry h)).2
 
-theorem first (h : Route th b en ex r c) : nth r 0 = en.position := by
-  obtain ⟨n, hw⟩ := h.walk; exact hw.first
+theorem route_ex_out (h : joinsTheEnds (withRoute g r c) th = true) : ¬ isInside (move g.exit.position g.exit.side) th :=
+  ((mem_PORTS th _).mp ((mem_portsAt th _ _).mp (route_exit h)).1).2
 
-theorem inside (h : Route th b en ex r c) {i : Int} (h0 : 0 ≤ i) (h1 : i < length r) : isInside (nth r i) th := by
-  obtain ⟨n, hw⟩ := h.walk; exact hw.inside h.en_in _ (Quint.List.nth_mem h0 h1)
+theorem route_ex_last (h : joinsTheEnds (withRoute g r c) th = true) : g.exit.position = last r := ((mem_portsAt th _ _).mp (route_exit h)).2
 
-theorem next_move (h : Route th b en ex r c) {i : Int} (h0 : 0 ≤ i) (h1 : i + 1 < length r) :
-    nth r (i + 1) = move (nth r i) (sideAfter r ex i) := by
-  obtain ⟨d, hd⟩ := h.path.next i h0 h1
+theorem route_bridge_in (h : joinsTheEnds (withRoute g r c) th = true) : ∀ p, g.bridge = some p → ∀ d, isInside (move p d) th :=
+  fun p hp => ((mem_BRIDGE_SITES th p).mp (route_bridge h p hp)).2
+
+theorem route_entry_ne (h : joinsTheEnds (withRoute g r c) th = true) : g.bridge ≠ some g.entry.position :=
+  fun hb => route_en_out h (route_bridge_in h _ hb _)
+
+theorem route_first (h : joinsTheEnds (withRoute g r c) th = true) : nth r 0 = g.entry.position := walk_first (route_walk h)
+
+theorem route_inside (h : joinsTheEnds (withRoute g r c) th = true) {i : Int} (h0 : 0 ≤ i) (h1 : i < length r) : isInside (nth r i) th :=
+  walk_inside (route_walk h) _ (Quint.List.nth_mem h0 h1)
+
+theorem route_next_move (h : joinsTheEnds (withRoute g r c) th = true) {i : Int} (h0 : 0 ≤ i) (h1 : i + 1 < length r) :
+    nth r (i + 1) = move (nth r i) (sideAfter r g.exit i) := by
+  obtain ⟨d, hd⟩ := walk_next (route_walk h) i h0 h1
   unfold sideAfter
   rw [ite_eq_right (by rw [decide_eq_true_eq]; omega), hd, directionTo_move]
 
-theorem prev_move (h : Route th b en ex r c) {i : Int} (h0 : 0 < i) (h1 : i < length r) :
-    nth r (i - 1) = move (nth r i) (sideBefore r en i) := by
-  obtain ⟨d, hd⟩ := h.path.next (i - 1) (by omega) (by omega)
+theorem route_prev_move (h : joinsTheEnds (withRoute g r c) th = true) {i : Int} (h0 : 0 < i) (h1 : i < length r) :
+    nth r (i - 1) = move (nth r i) (sideBefore r g.entry i) := by
+  obtain ⟨d, hd⟩ := walk_next (route_walk h) (i - 1) (by omega) (by omega)
   rw [show i - 1 + 1 = i by omega] at hd
   unfold sideBefore
   rw [ite_eq_right (by rw [decide_eq_true_eq]; omega), hd, directionTo_move', move_opposite]
 
-theorem prev_next (h : Route th b en ex r c) {i : Int} (h0 : 0 ≤ i) (h1 : i + 1 < length r) :
-    sideBefore r en (i + 1) = opposite (sideAfter r ex i) := by
-  have := h.next_move h0 h1
+theorem route_prev_next (h : joinsTheEnds (withRoute g r c) th = true) {i : Int} (h0 : 0 ≤ i) (h1 : i + 1 < length r) :
+    sideBefore r g.entry (i + 1) = opposite (sideAfter r g.exit i) := by
+  have := route_next_move h h0 h1
   unfold sideBefore
   rw [ite_eq_right (by rw [decide_eq_true_eq]; omega), show i + 1 - 1 = i by omega, this, directionTo_move']
 
-theorem prev_out (h : Route th b en ex r c) : ¬ isInside (move (nth r 0) (sideBefore r en 0)) th := by
-  rw [h.first]; simpa [sideBefore] using h.en_out
+theorem route_prev_out (h : joinsTheEnds (withRoute g r c) th = true) : ¬ isInside (move (nth r 0) (sideBefore r g.entry 0)) th := by
+  rw [(route_first h)]; simpa [sideBefore] using (route_en_out h)
 
-theorem next_out (h : Route th b en ex r c) : ¬ isInside (move (nth r (length r - 1)) (sideAfter r ex (length r - 1))) th := by
-  have : nth r (length r - 1) = ex.position := h.ex_last.symm
-  rw [this]; simpa [sideAfter] using h.ex_out
+theorem route_next_out (h : joinsTheEnds (withRoute g r c) th = true) : ¬ isInside (move (nth r (length r - 1)) (sideAfter r g.exit (length r - 1))) th := by
+  have : nth r (length r - 1) = g.exit.position := (route_ex_last h).symm
+  rw [this]; simpa [sideAfter] using (route_ex_out h)
 
 /-- The bridge is crossed straight. -/
-theorem bridge_straight (h : Route th b en ex r c) {i : Int} (h0 : 0 ≤ i) (h1 : i < length r)
-    (hb : b = some (nth r i)) : 0 < i ∧ i + 1 < length r ∧ sideAfter r ex i = opposite (sideBefore r en i) := by
-  obtain ⟨h2, h3, d, h4, h5, -⟩ := h.path.straight i h0 h1 hb
+theorem route_bridge_straight (h : joinsTheEnds (withRoute g r c) th = true) {i : Int} (h0 : 0 ≤ i) (h1 : i < length r)
+    (hb : g.bridge = some (nth r i)) : 0 < i ∧ i + 1 < length r ∧ sideAfter r g.exit i = opposite (sideBefore r g.entry i) := by
+  obtain ⟨h2, h3, d, h4, h5, -⟩ := walk_straight (route_walk h) i h0 h1 hb
   refine ⟨h2, h3, ?_⟩
-  have e1 : sideAfter r ex i = d := move_inj ((h.next_move h0 h3).symm.trans h5)
-  have e2 : sideBefore r en i = opposite d := by
+  have e1 : sideAfter r g.exit i = d := move_inj ((route_next_move h h0 h3).symm.trans h5)
+  have e2 : sideBefore r g.entry i = opposite d := by
     apply move_inj (p := nth r i)
-    rw [← h.prev_move h2 h1]
+    rw [← route_prev_move h h2 h1]
     conv => rhs; rw [h4]
     rw [move_opposite]
   rw [e1, e2, opposite_opposite]
 
 /-- Elsewhere the route comes and leaves by two different sides. -/
-theorem sides_ne (h : Route th b en ex r c) {i : Int} (h0 : 0 ≤ i) (h1 : i < length r)
-    (hb : b ≠ some (nth r i)) : sideBefore r en i ≠ sideAfter r ex i := by
+theorem route_sides_ne (h : joinsTheEnds (withRoute g r c) th = true) {i : Int} (h0 : 0 ≤ i) (h1 : i < length r)
+    (hb : g.bridge ≠ some (nth r i)) : sideBefore r g.entry i ≠ sideAfter r g.exit i := by
   intro heq
-  have h2 := h.two
+  have h2 := (route_two h)
   by_cases hi : i = 0
   · subst hi
-    apply h.prev_out
-    rw [heq, ← h.next_move (by omega) (by omega)]
-    exact h.inside (by omega) (by omega)
+    apply (route_prev_out h)
+    rw [heq, ← route_next_move h (by omega) (by omega)]
+    exact route_inside h (by omega) (by omega)
   · by_cases hl : i = length r - 1
     · subst hl
-      apply h.next_out
-      rw [← heq, ← h.prev_move (by omega) (by omega)]
-      exact h.inside (by omega) (by omega)
+      apply (route_next_out h)
+      rw [← heq, ← route_prev_move h (by omega) (by omega)]
+      exact route_inside h (by omega) (by omega)
     · have e : nth r (i - 1) = nth r (i + 1) := by
-        rw [h.prev_move (by omega) h1, h.next_move h0 (by omega), heq]
-      have hb1 := h.path.once (i - 1) (i + 1) (by omega) (by omega) (by omega) e
-      obtain ⟨h3, h4, d, h5, h6, -⟩ := h.path.straight (i - 1) (by omega) (by omega) hb1
-      obtain ⟨h7, h8, d', h9, h10, -⟩ := h.path.straight (i + 1) (by omega) (by omega) (e ▸ hb1)
-      apply h.path.axes (i - 1) (i + 1) d d' h3 (by omega) (by omega) hb1 (e ▸ hb1) h5 h9
+        rw [route_prev_move h (by omega) h1, (route_next_move h) h0 (by omega), heq]
+      have hb1 := walk_once (route_walk h) (i - 1) (i + 1) (by omega) (by omega) (by omega) e
+      obtain ⟨h3, h4, d, h5, h6, -⟩ := walk_straight (route_walk h) (i - 1) (by omega) (by omega) hb1
+      obtain ⟨h7, h8, d', h9, h10, -⟩ := walk_straight (route_walk h) (i + 1) (by omega) (by omega) (e ▸ hb1)
+      apply walk_axes (route_walk h) (i - 1) (i + 1) d d' h3 (by omega) (by omega) hb1 (e ▸ hb1) h5 h9
       rw [show i - 1 + 1 = i by omega] at h6
       rw [show i + 1 - 1 = i by omega, ← e] at h9
       have : d' = opposite d := by
@@ -616,9 +849,9 @@ theorem sides_ne (h : Route th b en ex r c) {i : Int} (h0 : 0 ≤ i) (h1 : i < l
       rw [this, axisOf_opposite]
 
 /-- The track of a rail: its two sides. -/
-theorem track_rail (h : Route th b en ex r c) {i : Int} (h0 : 0 ≤ i) (h1 : i < length r)
-    (hb : b ≠ some (nth r i)) :
-    Quint.Map.get (trackAlong r en ex) (nth r i) = Quint.Set.ofList [sideBefore r en i, sideAfter r ex i] := by
+theorem route_track_rail (h : joinsTheEnds (withRoute g r c) th = true) {i : Int} (h0 : 0 ≤ i) (h1 : i < length r)
+    (hb : g.bridge ≠ some (nth r i)) :
+    Quint.Map.get (trackAlong r g.entry g.exit) (nth r i) = Quint.Set.ofList [sideBefore r g.entry i, sideAfter r g.exit i] := by
   apply Std.ExtTreeSet.ext_mem
   intro d
   rw [mem_track (Quint.List.nth_mem h0 h1)]
@@ -627,27 +860,26 @@ theorem track_rail (h : Route th b en ex r c) {i : Int} (h0 : 0 ≤ i) (h1 : i <
   · rintro ⟨j, h2, h3, h4, hd⟩
     have : j = i := by
       rcases Int.lt_trichotomy j i with h' | h' | h'
-      · exact absurd (h.path.once j i h2 h' h1 h4) (h4 ▸ hb)
+      · exact absurd (walk_once (route_walk h) j i h2 h' h1 h4) (h4 ▸ hb)
       · exact h'
-      · exact absurd (h.path.once i j h0 h' h3 h4.symm) hb
+      · exact absurd (walk_once (route_walk h) i j h0 h' h3 h4.symm) hb
     exact this ▸ hd
   · intro hd; exact ⟨i, h0, h1, rfl, hd⟩
 
 /-- The track of the bridge once it is crossed both ways: its four sides. -/
-theorem track_bridge (h : Route th b en ex r c) (hc : ∀ a, a ∈ c) {p : Position} (hb : b = some p) :
-    p ∈ r ∧ Quint.Map.get (trackAlong r en ex) p = DIRECTIONS := by
-  obtain ⟨n, hw⟩ := h.walk
-  have key : ∀ d, ∃ i, 0 ≤ i ∧ i < length r ∧ nth r i = p ∧ (d = sideBefore r en i ∨ d = sideAfter r ex i) := by
+theorem route_track_bridge (h : joinsTheEnds (withRoute g r c) th = true) (hc : ∀ a, a ∈ c) {p : Position} (hb : g.bridge = some p) :
+    p ∈ r ∧ Quint.Map.get (trackAlong r g.entry g.exit) p = DIRECTIONS := by
+  have key : ∀ d, ∃ i, 0 ≤ i ∧ i < length r ∧ nth r i = p ∧ (d = sideBefore r g.entry i ∨ d = sideAfter r g.exit i) := by
     intro d
-    obtain ⟨i, d', h0, h1, h2, h3, h4⟩ := hw.axis_met _ (hc (axisOf d))
+    obtain ⟨i, d', h0, h1, h2, h3, h4⟩ := walk_axis_met (route_walk h) _ (hc (axisOf d))
     have hp : nth r i = p := Option.some.inj (h2.symm.trans hb)
     refine ⟨i, by omega, by omega, hp, ?_⟩
-    have e1 : sideBefore r en i = opposite d' := by
+    have e1 : sideBefore r g.entry i = opposite d' := by
       apply move_inj (p := nth r i)
-      rw [← h.prev_move h0 (by omega)]
+      rw [← route_prev_move h h0 (by omega)]
       conv => rhs; rw [h3]
       rw [move_opposite]
-    have e2 := (h.bridge_straight (by omega) (by omega) h2).2.2
+    have e2 := (route_bridge_straight h (by omega) (by omega) h2).2.2
     rw [e1, opposite_opposite] at e2
     rw [e1, e2]
     rcases axis_eq h4 with h | h
@@ -660,77 +892,61 @@ theorem track_bridge (h : Route th b en ex r c) (hc : ∀ a, a ∈ c) {p : Posit
   rw [mem_track hp]
   exact ⟨fun _ => mem_DIRECTIONS d, fun _ => key d⟩
 
-end Route
-
-end
-
-section
-
-variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
-  {th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SPARE_RAILS COLUMNS STATIONS ICE}
-
-namespace Route
-
-variable {b : Option Position} {en ex : Endpoint} {r s : List Position}
-  {c c' : Std.ExtTreeSet Axis compare}
-
 /-- Two routes that come to the same cell by the same side leave it by the same side, when the track of
 the cell is given. -/
-theorem same_side (hr : Route th b en ex r c) (hs : Route th b en ex s c')
-    (ht : ∀ p ∈ r, b ≠ some p → Quint.Map.get (trackAlong s en ex) p = Quint.Map.get (trackAlong r en ex) p)
+theorem route_same_side (hr : joinsTheEnds (withRoute g r c) th = true) (hs : joinsTheEnds (withRoute g s c') th = true)
+    (ht : ∀ p ∈ r, g.bridge ≠ some p → Quint.Map.get (trackAlong s g.entry g.exit) p = Quint.Map.get (trackAlong r g.entry g.exit) p)
     {i : Int} (h0 : 0 ≤ i) (h1 : i < length r) (h2 : i < length s) (hc : nth s i = nth r i)
-    (hp : sideBefore s en i = sideBefore r en i) : sideAfter s ex i = sideAfter r ex i := by
-  by_cases hb : b = some (nth r i)
-  · rw [(hr.bridge_straight h0 h1 hb).2.2, (hs.bridge_straight h0 h2 (hc ▸ hb)).2.2, hp]
+    (hp : sideBefore s g.entry i = sideBefore r g.entry i) : sideAfter s g.exit i = sideAfter r g.exit i := by
+  by_cases hb : g.bridge = some (nth r i)
+  · rw [(route_bridge_straight hr h0 h1 hb).2.2, (route_bridge_straight hs h0 h2 (hc ▸ hb)).2.2, hp]
   · have e := ht _ (Quint.List.nth_mem h0 h1) hb
-    rw [hr.track_rail h0 h1 hb, ← hc, hs.track_rail h0 h2 (hc ▸ hb)] at e
-    have : sideAfter s ex i ∈ (Quint.Set.ofList [sideBefore r en i, sideAfter r ex i] : Std.ExtTreeSet Direction compare) := by
+    rw [route_track_rail hr h0 h1 hb, ← hc, (route_track_rail hs) h0 h2 (hc ▸ hb)] at e
+    have : sideAfter s g.exit i ∈ (Quint.Set.ofList [sideBefore r g.entry i, sideAfter r g.exit i] : Std.ExtTreeSet Direction compare) := by
       rw [← e]; simp
     simp only [Quint.Set.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at this
-    exact this.resolve_left fun h => hs.sides_ne h0 h2 (hc ▸ hb) (hp.trans h.symm)
+    exact this.resolve_left fun h => route_sides_ne hs h0 h2 (hc ▸ hb) (hp.trans h.symm)
 
 /-- A route that has the track of `r` on every cell of `r` but the bridge is `r`. -/
-theorem unique (hr : Route th b en ex r c) (hs : Route th b en ex s c')
-    (ht : ∀ p ∈ r, b ≠ some p → Quint.Map.get (trackAlong s en ex) p = Quint.Map.get (trackAlong r en ex) p) :
+theorem route_unique (hr : joinsTheEnds (withRoute g r c) th = true) (hs : joinsTheEnds (withRoute g s c') th = true)
+    (ht : ∀ p ∈ r, g.bridge ≠ some p → Quint.Map.get (trackAlong s g.entry g.exit) p = Quint.Map.get (trackAlong r g.entry g.exit) p) :
     s = r := by
-  have h2r := hr.two
-  have h2s := hs.two
+  have h2r := (route_two hr)
+  have h2s := (route_two hs)
   have key : ∀ k : Nat, (k : Int) < length r →
-      (k : Int) < length s ∧ nth s k = nth r k ∧ sideBefore s en k = sideBefore r en k := by
+      (k : Int) < length s ∧ nth s k = nth r k ∧ sideBefore s g.entry k = sideBefore r g.entry k := by
     intro k
     induction k with
-    | zero => intro _; exact ⟨by simp; omega, by simp [hr.first, hs.first], by simp [sideBefore]⟩
+    | zero => intro _; exact ⟨by simp; omega, by simp [(route_first hr), (route_first hs)], by simp [sideBefore]⟩
     | succ k ih =>
       intro hk
       push_cast at hk ⊢
       obtain ⟨h1, h2, h3⟩ := ih (by omega)
-      have hn := same_side hr hs ht (by omega) (by omega) h1 h2 h3
+      have hn := route_same_side hr hs ht (by omega) (by omega) h1 h2 h3
       have hlt : (k : Int) + 1 < length s := by
-        refine Classical.byContradiction fun h => hs.next_out ?_
-        rw [show length s - 1 = (k : Int) by omega, hn, h2, ← hr.next_move (by omega) hk]
-        exact hr.inside (by omega) hk
+        refine Classical.byContradiction fun h => (route_next_out hs) ?_
+        rw [show length s - 1 = (k : Int) by omega, hn, h2, ← route_next_move hr (by omega) hk]
+        exact route_inside hr (by omega) hk
       refine ⟨hlt, ?_, ?_⟩
-      · rw [hs.next_move (by omega) hlt, hr.next_move (by omega) hk, h2, hn]
-      · rw [hs.prev_next (by omega) hlt, hr.prev_next (by omega) hk, hn]
+      · rw [route_next_move hs (by omega) hlt, (route_next_move hr) (by omega) hk, h2, hn]
+      · rw [route_prev_next hs (by omega) hlt, (route_prev_next hr) (by omega) hk, hn]
   have hk (i : Int) (h0 : 0 ≤ i) (h1 : i < length r) :
-      i < length s ∧ nth s i = nth r i ∧ sideBefore s en i = sideBefore r en i := by
+      i < length s ∧ nth s i = nth r i ∧ sideBefore s g.entry i = sideBefore r g.entry i := by
     have := key i.toNat (by omega)
     rwa [show ((i.toNat : Nat) : Int) = i by omega] at this
   obtain ⟨h1, h2, h3⟩ := hk (length r - 1) (by omega) (by omega)
   have hl : length s = length r := by
-    refine Classical.byContradiction fun h => hr.next_out ?_
-    rw [← same_side hr hs ht (by omega) (by omega) h1 h2 h3, ← h2, ← hs.next_move (by omega) (by omega)]
-    exact hs.inside (by omega) (by omega)
+    refine Classical.byContradiction fun h => (route_next_out hr) ?_
+    rw [← route_same_side hr hs ht (by omega) (by omega) h1 h2 h3, ← h2, ← route_next_move hs (by omega) (by omega)]
+    exact route_inside hs (by omega) (by omega)
   exact list_ext hl fun i h0 h1 => (hk i h0 (by omega)).2.1
 
 /-- A route has one cell for each of its steps, and one step more for a bridge crossed both ways. -/
-theorem size_cells (h : Route th b en ex r c) (hc : b ≠ none → c = Quint.Set.ofList [Axis.Vertical, Axis.Horizontal]) :
-    Quint.Set.size (cellsOf r) + Quint.Set.size (bridgeCells b) = length r := by
-  obtain ⟨n, hw⟩ := h.walk
-  obtain ⟨h1, h2⟩ := hw.count h.entry_ne
-  cases b with
+theorem route_size_cells (h : joinsTheEnds (withRoute g r c) th = true) (hc : g.bridge ≠ none → c = Quint.Set.ofList [Axis.Vertical, Axis.Horizontal]) :
+    Quint.Set.size (cellsOf r) + Quint.Set.size (bridgeCells g.bridge) = length r := by
+  obtain ⟨h1, h2⟩ := walk_count (route_entry_ne h) (route_walk h)
+  generalize g.bridge = b0 at h1 h2 hc ⊢
+  cases b0 with
   | none =>
     have hn : r.Nodup := List.nodup_iff_count.mpr fun p => h1 p (by simp)
     have : cellsOf r = Quint.Set.ofList r := Std.ExtTreeSet.ext_mem fun p => by simp
@@ -755,28 +971,7 @@ theorem size_cells (h : Route th b en ex r c) (hc : b ≠ none → c = Quint.Set
     have := List.length_pos_of_mem hm
     simp [bridgeCells, Quint.Set.size_ofList, length]; omega
 
-end Route
-
 /-! ## The ride of the train -/
-
-/-- `F` applied `n` times. -/
-def iter {β : Type} (F : β → β) : Nat → β → β
-  | 0, x => x
-  | n + 1, x => iter F n (F x)
-
-theorem iter_succ {β : Type} (F : β → β) (n : Nat) (x : β) : iter F (n + 1) x = F (iter F n x) := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih => exact ih (F x)
-
-theorem foldl_iter {α β : Type} (F : β → β) (l : List α) (x : β) :
-    Quint.List.foldl l x (fun y _ => F y) = iter F l.length x := by
-  induction l generalizing x with
-  | nil => rfl
-  | cons a l ih => exact ih (F x)
-
-theorem length_range (i j : Int) : (Quint.List.range i j).length = (j - i).toNat := by
-  simp [Quint.List.range]
 
 theorem getOnlyElement_ofList (d : Direction) :
     Quint.Set.getOnlyElement (Quint.Set.ofList [d] : Std.ExtTreeSet Direction compare) = d := by
@@ -799,12 +994,16 @@ theorem other_side {a d : Direction} (h : a ≠ d) :
 
 variable (th)
 
-theorem ride_eq (pz : Puzzle) (track : Std.ExtTreeMap Position (Std.ExtTreeSet Direction compare) compare) :
-    ride pz track th = iter (fun t => rideOn pz track t th) (2 * ROWS * COLUMNS).toNat ⟨pz.entry, false, 0⟩ := by
-  have := foldl_iter (fun t => rideOn pz track t th) (Quint.List.range 0 (2 * ROWS * COLUMNS)) ⟨pz.entry, false, 0⟩
-  rw [length_range, Int.sub_zero] at this
+theorem rideFor_zero (pz : Puzzle) (track : Std.ExtTreeMap Position (Std.ExtTreeSet Direction compare) compare) :
+    rideFor pz track 0 th = ⟨pz.entry, false, 0⟩ := by
+  cases th; rfl
+
+theorem rideFor_succ (pz : Puzzle) (track : Std.ExtTreeMap Position (Std.ExtTreeSet Direction compare) compare) (k : Nat) :
+    rideFor pz track ((k : Int) + 1) th = rideOn pz track (rideFor pz track k th) th := by
   cases th
-  exact this
+  show Quint.List.foldl (Quint.List.range 0 ((k : Int) + 1)) _ _ = _
+  rw [range_succ (by omega), Quint.List.foldl_append]
+  rfl
 
 theorem rideOn_out {pz : Puzzle} {track : Std.ExtTreeMap Position (Std.ExtTreeSet Direction compare) compare}
     {t : Train} (h : t.isOut = true) : rideOn pz track t th = t := by
@@ -825,66 +1024,60 @@ theorem rideOn_exit {pz : Puzzle} {track : Std.ExtTreeMap Position (Std.ExtTreeS
   show (if t.isOut = true then t else if _ then _ else _) = _
   rw [ite_eq_right (by simp [h]), ite_eq_right hi]
 
-theorem mem_bridgeCells (p : Position) (b : Option Position) : p ∈ bridgeCells b ↔ b = some p := by
-  cases b <;> simp [bridgeCells, eq_comm]
-
 /-- The train that leaves by the entry follows the route and goes out by the exit. -/
-theorem Route.ride {b : Option Position} {en ex : Endpoint} {r : List Position} {c : Std.ExtTreeSet Axis compare}
-    (h : Route th b en ex r c) {pz : Puzzle} (hen : pz.entry = en) (hb : pz.bridges = bridgeCells b)
-    (hl : length r ≤ 2 * ROWS * COLUMNS) :
-    generator.ride pz (trackAlong r en ex) th = ⟨ex, true, length r⟩ := by
-  have h2 := h.two
+theorem route_ride (h : joinsTheEnds (withRoute g r c) th = true) {pz : Puzzle} (hen : pz.entry = g.entry)
+    (hb : pz.bridges = bridgeCells g.bridge) (hl : length r ≤ 2 * ROWS * COLUMNS) :
+    ride pz (trackAlong r g.entry g.exit) th = ⟨g.exit, true, length r⟩ := by
+  have h2 := (route_two h)
   have hside : ∀ i, 0 ≤ i → i < length r →
-      sideOut pz (trackAlong r en ex) ⟨nth r i, sideBefore r en i⟩ = sideAfter r ex i := by
+      sideOut pz (trackAlong r g.entry g.exit) ⟨nth r i, sideBefore r g.entry i⟩ = sideAfter r g.exit i := by
     intro i h0 h1
     unfold sideOut
     rw [hb]
-    by_cases hbi : b = some (nth r i)
-    · rw [ite_eq_left ((Quint.Set.mem_eq_true _ _).mpr ((mem_bridgeCells _ _).mpr hbi)), (h.bridge_straight h0 h1 hbi).2.2]
+    by_cases hbi : g.bridge = some (nth r i)
+    · rw [ite_eq_left ((Quint.Set.mem_eq_true _ _).mpr ((mem_bridgeCells _ _).mpr hbi)), (route_bridge_straight h h0 h1 hbi).2.2]
     · rw [ite_eq_right (fun hm => hbi ((mem_bridgeCells _ _).mp ((Quint.Set.mem_eq_true _ _).mp hm))),
-        h.track_rail h0 h1 hbi, other_side (h.sides_ne h0 h1 hbi)]
+        (route_track_rail h) h0 h1 hbi, other_side (route_sides_ne h h0 h1 hbi)]
   have hin : ∀ k : Nat, (k : Int) < length r →
-      iter (fun t => rideOn pz (trackAlong r en ex) t th) k ⟨pz.entry, false, 0⟩ =
-        ⟨⟨nth r k, sideBefore r en k⟩, false, k⟩ := by
+      rideFor pz (trackAlong r g.entry g.exit) k th = ⟨⟨nth r k, sideBefore r g.entry k⟩, false, k⟩ := by
     intro k
     induction k with
-    | zero => intro _; simp [iter, h.first, sideBefore, hen]
+    | zero => intro _; rw [Int.natCast_zero, rideFor_zero]; simp [(route_first h), sideBefore, hen]
     | succ k ih =>
       intro hk
-      push_cast at hk
+      push_cast at hk ⊢
       have hs := hside k (by omega) (by omega)
-      have hm := h.next_move (i := k) (by omega) hk
-      rw [iter_succ, ih (by omega), rideOn_inside th rfl]
+      have hm := route_next_move h (i := k) (by omega) hk
+      rw [rideFor_succ, ih (by omega), rideOn_inside th rfl]
+      · dsimp only
+        rw [hs, ← hm, (route_prev_next h) (by omega) hk]
       · dsimp only
         rw [hs, ← hm]
-        push_cast
-        rw [h.prev_next (by omega) hk]
-      · dsimp only
-        rw [hs, ← hm]
-        exact h.inside (by omega) hk
-  have hout : ∀ k : Nat, iter (fun t => rideOn pz (trackAlong r en ex) t th) (r.length + k) ⟨pz.entry, false, 0⟩ =
-      ⟨ex, true, length r⟩ := by
+        exact route_inside h (by omega) hk
+  have hout : ∀ k : Nat, rideFor pz (trackAlong r g.entry g.exit) (length r + k) th = ⟨g.exit, true, length r⟩ := by
     intro k
     induction k with
     | zero =>
-      have hr : r.length = (r.length - 1) + 1 := by simp [length] at h2; omega
-      have e : ((r.length - 1 : Nat) : Int) = length r - 1 := by simp [length] at h2 ⊢; omega
-      have hs := hside (length r - 1) (by omega) (by omega)
-      rw [Nat.add_zero, hr, iter_succ, hin _ (by omega), e, rideOn_exit th rfl]
+      obtain ⟨n, hn⟩ : ∃ n : Nat, length r = (n : Int) + 1 := ⟨(length r - 1).toNat, by omega⟩
+      have hs := hside n (by omega) (by omega)
+      rw [Int.natCast_zero, Int.add_zero, hn, rideFor_succ, hin n (by omega), rideOn_exit th rfl]
       · dsimp only
         rw [hs]
-        have : nth r (length r - 1) = ex.position := h.ex_last.symm
-        rw [this]
-        simp [sideAfter]
+        have hx : nth r n = g.exit.position := by rw [(route_ex_last h), last_eq, hn, Int.add_sub_cancel]
+        rw [hx]
+        simp [sideAfter, hn]
       · dsimp only
-        rw [hs]
-        exact h.next_out
+        rw [hs, show (n : Int) = length r - 1 by omega]
+        exact (route_next_out h)
     | succ k ih =>
-      rw [← Nat.add_assoc, iter_succ, ih, rideOn_out th rfl]
-  rw [ride_eq]
-  have := hout ((2 * ROWS * COLUMNS).toNat - r.length)
-  rwa [show r.length + ((2 * ROWS * COLUMNS).toNat - r.length) = (2 * ROWS * COLUMNS).toNat by
-    simp [length] at hl h2; omega] at this
+      obtain ⟨n, hn⟩ : ∃ n : Nat, length r + k = (n : Int) := ⟨(length r + k).toNat, by omega⟩
+      push_cast
+      rw [hn] at ih
+      rw [← Int.add_assoc, hn, rideFor_succ, ih, rideOn_out th rfl]
+  have := hout (2 * ROWS * COLUMNS - length r).toNat
+  rw [show length r + ((2 * ROWS * COLUMNS - length r).toNat : Int) = 2 * ROWS * COLUMNS by omega] at this
+  rw [← this]
+  cases th; rfl
 
 end
 
@@ -896,14 +1089,6 @@ theorem hasCrossedBothWays_iff (g : Generation) : hasCrossedBothWays g = true �
     (g.bridge ≠ none → g.crossed = Quint.Set.ofList [Axis.Vertical, Axis.Horizontal]) := by
   unfold hasCrossedBothWays
   by_cases h : g.bridge = none <;> simp [h]
-
-/-- What stands around the route is where it is allowed. -/
-structure Ground (g : Generation) : Prop where
-  stations : ∀ p ∈ g.stations, p ∈ g.route ∧ g.bridge ≠ some p
-  routeIce : ∀ p ∈ g.routeIce, p ∈ g.route ∧ g.bridge ≠ some p ∧ runsStraightAt g.route p = true
-  groundIce : ∀ p ∈ g.groundIce, p ∉ g.route
-  obstacles : ∀ p ∈ g.obstacles, p ∉ g.route
-  rails : ∀ p ∈ g.rails, p ∈ g.route
 
 theorem same_line {p : Position} {d d' : Direction} (hne : d ≠ d')
     (h : (move p d).row = (move p d').row ∨ (move p d).column = (move p d').column) : axisOf d = axisOf d' := by
@@ -1007,40 +1192,144 @@ theorem isSolved_iff (pz : Puzzle) (track : Std.ExtTreeMap Position (Std.ExtTree
       simp only [Quint.Set.mem_intersect, Quint.Set.mem_ofList, List.not_mem_nil, iff_false]
       exact fun hp => h p hp.1 hp.2
 
+/-- What `isWellPlaced` asks for, one line for each ground. -/
+theorem isWellPlaced_iff (g : Generation) : isWellPlaced g th = true ↔
+    (∀ p ∈ g.stations, p ∈ g.route ∧ p ≠ g.entry.position ∧ p ≠ g.exit.position ∧ g.bridge ≠ some p ∧ p ∉ g.routeIce) ∧
+    (∀ p ∈ g.routeIce, p ∈ g.route ∧ p ≠ g.entry.position ∧ p ≠ g.exit.position ∧ g.bridge ≠ some p ∧
+      runsStraightAt g.route p = true) ∧
+    (∀ p ∈ g.groundIce, isInside p th ∧ p ∉ g.route ∧ g.bridge ≠ some p ∧ p ∉ g.obstacles) ∧
+    (∀ p ∈ g.obstacles, isInside p th ∧ p ∉ g.route ∧ g.bridge ≠ some p) ∧
+    (∀ p, g.bridge = some p → p ∈ BRIDGE_SITES th) := by
+  have hdis : ∀ s t : Std.ExtTreeSet Position compare,
+      Quint.Set.intersect s t = Quint.Set.ofList [] ↔ ∀ p ∈ s, p ∉ t := by
+    intro s t
+    constructor
+    · intro h p h1 h2
+      have : p ∈ Quint.Set.intersect s t := by simp [h1, h2]
+      rw [h] at this; simp at this
+    · intro h
+      apply Std.ExtTreeSet.ext_mem
+      intro p
+      simp only [Quint.Set.mem_intersect, Quint.Set.mem_ofList, List.not_mem_nil, iff_false]
+      exact fun hp => h p hp.1 hp.2
+  have hpairs : ∀ a b c d e : Std.ExtTreeSet Position compare,
+      (Quint.Set.forall (Quint.Set.tuples2 (Quint.List.indices [a, b, c, d, e]) (Quint.List.indices [a, b, c, d, e]))
+        fun ij => decide (ij.fst = ij.snd) || decide (Quint.Set.intersect (nth [a, b, c, d, e] ij.fst)
+          (nth [a, b, c, d, e] ij.snd) = Quint.Set.ofList [])) = true ↔
+      (∀ p ∈ a, p ∉ b ∧ p ∉ c ∧ p ∉ d ∧ p ∉ e) ∧ (∀ p ∈ b, p ∉ c ∧ p ∉ d ∧ p ∉ e) ∧
+        (∀ p ∈ c, p ∉ d ∧ p ∉ e) ∧ (∀ p ∈ d, p ∉ e) := by
+    intro a b c d e
+    simp only [Quint.Set.forall_eq_true, Quint.Set.mem_tuples2, Quint.List.mem_indices, Bool.or_eq_true,
+      decide_eq_true_eq, hdis]
+    have hl : length [a, b, c, d, e] = 5 := rfl
+    rw [hl]
+    constructor
+    · intro h
+      have k : ∀ i j : Int, 0 ≤ i → i < j → j < 5 → ∀ p ∈ nth [a, b, c, d, e] i, p ∉ nth [a, b, c, d, e] j :=
+        fun i j h0 h1 h2 => (h (i, j) (by dsimp only; omega)).resolve_left (by dsimp only; omega)
+      exact ⟨fun p hp => ⟨k 0 1 (by omega) (by omega) (by omega) p hp, k 0 2 (by omega) (by omega) (by omega) p hp,
+          k 0 3 (by omega) (by omega) (by omega) p hp, k 0 4 (by omega) (by omega) (by omega) p hp⟩,
+        fun p hp => ⟨k 1 2 (by omega) (by omega) (by omega) p hp, k 1 3 (by omega) (by omega) (by omega) p hp,
+          k 1 4 (by omega) (by omega) (by omega) p hp⟩,
+        fun p hp => ⟨k 2 3 (by omega) (by omega) (by omega) p hp, k 2 4 (by omega) (by omega) (by omega) p hp⟩,
+        k 3 4 (by omega) (by omega) (by omega)⟩
+    · rintro ⟨h1, h2, h3, h4⟩ ⟨i, j⟩ hij
+      dsimp only at hij ⊢
+      have k : ∀ i j : Int, 0 ≤ i → i < j → j < 5 → ∀ p ∈ nth [a, b, c, d, e] i, p ∉ nth [a, b, c, d, e] j := by
+        intro i j h5 h6 h7 p hp
+        obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+        · have := h1 p hp
+          obtain rfl | rfl | rfl | rfl : j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by omega
+          exacts [this.1, this.2.1, this.2.2.1, this.2.2.2]
+        · have := h2 p hp
+          obtain rfl | rfl | rfl : j = 2 ∨ j = 3 ∨ j = 4 := by omega
+          exacts [this.1, this.2.1, this.2.2]
+        · have := h3 p hp
+          obtain rfl | rfl : j = 3 ∨ j = 4 := by omega
+          exacts [this.1, this.2]
+        · obtain rfl : j = 4 := by omega
+          exact h4 p hp
+      rcases Int.lt_trichotomy i j with h | h | h
+      · exact Or.inr (k i j (by omega) h (by omega))
+      · exact Or.inl h
+      · exact Or.inr fun p hp hp' => k j i (by omega) h (by omega) p hp' hp
+  have e : isWellPlaced g th = ((((Quint.Set.forall
+      (Quint.Set.tuples2 (Quint.List.indices [g.stations, g.routeIce, g.groundIce, g.obstacles, bridgeCells g.bridge])
+        (Quint.List.indices [g.stations, g.routeIce, g.groundIce, g.obstacles, bridgeCells g.bridge]))
+        fun ij => decide (ij.fst = ij.snd) || decide (Quint.Set.intersect
+          (nth [g.stations, g.routeIce, g.groundIce, g.obstacles, bridgeCells g.bridge] ij.fst)
+          (nth [g.stations, g.routeIce, g.groundIce, g.obstacles, bridgeCells g.bridge] ij.snd) = Quint.Set.ofList [])) &&
+      Quint.Set.subseteq (Quint.Set.union g.stations g.routeIce)
+        (Quint.Set.exclude (cellsOf g.route) (Quint.Set.ofList [g.entry.position, g.exit.position]))) &&
+      Quint.Set.forall g.routeIce fun cell => runsStraightAt g.route cell) &&
+      Quint.Set.subseteq (Quint.Set.union g.groundIce g.obstacles) (Quint.Set.exclude (CELLS th) (cellsOf g.route)) &&
+      Quint.Set.subseteq (bridgeCells g.bridge) (BRIDGE_SITES th)) := by cases th; rfl
+  rw [e]
+  simp only [Bool.and_eq_true, hpairs]
+  simp only [Quint.Set.forall_eq_true, Quint.Set.subseteq_eq_true, mem_bridgeCells, Quint.Set.mem_union,
+    Quint.Set.mem_exclude, mem_cellsOf, mem_CELLS, Quint.Set.mem_ofList, List.mem_cons, List.not_mem_nil, or_false, not_or]
+  constructor
+  · rintro ⟨⟨⟨⟨⟨a1, a2, a3, a4⟩, b1⟩, b2⟩, b3⟩, b4⟩
+    exact ⟨fun p hp => ⟨(b1 p (Or.inl hp)).1, (b1 p (Or.inl hp)).2.1, (b1 p (Or.inl hp)).2.2, (a1 p hp).2.2.2, (a1 p hp).1⟩,
+      fun p hp => ⟨(b1 p (Or.inr hp)).1, (b1 p (Or.inr hp)).2.1, (b1 p (Or.inr hp)).2.2, (a2 p hp).2.2, b2 p hp⟩,
+      fun p hp => ⟨(b3 p (Or.inl hp)).1, (b3 p (Or.inl hp)).2, (a3 p hp).2, (a3 p hp).1⟩,
+      fun p hp => ⟨(b3 p (Or.inr hp)).1, (b3 p (Or.inr hp)).2, a4 p hp⟩, b4⟩
+  · rintro ⟨c1, c2, c3, c4, c5⟩
+    refine ⟨⟨⟨⟨⟨fun p hp => ?_, fun p hp => ?_, fun p hp => ?_, fun p hp => ?_⟩, ?_⟩, ?_⟩, ?_⟩, c5⟩
+    · have := c1 p hp
+      exact ⟨this.2.2.2.2, fun h => (c3 p h).2.1 this.1, fun h => (c4 p h).2.1 this.1, this.2.2.2.1⟩
+    · have := c2 p hp
+      exact ⟨fun h => (c3 p h).2.1 this.1, fun h => (c4 p h).2.1 this.1, this.2.2.2.1⟩
+    · exact ⟨(c3 p hp).2.2.2, (c3 p hp).2.2.1⟩
+    · exact (c4 p hp).2.2
+    · rintro p (hp | hp)
+      · exact ⟨(c1 p hp).1, (c1 p hp).2.1, (c1 p hp).2.2.1⟩
+      · exact ⟨(c2 p hp).1, (c2 p hp).2.1, (c2 p hp).2.2.1⟩
+    · exact fun p hp => (c2 p hp).2.2.2.2
+    · rintro p (hp | hp)
+      · exact ⟨(c3 p hp).1, (c3 p hp).2.1⟩
+      · exact ⟨(c4 p hp).1, (c4 p hp).2.1⟩
+
+theorem mem_innerCells {g : Generation} {p : Position} : p ∈ innerCells g ↔
+    p ∈ g.route ∧ p ≠ nth g.route 0 ∧ p ≠ last g.route ∧ g.bridge ≠ some p := by
+  unfold innerCells
+  simp only [Quint.Set.mem_exclude, mem_cellsOf, mem_bridgeCells, Quint.Set.mem_ofList, List.mem_cons, List.not_mem_nil,
+    or_false, not_or, and_assoc]
 
 /-- The route of the generator wins its board. -/
-theorem Route.solved {g : Generation} (h : Route th g.bridge g.entry g.exit g.route g.crossed)
-    (hc : hasCrossedBothWays g) (hg : Ground g) :
+theorem route_solved {g : Generation} (h : joinsTheEnds (withRoute g g.route g.crossed) th = true)
+    (hc : hasCrossedBothWays g) (hg : isWellPlaced g th) (hr : ∀ p ∈ g.rails, p ∈ innerCells g) :
     isSolved (puzzleOf g) (trackAlong g.route g.entry g.exit) th = true := by
-  have h2 := h.two
+  have h2 := (route_two h)
   rw [hasCrossedBothWays_iff] at hc
-  have hR : 0 < ROWS := by have := (isInside_iff th _).mp h.en_in; omega
-  have hC : 0 < COLUMNS := by have := (isInside_iff th _).mp h.en_in; omega
+  obtain ⟨g1, g2, g3, g4, -⟩ := (isWellPlaced_iff th g).mp hg
+  have hR : 0 < ROWS := by have := (isInside_iff th _).mp (route_en_in h); omega
+  have hC : 0 < COLUMNS := by have := (isInside_iff th _).mp (route_en_in h); omega
   have hbr : ∀ p, p ∈ (puzzleOf g).bridges ↔ g.bridge = some p := fun p => mem_bridgeCells p _
   have hax : ∀ p, g.bridge = some p → ∀ a, a ∈ g.crossed := by
     intro p hp a
     rw [hc (by simp [hp])]
     cases a <;> simp
-  have hent : g.entry.position ∈ g.route := h.first ▸ Quint.List.nth_mem (by omega) (by omega)
-  have hlast : nth g.route (length g.route - 1) = g.exit.position := h.ex_last.symm
+  have hent : g.entry.position ∈ g.route := (route_first h) ▸ Quint.List.nth_mem (by omega) (by omega)
+  have hlast : nth g.route (length g.route - 1) = g.exit.position := (route_ex_last h).symm
   have hexi : g.exit.position ∈ g.route := hlast ▸ Quint.List.nth_mem (by omega) (by omega)
   rw [isSolved_iff]
   simp only [mem_keys_track, hbr]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro p hp
-    refine ⟨fun hb => (h.track_bridge (hax p hb) hb).2, fun hb => ?_⟩
+    refine ⟨fun hb => (route_track_bridge h (hax p hb) hb).2, fun hb => ?_⟩
     obtain ⟨i, h0, h1, rfl⟩ := mem_iff_nth.mp hp
-    rw [h.track_rail h0 h1 hb, Quint.Set.size_ofList (by simpa using h.sides_ne h0 h1 hb)]
+    rw [route_track_rail h h0 h1 hb, Quint.Set.size_ofList (by simpa using (route_sides_ne h) h0 h1 hb)]
     rfl
   · intro p hp hi
     have hi : p ∈ g.routeIce ∨ p ∈ g.groundIce := by simpa [puzzleOf] using hi
-    obtain ⟨-, hb, hs⟩ := hg.routeIce p (hi.resolve_right fun h' => hg.groundIce p h' hp)
+    obtain ⟨-, -, -, hb, hs⟩ := g2 p (hi.resolve_right fun h' => (g3 p h').2.1 hp)
     unfold runsStraightAt at hs
     simp only [Quint.Set.exists_eq_true, Quint.Set.mem_to, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hs
     obtain ⟨i, ⟨h0, h1⟩, rfl, hs⟩ := hs
-    rw [h.track_rail (by omega) (by omega) hb]
-    rw [h.prev_move (by omega) (by omega), h.next_move (by omega) (by omega)] at hs
-    have e := same_line (h.sides_ne (by omega) (by omega) hb) hs
+    rw [route_track_rail h (by omega) (by omega) hb]
+    rw [route_prev_move h (by omega) (by omega), (route_next_move h) (by omega) (by omega)] at hs
+    have e := same_line (route_sides_ne h (by omega) (by omega) hb) hs
     have : Quint.Set.map (Quint.Set.ofList [sideBefore g.route g.entry i, sideAfter g.route g.exit i] :
         Std.ExtTreeSet Direction compare) (fun side => axisOf side) = Quint.Set.ofList [axisOf (sideBefore g.route g.entry i)] := by
       apply Std.ExtTreeSet.ext_mem
@@ -1053,27 +1342,27 @@ theorem Route.solved {g : Generation} (h : Route th g.bridge g.entry g.exit g.ro
     rcases hd' with rfl | rfl
     · by_cases hi : i = 0
       · subst hi
-        refine ⟨fun h' => absurd h' h.prev_out, fun _ => Or.inl ?_⟩
-        rw [h.first]; simp [sideBefore, puzzleOf]
-      · rw [← h.prev_move (by omega) h1]
+        refine ⟨fun h' => absurd h' (route_prev_out h), fun _ => Or.inl ?_⟩
+        rw [(route_first h)]; simp [sideBefore, puzzleOf]
+      · rw [← route_prev_move h (by omega) h1]
         have hm := Quint.List.nth_mem (l := g.route) (i := i - 1) (by omega) (by omega)
-        refine ⟨fun _ => ⟨hm, ?_⟩, fun h' => absurd (h.inside (by omega) (by omega)) h'⟩
+        refine ⟨fun _ => ⟨hm, ?_⟩, fun h' => absurd (route_inside h (by omega) (by omega)) h'⟩
         rw [mem_track hm]
         refine ⟨i - 1, by omega, by omega, rfl, Or.inr ?_⟩
-        have := h.prev_next (i := i - 1) (by omega) (by omega)
+        have := route_prev_next h (i := i - 1) (by omega) (by omega)
         rw [show i - 1 + 1 = i by omega] at this
         rw [this, opposite_opposite]
     · by_cases hi : i = length g.route - 1
       · subst hi
-        refine ⟨fun h' => absurd h' h.next_out, fun _ => Or.inr ?_⟩
+        refine ⟨fun h' => absurd h' (route_next_out h), fun _ => Or.inr ?_⟩
         rw [hlast]; simp [sideAfter, puzzleOf]
-      · rw [← h.next_move h0 (by omega)]
+      · rw [← route_next_move h h0 (by omega)]
         have hm := Quint.List.nth_mem (l := g.route) (i := i + 1) (by omega) (by omega)
-        refine ⟨fun _ => ⟨hm, ?_⟩, fun h' => absurd (h.inside (by omega) (by omega)) h'⟩
+        refine ⟨fun _ => ⟨hm, ?_⟩, fun h' => absurd (route_inside h (by omega) (by omega)) h'⟩
         rw [mem_track hm]
-        exact ⟨i + 1, by omega, by omega, rfl, Or.inl (h.prev_next h0 (by omega)).symm⟩
+        exact ⟨i + 1, by omega, by omega, rfl, Or.inl (route_prev_next h h0 (by omega)).symm⟩
   · rintro e (rfl | rfl)
-    · refine ⟨hent, (mem_track hent _).mpr ⟨0, by omega, by omega, h.first, Or.inl ?_⟩⟩
+    · refine ⟨hent, (mem_track hent _).mpr ⟨0, by omega, by omega, (route_first h), Or.inl ?_⟩⟩
       simp [sideBefore, puzzleOf]
     · refine ⟨hexi, (mem_track hexi _).mpr ⟨length g.route - 1, by omega, by omega, hlast, Or.inr ?_⟩⟩
       simp [sideAfter, puzzleOf]
@@ -1083,19 +1372,19 @@ theorem Route.solved {g : Generation} (h : Route th g.bridge g.entry g.exit g.ro
     obtain ⟨p, hp, rfl⟩ := hf
     refine ⟨?_, rfl⟩
     rcases hp with (rfl | rfl) | hp
-    exacts [hent, hexi, hg.rails p hp]
-  · intro p hp ho; exact hg.obstacles p ho hp
-  · intro p hp; exact hg.stations p hp
+    exacts [hent, hexi, (mem_innerCells.mp (hr p hp)).1]
+  · intro p hp ho; exact (g4 p ho).2.1 hp
+  · intro p hp; exact ⟨(g1 p hp).1, (g1 p hp).2.2.2.1⟩
   · have hk : Quint.Map.keys (trackAlong g.route g.entry g.exit) = cellsOf g.route :=
       Std.ExtTreeSet.ext_mem fun p => by rw [mem_keys_track, mem_cellsOf]
-    have hs := h.size_cells hc
+    have hs := route_size_cells h hc
     have h3 : Quint.Set.size (cellsOf g.route) ≤ ROWS * COLUMNS := by
       refine cells_le (fun p hp => ?_) hR hC
       obtain ⟨i, h0, h1, rfl⟩ := mem_iff_nth.mp ((mem_cellsOf _ _).mp hp)
-      exact (isInside_iff th _).mp (h.inside h0 h1)
+      exact (isInside_iff th _).mp (route_inside h h0 h1)
     have h4 := bridge_size g.bridge
     have h5 : 1 ≤ ROWS * COLUMNS := Int.mul_pos hR hC
-    rw [h.ride th (pz := puzzleOf g) rfl rfl (by rw [Int.mul_assoc]; omega), hk]
+    rw [route_ride th h (pz := puzzleOf g) rfl rfl (by rw [Int.mul_assoc]; omega), hk]
     show _ = (⟨g.exit, true, Quint.Set.size (cellsOf g.route) + Quint.Set.size (bridgeCells g.bridge)⟩ :
       Train)
     rw [hs]
@@ -1131,21 +1420,35 @@ theorem mem_searchOn (g w' : Generation) (known : Std.ExtTreeSet Generation comp
     · simpa [hl] using h
     · simpa [hl] using h
 
+theorem searchFor_zero (g : Generation) :
+    searchFor g 0 th = Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])] := by
+  cases th; rfl
+
+theorem searchFor_succ (g : Generation) (k : Nat) : searchFor g ((k : Int) + 1) th = searchOn g (searchFor g k th) th := by
+  cases th
+  show Quint.List.foldl (Quint.List.range 0 ((k : Int) + 1)) _ _ = _
+  rw [range_succ (by omega), Quint.List.foldl_append]
+  rfl
+
+theorem searchFor_toNat (g : Generation) (k : Int) : searchFor g k th = searchFor g (k.toNat : Int) th := by
+  have e : Quint.List.range 0 k = Quint.List.range 0 (k.toNat : Int) := by
+    unfold Quint.List.range; rw [show (k - 0).toNat = ((k.toNat : Int) - 0).toNat by omega]
+  cases th
+  show Quint.List.foldl (Quint.List.range 0 k) _ _ = Quint.List.foldl (Quint.List.range 0 (k.toNat : Int)) _ _
+  rw [e]
+
 theorem mem_solutionsOf (g : Generation) (r : List Position) : r ∈ solutionsOf g th ↔
-    (∃ w ∈ iter (fun known => searchOn g known th) (length g.route - 1).toNat (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])]),
-      w.route = r) ∧ last r = g.exit.position ∧
+    (∃ w ∈ searchFor g (length g.route - 1) th, w.route = r) ∧ last r = g.exit.position ∧
     (∀ row, 0 ≤ row → row < ROWS → rowClue r row = rowClue g.route row) ∧
     (∀ column, 0 ≤ column → column < COLUMNS → columnClue r column = columnClue g.route column) ∧
     isSolved (puzzleOf g) (trackAlong r g.entry g.exit) th = true := by
-  have key := foldl_iter (fun known => searchOn g known th) (Quint.List.range 1 (length g.route))
-    (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])])
-  rw [length_range] at key
-  rw [← key]
-  cases th
-  show r ∈ Quint.Set.filter (Quint.Set.map (Quint.List.foldl (Quint.List.range 1 (length g.route))
-    (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])]) (fun y _ => searchOn g y ⟨⟩)) _) _ ↔ _
-  generalize Quint.List.foldl (Quint.List.range 1 (length g.route))
-    (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])]) (fun y _ => searchOn g y ⟨⟩) = known
+  have e : solutionsOf g th = Quint.Set.filter (Quint.Set.map (searchFor g (length g.route - 1) th) fun walk => walk.route)
+      fun route => decide (last route = g.exit.position) &&
+        (Quint.Set.forall (Quint.Set.to 0 (ROWS - 1)) fun row => decide (rowClue route row = rowClue g.route row)) &&
+        (Quint.Set.forall (Quint.Set.to 0 (COLUMNS - 1)) fun column =>
+          decide (columnClue route column = columnClue g.route column)) &&
+        isSolved (puzzleOf g) (trackAlong route g.entry g.exit) th := by cases th; rfl
+  rw [e]
   simp only [Quint.Set.mem_filter, Quint.Set.mem_map, Bool.and_eq_true, decide_eq_true_eq, Quint.Set.forall_eq_true,
     Quint.Set.mem_to, and_assoc]
   refine and_congr Iff.rfl (and_congr Iff.rfl (and_congr ?_ (and_congr ?_ Iff.rfl)))
@@ -1153,30 +1456,49 @@ theorem mem_solutionsOf (g : Generation) (r : List Position) : r ∈ solutionsOf
   · exact ⟨fun h x h0 h1 => h x ⟨h0, by omega⟩, fun h x hx => h x hx.1 (by omega)⟩
 
 /-- A step of the search is a step of a walk. -/
-theorem goOn_walk {g : Generation} {e : Position} {n : Nat} {r : List Position}
-    {c : Std.ExtTreeSet Axis compare} (h : Walk th g.bridge e n r c) {m : Move}
-    (hm : m ∈ movesFrom (withRoute g r c) th) :
-    ∃ r' c', goOn (withRoute g r c) m = withRoute g r' c' ∧ Walk th g.bridge e (n + 1) r' c' :=
-  ⟨_, _, rfl, .step (g := withRoute g r c) h rfl hm⟩
+theorem goOn_walk {g : Generation} {r : List Position} {c : Std.ExtTreeSet Axis compare}
+    (h : isAWalk (withRoute g r c) th = true) {m : Move} (hm : m ∈ movesFrom (withRoute g r c) th) :
+    ∃ r' c', goOn (withRoute g r c) m = withRoute g r' c' ∧ isAWalk (withRoute g r' c') th = true ∧ 2 ≤ length r' := by
+  have hp := walk_pos h
+  obtain ⟨d, ⟨h1, h2, h3, rfl⟩ | ⟨h1, h2, h3, h4, rfl⟩⟩ := (mem_movesFrom th _ m).mp hm
+  · exact ⟨_, _, rfl, walk_plain h h1 h2 h3, by simp [withRoute]; omega⟩
+  · exact ⟨_, _, rfl, walk_cross h h1 h2 h3 h4, by simp [withRoute]; omega⟩
 
-/-- Everything the search knows is a walk from the entry. -/
-theorem search_walk (g : Generation) (k : Nat) : ∀ w ∈ iter (fun known => searchOn g known th) k
-      (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])]),
-    ∃ n r c, w = withRoute g r c ∧ Walk th g.bridge g.entry.position n r c := by
+/-- Everything the search knows differs from the generation by its route only. -/
+theorem search_route (g : Generation) (k : Nat) : ∀ w ∈ searchFor g k th, ∃ r c, w = withRoute g r c := by
   induction k with
   | zero =>
     intro w hw
-    simp only [iter, Quint.Set.mem_ofList, List.mem_singleton] at hw
-    exact ⟨0, _, _, hw, .start⟩
+    rw [Int.natCast_zero, searchFor_zero, Quint.Set.mem_ofList, List.mem_singleton] at hw
+    exact ⟨_, _, hw⟩
   | succ k ih =>
     intro w' hw'
-    rw [iter_succ, mem_searchOn] at hw'
+    push_cast at hw'
+    rw [searchFor_succ, mem_searchOn] at hw'
     obtain ⟨⟨w, hw, h⟩, -⟩ := hw'
-    obtain ⟨n, r, c, rfl, hwalk⟩ := ih w hw
+    obtain ⟨r, c, rfl⟩ := ih w hw
     rcases h with ⟨-, rfl⟩ | ⟨-, m, hm, rfl⟩
-    · exact ⟨n, r, c, rfl, hwalk⟩
-    · obtain ⟨r', c', h1, h2⟩ := goOn_walk th hwalk hm
-      exact ⟨_, r', c', h1, h2⟩
+    · exact ⟨r, c, rfl⟩
+    · exact ⟨_, _, rfl⟩
+
+/-- Everything the search knows is a walk from the entry. -/
+theorem search_walk {g : Generation} (hi : isInside g.entry.position th) (hb : g.bridge ≠ some g.entry.position)
+    (k : Nat) : ∀ w ∈ searchFor g k th, isAWalk w th = true := by
+  induction k with
+  | zero =>
+    intro w hw
+    rw [Int.natCast_zero, searchFor_zero, Quint.Set.mem_ofList, List.mem_singleton] at hw
+    exact hw ▸ walk_start hi hb
+  | succ k ih =>
+    intro w' hw'
+    push_cast at hw'
+    rw [searchFor_succ, mem_searchOn] at hw'
+    obtain ⟨⟨w, hw, h⟩, -⟩ := hw'
+    obtain ⟨r, c, rfl⟩ := search_route th g k w hw
+    rcases h with ⟨-, rfl⟩ | ⟨-, m, hm, rfl⟩
+    · exact ih _ hw
+    · obtain ⟨r', c', h1, h2, -⟩ := goOn_walk th (ih _ hw) hm
+      exact h1 ▸ h2
 
 theorem fits_prefix {g : Generation} {r s : List Position} {c : Std.ExtTreeSet Axis compare} (h : g.route = r ++ s) :
     fitsTheClues g (withRoute g r c) = true := by
@@ -1188,46 +1510,52 @@ theorem fits_prefix {g : Generation} {r s : List Position} {c : Std.ExtTreeSet A
     simp only [Quint.Set.mem_filter, mem_cellsOf] at hp ⊢
     exact ⟨by rw [h]; exact List.mem_append_left _ hp.1, hp.2⟩
 
-/-- The search knows every start of the route after as many rounds as it has steps. -/
-theorem search_prefix (g : Generation) {n : Nat} {r : List Position} {c : Std.ExtTreeSet Axis compare}
-    (h : Walk th g.bridge g.entry.position n r c) (s : List Position) (hs : g.route = r ++ s) :
-    withRoute g r c ∈ iter (fun known => searchOn g known th) n (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])]) := by
-  induction h using Walk.moves generalizing s with
-  | start => simp [iter]
-  | @plain n r c d hw h1 h2 h3 _ ih =>
+/-- The search comes to every start of the route, after fewer rounds than it has cells. -/
+theorem search_prefix {g : Generation} {r : List Position} {c : Std.ExtTreeSet Axis compare}
+    (h : isAWalk (withRoute g r c) th = true) : ∀ s, g.route = r ++ s →
+      ∃ n : Nat, (n : Int) < length r ∧ withRoute g r c ∈ searchFor g n th := by
+  induction h using walk_induction with
+  | start _ => intro s _; exact ⟨0, by simp, by rw [Int.natCast_zero, searchFor_zero]; simp⟩
+  | plain r c d hw h1 h2 h3 ih _ =>
+    intro s hs
     have h0 : 0 ≤ length s := Int.natCast_nonneg _
     have hl : length g.route = length r + 1 + length s := by rw [hs]; simp; omega
-    rw [iter_succ, mem_searchOn]
-    refine ⟨⟨_, ih _ (by rw [hs, List.append_assoc]), Or.inr ⟨?_, ⟨none, _⟩, ?_, rfl⟩⟩, fits_prefix hs⟩
+    obtain ⟨n, hn, hm⟩ := ih _ (by rw [hs, List.append_assoc])
+    refine ⟨n + 1, by simp; omega, ?_⟩
+    push_cast
+    rw [searchFor_succ, mem_searchOn]
+    refine ⟨⟨_, hm, Or.inr ⟨?_, ⟨none, _⟩, ?_, rfl⟩⟩, fits_prefix hs⟩
     · show length r ≠ length g.route; omega
     · rw [mem_movesFrom]; exact ⟨d, Or.inl ⟨h1, h2, h3, rfl⟩⟩
-  | @cross n r c d hw h1 h2 h3 h4 _ ih =>
+  | cross r c d hw h1 h2 h3 h4 ih _ =>
+    intro s hs
     have h0 : 0 ≤ length s := Int.natCast_nonneg _
     have hl : length g.route = length r + 2 + length s := by rw [hs]; simp; omega
-    rw [iter_succ, mem_searchOn]
-    refine ⟨⟨_, ih _ (by rw [hs, List.append_assoc]), Or.inr ⟨?_, ⟨some (axisOf d), _⟩, ?_, rfl⟩⟩, fits_prefix hs⟩
+    obtain ⟨n, hn, hm⟩ := ih _ (by rw [hs, List.append_assoc])
+    refine ⟨n + 1, by simp; omega, ?_⟩
+    push_cast
+    rw [searchFor_succ, mem_searchOn]
+    refine ⟨⟨_, hm, Or.inr ⟨?_, ⟨some (axisOf d), _⟩, ?_, rfl⟩⟩, fits_prefix hs⟩
     · show length r ≠ length g.route; omega
     · rw [mem_movesFrom]; exact ⟨d, Or.inr ⟨h1, h2, h3, h4, rfl⟩⟩
 
 /-- The search does not look at the phase. -/
 theorem search_phase {g g' : Generation} {a : Phase} (hg : g' = { g with phase := a }) (k : Nat) :
-    ∀ r c, withRoute g r c ∈ iter (fun known => searchOn g known th) k
-        (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])]) →
-      withRoute g' r c ∈ iter (fun known => searchOn g' known th) k
-        (Quint.Set.ofList [withRoute g' [g'.entry.position] (Quint.Set.ofList [])]) := by
+    ∀ r c, withRoute g r c ∈ searchFor g k th → withRoute g' r c ∈ searchFor g' k th := by
   subst hg
   induction k with
   | zero =>
     intro r c h
-    simp only [iter, Quint.Set.mem_ofList, List.mem_singleton] at h ⊢
+    rw [Int.natCast_zero, searchFor_zero, Quint.Set.mem_ofList, List.mem_singleton] at h ⊢
     have h1 : r = [g.entry.position] := congrArg Generation.route h
     have h2 : c = Quint.Set.ofList [] := congrArg Generation.crossed h
     rw [h1, h2]
   | succ k ih =>
     intro r' c' h
-    rw [iter_succ, mem_searchOn] at h ⊢
+    push_cast at h ⊢
+    rw [searchFor_succ, mem_searchOn] at h ⊢
     obtain ⟨⟨w, hw, h⟩, hf⟩ := h
-    obtain ⟨n, r, c, rfl, hwalk⟩ := search_walk th g _ w hw
+    obtain ⟨r, c, rfl⟩ := search_route th g _ w hw
     refine ⟨⟨_, ih r c hw, ?_⟩, hf⟩
     rcases h with ⟨hl, h⟩ | ⟨hl, m, hm, h⟩
     · have h1 : r' = r := congrArg Generation.route h
@@ -1247,7 +1575,9 @@ theorem hasASingleSolution_phase {g : Generation} (a : Phase) (h : hasASingleSol
     intro g g' a hg r hr
     rw [mem_solutionsOf] at hr ⊢
     obtain ⟨⟨w, hw, rfl⟩, h⟩ := hr
-    obtain ⟨n, r, c, rfl, hwalk⟩ := search_walk th g _ w hw
+    have hl : length g'.route = length g.route := by rw [hg]
+    rw [searchFor_toNat] at hw; rw [hl, searchFor_toNat]
+    obtain ⟨r, c, rfl⟩ := search_route th g _ w hw
     have := search_phase th hg _ r c hw
     subst hg
     exact ⟨⟨_, this, rfl⟩, h⟩
@@ -1260,62 +1590,61 @@ theorem hasASingleSolution_phase {g : Generation} (a : Phase) (h : hasASingleSol
   exact decide_eq_true H
 
 /-- Every inner rail given, the route is the only one that wins. -/
-theorem single_solution {g : Generation} (h : Route th g.bridge g.entry g.exit g.route g.crossed)
-    (hc : hasCrossedBothWays g) (hg : Ground g)
+theorem single_solution {g : Generation} (h : joinsTheEnds (withRoute g g.route g.crossed) th = true)
+    (hc : hasCrossedBothWays g) (hg : isWellPlaced g th)
     (hr : g.rails = innerCells g) : hasASingleSolution g th = true := by
-  have h2 := h.two
+  have h2 := (route_two h)
   suffices H : solutionsOf g th = Quint.Set.ofList [g.route] by
     cases th; exact decide_eq_true H
   apply Std.ExtTreeSet.ext_mem
   intro s
   rw [Quint.Set.mem_ofList, List.mem_singleton, mem_solutionsOf]
+  rw [searchFor_toNat]
   constructor
   · rintro ⟨⟨w, hw, rfl⟩, hl, -, -, hsol⟩
-    obtain ⟨n, s, c, rfl, hwalk⟩ := search_walk th g _ w hw
+    have hwalk := search_walk th (route_en_in h) (route_entry_ne h) _ w hw
+    obtain ⟨s, c, rfl⟩ := search_route th g _ w hw
     change last s = _ at hl
     change isSolved _ (trackAlong s g.entry g.exit) th = true at hsol
     show s = g.route
-    have hpos := hwalk.length_pos
-    have hroute : Route th g.bridge g.entry g.exit s c :=
-      { walk := ⟨n, hwalk⟩, entry := h.entry, bridge := h.bridge
-        exit := (mem_portsAt th _ _).mpr ⟨((mem_portsAt th _ _).mp h.exit).1, hl.symm⟩
-        two := by
-          refine Classical.byContradiction fun hn => ?_
-          have h1 : length s = 1 := by omega
-          have e : nth g.route 0 = nth g.route (length g.route - 1) := by
-            rw [h.first, ← hwalk.first]
-            have := h.ex_last
-            rw [last_eq] at this hl
-            rw [← this, ← hl, h1]; rfl
-          have := h.path.once 0 (length g.route - 1) (by omega) (by omega) (by omega) e
-          rw [h.first] at this
-          exact h.entry_ne this }
-    refine h.unique hroute fun p hp hb => ?_
+    have hpos := walk_pos hwalk
+    have hroute : joinsTheEnds (withRoute g s c) th = true := by
+      rw [joinsTheEnds_iff, startsWell_iff]
+      refine ⟨⟨(route_entry h), (route_bridge h), hwalk⟩, ?_, (mem_portsAt th _ _).mpr ⟨((mem_portsAt th _ _).mp (route_exit h)).1, hl.symm⟩⟩
+      show 2 ≤ length s
+      refine Classical.byContradiction fun hn => ?_
+      have h1 : length s = 1 := by omega
+      have e : nth g.route 0 = nth g.route (length g.route - 1) := by
+        rw [(route_first h), ← walk_first hwalk]
+        have := (route_ex_last h)
+        rw [last_eq] at this hl
+        rw [← this, ← hl, h1]; rfl
+      have := walk_once (route_walk h) 0 (length g.route - 1) (by omega) (by omega) (by omega) e
+      rw [(route_first h)] at this
+      exact route_entry_ne h this
+    refine (route_unique h) hroute fun p hp hb => ?_
     obtain ⟨-, -, -, -, hf, -⟩ := (isSolved_iff th _ _).mp hsol
     refine (hf ⟨Quint.Map.get (trackAlong g.route g.entry g.exit) p, p⟩ ?_).2
     simp only [puzzleOf, Quint.Set.mem_map, Quint.Set.mem_union, Quint.Set.mem_ofList, List.mem_cons,
       List.not_mem_nil, or_false]
     refine ⟨p, ?_, rfl⟩
     rw [hr]
-    unfold innerCells
-    simp only [Quint.Set.mem_exclude, mem_cellsOf, mem_bridgeCells, Quint.Set.mem_ofList, List.mem_cons,
-      List.not_mem_nil, or_false]
-    rw [h.first, ← h.ex_last]
-    by_cases h' : p = g.entry.position ∨ p = g.exit.position
-    · exact Or.inl h'
-    · exact Or.inr ⟨⟨hp, h'⟩, hb⟩
+    rw [mem_innerCells, (route_first h), ← (route_ex_last h)]
+    by_cases h1 : p = g.entry.position
+    · exact Or.inl (Or.inl h1)
+    · by_cases h2 : p = g.exit.position
+      · exact Or.inl (Or.inr h2)
+      · exact Or.inr ⟨hp, h1, h2, hb⟩
   · rintro rfl
-    obtain ⟨n, hw⟩ := h.walk
-    refine ⟨⟨withRoute g g.route g.crossed, ?_, rfl⟩, h.ex_last.symm, fun _ _ _ => rfl, fun _ _ _ => rfl,
-      h.solved th hc hg⟩
-    have hn := hw.length_pos
-    have hstay : ∀ k : Nat, withRoute g g.route g.crossed ∈ iter (fun known => searchOn g known th) (n + k)
-        (Quint.Set.ofList [withRoute g [g.entry.position] (Quint.Set.ofList [])]) := by
+    refine ⟨⟨withRoute g g.route g.crossed, ?_, rfl⟩, (route_ex_last h).symm, fun _ _ _ => rfl, fun _ _ _ => rfl,
+      route_solved th h hc hg fun p hp => hr ▸ hp⟩
+    obtain ⟨n, hn, hm⟩ := search_prefix th (route_walk h) [] (by simp)
+    have hstay : ∀ k : Nat, withRoute g g.route g.crossed ∈ searchFor g ((n + k : Nat) : Int) th := by
       intro k
       induction k with
-      | zero => exact search_prefix th g hw [] (by simp)
+      | zero => exact hm
       | succ k ih =>
-        rw [← Nat.add_assoc, iter_succ, mem_searchOn]
+        rw [← Nat.add_assoc, Int.natCast_add _ 1, Int.natCast_one, searchFor_succ, mem_searchOn]
         exact ⟨⟨_, ih, Or.inl ⟨rfl, rfl⟩⟩, fits_prefix (s := []) (by simp)⟩
     have := hstay ((length g.route - 1).toNat - n)
     rwa [show n + ((length g.route - 1).toNat - n) = (length g.route - 1).toNat by omega] at this
@@ -1325,13 +1654,6 @@ end
 section
 
 /-! ## The L taken when every walk failed -/
-
-theorem range_succ {i j : Int} (h : i ≤ j) : Quint.List.range i (j + 1) = Quint.List.range i j ++ [j] := by
-  unfold Quint.List.range
-  rw [show (j + 1 - i).toNat = (j - i).toNat + 1 by omega, List.range_succ, List.map_append]
-  simp; omega
-
-theorem range_self (i : Int) : Quint.List.range i i = [] := by simp [Quint.List.range]
 
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
   {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
@@ -1362,48 +1684,51 @@ theorem fallbackRoute_eq (p : Position) : fallbackRoute p th = alongRowThenColum
 theorem awayFrom_eq (a n i : Int) : awayFrom a n i = if a = 0 then i else n - 1 - i := by
   simp only [awayFrom, decide_eq_true_eq]
 
-theorem alongRow_walk {p : Position} (hp : isInside p th) (hc : p.column = 0 ∨ p.column = COLUMNS - 1) (k : Nat)
+theorem alongRow_walk {g : Generation} (hb : g.bridge = none) (hp : isInside g.entry.position th) (hc : g.entry.position.column = 0 ∨ g.entry.position.column = COLUMNS - 1) (k : Nat)
     (hk : (k : Int) < COLUMNS) :
-    Walk th none p k (alongRow p (k + 1) th) (Quint.Set.ofList []) ∧
-      last (alongRow p (k + 1) th) = ⟨awayFrom p.column COLUMNS k, p.row⟩ ∧
-      ∀ q ∈ alongRow p (k + 1) th, q.row = p.row ∧ ∃ i, 0 ≤ i ∧ i ≤ (k : Int) ∧ q.column = awayFrom p.column COLUMNS i := by
+    isAWalk (withRoute g (alongRow g.entry.position (k + 1) th) (Quint.Set.ofList [])) th = true ∧
+      length (alongRow g.entry.position (k + 1) th) = k + 1 ∧
+      last (alongRow g.entry.position (k + 1) th) = ⟨awayFrom g.entry.position.column COLUMNS k, g.entry.position.row⟩ ∧
+      ∀ q ∈ alongRow g.entry.position (k + 1) th, q.row = g.entry.position.row ∧ ∃ i, 0 ≤ i ∧ i ≤ (k : Int) ∧ q.column = awayFrom g.entry.position.column COLUMNS i := by
+  have hne : ∀ q, g.bridge ≠ some q := fun q => by rw [hb]; simp
+  have hp' := hp
   rw [isInside_iff] at hp
   induction k with
   | zero =>
-    have e : alongRow p (((0 : Nat) : Int) + 1) th = [p] := by
-      have : awayFrom p.column COLUMNS 0 = p.column := by rw [awayFrom_eq]; split <;> omega
+    have e : alongRow g.entry.position (((0 : Nat) : Int) + 1) th = [g.entry.position] := by
+      have : awayFrom g.entry.position.column COLUMNS 0 = g.entry.position.column := by rw [awayFrom_eq]; split <;> omega
       simp only [alongRow_eq]
       rw [range_succ (by omega)]
-      show [(⟨awayFrom p.column COLUMNS 0, p.row⟩ : Position)] = _
+      show [(⟨awayFrom g.entry.position.column COLUMNS 0, g.entry.position.row⟩ : Position)] = _
       rw [this]
     rw [e]
-    have : awayFrom p.column COLUMNS 0 = p.column := by rw [awayFrom_eq]; split <;> omega
-    refine ⟨.start, ?_, ?_⟩
-    · show p = _; rw [Int.natCast_zero, this]
+    have : awayFrom g.entry.position.column COLUMNS 0 = g.entry.position.column := by rw [awayFrom_eq]; split <;> omega
+    refine ⟨walk_start hp' (hne _), by simp, ?_, ?_⟩
+    · show g.entry.position = _; rw [Int.natCast_zero, this]
     · intro q hq; simp at hq; subst hq; exact ⟨rfl, 0, by omega, by omega, this.symm⟩
   | succ k ih =>
-    obtain ⟨h1, h2, h3⟩ := ih (by omega)
+    obtain ⟨h1, hl, h2, h3⟩ := ih (by omega)
     push_cast at hk ⊢
-    have e : alongRow p ((k : Int) + 1 + 1) th = alongRow p (k + 1) th ++ [⟨awayFrom p.column COLUMNS (k + 1), p.row⟩] := by
+    have e : alongRow g.entry.position ((k : Int) + 1 + 1) th = alongRow g.entry.position (k + 1) th ++ [⟨awayFrom g.entry.position.column COLUMNS (k + 1), g.entry.position.row⟩] := by
       simp only [alongRow_eq]
       rw [range_succ (i := 0) (j := (k : Int) + 1) (by omega), Quint.List.foldl_append]
       rfl
-    have hd : (⟨awayFrom p.column COLUMNS (k + 1), p.row⟩ : Position) =
-        move (last (alongRow p (k + 1) th)) (if p.column = 0 then .East else .West) := by
+    have hd : (⟨awayFrom g.entry.position.column COLUMNS (k + 1), g.entry.position.row⟩ : Position) =
+        move (last (alongRow g.entry.position (k + 1) th)) (if g.entry.position.column = 0 then .East else .West) := by
       rw [h2]
-      apply Position.ext' <;> by_cases h : p.column = 0 <;> simp [h, move_row, move_column, awayFrom_eq]
+      apply Position.ext' <;> by_cases h : g.entry.position.column = 0 <;> simp [h, move_row, move_column, awayFrom_eq]
       omega
-    have hnew : (⟨awayFrom p.column COLUMNS (k + 1), p.row⟩ : Position) ∉ alongRow p (k + 1) th := by
+    have hnew : (⟨awayFrom g.entry.position.column COLUMNS (k + 1), g.entry.position.row⟩ : Position) ∉ alongRow g.entry.position (k + 1) th := by
       intro h
       obtain ⟨-, i, h4, h5, h6⟩ := h3 _ h
       simp only [awayFrom_eq] at h6
       split at h6 <;> omega
     rw [e]
-    refine ⟨?_, last_append _ _, ?_⟩
-    · have hin : isInside ⟨awayFrom p.column COLUMNS (k + 1), p.row⟩ th := by
+    refine ⟨?_, by simp [hl]; try omega, last_append _ _, ?_⟩
+    · have hin : isInside ⟨awayFrom g.entry.position.column COLUMNS (k + 1), g.entry.position.row⟩ th := by
         rw [isInside_iff]; simp only [awayFrom_eq]; split <;> omega
       rw [hd] at hnew hin ⊢
-      exact .neighbor _ h1 hin hnew
+      exact walk_plain h1 (hne _) hin hnew
     · intro q hq
       rcases List.mem_append.mp hq with hq | hq
       · obtain ⟨h4, i, h5, h6, h7⟩ := h3 q hq
@@ -1412,47 +1737,49 @@ theorem alongRow_walk {p : Position} (hp : isInside p th) (hc : p.column = 0 ∨
         subst hq
         exact ⟨rfl, (k : Int) + 1, by omega, by omega, rfl⟩
 
-theorem alongRowThenColumn_walk {p : Position} (hp : isInside p th) (hc : p.column = 0 ∨ p.column = COLUMNS - 1)
-    (hr : p.row = 0 ∨ p.row = ROWS - 1) (k : Nat) (hk : (k : Int) < ROWS) :
-    Walk th none p ((COLUMNS - 1).toNat + k) (alongRowThenColumn p (k + 1) th) (Quint.Set.ofList []) ∧
-      last (alongRowThenColumn p (k + 1) th) = ⟨awayFrom p.column COLUMNS (COLUMNS - 1), awayFrom p.row ROWS k⟩ ∧
-      ∀ q ∈ alongRowThenColumn p (k + 1) th, ∃ i, 0 ≤ i ∧ i ≤ (k : Int) ∧ q.row = awayFrom p.row ROWS i := by
+theorem alongRowThenColumn_walk {g : Generation} (hb : g.bridge = none) (hp : isInside g.entry.position th) (hc : g.entry.position.column = 0 ∨ g.entry.position.column = COLUMNS - 1)
+    (hr : g.entry.position.row = 0 ∨ g.entry.position.row = ROWS - 1) (k : Nat) (hk : (k : Int) < ROWS) :
+    isAWalk (withRoute g (alongRowThenColumn g.entry.position (k + 1) th) (Quint.Set.ofList [])) th = true ∧
+      length (alongRowThenColumn g.entry.position (k + 1) th) = COLUMNS + k ∧
+      last (alongRowThenColumn g.entry.position (k + 1) th) = ⟨awayFrom g.entry.position.column COLUMNS (COLUMNS - 1), awayFrom g.entry.position.row ROWS k⟩ ∧
+      ∀ q ∈ alongRowThenColumn g.entry.position (k + 1) th, ∃ i, 0 ≤ i ∧ i ≤ (k : Int) ∧ q.row = awayFrom g.entry.position.row ROWS i := by
+  have hne : ∀ q, g.bridge ≠ some q := fun q => by rw [hb]; simp
   have hp' := hp
   rw [isInside_iff] at hp
-  have h0 : awayFrom p.row ROWS 0 = p.row := by rw [awayFrom_eq]; split <;> omega
+  have h0 : awayFrom g.entry.position.row ROWS 0 = g.entry.position.row := by rw [awayFrom_eq]; split <;> omega
   induction k with
   | zero =>
-    have e : alongRowThenColumn p (((0 : Nat) : Int) + 1) th = alongRow p COLUMNS th := by
+    have e : alongRowThenColumn g.entry.position (((0 : Nat) : Int) + 1) th = alongRow g.entry.position COLUMNS th := by
       simp only [alongRowThenColumn_eq]
       rw [show ((0 : Nat) : Int) + 1 = 1 by omega, range_self]; rfl
-    obtain ⟨h1, h2, h3⟩ := alongRow_walk th hp' hc (COLUMNS - 1).toNat (by omega)
-    rw [show (((COLUMNS - 1).toNat : Nat) : Int) = COLUMNS - 1 by omega, show COLUMNS - 1 + 1 = COLUMNS by omega] at h1 h2 h3
+    obtain ⟨h1, hl, h2, h3⟩ := alongRow_walk th hb hp' hc (COLUMNS - 1).toNat (by omega)
+    rw [show (((COLUMNS - 1).toNat : Nat) : Int) = COLUMNS - 1 by omega, show COLUMNS - 1 + 1 = COLUMNS by omega] at h1 hl h2 h3
     rw [e, Int.natCast_zero, h0]
-    exact ⟨h1, h2, fun q hq => ⟨0, by omega, by omega, by rw [h0]; exact (h3 q hq).1⟩⟩
+    exact ⟨h1, by omega, h2, fun q hq => ⟨0, by omega, by omega, by rw [h0]; exact (h3 q hq).1⟩⟩
   | succ k ih =>
-    obtain ⟨h1, h2, h3⟩ := ih (by omega)
+    obtain ⟨h1, hl, h2, h3⟩ := ih (by omega)
     push_cast at hk ⊢
-    have e : alongRowThenColumn p ((k : Int) + 1 + 1) th =
-        alongRowThenColumn p (k + 1) th ++ [⟨awayFrom p.column COLUMNS (COLUMNS - 1), awayFrom p.row ROWS (k + 1)⟩] := by
+    have e : alongRowThenColumn g.entry.position ((k : Int) + 1 + 1) th =
+        alongRowThenColumn g.entry.position (k + 1) th ++ [⟨awayFrom g.entry.position.column COLUMNS (COLUMNS - 1), awayFrom g.entry.position.row ROWS (k + 1)⟩] := by
       simp only [alongRowThenColumn_eq]
       rw [range_succ (i := 1) (j := (k : Int) + 1) (by omega), Quint.List.foldl_append]
       rfl
-    have hd : (⟨awayFrom p.column COLUMNS (COLUMNS - 1), awayFrom p.row ROWS (k + 1)⟩ : Position) =
-        move (last (alongRowThenColumn p (k + 1) th)) (if p.row = 0 then .South else .North) := by
+    have hd : (⟨awayFrom g.entry.position.column COLUMNS (COLUMNS - 1), awayFrom g.entry.position.row ROWS (k + 1)⟩ : Position) =
+        move (last (alongRowThenColumn g.entry.position (k + 1) th)) (if g.entry.position.row = 0 then .South else .North) := by
       rw [h2]
-      apply Position.ext' <;> by_cases h : p.row = 0 <;> simp [h, move_row, move_column, awayFrom_eq]
+      apply Position.ext' <;> by_cases h : g.entry.position.row = 0 <;> simp [h, move_row, move_column, awayFrom_eq]
       omega
-    have hnew : (⟨awayFrom p.column COLUMNS (COLUMNS - 1), awayFrom p.row ROWS (k + 1)⟩ : Position) ∉ alongRowThenColumn p (k + 1) th := by
+    have hnew : (⟨awayFrom g.entry.position.column COLUMNS (COLUMNS - 1), awayFrom g.entry.position.row ROWS (k + 1)⟩ : Position) ∉ alongRowThenColumn g.entry.position (k + 1) th := by
       intro h
       obtain ⟨i, h4, h5, h6⟩ := h3 _ h
       simp only [awayFrom_eq] at h6
       split at h6 <;> omega
     rw [e]
-    refine ⟨?_, last_append _ _, ?_⟩
-    · have hin : isInside ⟨awayFrom p.column COLUMNS (COLUMNS - 1), awayFrom p.row ROWS (k + 1)⟩ th := by
+    refine ⟨?_, by simp [hl]; try omega, last_append _ _, ?_⟩
+    · have hin : isInside ⟨awayFrom g.entry.position.column COLUMNS (COLUMNS - 1), awayFrom g.entry.position.row ROWS (k + 1)⟩ th := by
         rw [isInside_iff]; simp only [awayFrom_eq]; split <;> split <;> omega
       rw [hd] at hnew hin ⊢
-      exact .neighbor _ h1 hin hnew
+      exact walk_plain h1 (hne _) hin hnew
     · intro q hq
       rcases List.mem_append.mp hq with hq | hq
       · obtain ⟨i, h5, h6, h7⟩ := h3 q hq
@@ -1462,15 +1789,16 @@ theorem alongRowThenColumn_walk {p : Position} (hp : isInside p th) (hc : p.colu
         exact ⟨(k : Int) + 1, by omega, by omega, rfl⟩
 
 /-- The L is a walk of two cells or more. -/
-theorem fallback_walk {p : Position} (hp : isInside p th) (hc : p ∈ CORNERS th) (h2 : 2 ≤ ROWS * COLUMNS) :
-    ∃ n, Walk th none p n (fallbackRoute p th) (Quint.Set.ofList []) ∧ 2 ≤ length (fallbackRoute p th) := by
+theorem fallback_walk {g : Generation} (hb : g.bridge = none) (hp : isInside g.entry.position th)
+    (hc : g.entry.position ∈ CORNERS th) (h2 : 2 ≤ ROWS * COLUMNS) :
+    isAWalk (withRoute g (fallbackRoute g.entry.position th) (Quint.Set.ofList [])) th = true ∧
+      2 ≤ length (fallbackRoute g.entry.position th) := by
   rw [mem_CORNERS] at hc
   have hp' := hp
   rw [isInside_iff] at hp
-  have h := (alongRowThenColumn_walk th hp' hc.2 hc.1 (ROWS - 1).toNat (by omega)).1
-  rw [show (((ROWS - 1).toNat : Nat) : Int) + 1 = ROWS by omega, ← fallbackRoute_eq th] at h
-  refine ⟨_, h, ?_⟩
-  have := h.length_pos
+  obtain ⟨h, hl, -⟩ := alongRowThenColumn_walk th hb hp' hc.2 hc.1 (ROWS - 1).toNat (by omega)
+  rw [show (((ROWS - 1).toNat : Nat) : Int) + 1 = ROWS by omega, ← fallbackRoute_eq th] at h hl
+  refine ⟨h, ?_⟩
   have h3 : 3 ≤ ROWS + COLUMNS := by
     refine Classical.byContradiction fun hn => ?_
     have e1 : ROWS = 1 := by omega
@@ -1484,86 +1812,27 @@ section
 
 /-! ## What holds at each phase -/
 
-/-- No ground is placed yet. -/
-def Blank (g : Generation) : Prop :=
-  g.stations = Quint.Set.ofList [] ∧ g.routeIce = Quint.Set.ofList [] ∧ g.groundIce = Quint.Set.ofList [] ∧
-    g.obstacles = Quint.Set.ofList [] ∧ g.rails = Quint.Set.ofList []
-
-variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
-  {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
-
-/-- The route so far is a walk from an entry of the board. -/
-structure Started (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SPARE_RAILS COLUMNS STATIONS ICE)
-    (g : Generation) : Prop where
-  blank : Blank g
-  entry : g.entry ∈ PORTS th
-  bridge : ∀ p, g.bridge = some p → p ∈ BRIDGE_SITES th
-  walk : ∃ n, Walk th g.bridge g.entry.position n g.route g.crossed
-
-/-- What holds at each phase of the generation. -/
-structure Good (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SPARE_RAILS COLUMNS STATIONS ICE)
-    (g : Generation) : Prop where
-  entry : g.phase = .ChoosingEntry → Blank g ∧ g.bridge = none ∧ g.crossed = Quint.Set.ofList []
-  walking : g.phase = .Walking → Started th g
-  exit : g.phase = .ChoosingExit → Started th g ∧ 2 ≤ Quint.List.length g.route ∧ hasCrossedBothWays g
-  placed : g.phase ≠ .ChoosingEntry → g.phase ≠ .Walking → g.phase ≠ .ChoosingExit →
-    Route th g.bridge g.entry g.exit g.route g.crossed ∧ hasCrossedBothWays g ∧ Ground g
-
-variable {th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
-    SPARE_RAILS COLUMNS STATIONS ICE}
-
-theorem good_startSeed (g : Generation) (n a b : Int)
-    (h : g = { startSeed n with failedBridgeWalks := a, failedWalks := b }) : Good th g := by
-  subst h
-  constructor
-  · intro _; exact ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
-  · intro h; exact absurd h (by simp [startSeed])
-  · intro h; exact absurd h (by simp [startSeed])
-  · intro h; exact absurd rfl h
-
-theorem good_walking {g : Generation} (hp : g.phase = .Walking) (h : Started th g) : Good th g :=
-  ⟨by simp [hp], fun _ => h, by simp [hp], fun _ h' => absurd hp h'⟩
-
-theorem good_exit {g : Generation} (hp : g.phase = .ChoosingExit) (h : Started th g)
-    (h2 : 2 ≤ Quint.List.length g.route) (hc : hasCrossedBothWays g) : Good th g :=
-  ⟨by simp [hp], by simp [hp], fun _ => ⟨h, h2, hc⟩, fun _ _ h' => absurd hp h'⟩
-
-theorem good_placed {g : Generation}
-    (hp : g.phase ≠ .ChoosingEntry ∧ g.phase ≠ .Walking ∧ g.phase ≠ .ChoosingExit)
-    (h : Route th g.bridge g.entry g.exit g.route g.crossed ∧ hasCrossedBothWays g ∧ Ground g) : Good th g :=
-  ⟨fun h' => absurd h' hp.1, fun h' => absurd h' hp.2.1, fun h' => absurd h' hp.2.2, fun _ _ _ => h⟩
-
-theorem mem_innerCells {g : Generation} {p : Position} (h : p ∈ innerCells g) : p ∈ g.route ∧ g.bridge ≠ some p := by
-  unfold innerCells at h
-  simp only [Quint.Set.mem_exclude, mem_cellsOf, mem_bridgeCells] at h
-  exact ⟨h.1.1, h.2⟩
-
-section
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
   {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
     SPARE_RAILS COLUMNS STATIONS ICE)
 
-theorem mem_groundCells (g : Generation) (p : Position) : p ∈ groundCells g th → p ∉ g.route := by
-  cases th
-  show p ∈ Quint.Set.exclude _ _ → _
-  simp
+theorem mem_groundCells (g : Generation) (p : Position) : p ∈ groundCells g th ↔ isInside p th ∧ p ∉ g.route := by
+  have e : groundCells g th = Quint.Set.exclude (CELLS th) (cellsOf g.route) := by cases th; rfl
+  rw [e, Quint.Set.mem_exclude, mem_CELLS, mem_cellsOf]
 
-theorem mem_groundIceSites (g : Generation) (p : Position) : p ∈ groundIceSites g th → p ∉ g.route := by
-  have h := mem_groundCells th g p
-  cases th
-  show p ∈ Quint.Set.exclude _ _ → _
-  rw [Quint.Set.mem_exclude]
-  exact fun h' => h h'.1
+theorem mem_groundIceSites (g : Generation) (p : Position) (h : p ∈ groundIceSites g th) :
+    isInside p th ∧ p ∉ g.route := by
+  have e : groundIceSites g th = Quint.Set.exclude (groundCells g th) g.groundIce := by cases th; rfl
+  rw [e, Quint.Set.mem_exclude, mem_groundCells] at h
+  exact h.1
 
-theorem mem_obstacleSites (g : Generation) (p : Position) : p ∈ obstacleSites g th → p ∉ g.route := by
-  have h := mem_groundCells th g p
-  cases th
-  show p ∈ Quint.Set.exclude (Quint.Set.exclude _ _) _ → _
-  rw [Quint.Set.mem_exclude, Quint.Set.mem_exclude]
-  exact fun h' => h h'.1.1
+theorem mem_obstacleSites (g : Generation) (p : Position) (h : p ∈ obstacleSites g th) :
+    isInside p th ∧ p ∉ g.route ∧ p ∉ g.groundIce := by
+  have e : obstacleSites g th = Quint.Set.exclude (Quint.Set.exclude (groundCells g th) g.groundIce) g.obstacles := by
+    cases th; rfl
+  rw [e, Quint.Set.mem_exclude, Quint.Set.mem_exclude, mem_groundCells] at h
+  exact ⟨h.1.1.1, h.1.1.2, h.1.2⟩
 
 theorem isFinished_crossed (g : Generation) (h : isFinished g th = true) : hasCrossedBothWays g := by
   cases th
@@ -1579,7 +1848,12 @@ theorem take_eq (g : Generation) (m : Move) : take g m th =
 theorem phaseAfterGround_placed (g : Generation) (h : ¬ phaseAfterGround g th = g.phase) :
     (g.phase ≠ .ChoosingEntry ∧ g.phase ≠ .Walking ∧ g.phase ≠ .ChoosingExit) ∧
       (phaseAfterGround g th ≠ .ChoosingEntry ∧ phaseAfterGround g th ≠ .Walking ∧
-        phaseAfterGround g th ≠ .ChoosingExit) ∧ phaseAfterGround g th ≠ .Done := by
+        phaseAfterGround g th ≠ .ChoosingExit) ∧ phaseAfterGround g th ≠ .Done ∧
+      phaseAfterGround g th ≠ .PlacingStations ∧
+      (phaseAfterGround g th ∈ (Quint.Set.ofList [.PlacingStations, .PlacingRouteIce, .PlacingGroundIce] :
+        Std.ExtTreeSet Phase compare) →
+        g.phase ∈ (Quint.Set.ofList [.PlacingStations, .PlacingRouteIce, .PlacingGroundIce] :
+          Std.ExtTreeSet Phase compare)) := by
   have key : ∀ (c1 c2 c3 c4 : Bool), phaseAfterGround g th =
       (if (decide (g.phase = .PlacingStations) && c1) = true then .PlacingRouteIce
       else if (decide (g.phase = .PlacingRouteIce) && c2) = true then .PlacingGroundIce
@@ -1588,29 +1862,131 @@ theorem phaseAfterGround_placed (g : Generation) (h : ¬ phaseAfterGround g th =
       else g.phase) →
       (g.phase ≠ .ChoosingEntry ∧ g.phase ≠ .Walking ∧ g.phase ≠ .ChoosingExit) ∧
         (phaseAfterGround g th ≠ .ChoosingEntry ∧ phaseAfterGround g th ≠ .Walking ∧
-          phaseAfterGround g th ≠ .ChoosingExit) ∧ phaseAfterGround g th ≠ .Done := by
+          phaseAfterGround g th ≠ .ChoosingExit) ∧ phaseAfterGround g th ≠ .Done ∧
+        phaseAfterGround g th ≠ .PlacingStations ∧
+        (phaseAfterGround g th ∈ (Quint.Set.ofList [.PlacingStations, .PlacingRouteIce, .PlacingGroundIce] :
+          Std.ExtTreeSet Phase compare) →
+          g.phase ∈ (Quint.Set.ofList [.PlacingStations, .PlacingRouteIce, .PlacingGroundIce] :
+            Std.ExtTreeSet Phase compare)) := by
     intro c1 c2 c3 c4 e
     rw [e] at h ⊢
     cases hp : g.phase <;> cases c1 <;> cases c2 <;> cases c3 <;> cases c4 <;> simp_all
   cases th
   exact key _ _ _ _ rfl
 
+theorem isBare_iff (g : Generation) : isBare g = true ↔ g.stations = Quint.Set.ofList [] ∧
+    g.routeIce = Quint.Set.ofList [] ∧ g.groundIce = Quint.Set.ofList [] ∧ g.obstacles = Quint.Set.ofList [] ∧
+    g.rails = Quint.Set.ofList [] := by
+  unfold isBare
+  simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+
+theorem groundsComeInOrder_iff (g : Generation) : groundsComeInOrder g = true ↔
+    (g.phase = .PlacingStations → g.routeIce = Quint.Set.ofList []) ∧
+    (g.phase ∈ (Quint.Set.ofList [.PlacingStations, .PlacingRouteIce, .PlacingGroundIce] :
+      Std.ExtTreeSet Phase compare) → g.obstacles = Quint.Set.ofList []) := by
+  have k : ∀ {a b : Prop}, (¬ a ∨ b) ↔ (a → b) := fun {a _} =>
+    ⟨fun h ha => h.resolve_left fun hn => hn ha, fun h => (Classical.em a).elim (fun ha => Or.inr (h ha)) Or.inl⟩
+  unfold groundsComeInOrder
+  simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq, ← Bool.not_eq_true,
+    Quint.Set.mem_eq_true, k]
+
+theorem isSound_entry {g : Generation} (hp : g.phase = .ChoosingEntry) : isSound g th = true ↔
+    isBare g = true ∧ g.route = [] ∧ g.bridge = none ∧ g.crossed = Quint.Set.ofList [] := by
+  have e : isSound g th = (isBare g && decide (g.route = []) && decide (g.bridge = none) &&
+      decide (g.crossed = Quint.Set.ofList [])) := by cases th; unfold isSound; rw [hp]
+  rw [e]
+  simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc]
+
+theorem isSound_walking {g : Generation} (hp : g.phase = .Walking) : isSound g th = true ↔
+    isBare g = true ∧ startsWell g th = true := by
+  have e : isSound g th = (isBare g && startsWell g th) := by cases th; unfold isSound; rw [hp]
+  rw [e, Bool.and_eq_true]
+
+theorem isSound_exit {g : Generation} (hp : g.phase = .ChoosingExit) : isSound g th = true ↔
+    isBare g = true ∧ startsWell g th = true ∧ 2 ≤ length g.route ∧ hasCrossedBothWays g = true := by
+  have e : isSound g th = (isBare g && startsWell g th && decide (length g.route ≥ 2) && hasCrossedBothWays g) := by
+    cases th; unfold isSound; rw [hp]
+  rw [e]
+  simp only [Bool.and_eq_true, decide_eq_true_eq, and_assoc, ge_iff_le]
+
+theorem isSound_placed {g : Generation}
+    (hp : g.phase ≠ .ChoosingEntry ∧ g.phase ≠ .Walking ∧ g.phase ≠ .ChoosingExit) : isSound g th = true ↔
+    joinsTheEnds g th = true ∧ hasCrossedBothWays g = true ∧ isWellPlaced g th = true ∧
+      groundsComeInOrder g = true ∧ ∀ p ∈ g.rails, p ∈ innerCells g := by
+  have e : isSound g th = (joinsTheEnds g th && hasCrossedBothWays g && isWellPlaced g th && groundsComeInOrder g &&
+      Quint.Set.subseteq g.rails (innerCells g)) := by
+    obtain ⟨h1, h2, h3⟩ := hp
+    cases th; unfold isSound
+    split
+    · exact absurd ‹_› h1
+    · exact absurd ‹_› h2
+    · exact absurd ‹_› h3
+    · rfl
+  rw [e]
+  simp only [Bool.and_eq_true, Quint.Set.subseteq_eq_true, and_assoc]
+
+theorem sound_startSeed (g : Generation) (n a b : Int)
+    (h : g = { startSeed n with failedBridgeWalks := a, failedWalks := b }) : isSound g th = true := by
+  subst h
+  rw [isSound_entry th rfl, isBare_iff]
+  exact ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
+
+/-- The bridge of a finished route is on it. -/
+theorem bridge_on_route {g : Generation} (h : joinsTheEnds g th = true) (hc : hasCrossedBothWays g = true) {p : Position}
+    (hb : g.bridge = some p) : p ∈ g.route := by
+  refine (route_track_bridge (r := g.route) (c := g.crossed) h (fun a => ?_) hb).1
+  rw [(hasCrossedBothWays_iff g).mp hc (by simp [hb])]
+  cases a <;> simp
+
 /-- The same route with other grounds. -/
-theorem good_ground {g g' : Generation} (hg : Ground g')
+theorem sound_ground {g g' : Generation}
     (hp : g'.phase ≠ .ChoosingEntry ∧ g'.phase ≠ .Walking ∧ g'.phase ≠ .ChoosingExit)
-    (h : Route th g.bridge g.entry g.exit g.route g.crossed ∧ hasCrossedBothWays g ∧ Ground g)
-    (e : g'.bridge = g.bridge ∧ g'.entry = g.entry ∧ g'.exit = g.exit ∧ g'.route = g.route ∧ g'.crossed = g.crossed) :
-    Good th g' := by
+    (h : joinsTheEnds g th = true) (hc : hasCrossedBothWays g = true)
+    (e : g'.bridge = g.bridge ∧ g'.entry = g.entry ∧ g'.exit = g.exit ∧ g'.route = g.route ∧ g'.crossed = g.crossed)
+    (hw : isWellPlaced g' th = true) (ho : groundsComeInOrder g' = true) (hr : ∀ p ∈ g'.rails, p ∈ innerCells g) :
+    isSound g' th = true := by
   obtain ⟨e1, e2, e3, e4, e5⟩ := e
-  refine good_placed hp ⟨?_, ?_, hg⟩
-  · rw [e1, e2, e3, e4, e5]; exact h.1
-  · unfold hasCrossedBothWays; rw [e1, e5]; exact h.2.1
+  refine (isSound_placed th hp).mpr ⟨?_, ?_, hw, ho, fun p hp => ?_⟩
+  · rw [joinsTheEnds_iff, startsWell_iff, isAWalk_iff] at h ⊢
+    rw [e1, e2, e3, e4, e5]; exact h
+  · rw [hasCrossedBothWays_iff] at hc ⊢; rw [e1, e5]; exact hc
+  · have := hr p hp
+    rw [mem_innerCells] at this ⊢; rw [e1, e4]; exact this
 
 theorem mem_add {s : Std.ExtTreeSet Position compare} {x p : Position}
     (h : p ∈ Quint.Set.union s (Quint.Set.ofList [x])) : p ∈ s ∨ p = x := by
   simpa using h
 
-end
+/-- A sound generation keeps the rules of the route and of the grounds. -/
+theorem sound_rules {g : Generation} (h : isSound g th = true) :
+    isContinuous g.route th = true ∧ onlyMeetsItselfOnTheBridge g = true ∧ isWellPlaced g th = true := by
+  have walk : startsWell g th = true → isContinuous g.route th = true ∧ onlyMeetsItselfOnTheBridge g = true := by
+    intro hs
+    have hw := (startsWell_iff.mp hs).2.2
+    have e : isAWalk g th = (decide (g.route ≠ []) && decide (nth g.route 0 = g.entry.position) &&
+        isContinuous g.route th && onlyMeetsItselfOnTheBridge g) := by cases th; rfl
+    rw [e] at hw
+    simp only [Bool.and_eq_true] at hw
+    exact ⟨hw.1.2, hw.2⟩
+  have bare : isBare g = true → (∀ p, g.bridge = some p → p ∈ BRIDGE_SITES th) → isWellPlaced g th = true := by
+    intro hb hs
+    obtain ⟨b1, b2, b3, b4, -⟩ := (isBare_iff g).mp hb
+    rw [isWellPlaced_iff, b1, b2, b3, b4]
+    simpa using hs
+  by_cases h1 : g.phase = .ChoosingEntry
+  · obtain ⟨hb, hr, hn, hc⟩ := (isSound_entry th h1).mp h
+    refine ⟨?_, ?_, bare hb (by simp [hn])⟩
+    · rw [hr]; cases th; rfl
+    · unfold onlyMeetsItselfOnTheBridge crossingsOf; rw [hr, hc]; rfl
+  by_cases h2 : g.phase = .Walking
+  · obtain ⟨hb, hs⟩ := (isSound_walking th h2).mp h
+    exact ⟨(walk hs).1, (walk hs).2, bare hb (startsWell_iff.mp hs).2.1⟩
+  by_cases h3 : g.phase = .ChoosingExit
+  · obtain ⟨hb, hs, -⟩ := (isSound_exit th h3).mp h
+    exact ⟨(walk hs).1, (walk hs).2, bare hb (startsWell_iff.mp hs).2.1⟩
+  · obtain ⟨hj, -, hw, -⟩ := (isSound_placed th ⟨h1, h2, h3⟩).mp h
+    have hs := (joinsTheEnds_iff.mp hj).1
+    exact ⟨(walk hs).1, (walk hs).2, hw⟩
 
 end
 
@@ -1623,133 +1999,184 @@ veil module generator
 #gen_steps
 
 section
+
 variable {OBSTACLE_PERCENT : Int} {BRIDGE : Bool} {MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES : Int}
   {SPARE_RAILS : Bool} {COLUMNS STATIONS ICE : Int}
   (th : Theory OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
     SPARE_RAILS COLUMNS STATIONS ICE)
 
-theorem good_step (h2 : 2 ≤ ROWS * COLUMNS)
+theorem sound_step (h2 : 2 ≤ ROWS * COLUMNS)
     (s s' : State (FieldAbstractType OBSTACLE_PERCENT BRIDGE MIN_BRIDGE_SIZE MAX_BRIDGE_WALKS MAX_WALKS ROWS SEED_TRIES
       SPARE_RAILS COLUMNS STATIONS ICE))
-    (h : Good th s.gen) (hs : Step th s s') : Good th s'.gen := by
+    (h : isSound s.gen th = true) (hs : Step th s s') : isSound s'.gen th = true := by
   cases hs with
   | startBridgeWalkAt x y hx hy hp =>
-    obtain ⟨hb, -, hc⟩ := h.entry hp
-    refine good_walking rfl ⟨hb, hx, fun p e => by cases e; exact hy, 0, ?_⟩
-    dsimp only
-    rw [hc]; exact .start
+    obtain ⟨hb, -, -, hc⟩ := (isSound_entry th hp).mp h
+    have hy' := (mem_BRIDGE_SITES th y).mp hy
+    have hx' := (mem_PORTS th x).mp hx
+    refine (isSound_walking th rfl).mpr ⟨hb, startsWell_iff.mpr ⟨hx, fun p e => by cases e; exact hy, ?_⟩⟩
+    have := walk_start (th := th) (g := { s.gen with entry := x, bridge := some y, phase := .Walking }) hx'.1
+      (fun e => hx'.2 (Option.some.inj e ▸ hy'.2 _))
+    rwa [← hc] at this
   | startWalkAt x hx hp =>
-    obtain ⟨hb, hn, hc⟩ := h.entry hp
-    refine good_walking rfl ⟨hb, hx, fun p e => absurd (hn.symm.trans e) (by simp), 0, ?_⟩
-    dsimp only
-    rw [hc]; exact .start
+    obtain ⟨hb, -, hn, hc⟩ := (isSound_entry th hp).mp h
+    refine (isSound_walking th rfl).mpr ⟨hb, startsWell_iff.mpr ⟨hx, fun p e => absurd (hn.symm.trans e) (by simp), ?_⟩⟩
+    have := walk_start (th := th) (g := { s.gen with entry := x, phase := .Walking }) ((mem_PORTS th x).mp hx).1
+      (fun e => absurd (hn.symm.trans e) (by simp))
+    rwa [← hc] at this
   | advance m hp hm =>
-    have hs := h.walking hp
-    obtain ⟨n, hw⟩ := hs.walk
-    obtain ⟨r, c, e, hw'⟩ := goOn_walk (g := s.gen) th hw hm
+    obtain ⟨hb, hs⟩ := (isSound_walking th hp).mp h
+    obtain ⟨h1, h3, hw⟩ := startsWell_iff.mp hs
+    obtain ⟨r, c, e, hw', hl⟩ := goOn_walk (g := s.gen) (r := s.gen.route) (c := s.gen.crossed) th hw hm
     change goOn s.gen m = _ at e
-    have hs' : Started th (goOn s.gen m) := by
-      rw [e]; exact ⟨hs.blank, hs.entry, hs.bridge, _, hw'⟩
-    have hl : 2 ≤ Quint.List.length (goOn s.gen m).route := by
-      rw [e]
-      have := hw'.length_pos
-      show 2 ≤ Quint.List.length r
-      omega
     dsimp only
     rw [take_eq]
+    have hs' : ∀ a, startsWell { goOn s.gen m with phase := a } th = true := by
+      intro a
+      rw [e, startsWell_iff]
+      refine ⟨h1, h3, ?_⟩
+      rw [isAWalk_iff] at hw' ⊢; exact hw'
     by_cases hf : isFinished (goOn s.gen m) th = true
     · rw [ite_eq_left hf]
-      exact good_exit rfl ⟨hs'.blank, hs'.entry, hs'.bridge, hs'.walk⟩ hl (isFinished_crossed th _ hf)
+      exact (isSound_exit th rfl).mpr ⟨hb, hs' _, by rw [e]; exact hl, isFinished_crossed th _ hf⟩
     · rw [ite_eq_right hf]
-      exact good_walking rfl ⟨hs'.blank, hs'.entry, hs'.bridge, hs'.walk⟩
-  | giveUpWalk => exact good_startSeed _ _ _ _ rfl
+      exact (isSound_walking th rfl).mpr ⟨hb, hs' _⟩
+  | giveUpWalk => exact sound_startSeed th _ _ _ _ rfl
   | fallBackFrom x hx hp _ _ hcorner =>
-    obtain ⟨hb, hn, hc⟩ := h.entry hp
-    obtain ⟨n, hw, hl⟩ := fallback_walk th ((mem_PORTS th x).mp hx).1 hcorner h2
-    refine good_exit rfl ⟨hb, hx, fun p e => absurd (hn.symm.trans e) (by simp), n, ?_⟩ hl
-      ((hasCrossedBothWays_iff _).mpr fun h' => absurd hn h')
-    dsimp only
-    rw [hc, hn]; exact hw
+    obtain ⟨hb, -, hn, hc⟩ := (isSound_entry th hp).mp h
+    obtain ⟨hw, hl⟩ := fallback_walk (g := { s.gen with entry := x, phase := .ChoosingExit }) th hn
+      ((mem_PORTS th x).mp hx).1 hcorner h2
+    refine (isSound_exit th rfl).mpr ⟨hb, startsWell_iff.mpr ⟨hx, fun p e => absurd (hn.symm.trans e) (by simp), ?_⟩, hl,
+      (hasCrossedBothWays_iff _).mpr fun h' => absurd hn h'⟩
+    rwa [← hc] at hw
   | leaveBy x hx hp hat =>
-    obtain ⟨hs, hl, hc⟩ := h.exit hp
-    obtain ⟨b1, b2, b3, b4, b5⟩ := hs.blank
-    refine good_placed (by simp) ⟨⟨hs.walk, hs.entry, hat, hs.bridge, hl⟩, hc, ?_⟩
-    constructor <;> dsimp only <;> simp [b1, b2, b3, b4, b5]
+    obtain ⟨hb, hs, hl, hc⟩ := (isSound_exit th hp).mp h
+    obtain ⟨b1, b2, b3, b4, b5⟩ := (isBare_iff _).mp hb
+    obtain ⟨h1, h3, hw⟩ := startsWell_iff.mp hs
+    refine (isSound_placed th (by simp)).mpr ⟨joinsTheEnds_iff.mpr ⟨startsWell_iff.mpr ⟨h1, h3, ?_⟩, hl, hat⟩, hc, ?_, ?_, ?_⟩
+    · rw [isAWalk_iff] at hw ⊢; exact hw
+    · rw [isWellPlaced_iff]; dsimp only; rw [b1, b2, b3, b4]; simpa using h3
+    · rw [groundsComeInOrder_iff]; exact ⟨fun _ => b2, fun _ => b4⟩
+    · dsimp only; rw [b5]; simp
   | placeStation x _ hp _ hx =>
-    have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
-    have hg := hh.2.2
-    refine good_ground th ⟨fun p hm => ?_, hg.routeIce, hg.groundIce, hg.obstacles, hg.rails⟩ (by simp [hp]) hh
-      ⟨rfl, rfl, rfl, rfl, rfl⟩
-    rcases mem_add hm with hm | rfl
-    · exact hg.stations p hm
-    · exact mem_innerCells ((Quint.Set.mem_exclude _ _ _).mp hx).1
+    obtain ⟨hj, hc, hw, ho, hr⟩ := (isSound_placed th (by simp [hp])).mp h
+    refine sound_ground th (by simp [hp]) hj hc ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_ ?_ hr
+    · rw [isWellPlaced_iff] at hw ⊢
+      refine ⟨fun p hm => ?_, hw.2⟩
+      rcases mem_add hm with hm | rfl
+      · exact hw.1 p hm
+      · have := mem_innerCells.mp ((Quint.Set.mem_exclude _ _ _).mp hx).1
+        rw [route_first (r := s.gen.route) (c := s.gen.crossed) hj,
+          ← route_ex_last (r := s.gen.route) (c := s.gen.crossed) hj] at this
+        refine ⟨this.1, this.2.1, this.2.2.1, this.2.2.2, ?_⟩
+        dsimp only
+        rw [((groundsComeInOrder_iff _).mp ho).1 hp]; simp
+    · rw [groundsComeInOrder_iff] at ho ⊢; exact ho
   | placeRouteIce x _ hp _ hx =>
-    have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
-    have hg := hh.2.2
-    refine good_ground th ⟨hg.stations, fun p hm => ?_, hg.groundIce, hg.obstacles, hg.rails⟩ (by simp [hp]) hh
-      ⟨rfl, rfl, rfl, rfl, rfl⟩
-    rcases mem_add hm with hm | rfl
-    · exact hg.routeIce p hm
-    · unfold routeIceSites at hx
+    obtain ⟨hj, hc, hw, ho, hr⟩ := (isSound_placed th (by simp [hp])).mp h
+    refine sound_ground th (by simp [hp]) hj hc ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_ ?_ hr
+    · rw [isWellPlaced_iff] at hw ⊢
+      unfold routeIceSites at hx
       simp only [Quint.Set.mem_exclude, Quint.Set.mem_filter] at hx
-      exact ⟨(mem_innerCells hx.1.1.1).1, (mem_innerCells hx.1.1.1).2, hx.1.1.2⟩
+      obtain ⟨⟨⟨hx1, hx2⟩, hx3⟩, -⟩ := hx
+      refine ⟨fun p hm => ⟨(hw.1 p hm).1, (hw.1 p hm).2.1, (hw.1 p hm).2.2.1, (hw.1 p hm).2.2.2.1, fun h' => ?_⟩,
+        fun p hm => ?_, hw.2.2⟩
+      · rcases mem_add h' with h' | rfl
+        · exact (hw.1 p hm).2.2.2.2 h'
+        · exact hx3 hm
+      · rcases mem_add hm with hm | rfl
+        · exact hw.2.1 p hm
+        · have := mem_innerCells.mp hx1
+          rw [route_first (r := s.gen.route) (c := s.gen.crossed) hj,
+            ← route_ex_last (r := s.gen.route) (c := s.gen.crossed) hj] at this
+          exact ⟨this.1, this.2.1, this.2.2.1, this.2.2.2, hx2⟩
+    · rw [groundsComeInOrder_iff] at ho ⊢; exact ⟨fun h' => absurd (hp.symm.trans h') (by simp), ho.2⟩
   | placeGroundIce x _ hp _ hx =>
-    have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
-    have hg := hh.2.2
-    refine good_ground th ⟨hg.stations, hg.routeIce, fun p hm => ?_, hg.obstacles, hg.rails⟩ (by simp [hp]) hh
-      ⟨rfl, rfl, rfl, rfl, rfl⟩
-    rcases mem_add hm with hm | rfl
-    · exact hg.groundIce p hm
-    · exact mem_groundIceSites th s.gen p hx
+    obtain ⟨hj, hc, hw, ho, hr⟩ := (isSound_placed th (by simp [hp])).mp h
+    refine sound_ground th (by simp [hp]) hj hc ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_ ?_ hr
+    · rw [isWellPlaced_iff] at hw ⊢
+      refine ⟨hw.1, hw.2.1, fun p hm => ?_, hw.2.2.2⟩
+      rcases mem_add hm with hm | rfl
+      · exact hw.2.2.1 p hm
+      · have := (mem_groundIceSites th s.gen p hx)
+        refine ⟨this.1, this.2, fun e => this.2 (bridge_on_route th hj hc e), ?_⟩
+        dsimp only
+        rw [((groundsComeInOrder_iff _).mp ho).2 (by rw [hp]; simp)]; simp
+    · rw [groundsComeInOrder_iff] at ho ⊢; exact ho
   | placeObstacle x _ hp _ hx =>
-    have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
-    have hg := hh.2.2
-    refine good_ground th ⟨hg.stations, hg.routeIce, hg.groundIce, fun p hm => ?_, hg.rails⟩ (by simp [hp]) hh
-      ⟨rfl, rfl, rfl, rfl, rfl⟩
-    rcases mem_add hm with hm | rfl
-    · exact hg.obstacles p hm
-    · exact mem_obstacleSites th s.gen p hx
+    obtain ⟨hj, hc, hw, ho, hr⟩ := (isSound_placed th (by simp [hp])).mp h
+    have hx' := mem_obstacleSites th s.gen x hx
+    refine sound_ground th (by simp [hp]) hj hc ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_ ?_ hr
+    · rw [isWellPlaced_iff] at hw ⊢
+      refine ⟨hw.1, hw.2.1, fun p hm => ⟨(hw.2.2.1 p hm).1, (hw.2.2.1 p hm).2.1, (hw.2.2.1 p hm).2.2.1, fun h' => ?_⟩,
+        fun p hm => ?_, hw.2.2.2.2⟩
+      · rcases mem_add h' with h' | rfl
+        · exact (hw.2.2.1 p hm).2.2.2 h'
+        · exact hx'.2.2 hm
+      · rcases mem_add hm with hm | rfl
+        · exact hw.2.2.2.1 p hm
+        · exact ⟨hx'.1, hx'.2.1, fun e => hx'.2.1 (bridge_on_route th hj hc e)⟩
+    · rw [groundsComeInOrder_iff] at ho ⊢
+      exact ⟨ho.1, fun h' => absurd h' (by dsimp only; rw [hp]; simp)⟩
   | imposeRail x hp _ hx =>
-    have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
-    have hg := hh.2.2
-    refine good_ground th ⟨hg.stations, hg.routeIce, hg.groundIce, hg.obstacles, fun p hm => ?_⟩ (by simp [hp]) hh
-      ⟨rfl, rfl, rfl, rfl, rfl⟩
-    rcases mem_add hm with hm | rfl
-    · exact hg.rails p hm
-    · exact (mem_innerCells ((Quint.Set.mem_exclude _ _ _).mp hx).1).1
+    obtain ⟨hj, hc, hw, ho, hr⟩ := (isSound_placed th (by simp [hp])).mp h
+    refine sound_ground th (by simp [hp]) hj hc ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_ ?_ fun p hm => ?_
+    · rw [isWellPlaced_iff] at hw ⊢; exact hw
+    · rw [groundsComeInOrder_iff] at ho ⊢; exact ho
+    · rcases mem_add hm with hm | rfl
+      · exact hr p hm
+      · exact ((Quint.Set.mem_exclude _ _ _).mp hx).1
   | finishGround hp =>
-    obtain ⟨h1, h3, -⟩ := phaseAfterGround_placed th s.gen hp
-    have hh := h.placed h1.1 h1.2.1 h1.2.2
-    have hg := hh.2.2
-    exact good_ground th ⟨hg.stations, hg.routeIce, hg.groundIce, hg.obstacles, hg.rails⟩ h3 hh ⟨rfl, rfl, rfl, rfl, rfl⟩
-  | keepOrReseed_12 => exact good_startSeed _ _ _ _ rfl
+    obtain ⟨h1, h3, -, h4, h5⟩ := phaseAfterGround_placed th s.gen hp
+    obtain ⟨hj, hc, hw, ho, hr⟩ := (isSound_placed th h1).mp h
+    refine sound_ground th h3 hj hc ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_ ?_ hr
+    · rw [isWellPlaced_iff] at hw ⊢; exact hw
+    · rw [groundsComeInOrder_iff] at ho ⊢; exact ⟨fun h' => absurd h' h4, fun h' => ho.2 (h5 h')⟩
+  | keepOrReseed_12 => exact sound_startSeed th _ _ _ _ rfl
   | keepOrReseed_13 hp =>
-    have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
-    have hg := hh.2.2
-    exact good_ground th ⟨hg.stations, hg.routeIce, hg.groundIce, hg.obstacles, hg.rails⟩ (by simp) hh
-      ⟨rfl, rfl, rfl, rfl, rfl⟩
+    obtain ⟨hj, hc, hw, ho, hr⟩ := (isSound_placed th (by simp [hp])).mp h
+    refine sound_ground th (by simp) hj hc ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_ ?_ hr
+    · rw [isWellPlaced_iff] at hw ⊢; exact hw
+    · rw [groundsComeInOrder_iff]; exact ⟨fun h' => absurd h' (by simp), fun h' => absurd h' (by simp)⟩
   | finishRails hp =>
-    have hh := h.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
-    have hg := hh.2.2
-    exact good_ground th ⟨hg.stations, hg.routeIce, hg.groundIce, hg.obstacles, hg.rails⟩ (by simp) hh
-      ⟨rfl, rfl, rfl, rfl, rfl⟩
+    obtain ⟨hj, hc, hw, ho, hr⟩ := (isSound_placed th (by simp [hp])).mp h
+    refine sound_ground th (by simp) hj hc ⟨rfl, rfl, rfl, rfl, rfl⟩ ?_ ?_ hr
+    · rw [isWellPlaced_iff] at hw ⊢; exact hw
+    · rw [groundsComeInOrder_iff]; exact ⟨fun h' => absurd h' (by simp), fun h' => absurd h' (by simp)⟩
 
 end
 
-theorem railsAreEnough_holds : holds% railsAreEnough := by
+theorem everyStepIsSound_holds : holds% everyStepIsSound := by
   intro OP BR MB MBW MW R ST SR C STN I th st h
-  have hgood := reachable_induction (fun (th : Theory OP BR MB MBW MW R ST SR C STN I) s => Good th s.gen) ?_ ?_ th st h
-  · show st.gen.phase = .ImposingRails → hasASingleSolution { st.gen with rails := innerCells st.gen } th = true
-    intro hp
-    obtain ⟨hr, hc, hg⟩ := hgood.placed (by simp [hp]) (by simp [hp]) (by simp [hp])
-    exact single_solution th (g := { st.gen with rails := innerCells st.gen }) hr hc
-      ⟨hg.stations, hg.routeIce, hg.groundIce, hg.obstacles, fun p hp => (mem_innerCells hp).1⟩ rfl
+  refine reachable_induction (fun (th : Theory OP BR MB MBW MW R ST SR C STN I) s => isSound s.gen th = true) ?_ ?_ th st h
   · intro th s _ hi
     cases hi
-    exact good_startSeed _ _ _ _ rfl
+    exact sound_startSeed th _ _ _ _ rfl
   · intro th s s' ha hP hs
     have h2 : (R > 0 ∧ C > 0) ∧ R * C ≥ 2 := ha
-    exact good_step th (by omega) s s' hP hs
+    exact sound_step th (by omega) s s' hP hs
+
+theorem routeIsContinuous_holds : holds% routeIsContinuous := by
+  intro OP BR MB MBW MW R ST SR C STN I th st h
+  exact (sound_rules th (everyStepIsSound_holds OP BR MB MBW MW R ST SR C STN I th st h)).1
+
+theorem routeOnlyMeetsItselfOnTheBridge_holds : holds% routeOnlyMeetsItselfOnTheBridge := by
+  intro OP BR MB MBW MW R ST SR C STN I th st h
+  exact (sound_rules th (everyStepIsSound_holds OP BR MB MBW MW R ST SR C STN I th st h)).2.1
+
+theorem groundIsWellPlaced_holds : holds% groundIsWellPlaced := by
+  intro OP BR MB MBW MW R ST SR C STN I th st h
+  exact (sound_rules th (everyStepIsSound_holds OP BR MB MBW MW R ST SR C STN I th st h)).2.2
+
+theorem railsAreEnough_holds : holds% railsAreEnough := by
+  intro OP BR MB MBW MW R ST SR C STN I th st h
+  show st.gen.phase = .ImposingRails → hasASingleSolution { st.gen with rails := innerCells st.gen } th = true
+  intro hp
+  have hs : isSound st.gen th = true := everyStepIsSound_holds OP BR MB MBW MW R ST SR C STN I th st h
+  obtain ⟨hj, hc, hw, -⟩ := (isSound_placed th (by simp [hp])).mp hs
+  refine single_solution th (g := { st.gen with rails := innerCells st.gen }) ?_ hc ?_ rfl
+  · rw [joinsTheEnds_iff, startsWell_iff, isAWalk_iff] at hj ⊢; exact hj
+  · rw [isWellPlaced_iff] at hw ⊢; exact hw
 
 /-- The generator only gets to the end once a single route wins. -/
 theorem solutionIsUnique_holds : holds% solutionIsUnique := by
@@ -1770,7 +2197,7 @@ theorem solutionIsUnique_holds : holds% solutionIsUnique := by
       dsimp only at hp
       split at hp <;> simp at hp
     | finishRails _ h => intro _; exact hasASingleSolution_phase th .Done h
-    | finishGround hp => intro hd; exact absurd hd (phaseAfterGround_placed th s.gen hp).2.2
+    | finishGround hp => intro hd; exact absurd hd (phaseAfterGround_placed th s.gen hp).2.2.1
     | _ => intro hp; simp_all [startSeed]
 
 end generator

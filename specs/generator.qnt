@@ -36,12 +36,12 @@
  *   quint verify generator.qnt --main=BOARD --backend=tlc
  *   quint verify generator.qnt --main=BOARD --backend=tlc --temporal=terminates
  *
- * Those check one size of board at a time. `railsAreEnough` and `solutionIsUnique` are
- * also proved for every size and every option: the proofs are in generator.lean, and
- * Veil checks them:
+ * Those check one size of board at a time. Six invariants are also proved for every size
+ * and every option: the proofs are in generator.lean, and Veil checks them:
  *
- *   quint verify generator.qnt --main=generator --backend=veil \
- *     --invariants railsAreEnough solutionIsUnique --proofs=generator.lean
+ *   quint verify generator.qnt --main=generator --backend=veil --proofs=generator.lean \
+ *     --invariants everyStepIsSound routeIsContinuous routeOnlyMeetsItselfOnTheBridge \
+ *     groundIsWellPlaced railsAreEnough solutionIsUnique
  */
 module generator {
   // ------------------------------------------------------------------ options
@@ -597,16 +597,20 @@ module generator {
         { at: { position: train.at.position, side: side }, passes: train.passes + 1, isOut: true }
     }
 
+  /** The train after `count` cells from the entry. */
+  pure def rideFor(puzzle: Puzzle, track: Track, count: int): Train =
+    range(0, count).foldl(
+      { at: puzzle.entry, passes: 0, isOut: false },
+      (train, _) => rideOn(puzzle, track, train)
+    )
+
   /**
    * checkPath: rides the track from the entry, straight over a bridge, until it
    * leaves the board. A bridge counts once per crossing. The track has to be
    * well connected, which `isSolved` checks first.
    */
   pure def ride(puzzle: Puzzle, track: Track): Train =
-    range(0, 2 * ROWS * COLUMNS).foldl(
-      { at: puzzle.entry, passes: 0, isOut: false },
-      (train, _) => rideOn(puzzle, track, train)
-    )
+    rideFor(puzzle, track, 2 * ROWS * COLUMNS)
 
   /** analyzeGrid(...).isSolved, without the clues, for a board whose cells are all decided. */
   pure def isSolved(puzzle: Puzzle, track: Track): bool = {
@@ -645,26 +649,42 @@ module generator {
   val puzzle = puzzleOf(gen)
 
   /** The route goes from neighbor to neighbor and stays on the board. */
-  invariant routeIsContinuous = and {
-    cellsOf(gen.route).subseteq(CELLS),
-    1.to(gen.route.length() - 1).forall(index =>
-      DIRECTIONS.exists(direction => move(gen.route[index - 1], direction) == gen.route[index])),
+  pure def isContinuous(route: List[Position]): bool = and {
+    cellsOf(route).subseteq(CELLS),
+    1.to(route.length() - 1).forall(index =>
+      DIRECTIONS.exists(direction => move(route[index - 1], direction) == route[index])),
   }
 
-  /** No cell is taken twice but the bridge, which the walk only takes straight across. */
-  invariant routeOnlyMeetsItselfOnTheBridge = {
-    val passes = CELLS.mapBy(cell => gen.route.indices().filter(i => gen.route[i] == cell).size())
-    CELLS.forall(cell =>
-      if (cell.in(bridgeCells(gen.bridge))) and {
-        passes.get(cell) == gen.crossed.size(),
-        gen.route.indices().filter(i => gen.route[i] == cell).forall(i => and {
-          i > 0,
-          i < gen.route.length() - 1,
-          directionTo(gen.route[i - 1], cell) == directionTo(cell, gen.route[i + 1]),
-        }),
-      }
-      else passes.get(cell) <= 1)
+  invariant routeIsContinuous = isContinuous(gen.route)
+
+  /** The axis a route comes to its cell number `index` along. */
+  pure def axisInto(route: List[Position], index: int): Axis =
+    axisOf(directionTo(route[index - 1], route[index]))
+
+  /** Where the route is on the bridge, by index. */
+  pure def crossingsOf(g: Generation): Set[int] =
+    g.route.indices().filter(index => g.bridge == Some(g.route[index]))
+
+  /**
+   * No cell is taken twice but the bridge, which the walk only takes straight
+   * across, and along another axis each time.
+   */
+  pure def onlyMeetsItselfOnTheBridge(g: Generation): bool = and {
+    tuples(g.route.indices(), g.route.indices()).forall(((first, second)) =>
+      first < second and g.route[first] == g.route[second] implies and {
+        g.bridge == Some(g.route[first]),
+        axisInto(g.route, first) != axisInto(g.route, second),
+      }),
+    crossingsOf(g).forall(index => and {
+      index > 0,
+      index < g.route.length() - 1,
+      directionTo(g.route[index - 1], g.route[index]) ==
+        directionTo(g.route[index], g.route[index + 1]),
+    }),
+    g.crossed == crossingsOf(g).map(index => axisInto(g.route, index)),
   }
+
+  invariant routeOnlyMeetsItselfOnTheBridge = onlyMeetsItselfOnTheBridge(gen)
 
   /**
    * Two tests of the code never decide when a walk stops. The rows a walk has
@@ -703,19 +723,20 @@ module generator {
   }
 
   /** A cell has one special ground at most, where that ground is allowed. */
-  invariant groundIsWellPlaced = {
-    val grounds =
-      [gen.stations, gen.routeIce, gen.groundIce, gen.obstacles, bridgeCells(gen.bridge)]
-    val ends = Set(gen.entry.position, gen.exit.position)
+  pure def isWellPlaced(g: Generation): bool = {
+    pure val grounds = [g.stations, g.routeIce, g.groundIce, g.obstacles, bridgeCells(g.bridge)]
+    pure val ends = Set(g.entry.position, g.exit.position)
     and {
       tuples(grounds.indices(), grounds.indices()).forall(((first, second)) =>
         first == second or grounds[first].intersect(grounds[second]) == Set()),
-      gen.stations.union(gen.routeIce).subseteq(cellsOf(gen.route).exclude(ends)),
-      gen.routeIce.forall(cell => runsStraightAt(gen.route, cell)),
-      gen.groundIce.union(gen.obstacles).subseteq(groundCells(gen)),
-      bridgeCells(gen.bridge).subseteq(BRIDGE_SITES),
+      g.stations.union(g.routeIce).subseteq(cellsOf(g.route).exclude(ends)),
+      g.routeIce.forall(cell => runsStraightAt(g.route, cell)),
+      g.groundIce.union(g.obstacles).subseteq(groundCells(g)),
+      bridgeCells(g.bridge).subseteq(BRIDGE_SITES),
     }
   }
+
+  invariant groundIsWellPlaced = isWellPlaced(gen)
 
   /** An option that is off leaves no special cell of its kind on the board. */
   invariant onlyTheGroundAskedFor = and {
@@ -777,15 +798,19 @@ module generator {
       .flatten()
       .filter(walk => fitsTheClues(g, walk))
 
+  /** Every walk from the entry after `count` steps. */
+  pure def searchFor(g: Generation, count: int): Set[Generation] =
+    range(0, count).foldl(
+      Set(withRoute(g, [g.entry.position], Set())),
+      (known, _) => searchOn(g, known)
+    )
+
   /**
    * Every route that wins the board. They all start like the walk of the
    * generator, from the entry and over the bridge if there is one.
    */
   pure def solutionsOf(g: Generation): Set[List[Position]] = {
-    pure val walks = range(1, g.route.length()).foldl(
-      Set(withRoute(g, [g.entry.position], Set())),
-      (known, _) => searchOn(g, known)
-    )
+    pure val walks = searchFor(g, g.route.length() - 1)
     walks.map(walk => walk.route).filter(route => and {
       last(route) == g.exit.position,
       0.to(ROWS - 1).forall(row => rowClue(route, row) == rowClue(g.route, row)),
@@ -804,6 +829,69 @@ module generator {
   /** Every rail together leaves a single solution: imposing more always ends well. */
   invariant railsAreEnough = gen.phase == ImposingRails implies
     hasASingleSolution({ ...gen, rails: innerCells(gen) })
+
+  // --------------------------------------------- what holds at every step
+
+  // These describe no rule of the generator. They say what a generation looks like
+  // between two steps, and the proofs of generator.lean start from them.
+
+  /** The route is a walk from the entry, finished or not. */
+  pure def isAWalk(g: Generation): bool = and {
+    g.route != [],
+    g.route[0] == g.entry.position,
+    isContinuous(g.route),
+    onlyMeetsItselfOnTheBridge(g),
+  }
+
+  /** The walk comes in from the outside, and its bridge has a neighbor on every side. */
+  pure def startsWell(g: Generation): bool = and {
+    g.entry.in(PORTS),
+    bridgeCells(g.bridge).subseteq(BRIDGE_SITES),
+    isAWalk(g),
+  }
+
+  /** The walk goes on to another cell, where it leaves the board. */
+  pure def joinsTheEnds(g: Generation): bool = and {
+    startsWell(g),
+    g.route.length() >= 2,
+    g.exit.in(portsAt(last(g.route))),
+  }
+
+  /** Nothing is placed around the route yet. */
+  pure def isBare(g: Generation): bool = and {
+    g.stations == Set(),
+    g.routeIce == Set(),
+    g.groundIce == Set(),
+    g.obstacles == Set(),
+    g.rails == Set(),
+  }
+
+  /** The stations come before the ice of the route, and the ground ice before the obstacles. */
+  pure def groundsComeInOrder(g: Generation): bool = and {
+    g.phase == PlacingStations implies g.routeIce == Set(),
+    g.phase.in(Set(PlacingStations, PlacingRouteIce, PlacingGroundIce)) implies
+      g.obstacles == Set(),
+  }
+
+  /** What each phase can count on. */
+  pure def isSound(g: Generation): bool =
+    match g.phase {
+      | ChoosingEntry => and { isBare(g), g.route == [], g.bridge == None, g.crossed == Set() }
+      | Walking => and { isBare(g), startsWell(g) }
+      | ChoosingExit =>
+        and { isBare(g), startsWell(g), g.route.length() >= 2, hasCrossedBothWays(g) }
+      | _ => and {
+        joinsTheEnds(g),
+        hasCrossedBothWays(g),
+        isWellPlaced(g),
+        groundsComeInOrder(g),
+        g.rails.subseteq(innerCells(g)),
+      }
+    }
+
+  invariant everyStepIsSound = isSound(gen)
+
+  // -------------------------------------------------------------- the end
 
   /** The generator always ends, given that it keeps running. */
   temporal terminates = weakFair(step, gen) implies eventually(isDone)
