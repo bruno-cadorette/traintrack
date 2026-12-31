@@ -1,0 +1,66 @@
+source: ed7b97c (new version)
+[CR-3] Inferno level 1, import from the won board
+[CR-3]     save before the import : hellCleared=1
+[CR-3]     imported save          : hellCleared=0 tickets=0
+[CR-3]     stored after the import: hellCleared=1 tickets=50
+    ✕ Inferno level 1: from the won board (17326 ms)
+Tests:       1 failed, 15 skipped, 16 total
+[CR-3] campaign level 1, import from the won board
+[CR-3]     save before the import : completed=["campaign-01"] stars={"campaign-01":2}
+[CR-3]     imported save          : completed=[] stars={} tickets=0
+[CR-3]     stored after the import: completed=["campaign-01"] stars={"campaign-01":3} tickets=50
+[CR-3] campaign level 1, CONTROL: import from Home after leaving the won board
+[CR-3]     stored after the import: completed=[] stars={} tickets=0
+[CR-3] Inferno level 1, CONTROL: import from Home after leaving the won board
+[CR-3]     stored after the import: hellCleared=0 tickets=0
+[CR-3] campaign level 1, imported save has it under way (30 min, hint used)
+[CR-3]     draft in the imported save     : true
+[CR-3]     draft stored after the import  : false
+[CR-3]     stored after the import        : completed=["campaign-01"] stars={"campaign-01":1}
+[CR-3]     draft stored after one more move: false
+[CR-3]     after an app restart           : completed=["campaign-01"] stars={"campaign-01":1} draft=false
+[CR-3] campaign level 1, CONTROL: import from the board before it is won
+[CR-3]     stored after the import: completed=[] stars={} draft=true
+    ✕ campaign level 1: from the won board (3118 ms)
+    ✓ campaign level 1: CONTROL, after leaving the won board (1894 ms)
+    ✓ Inferno level 1: CONTROL, after leaving the won board (14746 ms)
+    ✕ keeps the draft, and records the next win and moves (1611 ms)
+    ✓ CONTROL: import from the same board, not won yet (392 ms)
+Tests:       2 failed, 11 skipped, 3 passed, 16 total
+[CR-3] weekly challenge, import from the won board
+[CR-3]     save before the import : weeklyBestTimes={"2026-W45":41000}
+[CR-3]     imported save          : weeklyBestTimes={} tickets=0
+[CR-3]     stored after the import: weeklyBestTimes={"2026-W45":0} tickets=100
+[CR-3] weekly challenge, CONTROL: import from Home after leaving the won board
+[CR-3]     stored after the import: weeklyBestTimes={} tickets=0
+    ✕ weekly challenge: from the won board (10768 ms)
+    ✓ weekly challenge: CONTROL, after leaving the won board (9359 ms)
+Tests:       1 failed, 14 skipped, 1 passed, 16 total
+[CR-3] archive daily, import from the won board
+[CR-3]     save before the import : archiveBestTimes={"2026-10-20":12000}
+[CR-3]     imported save          : archiveBestTimes={} tickets=0
+[CR-3]     stored after the import: archiveBestTimes={"2026-10-20":0} tickets=10
+[CR-3] free board, import from the won board
+[CR-3]     save before the import : freeSolves={"6x6":1}
+[CR-3]     imported save          : freeSolves={} tickets=0
+[CR-3]     stored after the import: freeSolves={"6x6":1} tickets=5
+[CR-3] archive daily, CONTROL: import from Home after leaving the won board
+[CR-3]     stored after the import: archiveBestTimes={} tickets=0
+[CR-3] free board, CONTROL: import from Home after leaving the won board
+[CR-3]     stored after the import: freeSolves={} tickets=0
+[CR-3] named save with no win, imported from the won board
+[CR-3]     sent: name=Zoe stars=3 levels=1 tickets=50
+[CR-3] named save with no win, imported from Home (CONTROL)
+[CR-3]     sent: name=Zoe stars=0 levels=0 tickets=0
+[CR-3] typed name without blur, import from an open game: stored name=Typed
+[CR-3] typed name without blur, import from Home (CONTROL): stored name=Zoe
+    ✕ archive daily: from the won board (4352 ms)
+    ✕ free board: from the won board (5854 ms)
+    ✓ archive daily: CONTROL, after leaving the won board (3635 ms)
+    ✓ free board: CONTROL, after leaving the won board (5202 ms)
+    ✕ named save: totals sent to the leaderboard, import from the won board (1551 ms)
+    ✓ named save: totals sent to the leaderboard, import from Home (CONTROL) (1229 ms)
+    ✓ OBSERVATION, typed name never blurred, import from an open game (449 ms)
+    ✓ OBSERVATION, typed name never blurred, import from Home (CONTROL) (297 ms)
+Tests:       3 failed, 8 skipped, 5 passed, 16 total
+jest status: 1 (1: an imported save was changed)

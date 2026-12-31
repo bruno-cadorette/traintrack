@@ -1,0 +1,20 @@
+--- a/src/game/campaignProgress.ts
++++ b/src/game/campaignProgress.ts
+@@ -3,7 +3,7 @@
+   CAMPAIGN_LEVELS_PER_ZONE,
+   CAMPAIGN_ZONE_COUNT,
+ } from '../content/campaignLevels';
+-import type { ProgressDocument } from '../storage/progressStorage';
++import { isUnderWay, type ProgressDocument } from '../storage/progressStorage';
+ 
+ /** Levels to finish in a zone before the next one opens. */
+ export const ZONE_UNLOCK_THRESHOLD = 40;
+@@ -44,7 +44,7 @@
+   const unlocked: boolean[] = [];
+   for (let zone = 0; zone < CAMPAIGN_ZONE_COUNT; zone += 1) {
+     const hasProgress = zoneLevelIds(zone).some(
+-      (id) => progress.completedCampaignIds.includes(id) || Boolean(progress.campaignDrafts[id]),
++      (id) => progress.completedCampaignIds.includes(id) || isUnderWay(progress.campaignDrafts[id]),
+     );
+     unlocked.push(
+       zone === 0 ||

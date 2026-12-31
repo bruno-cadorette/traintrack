@@ -1,0 +1,26 @@
+import fs from 'fs';
+import { createEmptyProgress } from '../src/storage/progressStorage';
+import { exportSaveCode } from '../src/storage/saveCode';
+import { getPuzzleById } from '../src/content/puzzles';
+import { getDailySelectionForDate } from '../src/content/daily';
+import { getWeeklySelection } from '../src/content/weekly';
+import { newFreePuzzleId, FREE_PLAY_SIZES } from '../src/content/freePlay';
+import { CAMPAIGN_PUZZLE_IDS } from '../src/content/campaign';
+import { createInitialGrid } from '../src/game/rules';
+import { drawPathGrid } from '../src/game/reducer';
+const partial = (id: string) => { const p = getPuzzleById(id)!; const r = p.solution!.map(({ row, column }) => row * p.columns + column); return drawPathGrid(p, createInitialGrid(p), r.slice(0, Math.floor(r.length / 2))); };
+it('exports with the old code', () => {
+  const d = createEmptyProgress(); const day = '2026-12-20'; const today = '2026-12-27';
+  d.settings = { ...d.settings, language: 'en', playerName: 'Zoé 🚂', reminderEnabled: true, reminderHour: 20, themeMode: 'dark', soundEnabled: false };
+  d.tutorialSeen = true; d.playerId = 'abcdefghijklmnopqrstuvwx';
+  d.completedCampaignIds = CAMPAIGN_PUZZLE_IDS.slice(0, 5); d.campaignStars = Object.fromEntries(d.completedCampaignIds.map((id, i) => [id, ((i % 3) + 1) as 1 | 2 | 3]));
+  const lv = CAMPAIGN_PUZZLE_IDS[5]!; d.campaignDrafts = { [lv]: { puzzleId: lv, grid: partial(lv), elapsedMs: 1234, hintUsed: true } };
+  const t = getDailySelectionForDate(today).puzzleId; d.dailyDraft = { date: today, puzzleId: t, grid: partial(t), startedAtMs: 1.7e12 };
+  d.completedDaily = { [day]: getDailySelectionForDate(day).puzzleId }; d.dailyBestTimes = { [day]: 0 };
+  const a = getDailySelectionForDate('2026-12-01').puzzleId; d.archiveDraft = { date: '2026-12-01', puzzleId: a, grid: partial(a), startedAtMs: 1.6e12 }; d.archiveBestTimes = { '2026-12-02': 5000, [day]: 9000 };
+  const w = getWeeklySelection(today); d.weeklyDraft = { week: w.week, puzzleId: w.puzzleId, grid: partial(w.puzzleId), elapsedMs: 50 }; d.weeklyBestTimes = { '2026-W40': 70000 };
+  const f = newFreePuzzleId({ size: 6, terrains: [] } as never); d.freeDraft = { puzzleId: f, grid: partial(f), elapsedMs: 3 }; d.freeSolves = { '6x6': 4 }; d.freeLastSolvedId = newFreePuzzleId({ size: 6, terrains: [] } as never);
+  d.hellCleared = 3; d.hellDraft = { puzzleId: 'hell-4', grid: partial('hell-4'), elapsedMs: 9 }; d.ticketDay = { date: today, startTickets: 100 };
+  d.ownedCosmetics = ['train-x']; d.seenAchievements = ['first-trip']; void FREE_PLAY_SIZES;
+  fs.writeFileSync('/tmp/oldcode.json', JSON.stringify({ code: exportSaveCode(d), doc: d }));
+});

@@ -11,7 +11,8 @@ const imported = () =>
 scenario('import_while_saving', () => ({ save: save(1, (document) => { document.settings.playerName = 'Ann'; }), record: true }), [
   async (app) => {
     await app.launch();
-    const [older] = await app.sendDelay();
+    await app.sendDelay();
+    const read = await app.nextRequest();
     await app.openSettings();
     await storageDevice.holdWrites();
     await app.tap('sound');
@@ -19,8 +20,9 @@ scenario('import_while_saving', () => ({ save: save(1, (document) => { document.
     await app.importSave(imported());
     storageDevice.release();
     await app.settle();
-    await app.serverHandles(older!);
-    await app.answerArrives(older!);
+    await app.serverHandles(read);
+    await app.answerArrives(read);
+    await app.step();
     await app.sendDelay();
     await app.exchange();
   },

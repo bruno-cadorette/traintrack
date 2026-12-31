@@ -1,0 +1,317 @@
+### 1. whole app, new version ed7b97c: test_bugMC-27_run.sh CHECKOUT lost test_bugMC-27_app_win_lost.test.tsx
+
+[removal answered after the activity was recreated]
+     0.5s    disk <- won=[] stars={} draft=no removalPending=false
+     0.5s  tap Configuration
+     1.2s  type the name "Ana", close the settings
+     1.2s    disk <- won=[] stars={} draft=no removalPending=false
+     1.3s  tap Fermer les paramètres
+     1.9s  tap Jouer la campagne
+     2.6s  tap /^Niveau 1,/
+     3.3s  server: GET handled -> 404, answer under way for 200 ms
+     3.4s  (level 1 is played up to its last move: 11 moves)
+    11.1s  tap Retour à l’écran précédent
+    11.1s    disk <- won=[] stars={} draft=yes removalPending=false
+    11.8s  tap Retour au menu
+    17.4s  tap Configuration
+    18.1s  type the name "", close the settings
+    18.1s    disk <- won=[] stars={} draft=yes removalPending=true
+    18.2s  tap Fermer les paramètres
+    20.3s  server: GET handled -> 200, answer under way for 200 ms
+    20.4s  server: GET answer reaches the phone
+    20.6s  server: PATCH handled -> 200, answer under way for 9500 ms
+    21.1s  --- Android recreates the activity (same JavaScript runtime) ---
+    21.6s  tap Jouer la campagne
+    22.3s  tap /^Niveau 1,/
+    23.0s  tap Indice
+    23.0s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=true
+    23.7s  server: GET handled -> 200, answer under way for 200 ms
+    23.7s  the winning move is stored: won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=true
+    23.9s  server: GET answer reaches the phone
+    24.0s  server: PATCH handled -> 200, answer under way for 200 ms
+    24.2s  server: PATCH answer reaches the phone
+    24.2s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=false
+    30.1s  server: PATCH answer reaches the phone
+    30.1s    disk <- won=[] stars={} draft=yes removalPending=false
+    35.7s  app closed by the player; an error was shown: false
+    36.2s  NEXT START: the campaign button says "0 / 250 stations visitées"; won=[] stars={} draft=yes removalPending=false
+    96.2s  one minute later: "0 / 250 stations visitées"
+PASS tests/test_bugMC-27_app_win_lost.test.tsx (17.033 s)
+
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        17.21 s
+
+[control: same taps and same slow answer, activity not recreated]
+     0.5s    disk <- won=[] stars={} draft=no removalPending=false
+     0.5s  tap Configuration
+     1.2s  type the name "Ana", close the settings
+     1.2s    disk <- won=[] stars={} draft=no removalPending=false
+     1.3s  tap Fermer les paramètres
+     1.9s  tap Jouer la campagne
+     2.6s  tap /^Niveau 1,/
+     3.3s  server: GET handled -> 404, answer under way for 200 ms
+     3.4s  (level 1 is played up to its last move: 11 moves)
+    11.1s  tap Retour à l’écran précédent
+    11.1s    disk <- won=[] stars={} draft=yes removalPending=false
+    11.8s  tap Retour au menu
+    17.4s  tap Configuration
+    18.1s  type the name "", close the settings
+    18.1s    disk <- won=[] stars={} draft=yes removalPending=true
+    18.2s  tap Fermer les paramètres
+    20.3s  server: GET handled -> 200, answer under way for 200 ms
+    20.4s  server: GET answer reaches the phone
+    20.6s  server: PATCH handled -> 200, answer under way for 9500 ms
+    21.1s  tap Jouer la campagne
+    21.8s  tap /^Niveau 1,/
+    22.5s  tap Indice
+    22.5s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=true
+    23.2s  the winning move is stored: won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=true
+    30.1s  server: PATCH answer reaches the phone
+    30.1s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=false
+    35.2s  app closed by the player; an error was shown: false
+    35.7s  NEXT START: the campaign button says "1 / 250 stations visitées"; won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=false
+    95.7s  one minute later: "1 / 250 stations visitées"
+
+real	0m18.240s
+user	0m15.475s
+sys	0m0.970s
+
+### 2. whole app, previous version e2d8cde (leaderboard address set to local): ... kept test_bugMC-27_app_win_lost.test.tsx
+
+[removal answered after the activity was recreated]
+     0.5s    disk <- won=[] stars={} draft=no removalPending=undefined
+     0.5s  tap Configuration
+     1.2s  type the name "Ana", close the settings
+     1.2s    disk <- won=[] stars={} draft=no removalPending=undefined
+     1.3s  tap Fermer les paramètres
+     1.9s  tap Jouer la campagne
+     2.6s  tap /^Niveau 1,/
+     3.3s  server: PATCH handled -> 404, answer under way for 200 ms
+     3.4s  (level 1 is played up to its last move: 11 moves)
+    11.1s  tap Retour à l’écran précédent
+    11.8s  tap Retour au menu
+    17.4s  tap Configuration
+    18.1s  type the name "", close the settings
+    18.1s    disk <- won=[] stars={} draft=yes removalPending=undefined
+    18.2s  tap Fermer les paramètres
+    21.1s  --- Android recreates the activity (same JavaScript runtime) ---
+    21.6s  tap Jouer la campagne
+    22.3s  tap /^Niveau 1,/
+    23.0s  tap Indice
+    23.0s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=undefined
+    23.7s  the winning move is stored: won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=undefined
+    35.7s  app closed by the player; an error was shown: false
+    36.2s  NEXT START: the campaign button says "1 / 250 stations visitées"; won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=undefined
+    96.2s  one minute later: "1 / 250 stations visitées"
+PASS tests/test_bugMC-27_app_win_lost.test.tsx (29.855 s)
+
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        30.459 s
+
+[control: same taps and same slow answer, activity not recreated]
+     0.5s    disk <- won=[] stars={} draft=no removalPending=undefined
+     0.5s  tap Configuration
+     1.2s  type the name "Ana", close the settings
+     1.2s    disk <- won=[] stars={} draft=no removalPending=undefined
+     1.3s  tap Fermer les paramètres
+     1.9s  tap Jouer la campagne
+     2.6s  tap /^Niveau 1,/
+     3.3s  server: PATCH handled -> 404, answer under way for 200 ms
+     3.4s  (level 1 is played up to its last move: 11 moves)
+    11.1s  tap Retour à l’écran précédent
+    11.8s  tap Retour au menu
+    17.4s  tap Configuration
+    18.1s  type the name "", close the settings
+    18.1s    disk <- won=[] stars={} draft=yes removalPending=undefined
+    18.2s  tap Fermer les paramètres
+    21.1s  tap Jouer la campagne
+    21.8s  tap /^Niveau 1,/
+    22.5s  tap Indice
+    22.5s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=undefined
+    23.2s  the winning move is stored: won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=undefined
+    35.2s  app closed by the player; an error was shown: false
+    35.7s  NEXT START: the campaign button says "1 / 250 stations visitées"; won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=undefined
+    95.7s  one minute later: "1 / 250 stations visitées"
+
+real	0m31.624s
+user	0m34.132s
+sys	0m1.188s
+
+### 3. provider orders, new version ed7b97c: ... lost test_bugMC-27_provider_orders.test.tsx
+
+[counterexample order: change stored and acknowledged, then the old removal is answered]
+    3000 ms  sound turned off: told saved=true, storage says sound=false
+    4250 ms  old removal answered: storage says sound=true, screen says sound=false, error=null
+   64250 ms  left open for a minute (its own removal is answered meanwhile): storage says sound=false
+
+[a waiting write is replaced: the caller is told "saved" though the change never reached storage]
+    5100 ms  told: sound=true win=true; storage: won=[]; writes holding the win so far: 0
+
+[an imported save is replaced by the old progress]
+    4250 ms  import told saved=true; after the old answer storage holds 0 won levels
+
+[how long the storage stays wrong if the player changes nothing more: same delay for all requests]
+  activity recreated after:      0.2 s |     1.5 s |     3.5 s |     6.0 s   (from the first request)
+  round trip   300 ms |        ok |        ok |        ok |        ok
+  round trip  1000 ms |     2.3 s |        ok |        ok |        ok
+  round trip  2000 ms |     2.3 s |     3.5 s |        ok |        ok
+  round trip  4000 ms |    25.3 s |    26.6 s |     5.5 s |     8.1 s
+  round trip  7000 ms |    31.3 s |    32.5 s |    34.5 s |     8.1 s
+  round trip  9500 ms |    36.3 s |    37.5 s |    39.5 s |    42.0 s
+PASS tests/test_bugMC-27_provider_orders.test.tsx (6.089 s)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        6.492 s
+
+[how long the storage stays wrong if the player changes nothing more: only the old PATCH answer is slow, 300 ms otherwise]
+  activity recreated after:      0.2 s |     1.5 s |     3.5 s |     6.0 s   (from the first request)
+  old answer  1000 ms |     1.4 s |        ok |        ok |        ok
+  old answer  3000 ms |  for good |     0.7 s |        ok |        ok
+  old answer  5000 ms |  for good |  for good |     0.7 s |        ok
+  old answer  7000 ms |  for good |  for good |  for good |     1.2 s
+  old answer  9500 ms |  for good |  for good |  for good |  for good
+
+real	0m8.294s
+user	0m3.509s
+sys	0m0.308s
+
+### 4. whole app, ed7b97c + confirmation/MC-27/candidate-fix.patch: ... kept test_bugMC-27_app_win_lost.test.tsx
+
+[removal answered after the activity was recreated]
+     0.5s    disk <- won=[] stars={} draft=no removalPending=false
+     0.5s  tap Configuration
+     1.2s  type the name "Ana", close the settings
+     1.2s    disk <- won=[] stars={} draft=no removalPending=false
+     1.3s  tap Fermer les paramètres
+     1.9s  tap Jouer la campagne
+     2.6s  tap /^Niveau 1,/
+     3.3s  server: GET handled -> 404, answer under way for 200 ms
+     3.4s  (level 1 is played up to its last move: 11 moves)
+    11.1s  tap Retour à l’écran précédent
+    11.1s    disk <- won=[] stars={} draft=yes removalPending=false
+    11.8s  tap Retour au menu
+    17.4s  tap Configuration
+    18.1s  type the name "", close the settings
+    18.1s    disk <- won=[] stars={} draft=yes removalPending=true
+    18.2s  tap Fermer les paramètres
+    20.3s  server: GET handled -> 200, answer under way for 200 ms
+    20.4s  server: GET answer reaches the phone
+    20.6s  server: PATCH handled -> 200, answer under way for 9500 ms
+    21.1s  --- Android recreates the activity (same JavaScript runtime) ---
+    21.6s  tap Jouer la campagne
+    22.3s  tap /^Niveau 1,/
+    23.0s  tap Indice
+    23.0s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=true
+    23.7s  server: GET handled -> 200, answer under way for 200 ms
+    23.7s  the winning move is stored: won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=true
+    23.9s  server: GET answer reaches the phone
+    24.0s  server: PATCH handled -> 200, answer under way for 200 ms
+    24.2s  server: PATCH answer reaches the phone
+    24.2s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=false
+    30.1s  server: PATCH answer reaches the phone
+    35.7s  app closed by the player; an error was shown: false
+    36.2s  NEXT START: the campaign button says "1 / 250 stations visitées"; won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=false
+    96.2s  one minute later: "1 / 250 stations visitées"
+PASS tests/test_bugMC-27_app_win_lost.test.tsx (24.898 s)
+
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        25.327 s
+
+[control: same taps and same slow answer, activity not recreated]
+     0.5s    disk <- won=[] stars={} draft=no removalPending=false
+     0.5s  tap Configuration
+     1.2s  type the name "Ana", close the settings
+     1.2s    disk <- won=[] stars={} draft=no removalPending=false
+     1.3s  tap Fermer les paramètres
+     1.9s  tap Jouer la campagne
+     2.6s  tap /^Niveau 1,/
+     3.3s  server: GET handled -> 404, answer under way for 200 ms
+     3.4s  (level 1 is played up to its last move: 11 moves)
+    11.1s  tap Retour à l’écran précédent
+    11.1s    disk <- won=[] stars={} draft=yes removalPending=false
+    11.8s  tap Retour au menu
+    17.4s  tap Configuration
+    18.1s  type the name "", close the settings
+    18.1s    disk <- won=[] stars={} draft=yes removalPending=true
+    18.2s  tap Fermer les paramètres
+    20.3s  server: GET handled -> 200, answer under way for 200 ms
+    20.4s  server: GET answer reaches the phone
+    20.6s  server: PATCH handled -> 200, answer under way for 9500 ms
+    21.1s  tap Jouer la campagne
+    21.8s  tap /^Niveau 1,/
+    22.5s  tap Indice
+    22.5s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=true
+    23.2s  the winning move is stored: won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=true
+    30.1s  server: PATCH answer reaches the phone
+    30.1s    disk <- won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=false
+    35.2s  app closed by the player; an error was shown: false
+    35.7s  NEXT START: the campaign button says "1 / 250 stations visitées"; won=["campaign-01"] stars={"campaign-01":2} draft=no removalPending=false
+    95.7s  one minute later: "1 / 250 stations visitées"
+
+real	0m26.342s
+user	0m28.470s
+sys	0m1.010s
+
+### 5. provider orders, ed7b97c + candidate fix: ... kept test_bugMC-27_provider_orders.test.tsx
+
+[counterexample order: change stored and acknowledged, then the old removal is answered]
+    3000 ms  sound turned off: told saved=true, storage says sound=false
+    4250 ms  old removal answered: storage says sound=false, screen says sound=false, error=null
+   64250 ms  left open for a minute (its own removal is answered meanwhile): storage says sound=false
+
+[a waiting write is replaced: the caller is told "saved" though the change never reached storage]
+    5100 ms  told: sound=true win=true; storage: won=["campaign-01"]; writes holding the win so far: 1
+
+[an imported save is replaced by the old progress]
+    4250 ms  import told saved=true; after the old answer storage holds 2 won levels
+
+[how long the storage stays wrong if the player changes nothing more: same delay for all requests]
+  activity recreated after:      0.2 s |     1.5 s |     3.5 s |     6.0 s   (from the first request)
+  round trip   300 ms |        ok |        ok |        ok |        ok
+  round trip  1000 ms |        ok |        ok |        ok |        ok
+  round trip  2000 ms |        ok |        ok |        ok |        ok
+  round trip  4000 ms |        ok |        ok |        ok |        ok
+  round trip  7000 ms |        ok |        ok |        ok |        ok
+  round trip  9500 ms |        ok |        ok |        ok |        ok
+PASS tests/test_bugMC-27_provider_orders.test.tsx (5.988 s)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        6.343 s
+
+[how long the storage stays wrong if the player changes nothing more: only the old PATCH answer is slow, 300 ms otherwise]
+  activity recreated after:      0.2 s |     1.5 s |     3.5 s |     6.0 s   (from the first request)
+  old answer  1000 ms |        ok |        ok |        ok |        ok
+  old answer  3000 ms |        ok |        ok |        ok |        ok
+  old answer  5000 ms |        ok |        ok |        ok |        ok
+  old answer  7000 ms |        ok |        ok |        ok |        ok
+  old answer  9500 ms |        ok |        ok |        ok |        ok
+
+real	0m8.138s
+user	0m3.202s
+sys	0m0.322s
+
+### 6. existing suites with the candidate fix
+PASS tests/state/ProgressProvider.test.tsx
+PASS tests/leaderboard.test.ts
+PASS tests/LeaderboardSync.test.tsx
+
+Test Suites: 3 passed, 3 total
+Tests:       36 passed, 36 total
+Snapshots:   0 total
+Time:        6.498 s
+
+real	0m8.591s
+user	0m4.047s
+sys	0m0.408s
+typecheck:
+tsc exit 0

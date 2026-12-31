@@ -8,7 +8,7 @@ import { navigationRef } from '../../src/app/navigation';
 import { remindersSupported } from '../../src/app/reminders';
 import { getLocalDateKey } from '../../src/game/daily';
 import { isLeaderboardConfigured } from '../../src/leaderboard/api';
-import { connectTrace, probes } from '../../src/specular/trace';
+import { connectTrace, Delivery, probes } from '../../src/specular/trace';
 import {
   createEmptyProgress,
   parseProgress,
@@ -18,16 +18,26 @@ import {
 import { notificationDevice } from './device/notifications';
 import { storageDevice } from './device/storage';
 import { isPending, realNode } from './node';
-import { KeyRecord, ScenarioConfig, Tables, Values } from './values';
+import { KeyRecord, ScenarioConfig, ServerRecord, Tables, Values } from './values';
 
 type Entry = { kind: 'hub' | 'game' | 'summary'; mode: string; board: number };
 type Route = { key: string; name: string; params?: { mode?: string; puzzleId?: string; date?: string } };
 type Detail = Record<string, unknown>;
 
-/** One submitScore call: `promise` is its own, `handled` says whether the server is done with it. */
-type LiveSubmission = { submission: object; key: KeyRecord; promise: Promise<void> | null; handled: boolean };
+/** A write the client gave up on, or whose process was killed, that the server has not handled. */
+type LateWrite = { op: 'patch' | 'post'; pid: number; body: ServerRecord };
+
+type Rendered = {
+  progress: ProgressDocument;
+  isLoading: boolean;
+  storageError: string | null;
+  canPersist: boolean;
+  importCount: number;
+};
 
 export type ServerAnswer = { status: number; record: object | null; recordId: string };
+/** A request as the stub shows it. */
+export type HeldRequest = { id: number; method: string; recordId: string; body: object };
 
 /** What a relaunched process has to know about the one that was killed. */
 export type Carried = {
@@ -35,7 +45,7 @@ export type Carried = {
   instance: number;
   ticks: number;
   diskBefore: string | null;
-  orphans: KeyRecord[];
+  late: LateWrite[];
 };
 
 const fs = realNode.require('node:fs') as typeof import('node:fs');
@@ -49,7 +59,11 @@ export class Recorder {
   /** Text handed to the last setItem call. */
   written: string | null = null;
   private lastStack: string;
-  private submissions: LiveSubmission[] = [];
+  private late: LateWrite[] = [];
+  /** Request of each delivery that the server has not handled yet. */
+  private readonly held = new Map<Delivery, HeldRequest | null>();
+  /** Set while the harness takes the tree down for a remount. */
+  unmounting = false;
 
   constructor(
     private readonly file: string,
@@ -62,7 +76,13 @@ export class Recorder {
     this.instance = carried?.instance ?? 0;
     this.ticks = carried?.ticks ?? 0;
     this.lastStack = JSON.stringify([{ kind: 'hub', mode: '', board: 0 }]);
-    this.submissions = (carried?.orphans ?? []).map((key) => ({ submission: {}, key, promise: null, handled: false }));
+    this.late = carried?.late ?? [];
+    // The app's own listeners come later: what they do follows these two events.
+    AppState.addEventListener('change', (status) => {
+      if (status === 'active' || status === 'background') {
+        this.environment(status === 'active' ? 'Resume' : 'GoAway');
+      }
+    });
     connectTrace((name, detail) => {
       try {
         this.receive(name, detail);
@@ -129,6 +149,11 @@ export class Recorder {
       doc,
       loading: probes.isLoading,
       canPersist: provider.canPersistRef.current,
+      retryable: provider.retryableRef.current,
+      retryTimer: this.isSet(provider.retryTimerRef.current),
+      unsaved: provider.unsavedRef.current.length,
+      reading: provider.readingRef.current !== null,
+      imports: probes.imports,
       waiting: waiting !== null,
       // Only when a write waits: the snapshot it will store.
       ...(waiting ? { waitingDoc: this.values.document(waiting.document) } : {}),
@@ -156,20 +181,37 @@ export class Recorder {
     return { kind, doc: this.values.document(parsed.document) };
   }
 
+  private isSet(timer: unknown): boolean {
+    const timers = (setTimeout as unknown as { clock: { timers?: Record<string, unknown> } }).clock.timers ?? {};
+    const handle = timer as null | undefined | number | { id?: number };
+    const id = handle !== null && typeof handle === 'object' ? (handle.id ?? Number(handle)) : handle;
+    return id !== null && id !== undefined && timers[String(id)] !== undefined;
+  }
+
   private session(traceKey: string) {
     const probe = probes.sessions.get(traceKey)!;
+    const { values } = this;
+    const last = probe.lastDraftRef.current;
     return {
-      grid: this.values.grid(probe.puzzle, probe.stateRef.current.grid),
+      key: probe.initializedSessionRef.current === null ? -1 : Number(probe.initializedSessionRef.current.split(':')[0]),
+      grid: values.grid(probe.puzzle, probe.stateRef.current.grid),
       past: probe.stateRef.current.past.length,
       fut: probe.stateRef.current.future.length,
       latched: probe.completionRequestedRef.current,
+      won: probe.wonRef.current,
       hint: probe.hintUsedRef.current,
-      start: this.values.instant(probe.startedAtRef.current!),
+      act: probe.activeRef.current,
+      running: probe.runningSinceRef.current !== null,
+      start: probe.startedAtRef.current === null ? 0 : values.instant(probe.startedAtRef.current),
+      elapsed: values.duration(probe.elapsedNow()),
+      last: last
+        ? { on: true, grid: values.grid(probe.puzzle, last.grid), el: values.duration(last.elapsedMs ?? 0) }
+        : { on: false, grid: 0, el: 0 },
     };
   }
 
   private liveSyncs() {
-    return probes.reminderSyncs.filter(({ promise, returned }) => !returned && isPending(promise));
+    return probes.reminderSyncs.filter(({ returned }) => !returned);
   }
 
   private reminders() {
@@ -181,19 +223,16 @@ export class Recorder {
     };
   }
 
-  /** Alive: the client still waits for it, or it gave up and the server has not handled it. */
-  private liveSubmissions(): LiveSubmission[] {
-    return this.submissions.filter(({ promise, handled }) => (promise && isPending(promise)) || !handled);
+  private sends(): Delivery[] {
+    return probes.sends.filter(({ open }) => open);
   }
 
   private submit() {
-    const timers = (setTimeout as unknown as { clock: { timers?: Record<string, unknown> } }).clock.timers ?? {};
-    const timer = probes.submitTimer as null | { id?: number };
-    const id = timer === null ? null : typeof timer === 'object' ? (timer.id ?? Number(timer)) : timer;
     return {
-      timer: id !== null && timers[String(id)] !== undefined,
-      lastSent: this.values.key(probes.leaderboard!.lastSentRef.current),
-      reqs: this.liveSubmissions().length,
+      job: probes.job.st,
+      settled: this.values.key(probes.leaderboard!.settledKeyRef.current),
+      sends: this.sends().length,
+      late: this.late.length,
     };
   }
 
@@ -225,20 +264,24 @@ export class Recorder {
   }
 
   private rendered(detail: Detail) {
-    const { document, isLoading, storageError } = detail as {
-      document: ProgressDocument;
-      isLoading: boolean;
-      storageError: string | null;
+    const { context } = detail as { context?: Rendered };
+    // A provider that has just been mounted has rendered its initial state.
+    const { progress, isLoading, storageError, canPersist, importCount } = context ?? {
+      progress: createEmptyProgress(), isLoading: true, storageError: null, canPersist: false, importCount: 0,
     };
-    if (isLoading !== probes.isLoading) {
-      throw new Error('specular: the rendered isLoading differs from the value last set');
+    if (isLoading !== probes.isLoading || importCount !== probes.imports) {
+      throw new Error('specular: a rendered value differs from the value last set');
+    }
+    if (probes.reminderToday !== probes.leaderboard!.day) {
+      throw new Error('specular: the two syncs rendered different days');
     }
     return {
-      doc: this.values.document(document),
+      doc: this.values.document(progress),
       loading: isLoading,
       err: this.storageError(storageError),
-      today: this.values.day(probes.reminderToday!),
-      day: this.values.day(probes.leaderboard!.day),
+      day: this.values.day(probes.reminderToday!),
+      canPersist,
+      imports: importCount,
     };
   }
 
@@ -251,6 +294,10 @@ export class Recorder {
         freeIds[detail.id as string] ??= 1 + Object.values(freeIds).filter((number) => number < 50).length;
         return;
       }
+
+      case 'newTicketDay':
+        values.registerNewDay(detail.from as ProgressDocument, detail.to as ProgressDocument);
+        return;
 
       case 'reminderSyncFailed':
         // The app swallows it by design; no scenario makes the notification module fail.
@@ -286,8 +333,7 @@ export class Recorder {
       case 'HydrateReadFail': {
         const result = detail.result as ProgressLoadResult;
         return this.write(name, {
-          load: 1 + probes.loads.indexOf(detail.load as object),
-          loads: probes.loads.length,
+          queued: detail.queued,
           loaded: {
             canPersist: result.canPersist,
             err: this.storageError(result.warning),
@@ -295,17 +341,10 @@ export class Recorder {
           },
         });
       }
-      case 'HydrateApply': {
-        const result = detail.result as ProgressLoadResult;
-        const load = probes.loadOf.get(result)!;
-        const position = 1 + probes.loads.indexOf(load);
-        probes.loads = probes.loads.filter((item) => item !== load);
-        return this.write(name, {
-          load: position,
-          loads: probes.loads.length,
-          err: this.storageError(result.warning),
-        });
-      }
+      case 'HydrateApply':
+        return this.write(name, { err: this.storageError((detail.result as ProgressLoadResult).warning) });
+      case 'SlowWrite':
+        return this.write(name, { err: this.storageError(detail.message as string), waits: detail.waits });
 
       case 'Render':
         return this.write(name, { ui: this.rendered(detail) });
@@ -322,11 +361,6 @@ export class Recorder {
       case 'EffPlayerId':
         values.tables.playerIds[detail.playerId as string] ??= this.instance;
         return this.write(name);
-      case 'EffTicketDay':
-        values.registerDayStart(
-          detail.date as string, detail.startTickets as number, detail.document as ProgressDocument,
-        );
-        return this.write(name);
       case 'EffSubmit': {
         const key = detail.key as string | null;
         if (key !== null) {
@@ -335,6 +369,14 @@ export class Recorder {
         return this.write(name, { key: values.key(key), ...this.submit() });
       }
 
+      case 'SyncTurn': {
+        const plan = detail.plan as { enabled: boolean; hour: number };
+        const skipped = detail.skipped as boolean;
+        if (skipped) {
+          this.liveSyncs().find((item) => item.plan === plan)!.returned = true;
+        }
+        return this.write(name, { skipped, plan: { on: plan.enabled, hour: plan.hour }, ...this.reminders() });
+      }
       case 'CancelDone': {
         const plan = detail.plan as { enabled: boolean; hour: number };
         // Section 2.7: a sync that will schedule reports the cancel itself, any other its return.
@@ -347,15 +389,17 @@ export class Recorder {
       case 'ScheduleDone':
         return this.sync(name, detail.plan as { enabled: boolean; hour: number }, true);
 
-      case 'Resume':
-        return this.write(name, { today: date('today') });
-
       case 'SetReminder':
         return this.write(name, { on: detail.on, hour: detail.hour });
       case 'SetPlayerName':
         return this.write(name, { playerName: detail.playerName });
-      case 'Import':
+      case 'ImportBackup':
         return this.write(name, { imported: values.document(detail.imported as ProgressDocument) });
+      case 'Import':
+        return this.write(name, {
+          imported: values.document(detail.imported as ProgressDocument),
+          backup: this.backup(),
+        });
 
       case 'ReopenMenu': {
         const { routes } = this.routes();
@@ -372,11 +416,30 @@ export class Recorder {
       case 'OpenCampaign':
         return this.write(name, { board: values.level(detail.puzzleId as string) });
       case 'Back':
+      case 'BackToMenu':
+      case 'BackToMap':
       case 'OpenMenu':
         // Going from one menu to another leaves the merged stack as it was.
         return JSON.stringify(this.routes().merged) === this.lastStack ? undefined : this.write(name);
 
+      case 'LeaveSession': {
+        const { position } = this.routes();
+        const at = position.get(detail.traceKey as string);
+        if (this.unmounting) {
+          return; // part of Remount
+        }
+        if (at === undefined) {
+          // Taken off the stack: only a saved draft can be seen.
+          const { mode, puzzle, date: day } = probes.sessions.get(detail.traceKey as string)!;
+          return detail.saved
+            ? this.write('LeaveClosed', { mode, board: values.board(mode, puzzle.id, day) })
+            : undefined;
+        }
+        return this.write(name, { at, sess: this.session(detail.traceKey as string) });
+      }
       case 'InitSession':
+      case 'ReturnKeeps':
+      case 'ReturnSession':
       case 'SolvedEffect': {
         const at = this.routes().position.get(detail.traceKey as string);
         return this.write(name, { at, sess: this.session(detail.traceKey as string) });
@@ -388,11 +451,14 @@ export class Recorder {
       case 'MarkHintUsed':
         return this.write(name, { sess: this.session(detail.traceKey as string) });
 
-      case 'TimerFires': {
-        const submission = detail.submission as object;
-        const key = values.key(detail.key as string);
-        this.submissions.push({ submission, key, promise: detail.sent as Promise<void>, handled: false });
-        return this.write(name, { key, ...this.submit() });
+      case 'TimerFires':
+        return this.write(name, { key: values.key(detail.key as string), ...this.submit() });
+      case 'SendStarts': {
+        const delivery = this.sends().find((item) => !this.held.has(item));
+        if (delivery) {
+          this.held.set(delivery, null);
+        }
+        return this.write(name, { key: values.key(detail.key as string), ...this.submit() });
       }
       case 'ClientSees':
       case 'ClientTimeout':
@@ -418,25 +484,69 @@ export class Recorder {
     });
   }
 
+  /** `delivery` has just taken an answer, or an error, in. */
   private answered(name: string, detail: Detail): void {
-    const entry = this.submissions.find(({ submission }) => submission === detail.submission)!;
-    // Its own promise has settled by now, except for a 404 (the POST comes next).
-    const live = this.submissions.filter(
-      (item) => item === entry || (item.promise && isPending(item.promise)) || !item.handled,
-    );
-    const method = probes.requestMethod.get(entry.submission);
-    if (name === 'NetworkFails') {
-      entry.handled = true; // it never reached the server's data
-    } else if (detail.answer === '404') {
-      entry.handled = false; // the POST that follows is a new request to handle
+    const delivery = detail.delivery as Delivery;
+    const { op } = delivery;
+    // A delivery that just ended is closed already, but stood in the list before.
+    const send = 1 + probes.sends.filter((item) => item.open || item === delivery).indexOf(delivery);
+    const answer = (detail.answer as string | undefined) ?? delivery.answer ?? 'ok';
+    const request = this.held.get(delivery) ?? null;
+    if (name === 'ClientTimeout' && op !== 'get' && !this.isHandled(delivery)) {
+      this.late.push(this.lateWrite(delivery));
     }
+    this.held.set(delivery, null);
+    this.handled.delete(delivery);
+    if (detail.next) {
+      delivery.op = detail.next as Delivery['op'];
+      if (!delivery.open) {
+        throw new Error('specular: a closed delivery goes on');
+      }
+    }
+    void request;
     this.write(name, {
-      req: 1 + live.indexOf(entry),
-      key: entry.key,
-      method,
-      ...(name === 'ClientSees' ? { answer: detail.answer } : {}),
+      send,
+      op,
+      key: this.values.key(delivery.key),
+      ...(name === 'ClientSees' ? { answer } : {}),
       ...this.submit(),
     });
+  }
+
+  private readonly handled = new Set<Delivery>();
+  private isHandled(delivery: Delivery): boolean {
+    return this.handled.has(delivery);
+  }
+  /** The write a delivery has on its way, from the request the stub holds. */
+  private lateWrite(delivery: Delivery): LateWrite {
+    const request = this.held.get(delivery);
+    if (!request) {
+      throw new Error('specular: list the held requests (app.requests) before giving one up');
+    }
+    return this.lateRecord(request);
+  }
+  private lateRecord({ method, recordId, body }: HeldRequest): LateWrite {
+    return {
+      op: method === 'PATCH' ? 'patch' : 'post',
+      pid: this.values.recordOwner(recordId),
+      body: this.values.record(recordId, body as never),
+    };
+  }
+
+  /** Requests the stub holds: matches them with the open deliveries, oldest first. */
+  sees(requests: HeldRequest[]): void {
+    const taken = new Set([...this.held.values()].map((request) => request?.id));
+    for (const delivery of this.sends()) {
+      if (this.held.get(delivery) || this.isHandled(delivery)) {
+        continue;
+      }
+      const method = { get: 'GET', patch: 'PATCH', post: 'POST' }[delivery.op];
+      const request = requests.find((item) => item.method === method && !taken.has(item.id));
+      if (request) {
+        taken.add(request.id);
+        this.held.set(delivery, request);
+      }
+    }
   }
 
   // --- events of the environment (instrumentation-spec.md, 2.9 and ServerHandles) ---------
@@ -455,29 +565,36 @@ export class Recorder {
     this.write('Tick', { clock: this.ticks });
   }
 
-  serverHandles(request: { method: string; key: KeyRecord }, answer: ServerAnswer): void {
-    const live = this.liveSubmissions();
-    const method = request.method === 'PATCH' ? 'patch' : 'post';
-    const sameKey = (key: KeyRecord) => JSON.stringify(key) === JSON.stringify(request.key);
-    const entry = live.find(
-      ({ submission, key, handled }) =>
-        !handled && sameKey(key) && (probes.requestMethod.get(submission) ?? method) === method,
-    );
-    if (!entry) {
-      throw new Error('specular: the server handled a request no submission made');
+  /** The stub carried a request out. */
+  serverHandles(request: HeldRequest, answer: ServerAnswer): void {
+    const record = this.values.record(answer.recordId, answer.record as never);
+    const deliveries = this.sends();
+    const at = deliveries.findIndex((delivery) => this.held.get(delivery)?.id === request.id);
+    if (at < 0) {
+      const { op, pid, body } = this.lateRecord(request);
+      const index = this.late.findIndex((item) => JSON.stringify(item) === JSON.stringify({ op, pid, body }));
+      if (index < 0) {
+        throw new Error('specular: the server handled a request nobody made');
+      }
+      this.late.splice(index, 1);
+      this.write('ServerHandlesLate', { op, pid, body, record, ...this.submit() });
+      return;
     }
-    const req = 1 + live.indexOf(entry);
-    entry.handled = true;
+    const delivery = deliveries[at]!;
+    this.handled.add(delivery);
     this.write('ServerHandles', {
-      req,
-      key: entry.key,
-      method,
+      send: at + 1,
+      op: delivery.op,
+      key: this.values.key(delivery.key),
       answer: answer.status === 200 ? 'ok' : String(answer.status),
-      record: answer.record
-        ? this.values.submission(answer.recordId, answer.record as never)
-        : { pid: 0, name: '', day: 0, total: 0, dayT: 0 },
+      record,
       ...this.submit(),
     });
+  }
+
+  private backup(): string {
+    const text = storageDevice.storedBackup();
+    return text === null ? 'none' : this.disk(text).kind;
   }
 
   carry(): Carried {
@@ -486,7 +603,12 @@ export class Recorder {
       instance: this.instance,
       ticks: this.ticks,
       diskBefore: storageDevice.stored(),
-      orphans: this.submissions.filter(({ handled }) => !handled).map(({ key }) => key),
+      late: [
+        ...this.late,
+        ...this.sends()
+          .filter((delivery) => delivery.op !== 'get' && !this.isHandled(delivery))
+          .map((delivery) => this.lateWrite(delivery)),
+      ],
     };
   }
 }

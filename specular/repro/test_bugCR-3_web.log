@@ -1,0 +1,28 @@
+source: ed7b97c (new version, web build in Chromium) 
+[CR-3 web] imported save, exported by the app: completed=[] stars={} name=Zoe (TRAINTRACK2.…)
+[CR-3 web] import from the won board of level 1
+[CR-3 web]     before the import      : completed=["campaign-01"] stars={"campaign-01":2} name=
+[CR-3 web]     stored after the import: completed=["campaign-01"] stars={"campaign-01":3} name=Zoe
+[CR-3 web]     after reloading the page: completed=["campaign-01"] stars={"campaign-01":3} name=Zoe
+[CR-3 web]     sent to the leaderboard: name=Zoe stars=3 levels=1 tickets=50
+[CR-3 web] CONTROL: same win, import from outside the game
+[CR-3 web]     before the import      : completed=["campaign-01"] stars={"campaign-01":2} name=
+[CR-3 web]     stored after the import: completed=[] stars={} name=Zoe
+[CR-3 web]     after reloading the page: completed=[] stars={} name=Zoe
+[CR-3 web]     sent to the leaderboard: name=Zoe stars=0 levels=0 tickets=0
+[CR-3 web] imported save kept: from the won board=false, control=true
+exit 1 (0: imported save kept, 1: imported save changed, 2: the check did not run)
+source: ed7b97c (web build in Chromium) + test_bugCR-3_fix.patch
+[CR-3 web] imported save, exported by the app: completed=[] stars={} name=Zoe (TRAINTRACK2.…)
+[CR-3 web] import from the won board of level 1
+[CR-3 web]     before the import      : completed=["campaign-01"] stars={"campaign-01":2} name=
+[CR-3 web]     stored after the import: completed=[] stars={} name=Zoe
+[CR-3 web]     after reloading the page: completed=[] stars={} name=Zoe
+[CR-3 web]     sent to the leaderboard: name=Zoe stars=0 levels=0 tickets=0
+[CR-3 web] CONTROL: same win, import from outside the game
+[CR-3 web]     before the import      : completed=["campaign-01"] stars={"campaign-01":2} name=
+[CR-3 web]     stored after the import: completed=[] stars={} name=Zoe
+[CR-3 web]     after reloading the page: completed=[] stars={} name=Zoe
+[CR-3 web]     sent to the leaderboard: name=Zoe stars=0 levels=0 tickets=0
+[CR-3 web] imported save kept: from the won board=true, control=true
+exit 0 (0: imported save kept, 1: imported save changed, 2: the check did not run)

@@ -1,0 +1,348 @@
+{
+  "version": 1,
+  "run_id": "20261227-190550-6e59",
+  "findings": [
+    {
+      "id": "MC-23",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/MC-23/report.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-24",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/MC-24/report.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-25",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/MC-25/report.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-26",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/MC-26/report.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-27",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/MC-27/report.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-28",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/MC-28/report.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-29",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/MC-29/report.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-30",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/MC-30/report.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "CR-1",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-1/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-2",
+      "status": "MASKED",
+      "evidence": "confirmation/CR-2/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-3",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-3/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-5",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-5/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-7",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-7/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-49",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-D-49/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-50",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-D-50/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-51",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-D-51/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-52",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-D-52/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-53",
+      "status": "REPRODUCED",
+      "evidence": "confirmation/CR-D-53/report.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-3",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-8",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-9",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-10",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-11",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-19",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-20",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-25",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-30",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-31",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-32",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-34",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-35",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-38",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-39",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-40",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "CR-D-41",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "code-review"
+    },
+    {
+      "id": "MC-1",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-2",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-3",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-4",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-5",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-6",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-7",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-8",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-9",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-10",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-11",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-12",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-13",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-14",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-15",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-16",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-17",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-18",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-19",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-20",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-21",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    },
+    {
+      "id": "MC-22",
+      "status": "FIXED",
+      "evidence": "spec/previous-findings.md",
+      "source": "model-checking"
+    }
+  ]
+}

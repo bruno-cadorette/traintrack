@@ -1,4 +1,4 @@
-/** D-21: the first change of the new day is the win itself, so its tickets are not today's. */
+/** MC-12: the first change of the new day is the win itself, and its tickets are today's. */
 import { save, scenario } from '../app';
 
 scenario('midnight_ticket_day', () => ({ save: save(1, (document) => { document.settings.playerName = 'Ann'; }), record: true }), [

@@ -1,0 +1,10 @@
+collection 200
+GET missing 404
+POST new 200 rev 0
+POST same id 400 {'data': {'id': {'code': 'validation_not_unique', 'message': 'Value must be unique.'}}, 'message': 'Failed to create record.', 'status': 400}
+PATCH rev 1 200
+PATCH rev 1 again 404
+POST then hang up at once: record created 20/20
+write lock held: GET while POST waits 404
+client hung up at 10.0s: GET 404
+lock released, 15.5s: GET 200

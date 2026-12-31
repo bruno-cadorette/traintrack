@@ -1,0 +1,18 @@
+--- a/src/game/useGame.ts
++++ b/src/game/useGame.ts
+@@ -455,12 +455,14 @@
+     if (
+       initializedSessionRef.current !== sessionKey ||
+       completionRequestedRef.current ||
++      // A session that starts again in place still draws the board of the one before.
++      stateRef.current.grid !== state.grid ||
+       !analysis.isSolved
+     ) {
+       return;
+     }
+     recordCompletion();
+-  }, [analysis, recordCompletion, sessionKey]);
++  }, [analysis, recordCompletion, sessionKey, state.grid]);
+ 
+   return {
+     state,

@@ -54,7 +54,8 @@ TraceStrictMode   == Cfg.strictMode
 -----------------------------------------------------------------------------
 (* Documents *)
 
-DraftOfJson(j) == [board |-> j.board, grid |-> j.grid, clk |-> j.clk, hint |-> j.hint]
+DraftOfJson(j) == [board |-> j.board, grid |-> j.grid, clk |-> j.clk, el |-> j.el,
+                   hint |-> j.hint, u |-> j.u]
 TicketDayOfJson(j) == [date |-> j.date, start |-> j.start]
 
 \* The spec document for a document summary of the trace.  GHOST fields are
@@ -67,13 +68,16 @@ DocOfJson(j) ==
                 !.hell     = j.hell,
                 !.freeN    = j.freeN,
                 !.freeLast = j.freeLast,
+                !.freeSet  = SetOf(j.freeSet),
                 !.shop     = j.shop,
                 !.pref     = j.pref,
                 !.name     = j.name,
                 !.remOn    = j.remOn,
                 !.remHour  = j.remHour,
                 !.tday     = TicketDayOfJson(j.tday),
+                !.hist     = [x \in Days |-> j.hist[x]],
                 !.pid      = j.pid,
+                !.rmv      = j.rmv,
                 !.chg      = {0},
                 !.freeIds  = IF j.freeN = 0 THEN {}
                              ELSE {j.freeLast} \cup {1000 + k : k \in 1..(j.freeN - 1)}]
@@ -86,13 +90,16 @@ DocMatches(d, j) ==
     /\ d.hell = j.hell
     /\ d.freeN = j.freeN
     /\ d.freeLast = j.freeLast
+    /\ d.freeSet = SetOf(j.freeSet)
     /\ d.shop = j.shop
     /\ d.pref = j.pref
     /\ d.name = j.name
     /\ d.remOn = j.remOn
     /\ d.remHour = j.remHour
     /\ d.tday = TicketDayOfJson(j.tday)
+    /\ \A x \in Days : d.hist[x] = j.hist[x]
     /\ d.pid = j.pid
+    /\ d.rmv = j.rmv
 
 \* Only a readable document has a content to compare.
 DiskMatches(dk, j) ==
@@ -100,7 +107,10 @@ DiskMatches(dk, j) ==
     /\ dk.kind \in {"ok", "partial"} => DocMatches(dk.doc, j.doc)
 
 KeyOfJson(j) ==
-    [pid |-> j.pid, name |-> j.name, day |-> j.day, total |-> j.total, dayT |-> j.dayT]
+    [pid |-> j.pid, name |-> j.name, day |-> j.day, total |-> j.total, dayT |-> j.dayT,
+     rm |-> j.rm]
+RecordOfJson(j) ==
+    [name |-> j.name, day |-> j.day, total |-> j.total, dayT |-> j.dayT, rev |-> j.rev]
 
 \* The bag of scheduled reminders, given as a list of [day, hour].
 BagOfJson(list) ==
@@ -122,6 +132,13 @@ ValidatePostState ==
     /\ DocMatches(ref', st.doc)                          \* progressRef.current
     /\ loading' = st.loading                             \* isLoading (last value set)
     /\ canPersist' = st.canPersist                       \* canPersistRef.current
+    /\ retryable' = st.retryable                         \* retryableRef.current
+    /\ rtimer' = st.retryTimer                           \* retryTimerRef: still set
+       \* unsavedRef.current.length; write() removes the saved changes a few promise
+       \* steps after setItem has answered, so not at the two write events.
+    /\ (Tracked' /\ ev.name \notin {"FinishWrite", "StartWrite"}) => Len(unsaved') = st.unsaved
+    /\ (hyd' /= <<>>) = st.reading                       \* readingRef.current !== null
+    /\ imp' = st.imports                                 \* importCount (last value set)
     /\ waiting'.on = st.waiting                          \* waitingWrite !== null
     /\ waiting'.on => DocMatches(waiting'.doc, st.waitingDoc)   \* waitingWrite.document
     /\ inflight'.on = st.inflight                        \* setItem calls not settled
@@ -136,20 +153,27 @@ ValidatePostState ==
 \* useGame's own state, for the session at position i of the stack.
 ValidateSession(i) ==
     LET s == stack'[i] IN
-    /\ s.ready
+    /\ s.key = ev.sess.key                               \* importCount of initializedSessionRef
     /\ s.grid = ev.sess.grid                             \* stateRef.current.grid
     /\ Len(s.past) = ev.sess.past                        \* stateRef.current.past.length
     /\ Len(s.fut) = ev.sess.fut                          \* stateRef.current.future.length
     /\ s.latched = ev.sess.latched                       \* completionRequestedRef.current
+    /\ s.won = ev.sess.won                               \* wonRef.current
     /\ s.hint = ev.sess.hint                             \* hintUsedRef.current
-    /\ s.start = ev.sess.start                           \* startedAtRef.current
+    /\ s.act = ev.sess.act                               \* activeRef.current
+    /\ (s.since /= -1) = ev.sess.running                 \* runningSinceRef.current
+    /\ s.mode \in WallModes => s.start = ev.sess.start   \* startedAtRef.current
+    /\ Elapsed(s) = ev.sess.elapsed                      \* elapsedNow()
+    /\ s.last.on = ev.sess.last.on                       \* lastDraftRef.current
+    /\ s.last.on => (s.last.grid = ev.sess.last.grid /\ s.last.el = ev.sess.last.el)
 
 ValidateRender ==
     /\ DocMatches(ui'.doc, ev.ui.doc)
     /\ ui'.loading = ev.ui.loading
-    /\ ui'.rday = ev.ui.today                            \* DailyReminderSync `today`
-    /\ ui'.day = ev.ui.day                               \* LeaderboardSync `day`
+    /\ ui'.day = ev.ui.day                               \* useToday() of both syncs
     /\ ui'.err = ev.ui.err                               \* storageError
+    /\ ui'.can = ev.ui.canPersist
+    /\ ui'.imp = ev.ui.imports
 
 ValidateDisk == DiskMatches(disk', ev.disk)
 
@@ -158,9 +182,10 @@ ValidateReminders ==
     /\ Len(runs') = ev.syncs
 
 ValidateSubmit ==
-    /\ timer'.on = ev.timer
-    /\ lastSent' = KeyOfJson(ev.lastSent)                \* lastSentRef.current
-    /\ Len(reqs') = ev.reqs
+    /\ job'.st = ev.job                                  \* what the send effect waits for
+    /\ settled' = KeyOfJson(ev.settled)                  \* settledKeyRef.current
+    /\ Len(snds') = ev.sends
+    /\ Len(orph') = ev.late
 
 -----------------------------------------------------------------------------
 (* Action wrappers *)
@@ -177,22 +202,29 @@ TStartWrite ==
 TFinishWrite == IsEvent("FinishWrite") /\ FinishWrite /\ ValidateDisk /\ Matched
 TFailWrite == IsEvent("FailWrite") /\ FailWrite /\ ValidateDisk /\ Matched
 THangWrite == IsEvent("HangWrite") /\ HangWrite /\ ValidateDisk /\ Matched
+TSlowWrite ==
+    /\ IsEvent("SlowWrite") /\ SlowWrite /\ err' = ev.err
+    /\ waiting'.slow /= waiting.slow <=> ev.waits        \* the timer of which write
+    /\ Matched
 
-\* --- hydration ---
+\* --- reading the save ---
 LoadedMatches(h) ==
     /\ h.can = ev.loaded.canPersist
     /\ h.err = ev.loaded.err
     /\ DocMatches(h.doc, ev.loaded.doc)
 THydrateRead ==
-    /\ IsEvent("HydrateRead") /\ HydrateRead(ev.load)
-    /\ LoadedMatches(hyd'[ev.load]) /\ Len(hyd') = ev.loads /\ Matched
+    /\ IsEvent("HydrateRead") /\ HydrateRead(1)
+    /\ hyd[1].queued = ev.queued                         \* answered by newestWrite
+    /\ LoadedMatches(hyd'[1]) /\ Matched
 THydrateReadFail ==
-    /\ IsEvent("HydrateReadFail") /\ HydrateReadFail(ev.load)
-    /\ LoadedMatches(hyd'[ev.load]) /\ Len(hyd') = ev.loads /\ Matched
+    /\ IsEvent("HydrateReadFail") /\ HydrateReadFail(1)
+    /\ LoadedMatches(hyd'[1]) /\ Matched
 THydrateApply ==
-    /\ IsEvent("HydrateApply") /\ HydrateApply(ev.load)
+    /\ IsEvent("HydrateApply") /\ HydrateApply(1)
     /\ err' = ev.err                                     \* given to setStorageError
-    /\ Len(hyd') = ev.loads /\ Matched
+    /\ Matched
+TLateWrite == IsEvent("LateWrite") /\ LateWrite /\ Matched
+TRetryRead == IsEvent("RetryRead") /\ RetryRead /\ Matched
 
 \* --- render and effects ---
 TRender == IsEvent("Render") /\ Render /\ ValidateRender /\ Matched
@@ -221,18 +253,29 @@ TCommitOther == IsEvent("CommitOther") /\ CommitOther /\ Matched
 TSetPlayerName == IsEvent("SetPlayerName") /\ SetPlayerName(ev.playerName) /\ Matched
 TSetReminder == IsEvent("SetReminder") /\ SetReminder(ev.on, ev.hour) /\ Matched
 TBuyCosmetic == IsEvent("BuyCosmetic") /\ BuyCosmetic /\ Matched
-TImport == IsEvent("Import") /\ Import(DocOfJson(ev.imported)) /\ Matched
+TImportBackup ==
+    /\ IsEvent("ImportBackup") /\ ImportBackup(DocOfJson(ev.imported))
+       \* whether the copy succeeds is seen when the import goes on
+    /\ \A k \in (l + 1)..Len(TraceLog) :
+          (/\ TraceLog[k].event.name = "Import"
+           /\ \A j \in (l + 1)..(k - 1) : TraceLog[j].event.name /= "Import")
+              => bak' = TraceLog[k].event.backup
+    /\ Matched
+TImport ==
+    /\ IsEvent("Import")
+    /\ IF impq = <<>> THEN Import(DocOfJson(ev.imported))
+       ELSE /\ impq = <<DocOfJson(ev.imported)>> /\ ImportStore
+            /\ bak = ev.backup                           \* under PROGRESS_BACKUP_KEY
+    /\ Matched
 
 \* --- navigation ---
-\* `today` is the date the archive screen was drawn with.  Home follows the
-\* clock, so a daily opened there must be the one of the current date.
+\* `today` is the date the archive screen was drawn with.
 TReopenMenu ==
     /\ IsEvent("ReopenMenu") /\ ReopenMenu
     /\ Top'.seen = ev.today /\ Matched
 TOpenDaily ==
     /\ IsEvent("OpenDaily")
-    /\ IF ev.from = "archive" THEN Top.seen = ev.today /\ ev.board = ev.today
-       ELSE ev.board = now
+    /\ ev.from = "archive" => (Top.seen = ev.today /\ ev.board <= ev.today)
     /\ OpenDaily(ev.board) /\ Matched
 TOpenArchive ==
     /\ IsEvent("OpenArchive") /\ Top.seen = ev.today
@@ -243,6 +286,8 @@ TOpenFree == IsEvent("OpenFree") /\ OpenFree /\ Matched
 TResumeFree == IsEvent("ResumeFree") /\ ResumeFree /\ Matched
 TOpenCampaign == IsEvent("OpenCampaign") /\ OpenCampaign(ev.board) /\ Matched
 TBack == IsEvent("Back") /\ Back /\ Matched
+TBackToMenu == IsEvent("BackToMenu") /\ BackToMenu /\ Matched
+TBackToMap == IsEvent("BackToMap") /\ BackToMap /\ Matched
 TOpenMenu == IsEvent("OpenMenu") /\ OpenMenu /\ Matched
 TShowSummary == IsEvent("ShowSummary") /\ ShowSummary /\ Matched
 TReplayDaily == IsEvent("ReplayDaily") /\ ReplayDaily /\ Matched
@@ -252,6 +297,19 @@ TNextBoard == IsEvent("NextBoard") /\ NextBoard /\ Matched
 TInitSession ==
     /\ IsEvent("InitSession") /\ InitSession(ev.at)
     /\ ValidateSession(ev.at) /\ Matched
+TReturnKeeps ==
+    /\ IsEvent("ReturnKeeps") /\ ReturnKeeps(ev.at)
+    /\ ValidateSession(ev.at) /\ Matched
+TLeaveSession ==
+    /\ IsEvent("LeaveSession") /\ LeaveSession(ev.at)
+    /\ ValidateSession(ev.at) /\ Matched
+TReturnSession ==
+    /\ IsEvent("ReturnSession") /\ ReturnSession(ev.at)
+    /\ ValidateSession(ev.at) /\ Matched
+TLeaveClosed ==
+    /\ IsEvent("LeaveClosed") /\ LeaveClosed
+    /\ Head(closing).mode = ev.mode /\ Head(closing).board = ev.board
+    /\ Matched
 TMove ==
     /\ IsEvent("Move") /\ Move(ev.sess.grid)
     /\ ValidateSession(Len(stack)) /\ Matched
@@ -262,7 +320,7 @@ TMarkHintUsed ==
     /\ IsEvent("MarkHintUsed") /\ MarkHintUsed
     /\ ValidateSession(Len(stack)) /\ Matched
 TSolvedEffect ==
-    /\ IsEvent("SolvedEffect") /\ SolvedEffect(ev.at)
+    /\ IsEvent("SolvedEffect") /\ (SolvedEffect(ev.at) \/ StaleSolvedEffect(ev.at))
     /\ ValidateSession(ev.at) /\ Matched
 
 \* --- dates and time ---
@@ -272,44 +330,61 @@ TReminderHourPasses ==
     /\ IsEvent("ReminderHourPasses") /\ ReminderHourPasses
     /\ ValidateReminders /\ Matched
 TGoAway == IsEvent("GoAway") /\ GoAway /\ Matched
-TResume == IsEvent("Resume") /\ Resume /\ remToday' = ev.today /\ Matched
+TResume == IsEvent("Resume") /\ Resume /\ Matched
 TTick == IsEvent("Tick") /\ Tick /\ clock' = ev.clock /\ Matched
 
 \* --- reminder syncs ---
+SamePlan(r) == r.plan.on = ev.plan.on /\ r.plan.hour = ev.plan.hour
+TSyncTurn ==
+    /\ IsEvent("SyncTurn") /\ SyncTurn
+    /\ SamePlan(runs[1]) /\ (Len(runs) > 1) = ev.skipped
+    /\ ValidateReminders /\ Matched
 TCancelDone ==
-    /\ IsEvent("CancelDone") /\ CancelDone(ev.sync)
-    /\ runs[ev.sync].plan.on = ev.plan.on /\ runs[ev.sync].plan.hour = ev.plan.hour
+    /\ IsEvent("CancelDone") /\ CancelDone(1) /\ SamePlan(runs[1])
     /\ ValidateReminders /\ Matched
 TScheduleDone ==
-    /\ IsEvent("ScheduleDone") /\ ScheduleDone(ev.sync)
-    /\ runs[ev.sync].plan.on = ev.plan.on /\ runs[ev.sync].plan.hour = ev.plan.hour
+    /\ IsEvent("ScheduleDone") /\ ScheduleDone(1) /\ SamePlan(runs[1])
     /\ ValidateReminders /\ Matched
 
 \* --- leaderboard ---
-SameRequest == /\ reqs[ev.req].key = KeyOfJson(ev.key)
-               /\ reqs[ev.req].st = ev.method            \* "patch" or "post"
+SameSend == /\ snds[ev.send].key = KeyOfJson(ev.key)
+            /\ snds[ev.send].st = ev.op                  \* "get", "patch" or "post"
 TTimerFires ==
     /\ IsEvent("TimerFires") /\ TimerFires
-    /\ reqs'[Len(reqs')].key = KeyOfJson(ev.key)
+    /\ job.key = KeyOfJson(ev.key)
     /\ ValidateSubmit /\ Matched
+TSendStarts ==
+    /\ IsEvent("SendStarts") /\ SendStarts
+    /\ job.key = KeyOfJson(ev.key)
+    /\ ValidateSubmit /\ Matched
+\* `record`: the record after the request, rev -1 when there is none.
+ServerMatches(pid) ==
+    IF ev.record.rev = -1 THEN pid \notin DOMAIN server'
+    ELSE pid \in DOMAIN server' /\ server'[pid] = RecordOfJson(ev.record)
 TServerHandles ==
-    /\ IsEvent("ServerHandles") /\ ServerHandles(ev.req)
-    /\ SameRequest
-    /\ reqs[ev.req].cli = "wait" => reqs'[ev.req].srv = ev.answer
-       \* the record after the request: a key, or pid 0 when there is none
-    /\ IF ev.record.pid = 0 THEN ev.key.pid \notin DOMAIN server'
-       ELSE ev.key.pid \in DOMAIN server' /\ server'[ev.key.pid] = KeyOfJson(ev.record)
+    /\ IsEvent("ServerHandles") /\ ServerHandles(ev.send)
+    /\ SameSend
+    /\ snds'[ev.send].srv = ev.answer
+    /\ ServerMatches(ev.key.pid)
+    /\ ValidateSubmit /\ Matched
+TServerHandlesLate ==
+    /\ IsEvent("ServerHandlesLate")
+    /\ \E i \in DOMAIN orph :
+          /\ orph[i].st = ev.op /\ orph[i].pid = ev.pid /\ orph[i].body = RecordOfJson(ev.body)
+          /\ (\A k \in 1..(i - 1) : orph[k] /= orph[i])
+          /\ ServerHandlesLate(i)
+    /\ ServerMatches(ev.pid)
     /\ ValidateSubmit /\ Matched
 TClientSees ==
-    /\ IsEvent("ClientSees") /\ ClientSees(ev.req)
-    /\ SameRequest /\ reqs[ev.req].srv = ev.answer
+    /\ IsEvent("ClientSees") /\ ClientSees(ev.send)
+    /\ SameSend /\ snds[ev.send].srv = ev.answer
     /\ ValidateSubmit /\ Matched
 TClientTimeout ==
-    /\ IsEvent("ClientTimeout") /\ ClientTimeout(ev.req)
-    /\ SameRequest /\ ValidateSubmit /\ Matched
+    /\ IsEvent("ClientTimeout") /\ ClientTimeout(ev.send)
+    /\ SameSend /\ ValidateSubmit /\ Matched
 TNetworkFails ==
-    /\ IsEvent("NetworkFails") /\ NetworkFails(ev.req)
-    /\ SameRequest /\ ValidateSubmit /\ Matched
+    /\ IsEvent("NetworkFails") /\ NetworkFails(ev.send)
+    /\ SameSend /\ ValidateSubmit /\ Matched
 
 -----------------------------------------------------------------------------
 (* No silent actions: every step of the spec that the code can show has its *)
@@ -325,20 +400,21 @@ TraceInit ==
     /\ (DOMAIN server /= {}) = Cfg.record
 
 TraceNext ==
-    \/ TStartWrite \/ TFinishWrite \/ TFailWrite \/ THangWrite
-    \/ THydrateRead \/ THydrateReadFail \/ THydrateApply
+    \/ TStartWrite \/ TFinishWrite \/ TFailWrite \/ THangWrite \/ TSlowWrite
+    \/ THydrateRead \/ THydrateReadFail \/ THydrateApply \/ TLateWrite \/ TRetryRead
     \/ TRender \/ TEffReminder \/ TEffPlayerId \/ TEffTicketDay \/ TEffSubmit
     \/ TCrash \/ TRemount
     \/ TSetPreference \/ TCommitOther \/ TSetPlayerName \/ TSetReminder
-    \/ TBuyCosmetic \/ TImport
+    \/ TBuyCosmetic \/ TImport \/ TImportBackup
     \/ TReopenMenu \/ TOpenDaily \/ TOpenArchive \/ TOpenWeekly \/ TOpenHell \/ TOpenFree
-    \/ TResumeFree \/ TOpenCampaign \/ TBack \/ TOpenMenu \/ TShowSummary
-    \/ TReplayDaily \/ TNextBoard
-    \/ TInitSession \/ TMove \/ TUndo \/ TRedo \/ TRestart \/ TMarkHintUsed
-    \/ TSolvedEffect
+    \/ TResumeFree \/ TOpenCampaign \/ TBack \/ TBackToMenu \/ TBackToMap \/ TOpenMenu
+    \/ TShowSummary \/ TReplayDaily \/ TNextBoard
+    \/ TInitSession \/ TReturnKeeps \/ TLeaveSession \/ TReturnSession \/ TLeaveClosed
+    \/ TMove \/ TUndo \/ TRedo \/ TRestart \/ TMarkHintUsed \/ TSolvedEffect
     \/ TMidnight \/ TDateStepBack \/ TReminderHourPasses \/ TGoAway \/ TResume \/ TTick
-    \/ TCancelDone \/ TScheduleDone
-    \/ TTimerFires \/ TServerHandles \/ TClientSees \/ TClientTimeout \/ TNetworkFails
+    \/ TSyncTurn \/ TCancelDone \/ TScheduleDone
+    \/ TTimerFires \/ TSendStarts \/ TServerHandles \/ TServerHandlesLate
+    \/ TClientSees \/ TClientTimeout \/ TNetworkFails
 
 traceVars == <<vars, l>>
 
@@ -361,6 +437,14 @@ TraceAlias ==
       effq     |-> effq,
       flushing |-> flushing,
       hyd      |-> hyd,
+      retryable |-> retryable,
+      rtimer   |-> rtimer,
+      unsaved  |-> unsaved,
+      lateW    |-> lateW,
+      imp      |-> imp,
+      impq     |-> impq,
+      closing  |-> closing,
+      refr     |-> refr,
       waiting  |-> waiting,
       inflight |-> inflight,
       disk     |-> disk,
@@ -368,14 +452,15 @@ TraceAlias ==
       now      |-> now,
       app      |-> app,
       clock    |-> clock,
-      remToday |-> remToday,
       remDeps  |-> remDeps,
       runs     |-> runs,
       scheduled |-> scheduled,
       lbKey    |-> lbKey,
-      timer    |-> timer,
-      lastSent |-> lastSent,
-      reqs     |-> reqs,
+      job      |-> job,
+      settled  |-> settled,
+      snds     |-> snds,
+      orph     |-> orph,
+      viol     |-> viol,
       server   |-> server ]
 
 =============================================================================

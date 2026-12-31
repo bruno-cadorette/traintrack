@@ -1,0 +1,162 @@
+source: b; pocketbase version 0.40.6, update rule: @request.body.rev > rev
+
+===== controls
+[control 1: slow request, no recreation]
+    0.01s  server record: none
+    2.93s  player: Ann opens the game
+    4.66s  app -> #1 GET   (slow connection)
+    6.91s  player: name set to "Bob" in the settings
+   12.16s         #1 reaches the server only now
+   12.16s  app <- #1 404
+   12.16s  app -> #2 POST name=Ann stars=3 rev=undefined
+   12.17s  app <- #2 200 (name=Ann rev=0)
+   12.17s  app -> #3 GET
+   12.17s  app <- #3 200 (name=Ann rev=0)
+   12.17s  app -> #4 PATCH name=Bob stars=3 rev=1
+   12.17s  app <- #4 200 (name=Bob rev=1)
+   16.26s  saved name on the phone : "Bob"
+   16.26s  server record           : name=Bob stars=3 levels=1 tickets=50 rev=1
+[control 2: recreation, normal network]
+    0.00s  server record: none
+    0.65s  player: Ann opens the game
+    2.57s  app -> #1 GET
+    2.79s  app <- #1 404
+    2.79s  app -> #2 POST name=Ann stars=3 rev=undefined
+    2.79s  app <- #2 200 (name=Ann rev=0)
+    4.41s  player: name set to "Bob" in the settings
+    4.94s  phone: activity recreated (font size changed), same JavaScript runtime
+    6.94s  app -> #3 GET
+    6.94s  app <- #3 200 (name=Ann rev=0)
+    6.94s  app -> #4 PATCH name=Bob stars=3 rev=1
+    6.94s  app <- #4 200 (name=Bob rev=1)
+PASS tests/test_bugMC-30_old_delivery_after_remount.test.tsx (68.432 s)
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 2 passed, 5 total
+Time:        68.813 s
+    8.94s  saved name on the phone : "Bob"
+    8.94s  server record           : name=Bob stars=3 levels=1 tickets=50 rev=1
+
+===== first
+[BUG rename, first record (the counterexample): the older name replaces the newer one]
+    0.00s  server record: none
+    3.00s  player: Ann opens the game
+    4.71s  app -> #1 GET   (slow connection)
+    6.97s  player: name set to "Bob" in the settings
+    7.64s  phone: activity recreated (font size changed), same JavaScript runtime
+   12.21s         #1 reaches the server only now
+   12.21s  app <- #1 404
+   12.21s  app -> #2 POST name=Ann stars=3 rev=undefined
+   12.21s  app <- #2 200 (name=Ann rev=0)
+   12.22s  app -> #3 GET
+   12.22s  app <- #3 200 (name=Ann rev=0)
+   12.22s  app -> #4 PATCH name=Bob stars=3 rev=1
+   12.22s  app <- #4 200 (name=Bob rev=1)
+FAIL tests/test_bugMC-30_old_delivery_after_remount.test.tsx (59.109 s)
+  ● BUG rename, first record (the counterexample): the older name replaces the newer one
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Array [
+    -   "Bob",
+        "Ann",
+    +   "Bob",
+      ]
+      277 |   const record = await play(playerId, { newName: 'Bob', slow: true, recreate: true, known });
+      278 |   const names = requests.filter(({ method }) => method !== 'GET').map(({ name }) => name);
+    > 279 |   expect(names).toEqual(['Bob', 'Ann']);
+          |                 ^
+      280 |   expect((await stored()).settings.playerName).toBe('Bob');
+      281 |   expect(record.name).toBe('Ann');
+      282 |
+      at toEqual (tests/test_bugMC-30_old_delivery_after_remount.test.tsx:279:17)
+      at asyncGeneratorStep (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 4 skipped, 5 total
+Time:        59.764 s
+   16.28s  saved name on the phone : "Bob"
+   16.28s  server record           : name=Bob stars=3 levels=1 tickets=50 rev=1
+
+===== returning
+[BUG rename, returning player: the older name replaces the newer one]
+    0.01s  server record: name=Ann stars=3 levels=1 tickets=1 rev=4
+    2.96s  player: Ann opens the game
+    4.72s  app -> #1 GET   (slow connection)
+    6.75s  player: name set to "Bob" in the settings
+    7.44s  phone: activity recreated (font size changed), same JavaScript runtime
+   12.22s         #1 reaches the server only now
+   12.22s  app <- #1 200 (name=Ann rev=4)
+   12.22s  app -> #2 PATCH name=Ann stars=3 rev=5
+   12.22s  app <- #2 200 (name=Ann rev=5)
+   12.22s  app -> #3 GET
+   12.23s  app <- #3 200 (name=Ann rev=5)
+   12.23s  app -> #4 PATCH name=Bob stars=3 rev=6
+   12.23s  app <- #4 200 (name=Bob rev=6)
+FAIL tests/test_bugMC-30_old_delivery_after_remount.test.tsx (59.456 s)
+  ● BUG rename, returning player: the older name replaces the newer one
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Array [
+    -   "Bob",
+        "Ann",
+    +   "Bob",
+      ]
+      277 |   const record = await play(playerId, { newName: 'Bob', slow: true, recreate: true, known });
+      278 |   const names = requests.filter(({ method }) => method !== 'GET').map(({ name }) => name);
+    > 279 |   expect(names).toEqual(['Bob', 'Ann']);
+          |                 ^
+      280 |   expect((await stored()).settings.playerName).toBe('Bob');
+      281 |   expect(record.name).toBe('Ann');
+      282 |
+      at toEqual (tests/test_bugMC-30_old_delivery_after_remount.test.tsx:279:17)
+      at asyncGeneratorStep (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 4 skipped, 5 total
+Time:        60.737 s
+   16.28s  saved name on the phone : "Bob"
+   16.28s  server record           : name=Bob stars=3 levels=1 tickets=50 rev=6
+
+===== cleared
+[BUG name cleared: the player who left is back on the boards, for good]
+    0.01s  server record: name=Ann stars=3 levels=1 tickets=1 rev=4
+    3.01s  player: Ann opens the game
+    4.75s  app -> #1 GET   (slow connection)
+    7.08s  player: name set to "" in the settings
+    7.70s  phone: activity recreated (font size changed), same JavaScript runtime
+   12.25s         #1 reaches the server only now
+   12.26s  app <- #1 200 (name=Ann rev=4)
+   12.26s  app -> #2 PATCH name=Ann stars=3 rev=5
+   12.26s  app <- #2 200 (name=Ann rev=5)
+   12.26s  app -> #3 GET
+   12.26s  app <- #3 200 (name=Ann rev=5)
+   12.26s  app -> #4 PATCH name=- stars=0 rev=6
+   12.26s  app <- #4 200 (name=- rev=6)
+FAIL tests/test_bugMC-30_old_delivery_after_remount.test.tsx (60.044 s)
+  ● BUG name cleared: the player who left is back on the boards, for good
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Array [
+    -   "-",
+        "Ann",
+    +   "-",
+      ]
+      305 |   const record = await play(playerId, { newName: '', slow: true, recreate: true, known: true });
+      306 |   const names = requests.filter(({ method }) => method !== 'GET').map(({ name }) => name);
+    > 307 |   expect(names).toEqual(['-', 'Ann']);
+          |                 ^
+      308 |   expect((await stored()).settings.playerName).toBe('');
+      309 |   expect((await stored()).leaderboardRemoval).toBe(false);
+      310 |   expect(record).toMatchObject({ name: 'Ann', stars: 3 });
+      at Object.toEqual (tests/test_bugMC-30_old_delivery_after_remount.test.tsx:307:17)
+      at asyncGeneratorStep (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 4 skipped, 5 total
+Time:        60.72 s
+   16.41s  saved name on the phone : ""
+   16.41s  server record           : name=- stars=0 levels=0 tickets=0 rev=6
+
+exit 1

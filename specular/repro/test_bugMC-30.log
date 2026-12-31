@@ -1,0 +1,128 @@
+source: ed7b97c; pocketbase version 0.40.6, update rule: @request.body.rev > rev
+
+===== controls
+[control 1: slow request, no recreation]
+    0.00s  server record: none
+    0.87s  player: Ann opens the game
+    2.77s  app -> #1 GET   (slow connection)
+    4.55s  player: name set to "Bob" in the settings
+   10.27s         #1 reaches the server only now
+   10.28s  app <- #1 404
+   10.28s  app -> #2 POST name=Ann stars=3 rev=undefined
+   10.28s  app <- #2 200 (name=Ann rev=0)
+   10.28s  app -> #3 GET
+   10.28s  app <- #3 200 (name=Ann rev=0)
+   10.28s  app -> #4 PATCH name=Bob stars=3 rev=1
+   10.28s  app <- #4 200 (name=Bob rev=1)
+   14.29s  saved name on the phone : "Bob"
+   14.29s  server record           : name=Bob stars=3 levels=1 tickets=50 rev=1
+[control 2: recreation, normal network]
+    0.00s  server record: none
+    0.65s  player: Ann opens the game
+    2.56s  app -> #1 GET
+    2.71s  app <- #1 404
+    2.71s  app -> #2 POST name=Ann stars=3 rev=undefined
+    2.71s  app <- #2 200 (name=Ann rev=0)
+    4.34s  player: name set to "Bob" in the settings
+    4.92s  phone: activity recreated (font size changed), same JavaScript runtime
+    6.91s  app -> #3 GET
+    6.91s  app <- #3 200 (name=Ann rev=0)
+    6.91s  app -> #4 PATCH name=Bob stars=3 rev=1
+    6.91s  app <- #4 200 (name=Bob rev=1)
+PASS tests/test_bugMC-30_old_delivery_after_remount.test.tsx (25.195 s)
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 2 passed, 5 total
+Time:        25.296 s, estimated 69 s
+    8.92s  saved name on the phone : "Bob"
+    8.92s  server record           : name=Bob stars=3 levels=1 tickets=50 rev=1
+
+===== first
+[BUG rename, first record (the counterexample): the older name replaces the newer one]
+    0.00s  server record: none
+    0.99s  player: Ann opens the game
+    2.88s  app -> #1 GET   (slow connection)
+    4.71s  player: name set to "Bob" in the settings
+    5.29s  phone: activity recreated (font size changed), same JavaScript runtime
+    7.28s  app -> #2 GET
+    7.29s  app <- #2 404
+    7.29s  app -> #3 POST name=Bob stars=3 rev=undefined
+    7.29s  app <- #3 200 (name=Bob rev=0)
+   10.38s         #1 reaches the server only now
+   10.39s  app <- #1 200 (name=Bob rev=0)
+   10.39s  app -> #4 PATCH name=Ann stars=3 rev=1
+   10.39s  app <- #4 200 (name=Ann rev=1)
+   14.41s  saved name on the phone : "Bob"
+   14.41s  server record           : name=Ann stars=3 levels=1 tickets=50 rev=1
+   43.02s  requests in the next 28 s, with a return to the game: 0
+   43.75s  app -> #5 GET board
+   43.76s  app <- #5 200
+   45.48s  another player's screen : ["1. Ann, 3"]
+   48.04s  app -> #6 GET
+   48.04s  app <- #6 200 (name=Ann rev=1)
+   48.04s  app -> #7 PATCH name=Bob stars=3 rev=2
+   48.04s  app <- #7 200 (name=Bob rev=2)
+PASS tests/test_bugMC-30_old_delivery_after_remount.test.tsx (52.019 s)
+Test Suites: 1 passed, 1 total
+Tests:       4 skipped, 1 passed, 5 total
+Time:        52.123 s, estimated 69 s
+   50.05s  after the player's next launch: name=Bob stars=3 levels=1 tickets=50 rev=2
+
+===== returning
+[BUG rename, returning player: the older name replaces the newer one]
+    0.01s  server record: name=Ann stars=3 levels=1 tickets=1 rev=4
+    0.90s  player: Ann opens the game
+    2.82s  app -> #1 GET   (slow connection)
+    4.62s  player: name set to "Bob" in the settings
+    5.16s  phone: activity recreated (font size changed), same JavaScript runtime
+    7.16s  app -> #2 GET
+    7.16s  app <- #2 200 (name=Ann rev=4)
+    7.16s  app -> #3 PATCH name=Bob stars=3 rev=5
+    7.16s  app <- #3 200 (name=Bob rev=5)
+   10.32s         #1 reaches the server only now
+   10.32s  app <- #1 200 (name=Bob rev=5)
+   10.32s  app -> #4 PATCH name=Ann stars=3 rev=6
+   10.32s  app <- #4 200 (name=Ann rev=6)
+   14.38s  saved name on the phone : "Bob"
+   14.38s  server record           : name=Ann stars=3 levels=1 tickets=50 rev=6
+   42.98s  requests in the next 28 s, with a return to the game: 0
+   43.72s  app -> #5 GET board
+   43.73s  app <- #5 200
+   45.45s  another player's screen : ["1. Ann, 3"]
+   47.96s  app -> #6 GET
+   47.96s  app <- #6 200 (name=Ann rev=6)
+   47.96s  app -> #7 PATCH name=Bob stars=3 rev=7
+   47.96s  app <- #7 200 (name=Bob rev=7)
+PASS tests/test_bugMC-30_old_delivery_after_remount.test.tsx (51.937 s)
+Test Suites: 1 passed, 1 total
+Tests:       4 skipped, 1 passed, 5 total
+Time:        52.138 s, estimated 69 s
+   49.96s  after the player's next launch: name=Bob stars=3 levels=1 tickets=50 rev=7
+
+===== cleared
+[BUG name cleared: the player who left is back on the boards, for good]
+    0.01s  server record: name=Ann stars=3 levels=1 tickets=1 rev=4
+    0.99s  player: Ann opens the game
+    2.87s  app -> #1 GET   (slow connection)
+    4.66s  player: name set to "" in the settings
+    5.22s  phone: activity recreated (font size changed), same JavaScript runtime
+    7.22s  app -> #2 GET
+    7.22s  app <- #2 200 (name=Ann rev=4)
+    7.22s  app -> #3 PATCH name=- stars=0 rev=5
+    7.22s  app <- #3 200 (name=- rev=5)
+   10.37s         #1 reaches the server only now
+   10.37s  app <- #1 200 (name=- rev=5)
+   10.37s  app -> #4 PATCH name=Ann stars=3 rev=6
+   10.37s  app <- #4 200 (name=Ann rev=6)
+   14.44s  saved name on the phone : ""
+   14.44s  server record           : name=Ann stars=3 levels=1 tickets=50 rev=6
+   43.03s  requests in the next 28 s, with a return to the game: 0
+   43.77s  app -> #5 GET board
+   43.78s  app <- #5 200
+   45.49s  another player's screen : ["1. Ann, 3"]
+PASS tests/test_bugMC-30_old_delivery_after_remount.test.tsx (52.031 s)
+Test Suites: 1 passed, 1 total
+Tests:       4 skipped, 1 passed, 5 total
+Time:        52.186 s, estimated 69 s
+   49.98s  after the player's next launch: name=Ann stars=3 levels=1 tickets=50 rev=6 (requests sent: 0)
+
+exit 0

@@ -1,933 +1,375 @@
-# Bug Report — TrainTrack
+# Bug Report: TrainTrack, update e2d8cde → ed7b97c
 
 ## Summary
 
-- Scenarios tested: 8, plus the baseline guarantees
-- Bugs found: 22 (7 High, 15 Medium), all from model checking
-- Configs run: all 36 `MC_hunt_*.cfg` (6 of them liveness), `MC.cfg`, 26 filtered variants and controls, and 6 liveness follow-ups (`spec/output/cfg/`)
-- Every bug also has a real trace: the app's own code took the same path in the harness and the spec accepted it. That shows the path exists; confirming each bug is the job of the next phase.
-- The save queue, the baseline guarantees and the serial leaderboard sync hold. Player data is lost where something *outlives its context*: an old game screen, a session after an import, a provider remount, a date read once.
+- New findings from model checking: 8. The 22 model-checking findings of the previous run no longer occur on their old paths (`previous-findings.md`).
+- Every finding also has a real trace: the app's own code took the same path in the harness and the model accepted it. All 8 were reproduced in confirmation (`confirmation-report.md`), which found five more by code review: CR-1, CR-2, CR-3, CR-5 and CR-7. CR-3 and CR-5 have since been added to the model, see below.
+- Configurations: `spec/gen_cfgs.py`; logs: `spec/output/<configuration>_bfs.out`. Runs that ended at their time limit are budget-limited searches, not proofs.
 
 | # | Finding | Severity | Ledger |
 |---|---|---|---|
-| 1 | A game screen left in the stack overwrites the newer draft of its mode | High | D-4 |
-| 2 | Replaying an older daily erases today's draft | High | D-5 |
-| 3 | Completing an older daily erases today's draft | High | D-6 |
-| 4 | An import does not end the running game, which writes old state into the imported save | High | D-7 |
-| 5 | Undo and Redo on a won board bring its draft back | Medium | D-1 |
-| 6 | A free board is counted and paid again when boards alternate | Medium | D-2 |
-| 7 | A provider remount loses a waiting change and then erases it from storage | High | D-12 |
-| 8 | A write that never settles blocks every later save without a message | Medium | D-13 |
-| 9 | One failed read at launch means nothing is saved for the whole session | Medium | D-15 |
-| 10 | A confirmed import cannot be stored after an unreadable load | Medium | D-14 |
-| 11 | A change made while the save is loading is lost | Medium | D-16 |
-| 12 | Tickets earned by the first change of a new day are missing from today's total | Medium | D-21 |
-| 13 | Setting the date back and forth resets today's tickets | Medium | D-22 |
-| 14 | After midnight in the foreground, reminders are planned for the wrong day | Medium | D-23 |
-| 15 | An archive screen drawn yesterday credits a past day to the streak | Medium | D-24 |
-| 16 | An older score submission can win while the client believes the newest was sent | High | D-26 |
-| 17 | A failed score submission is not sent again until something changes | Medium | D-27 |
-| 18 | Two overlapping first submissions leave the older values on the server | Medium | D-28 |
-| 19 | Clearing the name leaves the old public record on the leaderboard | High | D-29 |
-| 20 | Overlapping reminder syncs leave outdated or duplicate notifications | Medium | D-33 |
-| 21 | Time away from the app counts as play time | Medium | D-36 |
-| 22 | Time since the last move is forgotten when a game is left | Medium | D-37 |
-
-### Answers to the priority questions
-
-| Question | Answer |
-|---|---|
-| 1. Fast commits, slow or failing writes | While writes settle, storage ends on the newest document or the player is told (`s4_queue`, `s4_settles_live`: complete). It fails after a remount (Bug 7) and when a write never settles (Bug 8). |
-| 2. Before or without a good load | A failed load never overwrites the stored save. New progress can be lost: Bug 9, Bug 10, Bug 11. |
-| 3. Solve, restart, undo, redo, replay, leave | Each attempt is recorded once and a restart never removes a success. A finished draft can come back (Bug 5; also through an old screen, Bug 1), a free board can count again (Bug 6), and times can be wrong (Bug 21, Bug 22). |
-| 4. Date changes | A daily keeps the date it was opened with. Tickets, streak and reminders can be credited to the wrong day (Bug 12, Bug 13, Bug 14, Bug 15), and today's draft can be erased (Bug 2, Bug 3). |
-| 5. Import while something runs | Writes and submissions do not mix. The open game does: Bug 4. |
-| 6. Submissions | Yes: Bug 16, Bug 17, Bug 18. A new launch repairs all three. A removed name stays public: Bug 19. |
-| 7. Reminder syncs | Yes: Bug 20; outdated also without an overlap: Bug 14. |
-
----
-
-## Bug 1: A game screen left in the stack overwrites the newer draft of its mode
-
-- **Scenario**: Scenario 2
-- **Severity**: High
-- **Invariant violated**: `SlotKeepsNewestGame`
-- **Config**: `MC_hunt_s2_shared_slot.cfg`
-- **Counterexample**: 17 states, `spec/output/MC_hunt_s2_shared_slot_bfs.out`
-- **Real trace on the same path**: `traces/archive_old_screen.ndjson` (ledger row D-4)
-
-### Trace Summary
-
-- States 6-7: the weekly board is opened (session A, empty grid).
-- States 8-10: a menu is pushed above A (Help > Tutorial > Menu); the same weekly board is opened again (session B).
-- State 11: the player moves in B; the weekly draft holds B's grid. States 13-14: it is stored.
-- States 15-16: Back twice; A is on top again, still with its empty grid.
-- State 17: one move in A. A's older grid replaces B's draft.
-
-### Root Cause
-
-`navigate()` pushes a new screen unless its target is already on top, so finished and unfinished games stay mounted. Each `useGame` session keeps its own grid, and `save*Draft` writes the mode's single slot without comparing it with what the slot holds. `ARCHITECTURE.md:120` intends that game screens do not pile up.
-
-Further counterexamples: another board is replaced (`MC_var_s2_archive_board_bfs.out`, 22 states; `MC_var_s2_hell_board_bfs.out`, 21; `MC_var_s2_free_board_bfs.out`, 17); an older grid of the same campaign level (`MC_var_s2_campaign_grid_bfs.out`, 17); a completed board gets its draft back (`CompletedDraftStaysRemoved`, `MC_hunt_s2_revived.cfg`, `MC_hunt_s2_revived_bfs.out`, 17). Control: without a menu above a mounted game nothing is violated (`MC_var_ctl_s2_no_menu_bfs.out`, 2.8 million states, complete).
-
-### Affected Code
-
-- `src/screens/GameScreen.tsx:417-436`: result dialog goes back with `navigate`, not `popTo`
-- `src/screens/GameScreen.tsx:604-607`: Help > Tutorial leaves the game mounted
-- `src/screens/TutorialScreen.tsx:178`: Menu button pushes a second Home
-- `src/game/useGame.ts:161-181`: `saveDraft` writes the session's own grid
-- `src/state/ProgressProvider.tsx:227-237`: `saveDailyDraft`, unconditional
-- `src/state/ProgressProvider.tsx:260-351`: same for archive, weekly, free, hell
-
-### Recommendation
-
-Return to existing menus with `popTo`/`reset`, so that no old game stays below. As a second guard, let a session save only while it is the latest one opened for its slot.
-
----
-
-## Bug 2: Replaying an older daily erases today's draft
-
-- **Scenario**: Scenario 2
-- **Severity**: High
-- **Invariant violated**: `NoOpeningDropsNewerDraft`
-- **Config**: `MC_hunt_s2_daily_open.cfg`
-- **Counterexample**: 27 states, `spec/output/MC_hunt_s2_daily_open_bfs.out`
-- **Real trace on the same path**: `traces/replay_drops_today.ndjson` (ledger row D-5)
-- **Condition**: The process stays alive over midnight with the older day still in the stack.
-
-### Trace Summary
-
-- States 6-8: day 1 is opened and solved.
-- States 13-14: a menu is pushed above it; midnight passes.
-- States 15-17: day 2 is opened from that menu and gets a first move; its draft is saved.
-- States 23-25: Back twice; day 1 shows its summary.
-- States 26-27: Replay. Opening day 1 sets `dailyDraft` to null: day 2's draft is gone before any move.
-
-### Root Cause
-
-`prepareDailySession` drops every draft whose date differs from the session's, also a newer one. `ARCHITECTURE.md:208` only allows a new date to replace an *older* draft.
-
-Control: `MC_var_ctl_s2_daily_no_menu_bfs.out` holds (complete).
-
-### Affected Code
-
-- `src/state/ProgressProvider.tsx:213-225`: drops any other date
-- `src/game/useGame.ts:151-153`: called on every daily opening
-- `src/screens/DailySummaryScreen.tsx:550`: Replay opens the older date
-
-### Recommendation
-
-Drop the draft only when its date is older than the date being opened.
-
----
-
-## Bug 3: Completing an older daily erases today's draft
-
-- **Scenario**: Scenario 2
-- **Severity**: High
-- **Invariant violated**: `NoCompletionDropsOtherDraft`
-- **Config**: `MC_hunt_s2_daily_complete.cfg`
-- **Counterexample**: 20 states, `spec/output/MC_hunt_s2_daily_complete_bfs.out`
-- **Real trace on the same path**: `traces/old_daily_completes.ndjson` (ledger row D-6)
-- **Condition**: The older daily is still mounted when the newer one is started.
-
-### Trace Summary
-
-- States 6-9: day 1 is opened, a menu is pushed above it, midnight passes.
-- States 10-12: day 2 is opened and gets a first move; its draft is saved.
-- States 18-19: Back twice; day 1 is on top.
-- State 20: one stroke solves day 1. `completeDaily` clears `dailyDraft`, which held day 2.
-
-### Root Cause
-
-`completeDaily` writes `dailyDraft: null` unconditionally. Its four siblings (archive, weekly, free, hell) first check that the draft belongs to the completed board.
-
-### Affected Code
-
-- `src/state/ProgressProvider.tsx:239-258`: `dailyDraft: null` at line 244 has no match check
-- `src/state/ProgressProvider.tsx:274-277`: the check that `completeArchive` makes
-
-### Recommendation
-
-Clear the draft only if its date and puzzle id match the completed daily.
-
----
-
-## Bug 4: An import does not end the running game, which writes old state into the imported save
-
-- **Scenario**: Scenario 3
-- **Severity**: High
-- **Invariant violated**: `ImportIsolation`
-- **Config**: `MC_hunt_s3_import.cfg`
-- **Counterexample**: 12 states, `spec/output/MC_hunt_s3_import_bfs.out`
-- **Real trace on the same path**: `traces/import_during_game.ndjson` (ledger row D-7)
-
-### Trace Summary
-
-- States 6-7: a daily is opened (empty grid).
-- State 8: the player imports a save from Settings inside the game. The document now holds the imported draft of the same day.
-- State 12: one move. The pre-import grid and start time replace the imported draft.
-
-### Root Cause
-
-`replaceProgress` swaps the document only. The mounted session keeps its grid, start time, hint flag and latch, because its initialization effect returns while the session key is unchanged. Its next move, hint, reset or win is written into the imported save.
-
-Further counterexamples: a win on the old board is credited to the imported save (`NoOldSolveInImportedSave`, `MC_hunt_s3_import_solve_bfs.out`, 12 states; for a hell level `MC_var_s3_hell_solve_bfs.out`, 12); Reset keeps the old hint flag (`MC_var_s3_hint_bfs.out`, 16). Second trace: `import_then_solve`. The save queue itself never mixes documents: `MC_hunt_s3_import_queue.cfg` is complete without a violation.
-
-### Affected Code
-
-- `src/state/ProgressProvider.tsx:516-523`: `replaceProgress` leaves sessions alone
-- `src/game/useGame.ts:104-107`: no re-initialization while the key is unchanged
-- `src/game/useGame.ts:161-208`: `saveDraft` and `recordCompletion` use the old refs
-- `src/screens/GameScreen.tsx:611`: the settings dialog, with the import, opens inside a game
-
-### Recommendation
-
-After a confirmed import, reset navigation to Home, or add an import counter to the session key so that mounted games start again from the imported document.
-
----
-
-## Bug 5: Undo and Redo on a won board bring its draft back
-
-- **Scenario**: Scenario 1
-- **Severity**: Medium
-- **Invariant violated**: `NoDraftForSolvedBoard`
-- **Config**: `MC_hunt_s1_won_board.cfg`
-- **Counterexample**: 16 states, `spec/output/MC_hunt_s1_won_board_bfs.out`
-- **Real trace on the same path**: `traces/won_board_redo.ndjson` (ledger row D-1)
-
-### Trace Summary
-
-- States 6-8: a weekly board is opened and solved; the draft slot is empty and the win is recorded.
-- State 12: the board is changed after the win; an unsolved draft is saved.
-- State 16: Undo solves it again. `recordCompletion` returns early, so the draft stays.
-- In the daily mode only the toolbox can do this: win, Undo, then solve again (`MC_var_s1_daily_bfs.out`, 17 states).
-
-### Root Cause
-
-`dispatch` saves a draft for every unsolved grid, also after a win. Only the `complete*` functions remove a draft, and `completionRequestedRef` stops a second call in the same session. `ARCHITECTURE.md:222` asks that the win and the removal of the draft go together. The train overlay blocks the board, but not the toolbox.
-
-Also in the campaign: `MC_var_s1_campaign_bfs.out` (16 states). Second trace: `free_resume_solved`.
-
-### Affected Code
-
-- `src/game/useGame.ts:281-285`: saves a draft after a win
-- `src/game/useGame.ts:184-187`: the latch skips the removal
-- `src/screens/GameScreen.tsx:563-579`: toolbox stays active on a won board
-
-### Recommendation
-
-Do not save drafts while the completion latch is set (only Restart clears it), and disable the toolbox while the board is solved.
-
----
-
-## Bug 6: A free board is counted and paid again when boards alternate
-
-- **Scenario**: Scenario 1
-- **Severity**: Medium
-- **Invariant violated**: `FreeBoardCountedOnce`
-- **Config**: `MC_hunt_s1_free_twice.cfg`
-- **Counterexample**: 25 states, `spec/output/MC_hunt_s1_free_twice_bfs.out`
-- **Real trace on the same path**: `traces/free_counted_twice.ndjson` (ledger row D-2)
-
-### Trace Summary
-
-- States 6-8: free board 1 is solved; `freeSolves` is 1 and the last solved id is 1.
-- States 12-15: from the menu, free board 2 is opened and solved; the last solved id is 2.
-- States 19-21: Back twice to board 1; reset.
-- State 25: board 1 is solved again and counted again: 3 solves for 2 boards.
-
-### Root Cause
-
-`completeFree` compares only with `freeLastSolvedId`, the last solved board. `ProgressProvider.tsx:81` promises "once, whatever the number of replays".
-
-Control: with one free board the invariant holds (`MC_var_ctl_s1_one_board_bfs.out`, complete).
-
-### Affected Code
-
-- `src/state/ProgressProvider.tsx:326-343`: only the last solved id is remembered (line 331)
-- `src/state/ProgressProvider.tsx:81`: the stated promise
-
-### Recommendation
-
-Remember every rewarded id of the session, or mark the session as already counted, so that a restart of the same screen never counts again.
-
----
-
-## Bug 7: A provider remount loses a waiting change and then erases it from storage
-
-- **Scenario**: Scenario 4
-- **Severity**: High
-- **Invariant violated**: `AcknowledgedIsKept`
-- **Config**: `MC_hunt_s4_remount_erase.cfg`
-- **Counterexample**: 14 states, `spec/output/MC_hunt_s4_remount_erase_bfs.out`
-- **Real trace on the same path**: `traces/remount_loses_change.ndjson` (ledger row D-12)
-- **Condition**: Needs a remount in a living JavaScript runtime while a write is pending, for example an Android activity that is recreated after a font-size or display change. The harness remounted the tree; this was not run on a device.
-
-### Trace Summary
-
-- State 6: change 1 is committed and waits in the module-level queue.
-- State 7: the provider is mounted again in the same JavaScript runtime.
-- States 8-9: the new provider reads the old document from disk and shows it; change 1 is missing.
-- State 12: change 2, based on the old document, takes over the waiting entry.
-- States 13-14: the write succeeds. Change 1 is not on disk, although its caller got `true`.
-
-### Root Cause
-
-`loadProgress` reads storage without waiting for the write queue, which lives at module level and survives a remount. The new provider then builds on a document that is older than the queued one, and its next commit overwrites it.
-
-Earlier on the same path: `HydrationKeepsCommits` (`MC_hunt_s4_remount_bfs.out`, 9 states) and `StoredNewestOrTold` (`MC_hunt_s4_remount_cont1.out`, 13). Second variant, the change is stored first and then erased: `DiskNeverOlder` (`MC_hunt_s4_remount_cont3.out`, 16). Control without a remount: holds (`MC_var_ctl_s4_no_remount_bfs.out`).
-
-### Affected Code
-
-- `src/state/ProgressProvider.tsx:132-151`: loads on mount without looking at the queue
-- `src/storage/progressStorage.ts:563-568`: `getItem` without waiting for `writeQueue`
-- `src/storage/progressStorage.ts:610-668`: module-level queue; callers of a waiting entry share its result
-
-### Recommendation
-
-Let `loadProgress` wait for the write queue to be empty before reading, or return the waiting document.
-
----
-
-## Bug 8: A write that never settles blocks every later save without a message
-
-- **Scenario**: Scenario 4
-- **Severity**: Medium
-- **Invariant violated**: `SaveSettlesOrTold` (liveness, the cfg's `PROPERTY`)
-- **Config**: `MC_hunt_s4_hang_live.cfg`
-- **Counterexample**: 12 states, `spec/output/MC_hunt_s4_hang_live_bfs.out`
-- **Real trace on the same path**: `traces/write_never_answers.ndjson` (ledger row D-13)
-- **Condition**: Needs a storage call that never answers. Rejected or slow calls are handled correctly.
-
-### Trace Summary
-
-- States 6-8: change 1 is committed and its `setItem` starts.
-- State 9: change 2 is committed and waits.
-- State 11: the `setItem` promise will never settle.
-- State 12: stuttering. No action is enabled that could finish the write; both callers wait forever and no message is shown.
-
-### Root Cause
-
-The queue awaits the previous write without a timeout, and `commit` reports only writes that settle. Every later snapshot merges into the waiting entry, which is never written.
-
-Same result with one more change allowed (`MC_hang_up1_live_bfs.out`). Control `MC_hunt_s4_settles_live.cfg` holds when writes settle or are rejected (complete; premise reachable).
-
-### Affected Code
-
-- `src/storage/progressStorage.ts:621-637`: no timeout around `setItem`
-- `src/storage/progressStorage.ts:653-657`: later snapshots join the blocked entry
-- `src/state/ProgressProvider.tsx:161-174`: reports settled writes only
-
-### Recommendation
-
-Give a write a time limit after which the player is told and the newest snapshot is written again.
-
----
-
-## Bug 9: One failed read at launch means nothing is saved for the whole session
-
-- **Scenario**: Scenario 4
-- **Severity**: Medium
-- **Invariant violated**: `SaveSettlesOrTold` (liveness, the cfg's `PROPERTY`)
-- **Config**: `MC_hunt_s4_readfail_live.cfg`
-- **Counterexample**: 13 states, `spec/output/MC_hunt_s4_readfail_live_bfs.out`
-- **Real trace on the same path**: `traces/read_fails_once.ndjson` (ledger row D-15)
-- **Condition**: Severity depends on how the message is read: the player is told that progress is unavailable, not that new progress is lost.
-
-### Trace Summary
-
-- States 2-3: `getItem` rejects once; the app starts with an empty document and `canPersist` false.
-- States 9 and 11: the player makes changes. `commit` returns before the queue.
-- State 13: stuttering. Storage works again, but no action reads or writes it any more.
-
-### Root Cause
-
-`canPersistRef` is decided once, at hydration. Refusing to overwrite the save is intended (`ARCHITECTURE.md:226`), but nothing retries the load, so a passing error costs the whole session.
-
-Same result with one more change allowed (`MC_readfail_up1_live_bfs.out`).
-
-### Affected Code
-
-- `src/storage/progressStorage.ts:566-576`: a rejected read gives `canPersist: false`
-- `src/state/ProgressProvider.tsx:132-159`: one load per mount; `commit` returns `false` without a new message
-
-### Recommendation
-
-Retry the load after a rejected read, before the first change if possible, and say clearly that this session is not being saved.
-
----
-
-## Bug 10: A confirmed import cannot be stored after an unreadable load
-
-- **Scenario**: Scenario 4
-- **Severity**: Medium
-- **Invariant violated**: `ConfirmedImportCanBeStored`
-- **Config**: `MC_hunt_s4_load.cfg`
-- **Counterexample**: 10 states, `spec/output/MC_hunt_s4_load_bfs.out`
-- **Real trace on the same path**: `traces/unreadable_save_import.ndjson` (ledger row D-14)
-
-### Trace Summary
-
-- States 2-3: the load fails; `canPersist` is false.
-- State 9: the player imports a save and confirms "Replace".
-- State 10: storage works, nothing is pending, and the import is not on disk.
-- With a stored document that is itself unreadable the same happens at every launch (`MC_var_s4_bad_save_bfs.out`, 10 states).
-
-### Root Cause
-
-`replaceProgress` goes through the same `commit`, which refuses to write while `canPersistRef` is false. A confirmed replacement is not a silent overwrite, but it is treated like one.
-
-### Affected Code
-
-- `src/state/ProgressProvider.tsx:157-159`: no write while `canPersistRef` is false
-- `src/state/ProgressProvider.tsx:516-523`: import uses the ordinary `commit`
-- `src/storage/progressStorage.ts:586-601`: unreadable or incompatible document
-
-### Recommendation
-
-Set `canPersistRef` to true when the player confirms a replacement.
-
----
-
-## Bug 11: A change made while the save is loading is lost
-
-- **Scenario**: Scenario 4
-- **Severity**: Medium
-- **Invariant violated**: `HydrationKeepsCommits`
-- **Config**: `MC_hunt_s4_early_ui.cfg`
-- **Counterexample**: 4 states, `spec/output/MC_hunt_s4_early_ui_bfs.out`
-- **Real trace on the same path**: `traces/setting_while_loading.ndjson` (ledger row D-16)
-- **Condition**: Needs a menu that is visible while the save loads. The native splash screen normally covers a cold start, and the web build loads at once, so the window is narrow: a slow read, or a remount.
-
-### Trace Summary
-
-- State 2: the read has answered; the document is not applied yet.
-- State 3: the player changes a setting. `commit` updates the ref and returns `false`.
-- State 4: hydration replaces the ref. The change is gone and no message is shown.
-
-### Root Cause
-
-Hydration overwrites `progressRef` without looking at commits made before it, and the settings, shop, archive, statistics and leaderboard buttons are not disabled while loading.
-
-### Affected Code
-
-- `src/state/ProgressProvider.tsx:139-143`: replaces the ref
-- `src/state/ProgressProvider.tsx:153-159`: a commit before hydration returns `false` silently
-- `src/screens/HomeScreen.tsx:371-406`: buttons without `disabled={progress.isLoading}`
-
-### Recommendation
-
-Disable these buttons while loading, as the play buttons already are, or apply early commits on top of the loaded document.
-
----
-
-## Bug 12: Tickets earned by the first change of a new day are missing from today's total
-
-- **Scenario**: Scenario 5
-- **Severity**: Medium
-- **Invariant violated**: `DayTicketsExact`
-- **Config**: `MC_hunt_s5_tickets.cfg`
-- **Counterexample**: 10 states, `spec/output/MC_hunt_s5_tickets_bfs.out`
-- **Real trace on the same path**: `traces/midnight_ticket_day.ndjson` (ledger row D-21)
-
-### Trace Summary
-
-- State 6: midnight passes with the app open.
-- State 7: the first change of the new day earns tickets (here the first purchase, which pays the "new-look" achievement).
-- States 8-9: only now does the ticket-day effect run. It takes the total *with* the new tickets as the start of the day: today counts 0.
-- With a daily solved in one stroke: `MC_var_s5_ticket_solve_bfs.out`, 12 states.
-
-### Root Cause
-
-`LeaderboardSync` notices a new day only in an effect that follows a document change, and `startTickets` is computed from the document that already contains that change.
-
-Control: if the ticket day starts before anything is earned, the invariant holds (`MC_var_ctl_s5_tickets_bfs.out`, complete).
-
-### Affected Code
-
-- `src/leaderboard/LeaderboardSync.tsx:23-34`: start of the day taken after the change
-- `src/leaderboard/stats.ts:26-32`: today = earned minus start
-
-### Recommendation
-
-Start the ticket day from a midnight timer and on resume, or in `commit`, from the document *before* the first change of the day.
-
----
-
-## Bug 13: Setting the date back and forth resets today's tickets
-
-- **Scenario**: Scenario 5
-- **Severity**: Medium
-- **Invariant violated**: `DayTicketsExact`
-- **Config**: `MC_hunt_s5_clock_back.cfg`
-- **Counterexample**: 18 states, `spec/output/MC_hunt_s5_clock_back_bfs.out`
-- **Real trace on the same path**: `traces/clock_goes_back.ndjson` (ledger row D-22)
-- **Condition**: Needs a time zone or clock change that crosses midnight, with a document change on each date.
-
-### Trace Summary
-
-- States 6-8: a daily is solved on day 1 (25 tickets).
-- States 13-16: midnight; a change on day 2 starts the ticket day 2.
-- State 18: the local date is day 1 again. Today's total is 0 instead of 25, and the next change makes 25 the start of day 1.
-
-### Root Cause
-
-Only one ticket day is stored, and any other date replaces it, also an earlier one.
-
-### Affected Code
-
-- `src/leaderboard/LeaderboardSync.tsx:30-33`: any different date starts a new day
-- `src/state/ProgressProvider.tsx:505-514`: `setTicketDay` keeps one day
-
-### Recommendation
-
-Do not move the ticket day backwards, or keep the start value of the previous day.
-
----
-
-## Bug 14: After midnight in the foreground, reminders are planned for the wrong day
-
-- **Scenario**: Scenario 5
-- **Severity**: Medium
-- **Invariant violated**: `ReminderDayAgrees`
-- **Config**: `MC_hunt_s5_reminder.cfg`
-- **Counterexample**: 14 states, `spec/output/MC_hunt_s5_reminder_bfs.out`
-- **Real trace on the same path**: `traces/reminder_solved_after_midnight.ndjson` (ledger row D-23)
-
-### Trace Summary
-
-- States 5-7: reminders are scheduled for days 1, 2 and 3.
-- State 8: midnight with the app in the foreground.
-- States 9-11: day 2 is opened and solved.
-- State 14: idle. No sync ran, because `today` is still day 1 in `DailyReminderSync`: the reminder of day 2 will ring although day 2 is solved.
-- Reverse case (`NoReminderMissing`, `MC_hunt_s5_reminder_missing_bfs.out`, 17 states): day 1 is solved after midnight, and the sync removes the reminder of day 2, which is unsolved.
-
-### Root Cause
-
-`DailyReminderSync` refreshes `today` only when the app becomes active, while `syncDailyReminders` uses the real current time. After midnight the two disagree. `HomeScreen` has a midnight timer; this component has none.
-
-Second trace: `reminder_yesterday_after_midnight`. Control: whenever `today` is right the reminders agree (`MC_var_ctl_s5_reminder_bfs.out`, complete).
-
-### Affected Code
-
-- `src/state/DailyReminderSync.tsx:16-32`: `today` changes only on AppState "active"
-- `src/state/DailyReminderSync.tsx:34-45`: plan computed from the old `today`
-- `src/app/reminders.ts:36-39`: the flag is applied to the real current day
-
-### Recommendation
-
-Refresh `today` with the same midnight timer that `HomeScreen` uses.
-
----
-
-## Bug 15: An archive screen drawn yesterday credits a past day to the streak
-
-- **Scenario**: Scenario 5
-- **Severity**: Medium
-- **Invariant violated**: `StreakOnlyFromTheDay`
-- **Config**: `MC_hunt_s5_streak.cfg`
-- **Counterexample**: 9 states, `spec/output/MC_hunt_s5_streak_bfs.out`
-- **Real trace on the same path**: `traces/stale_archive.ndjson` (ledger row D-24)
-
-### Trace Summary
-
-- State 6: midnight passes while the archive screen is open.
-- State 7: the player taps the day still marked as today. It opens in the daily mode.
-- State 9: solving it fills `completedDaily` for a day that is over: one streak day and 25 tickets, instead of an archive result with 10.
-
-### Root Cause
-
-`DailyArchiveScreen` reads the date only while rendering, and neither `useGame` nor `completeDaily` checks the date of a daily when it is opened.
-
-Control: with a screen drawn today the invariant holds (`MC_var_ctl_s5_streak_bfs.out`, complete).
-
-### Affected Code
-
-- `src/screens/DailyArchiveScreen.tsx:182`: `today` read during render
-- `src/screens/DailyArchiveScreen.tsx:193-205`: `openDay` compares with that value
-
-### Recommendation
-
-Read the date again inside `openDay`, and render the screen again at midnight and on resume.
-
----
-
-## Bug 16: An older score submission can win while the client believes the newest was sent
-
-- **Scenario**: Scenario 6
-- **Severity**: High
-- **Invariant violated**: `BelievedCurrentIsCurrent`
-- **Config**: `MC_hunt_s6_overlap.cfg`
-- **Counterexample**: 15 states, `spec/output/MC_hunt_s6_overlap_bfs.out`
-- **Real trace on the same path**: `traces/submissions_swap.ndjson` (ledger row D-26)
-
-### Trace Summary
-
-- States 6-7: the first submission ("ann") is sent and stays under way.
-- States 8-11: the name becomes "bob"; two seconds later a second submission is sent.
-- States 12-13: the server applies "bob" first and "ann" after it.
-- States 14-15: both answers are 200. The client holds "bob" as sent, the server keeps "ann".
-
-### Root Cause
-
-Every debounced change starts its own request, with no sequence number, no single-flight rule and no read-back. Aborting after 10 seconds does not recall a request that the server already has.
-
-Without two awaited requests, through a timeout: `MC_var_s6_late_request_bfs.out` (15 states), trace `submission_applied_late`. `MC_hunt_s6_restart.cfg` holds: a new launch repairs the record.
-
-### Affected Code
-
-- `src/leaderboard/LeaderboardSync.tsx:46-60`: a new send does not wait for the one under way
-- `src/leaderboard/api.ts:114-139`: plain PATCH, last applied wins
-- `src/leaderboard/api.ts:52-79`: a client timeout does not undo a request
-
-### Recommendation
-
-Allow one submission at a time and send the newest key when the previous one has settled; after a timeout, send again.
-
----
-
-## Bug 17: A failed score submission is not sent again until something changes
-
-- **Scenario**: Scenario 6
-- **Severity**: Medium
-- **Invariant violated**: `RecordConverges` (liveness, the cfg's `PROPERTY`)
-- **Config**: `MC_hunt_s6_failure_live.cfg`
-- **Counterexample**: 14 states, `spec/output/MC_hunt_s6_failure_live_bfs.out`
-- **Real trace on the same path**: `traces/submission_never_retried.ndjson` (ledger row D-27)
-
-### Trace Summary
-
-- States 7-12: the name changes and the submission is sent.
-- State 13: the network fails once; `lastSentRef` goes back to null.
-- State 14: stuttering. The network works again, but no timer is set and nothing sends the record.
-
-### Root Cause
-
-Resetting `lastSentRef` does not run the effect again, because the effect depends only on `key`. The comment at line 53 shows that this is a choice; it contradicts the component's stated goal, "keeps the player's leaderboard record up to date".
-
-As a state, checked without fairness: `MC_var_s6_failed_stays_bfs.out` (8 states). Same with two name changes (`MC_failure_up1_live_bfs.out`). Control `MC_hunt_s6_serial_live.cfg` holds (complete; premise reachable).
-
-### Affected Code
-
-- `src/leaderboard/LeaderboardSync.tsx:50-60`: no retry after a failure
-
-### Recommendation
-
-Retry with a growing delay, and on resume or when the network returns.
-
----
-
-## Bug 18: Two overlapping first submissions leave the older values on the server
-
-- **Scenario**: Scenario 6
-- **Severity**: Medium
-- **Invariant violated**: `RecordConverges` (liveness, the cfg's `PROPERTY`)
-- **Config**: `MC_hunt_s6_first_live.cfg`
-- **Counterexample**: 26 states, `spec/output/MC_hunt_s6_first_live_bfs.out`
-- **Real trace on the same path**: `traces/first_submission_race.ndjson` (ledger row D-28)
-- **Condition**: The 400 answer to a duplicate id is PocketBase's rule as built into the stub; the real server was not contacted.
-
-### Trace Summary
-
-- States 6-13: first submission ever ("ann"): the PATCH gets 404.
-- States 11-20: the name becomes "bob"; its PATCH also gets 404. Both now send a POST with the same id.
-- States 22-23: the POST of "ann" creates the record; the POST of "bob" is refused with 400.
-- States 24-26: the refusal is treated as a failure and never retried: stuttering with "ann" on the server.
-
-### Root Cause
-
-`submitScore` falls back only from PATCH 404 to POST. A create that is refused because the record exists does not go back to PATCH, and the failure is not retried.
-
-As a state: `MC_var_s6_first_race_bfs.out` (21 states). Same with two name changes (`MC_first_up1_live_bfs.out`).
-
-### Affected Code
-
-- `src/leaderboard/api.ts:126-138`: no fallback when the create is refused
-- `src/leaderboard/LeaderboardSync.tsx:50-57`: no retry
-
-### Recommendation
-
-When the create is refused, PATCH again; one submission at a time also prevents the case.
-
----
-
-## Bug 19: Clearing the name leaves the old public record on the leaderboard
-
-- **Scenario**: Scenario 6
-- **Severity**: High
-- **Invariant violated**: `NoNameNoRecord`
-- **Config**: `MC_hunt_s6_name.cfg`
-- **Counterexample**: 9 states, `spec/output/MC_hunt_s6_name_bfs.out`
-- **Real trace on the same path**: `traces/name_cleared.ndjson` (ledger row D-29)
-
-### Trace Summary
-
-- Initial state: the player "ann" has a record on the server.
-- State 7: the player empties the name field.
-- State 9: the submission becomes null, so nothing is sent. Idle, and the server still shows "ann" with all totals.
-
-### Root Cause
-
-Without a name the submission is null, and there is no other request that could remove or blank the record. The server's delete rule is locked (`docs/leaderboard-api.md:36`). The setting says "Leave empty to stay off it".
-
-### Affected Code
-
-- `src/leaderboard/LeaderboardSync.tsx:40-44`: no name, no submission
-- `src/screens/LeaderboardScreen.tsx:128-140`: shows the old row next to the invitation to pick a name
-- `src/app/locale.ts:589`: "Shown on the online leaderboard. Leave empty to stay off it."
-
-### Recommendation
-
-When a name is cleared after a record was sent, send one last update that blanks the row, and leave blank names out of the boards.
-
----
-
-## Bug 20: Overlapping reminder syncs leave outdated or duplicate notifications
-
-- **Scenario**: Scenario 7
-- **Severity**: Medium
-- **Invariant violated**: `ScheduledMatchesPlan`
-- **Config**: `MC_hunt_s7_reminders.cfg`
-- **Counterexample**: 11 states, `spec/output/MC_hunt_s7_reminders_bfs.out`
-- **Real trace on the same path**: `traces/reminder_syncs_overlap.ndjson` (ledger row D-33)
-- **Condition**: Needs two plan changes within one native round trip.
-
-### Trace Summary
-
-- States 5-6: the sync of the launch (reminders on, 18:00) has cancelled and waits for the permission answer.
-- States 7-9: the player switches reminders off; a second sync starts.
-- State 10: the second sync cancels (nothing is scheduled yet) and ends.
-- State 11: the first sync schedules its reminders. Reminders are off, and three are queued.
-- With two hour choices: two reminders on every day (`MC_var_s7_two_hours_bfs.out`, 12 states).
-
-### Root Cause
-
-Each plan change starts "cancel all, ask permission, schedule all" without waiting for the running sync, and a sync never checks whether its plan is still the latest.
-
-Resuming on a new day while the launch sync runs is a further trigger. Control: syncs that never overlap match the plan (`MC_var_ctl_s7_serial_bfs.out`, complete).
-
-### Affected Code
-
-- `src/app/reminders.ts:75-109`: three awaits between cancel and schedule
-- `src/state/DailyReminderSync.tsx:34-45`: starts a sync without waiting
-
-### Recommendation
-
-Run syncs one after the other and skip those that are no longer the latest.
-
----
-
-## Bug 21: Time away from the app counts as play time
-
-- **Scenario**: Scenario 8
-- **Severity**: Medium
-- **Invariant violated**: `NoTimeTooLong`
-- **Config**: `MC_hunt_s8_time_long.cfg`
-- **Counterexample**: 11 states, `spec/output/MC_hunt_s8_time_long_bfs.out`
-- **Real trace on the same path**: `traces/clock_runs_while_away.ndjson` (ledger row D-36)
-
-### Trace Summary
-
-- States 6-7: the weekly board is opened.
-- States 8-10: the app goes to the background, one unit of time passes, the app comes back.
-- State 11: the board is solved at once and recorded with 1 unit; the player spent 0.
-
-### Root Cause
-
-The clock is `Date.now()` minus a virtual start. Nothing pauses it while the app is in the background or another screen covers the game. `useGame.ts:119` says that a weekly board "counts only the time actually spent on it".
-
-Campaign: `MC_var_s8_long_campaign_bfs.out` (11 states). Combined invariant: `RecordedTimeIsPlayTime`, `MC_hunt_s8_clock_bfs.out`. Control: one opening, never away (`MC_var_ctl_s8_stay_bfs.out`, complete).
-
-### Affected Code
-
-- `src/game/useGame.ts:109-130`: virtual start for campaign, weekly, free and hell
-- `src/game/useGame.ts:156-159`: elapsed = wall time since then
-
-### Recommendation
-
-Add up play time while the screen is focused and the app is active, and use that for drafts and results.
-
----
-
-## Bug 22: Time since the last move is forgotten when a game is left
-
-- **Scenario**: Scenario 8
-- **Severity**: Medium
-- **Invariant violated**: `NoTimeTooShort`
-- **Config**: `MC_hunt_s8_time_short.cfg`
-- **Counterexample**: 12 states, `spec/output/MC_hunt_s8_time_short_bfs.out`
-- **Real trace on the same path**: `traces/clock_forgets_study_time.ndjson` (ledger row D-37)
-
-### Trace Summary
-
-- Weekly (`MC_var_s8_short_weekly_bfs.out`, 12 states): the board is opened, and one unit of time passes while the player studies it.
-- The player leaves without a move and opens the board again: the clock starts at 0.
-- The board is solved in one stroke and recorded with 0 units; the player spent 1.
-
-### Root Cause
-
-Elapsed time and start time are written only together with a grid change. Nothing is saved when a board is opened or left.
-
-Campaign: `MC_var_s8_short_campaign_bfs.out` (12 states).
-
-### Affected Code
-
-- `src/game/useGame.ts:161-181`: time is saved only with a grid change
-- `src/game/useGame.ts:109-138`: without a draft the clock starts now
-
-### Recommendation
-
-Save the draft, or only its time, when the screen loses focus or the app goes to the background, and a first draft when a daily is opened.
-
----
-
-## Not Reproduced
-
-| Scenario | Config | States Explored | Result |
+| MC-23 | A message equal to the last settled one is not sent while another is under way, so the leaderboard keeps the other name or totals | High | D-42 |
+| MC-24 | After a failed first read, opening a board replaces the stored game of that board once the save can be read | High | D-43 |
+| MC-25 | Study time is forgotten on leaving when the slot still holds another started board, such as last week's | Medium | D-44 |
+| MC-26 | A first submission that reaches the server late is not covered by the revisions: the newer one is refused for good, or a removed name becomes public again | Medium | D-45 |
+| MC-27 | A removal answered after the activity was recreated lets the old provider overwrite newer progress | Medium | D-46 |
+| MC-28 | After the activity was recreated, the failure of a write that was still pending is not shown | Medium | D-47 |
+| MC-29 | An older slow write that lands clears the message that a newer change is not saved | Medium | D-48 |
+| MC-30 | A delivery that outlives its component overwrites the newer leaderboard record with an older name | Medium | D-54 |
+
+## Outcomes
+
+| Configuration | Result | States generated / distinct / left | Depth |
 |---|---|---|---|
-| Baseline | `MC.cfg` | BFS, 5,441,975 distinct, depth 51, complete | No violation. Queue, loading, daily sessions, menus, one new day, one kill, one failed read and write (`MC_run3.out`) |
-| Baseline (brief MC-18) | `MC_hunt_baseline.cfg` | BFS, 5,963,794 distinct, depth 61, complete | No violation. `SuccessIsMonotone`, `SolveRecordedOnce`, `DailyKeepsOpeningDate`, `FailedLoadNeverOverwrites` and the rest hold |
-| 4: rejected and slow writes, kill (brief MC-6) | `MC_hunt_s4_queue.cfg` | BFS, 5,102,186 distinct, depth 50, complete | No violation. The queue is correct while calls settle |
-| 4: every commit settles, liveness (brief MC-6) | `MC_hunt_s4_settles_live.cfg` | BFS, 212 distinct, depth 17, complete | No violation. BFS finished; premise reachable (`MC_premise_settles_live_bfs.out`) |
-| 3 and 4: import against pending writes (brief MC-5) | `MC_hunt_s3_import_queue.cfg` | BFS, 627,081 distinct, depth 36, complete | No violation. An import never mixes with a write in flight, a waiting snapshot, a kill or a new day |
-| 6: a restart repairs the record (brief MC-14) | `MC_hunt_s6_restart.cfg` | BFS, 1,623,427 distinct, depth 52, complete | No violation |
-| 6: serial submissions converge, liveness (brief MC-14) | `MC_hunt_s6_serial_live.cfg` | BFS, 267 distinct, depth 27, complete | No violation. BFS finished; premise reachable (`MC_premise_serial_live_bfs.out`) |
-| 3: import between a render and its effects (brief MC-5) | `MC_hunt_s3_import_effects.cfg` | BFS, violation after 8 states; complete after the property is dropped | `ImportIsolation` violated, **not counted**. The cfg lets a press land between a React render and its effects. The harness could not produce this, and code analysis found no way to do it through the interface |
-| 2: session opened from an old render | `MC_hunt_render_gap.cfg` | BFS, violation after 14 states; complete after the property is dropped | `SlotKeepsNewestGame` violated, **not counted**. The cfg switches React's batching off. All 40 real traces replay with batching on |
-| 4: StrictMode double mount | `MC_hunt_strict_mode.cfg` | BFS, violation after 8 states; complete after four properties are dropped | `HydrationKeepsCommits` and others violated, **not counted**. The app does not use StrictMode; a build that did would lose changes made between the two loads |
-| Two browser tabs (D-20) | none | — | Not testable: the model has one app instance, as the guidance assumes. Needs two tabs on the web build |
-| Two devices with one player id (D-9) | none | — | Not testable: needs a second client |
-| Other ledger rows marked `CR` | none | — | Not modeled (brief §6.2); they go to Bug Confirmation directly |
+| `MC` | no violation, time limit | 2,025,379 / 921,626 / 319,089 | 24 |
+| `MC_hunt_baseline` | no violation, time limit | 1,678,463 / 836,314 / 366,882 | 20 |
+| `MC_hunt_render_gap` | violated: `SlotKeepsNewestGame` | 271 / 190 / 72 | 14 |
+| `MC_hunt_s1_free_twice` | no violation, complete | 15819 / 8356 / 0 | 36 |
+| `MC_hunt_s1_won_board` | no violation, complete | 11042 / 7354 / 0 | 41 |
+| `MC_hunt_s2_daily` | no violation, complete | 89940 / 52755 / 0 | 56 |
+| `MC_hunt_s2_revived` | no violation, complete | 840523 / 466066 / 0 | 65 |
+| `MC_hunt_s2_shared_slot` | no violation, time limit | 843,489 / 640,686 / 133,586 | 31 |
+| `MC_hunt_s3_import` | violated: `ImportIsolation` | 2173 / 1722 / 621 | 15 |
+| `MC_hunt_s3_import_queue` | no violation, complete | 237486 / 152677 / 0 | 36 |
+| `MC_hunt_s4_early_ui` | no violation, complete | 23794 / 11626 / 0 | 33 |
+| `MC_hunt_s4_load` | no violation, complete | 38826 / 21838 / 0 | 37 |
+| `MC_hunt_s4_queue` | no violation, time limit | 1,834,837 / 870,270 / 324,312 | 24 |
+| `MC_hunt_s4_remount` | no violation, complete | 265 / 183 / 0 | 20 |
+| `MC_hunt_s4_remount_game` | no violation, complete | 895832 / 410294 / 0 | 45 |
+| `MC_hunt_s5_clock_back` | no violation, complete | 112846 / 77981 / 0 | 60 |
+| `MC_hunt_s5_reminder` | no violation, complete | 10163 / 5451 / 0 | 48 |
+| `MC_hunt_s5_streak` | no violation, complete | 339366 / 217267 / 0 | 60 |
+| `MC_hunt_s5_tickets` | no violation, complete | 50807 / 32605 / 0 | 44 |
+| `MC_hunt_s7_reminders` | no violation, complete | 569654 / 263438 / 0 | 38 |
+| `MC_hunt_s8_clock` | no violation, time limit | 1,167,183 / 809,379 / 207,320 | 28 |
+| `Update_discharge` | no violation, time limit | 1,010,969 / 489,928 / 217,420 | 22 |
+| `Update_focus` | no violation, time limit | 790,652 / 453,556 / 164,069 | 26 |
+| `Update_full` | violated: `RecoveryKeepsStoredGames` | 457 / 280 / 109 | 12 |
+| `Update_full_rest` | no violation, time limit | 965,521 / 477,173 / 178,695 | 25 |
+| `Update_s3_import_rest` | no violation, complete | 173600 / 107560 / 0 | 51 |
+| `Update_s4_hang_live` | no violation, complete | 76 / 50 / 0 | 17 |
+| `Update_s4_readfail_live` | no violation, complete | 5058 / 2492 / 0 | 34 |
+| `Update_s4_remount_fail` | violated: `StoredNewestOrTold` | 127 / 90 / 19 | 13 |
+| `Update_s4_settles_live` | no violation, complete | 404 / 276 / 0 | 20 |
+| `Update_s4_slow` | violated: `SlowSaveStaysTold` | 110 / 80 / 19 | 15 |
+| `Update_s5_late_read` | violated: `DayTicketsExact` | 2324 / 1386 / 431 | 18 |
+| `Update_s5_late_read_rest` | no violation, time limit | 2,234,495 / 825,317 / 66,127 | 57 |
+| `Update_s6_failure_live` | violated: `RecordConverges` | 8834 / 3876 / 0 | 34 |
+| `Update_s6_failure_rest_live` | no violation, complete | 46130 / 19477 / 0 | 48 |
+| `Update_s6_faults` | violated: `NoNameNoRecord` | 11621 / 5794 / 1287 | 21 |
+| `Update_s6_faults_rest` | no violation, complete | 55919 / 22871 / 0 | 46 |
+| `Update_s6_first` | violated: `NoNameNoRecord` | 6835 / 3474 / 763 | 25 |
+| `Update_s6_first_live` | no violation, complete | 2156 / 1089 / 0 | 40 |
+| `Update_s6_first_rest` | no violation, complete | 30634 / 12645 / 0 | 50 |
+| `Update_s6_names` | violated: `BelievedCurrentIsCurrent` | 16710 / 8919 / 1371 | 26 |
+| `Update_s6_names_rest` | no violation, complete | 61649 / 29388 / 0 | 59 |
+| `Update_s6_old_delivery` | violated: `CurrentPastKnown` | 4872 / 2441 / 294 | 25 |
+| `Update_s6_old_provider` | violated: `StoredNewestOrTold` | 828 / 517 / 99 | 18 |
+| `Update_s6_old_provider_kept` | violated: `AcknowledgedIsKept` | 1258 / 773 / 131 | 20 |
+| `Update_s6_post` | violated: `BelievedCurrentIsCurrent` | 1094 / 569 / 64 | 25 |
+| `Update_s6_restart` | violated: `StoredNewestOrTold` | 78797 / 38649 / 10749 | 25 |
+| `Update_s6_restart_rest` | no violation, complete | 619660 / 300008 / 0 | 79 |
+| `Update_s6_serial_live` | no violation, complete | 608 / 307 / 0 | 31 |
+| `Update_s8_slot` | violated: `NoTimeTooShort` | 1063 / 830 / 213 | 19 |
+| `Update_s9_left_open` | violated: `RecoveryKeepsStoredGames` | 186 / 125 / 30 | 11 |
+| `Update_s9_recover` | violated: `RecoveryKeepsStoredGames` | 356 / 256 / 101 | 10 |
+| `Update_s9_recover_played` | violated: `NoPlayedBoardReplacesStoredGame` | 754 / 534 / 199 | 11 |
 
-## Coverage per config
+Simulation follow-up of the searches that ended at their time limit (traces of up to 90 steps, 2 minutes each):
 
-For each violated config the violated property was then dropped and the rest checked again (`_cont` runs), until the state space was complete or the time budget was used. Only `s2_shared_slot` needed the budget; a 30 min simulation followed.
+| Configuration | Result | States checked | Traces | Mean length |
+|---|---|---|---|---|
+| `MC_hunt_baseline` | no violation | 323088 | 7385 | 42 |
+| `MC_hunt_s2_shared_slot` | no violation | 192796 | 4177 | 47 |
+| `MC_hunt_s4_queue` | no violation | 363453 | 11047 | 30 |
+| `MC_hunt_s8_clock` | no violation | 289120 | 6535 | 40 |
+| `MC` | no violation | 387193 | 9261 | 36 |
+| `Update_discharge` | no violation | 462036 | 11211 | 41 |
+| `Update_focus` | no violation | 302490 | 5130 | 49 |
+| `Update_full_rest` | no violation | 267743 | 4441 | 57 |
 
-| Run | Explored | Result |
-|---|---|---|
-| `MC_hunt_baseline_bfs.out` | BFS, 5,963,794 distinct, depth 61, complete | No violation |
-| `MC_hunt_render_gap_bfs.out` | BFS, 173 distinct, depth 14, stopped at the violation | **SlotKeepsNewestGame** violated |
-| `MC_hunt_render_gap_cont1.out` | BFS, 2,991 distinct, depth 32, complete | No violation |
-| `MC_hunt_s1_free_twice_bfs.out` | BFS, 2,337 distinct, depth 25, stopped at the violation | **FreeBoardCountedOnce** violated |
-| `MC_hunt_s1_free_twice_cont1.out` | BFS, 5,002 distinct, depth 42, complete | No violation |
-| `MC_hunt_s1_won_board_bfs.out` | BFS, 2,074 distinct, depth 16, stopped at the violation | **NoDraftForSolvedBoard** violated |
-| `MC_hunt_s1_won_board_cont1.out` | BFS, 13,012 distinct, depth 38, complete | No violation |
-| `MC_hunt_s2_daily_complete_bfs.out` | BFS, 3,855 distinct, depth 20, stopped at the violation | **NoCompletionDropsOtherDraft** violated |
-| `MC_hunt_s2_daily_complete_cont1.out` | BFS, 64,249 distinct, depth 52, complete | No violation |
-| `MC_hunt_s2_daily_open_bfs.out` | BFS, 29,155 distinct, depth 27, stopped at the violation | **NoOpeningDropsNewerDraft** violated |
-| `MC_hunt_s2_daily_open_cont1.out` | BFS, 58,238 distinct, depth 49, complete | No violation |
-| `MC_hunt_s2_revived_bfs.out` | BFS, 1,277 distinct, depth 17, stopped at the violation | **CompletedDraftStaysRemoved** violated |
-| `MC_hunt_s2_revived_cont1.out` | BFS, 136,107 distinct, depth 53, complete | No violation |
-| `MC_hunt_s2_shared_slot_bfs.out` | BFS, 40,336 distinct, depth 17, stopped at the violation | **SlotKeepsNewestGame** violated |
-| `MC_hunt_s2_shared_slot_cont1_bfs.out` | BFS, 11,807,636 distinct, depth 36, 30 min budget used, 1,257,682 left in the queue | No violation |
-| `MC_hunt_s2_shared_slot_cont1_sim.out` | simulation, 14,304,151 states in 364,675 traces (mean length 43), 30 min | No violation |
-| `MC_hunt_s3_import_bfs.out` | BFS, 831 distinct, depth 12, stopped at the violation | **ImportIsolation** violated |
-| `MC_hunt_s3_import_cont1.out` | BFS, 163,858 distinct, depth 43, complete | No violation |
-| `MC_hunt_s3_import_effects_bfs.out` | BFS, 339 distinct, depth 8, stopped at the violation | **ImportIsolation** violated |
-| `MC_hunt_s3_import_effects_cont1.out` | BFS, 1,565 distinct, depth 15, complete | No violation |
-| `MC_hunt_s3_import_queue_bfs.out` | BFS, 627,081 distinct, depth 36, complete | No violation |
-| `MC_hunt_s3_import_solve_bfs.out` | BFS, 832 distinct, depth 12, stopped at the violation | **NoOldSolveInImportedSave** violated |
-| `MC_hunt_s3_import_solve_cont1.out` | BFS, 163,858 distinct, depth 43, complete | No violation |
-| `MC_hunt_s4_early_ui_bfs.out` | BFS, 53 distinct, depth 4, stopped at the violation | **HydrationKeepsCommits** violated |
-| `MC_hunt_s4_early_ui_cont1.out` | BFS, 1,527 distinct, depth 22, complete | No violation |
-| `MC_hunt_s4_hang_live_bfs.out` | BFS, 31 distinct, depth 13, stopped at the violation | **SaveSettlesOrTold** violated |
-| `MC_hunt_s4_load_bfs.out` | BFS, 425 distinct, depth 10, stopped at the violation | **ConfirmedImportCanBeStored** violated |
-| `MC_hunt_s4_load_cont1.out` | BFS, 5,199 distinct, depth 25, complete | No violation |
-| `MC_hunt_s4_queue_bfs.out` | BFS, 5,102,186 distinct, depth 50, complete | No violation |
-| `MC_hunt_s4_readfail_live_bfs.out` | BFS, 34 distinct, depth 12, stopped at the violation | **SaveSettlesOrTold** violated |
-| `MC_hunt_s4_remount_bfs.out` | BFS, 30 distinct, depth 9, stopped at the violation | **HydrationKeepsCommits** violated |
-| `MC_hunt_s4_remount_cont1.out` | BFS, 125 distinct, depth 13, stopped at the violation | **StoredNewestOrTold** violated |
-| `MC_hunt_s4_remount_cont2.out` | BFS, 167 distinct, depth 14, stopped at the violation | **AcknowledgedIsKept** violated |
-| `MC_hunt_s4_remount_cont3.out` | BFS, 244 distinct, depth 16, stopped at the violation | **DiskNeverOlder** violated |
-| `MC_hunt_s4_remount_cont4.out` | BFS, 325 distinct, depth 20, complete | No violation |
-| `MC_hunt_s4_remount_erase_bfs.out` | BFS, 167 distinct, depth 14, stopped at the violation | **AcknowledgedIsKept** violated |
-| `MC_hunt_s4_remount_erase_cont1.out` | BFS, 244 distinct, depth 16, stopped at the violation | **DiskNeverOlder** violated |
-| `MC_hunt_s4_remount_erase_cont2.out` | BFS, 325 distinct, depth 20, complete | No violation |
-| `MC_hunt_s4_settles_live_bfs.out` | BFS, 212 distinct, depth 17, complete | No violation |
-| `MC_hunt_s5_clock_back_bfs.out` | BFS, 2,645 distinct, depth 18, stopped at the violation | **DayTicketsExact** violated |
-| `MC_hunt_s5_clock_back_cont1.out` | BFS, 97,175 distinct, depth 55, complete | No violation |
-| `MC_hunt_s5_reminder_bfs.out` | BFS, 609 distinct, depth 14, stopped at the violation | **ReminderDayAgrees** violated |
-| `MC_hunt_s5_reminder_cont1.out` | BFS, 7,477 distinct, depth 38, complete | No violation |
-| `MC_hunt_s5_reminder_missing_bfs.out` | BFS, 1,164 distinct, depth 17, stopped at the violation | **NoReminderMissing** violated |
-| `MC_hunt_s5_reminder_missing_cont1.out` | BFS, 7,477 distinct, depth 38, complete | No violation |
-| `MC_hunt_s5_streak_bfs.out` | BFS, 106 distinct, depth 9, stopped at the violation | **StreakOnlyFromTheDay** violated |
-| `MC_hunt_s5_streak_cont1.out` | BFS, 241,917 distinct, depth 45, complete | No violation |
-| `MC_hunt_s5_tickets_bfs.out` | BFS, 253 distinct, depth 10, stopped at the violation | **DayTicketsExact** violated |
-| `MC_hunt_s5_tickets_cont1.out` | BFS, 49,275 distinct, depth 42, complete | No violation |
-| `MC_hunt_s6_failure_live_bfs.out` | BFS, 315 distinct, depth 21, stopped at the violation | **RecordConverges** violated |
-| `MC_hunt_s6_first_live_bfs.out` | BFS, 212 distinct, depth 25, stopped at the violation | **RecordConverges** violated |
-| `MC_hunt_s6_name_bfs.out` | BFS, 70 distinct, depth 9, stopped at the violation | **NoNameNoRecord** violated |
-| `MC_hunt_s6_name_cont1.out` | BFS, 48,980 distinct, depth 39, complete | No violation |
-| `MC_hunt_s6_overlap_bfs.out` | BFS, 1,444 distinct, depth 15, stopped at the violation | **BelievedCurrentIsCurrent** violated |
-| `MC_hunt_s6_overlap_cont1.out` | BFS, 165,768 distinct, depth 39, complete | No violation |
-| `MC_hunt_s6_restart_bfs.out` | BFS, 1,623,427 distinct, depth 52, complete | No violation |
-| `MC_hunt_s6_serial_live_bfs.out` | BFS, 267 distinct, depth 27, complete | No violation |
-| `MC_hunt_s7_reminders_bfs.out` | BFS, 440 distinct, depth 11, stopped at the violation | **ScheduledMatchesPlan** violated |
-| `MC_hunt_s7_reminders_cont1.out` | BFS, 72,340 distinct, depth 29, complete | No violation |
-| `MC_hunt_s8_clock_bfs.out` | BFS, 498 distinct, depth 11, stopped at the violation | **RecordedTimeIsPlayTime** violated |
-| `MC_hunt_s8_clock_cont1.out` | BFS, 1,533,418 distinct, depth 43, complete | No violation |
-| `MC_hunt_s8_time_long_bfs.out` | BFS, 498 distinct, depth 11, stopped at the violation | **NoTimeTooLong** violated |
-| `MC_hunt_s8_time_long_cont1.out` | BFS, 1,533,418 distinct, depth 43, complete | No violation |
-| `MC_hunt_s8_time_short_bfs.out` | BFS, 831 distinct, depth 12, stopped at the violation | **NoTimeTooShort** violated |
-| `MC_hunt_s8_time_short_cont1.out` | BFS, 1,533,418 distinct, depth 43, complete | No violation |
-| `MC_hunt_strict_mode_bfs.out` | BFS, 22 distinct, depth 8, stopped at the violation | **HydrationKeepsCommits** violated |
-| `MC_hunt_strict_mode_cont1.out` | BFS, 66 distinct, depth 11, stopped at the violation | **StoredNewestOrTold** violated |
-| `MC_hunt_strict_mode_cont2.out` | BFS, 92 distinct, depth 12, stopped at the violation | **AcknowledgedIsKept** violated |
-| `MC_hunt_strict_mode_cont3.out` | BFS, 122 distinct, depth 14, stopped at the violation | **DiskNeverOlder** violated |
-| `MC_hunt_strict_mode_cont4.out` | BFS, 129 distinct, depth 15, complete | No violation |
+Reachability canaries (`Update_wit_*`): 12 of 12 are violated, as they must be: the paths of the update are reached.
 
-**Filtered variants and controls** (`spec/output/cfg/`, module `Variants.tla`). Variants look past a known counterexample; controls (`ctl`) take the cause away and must hold; `up1` raises a bound by one; `premise` checks must be violated.
+## Causes found during confirmation, then added to the model
 
-| Run | Explored | Result |
-|---|---|---|
-| `MC_failure_up1_live_bfs.out` | BFS, 1,897 distinct, depth 24, stopped at the violation | **RecordConverges** violated |
-| `MC_first_up1_live_bfs.out` | BFS, 1,538 distinct, depth 34, stopped at the violation | **RecordConverges** violated |
-| `MC_hang_up1_live_bfs.out` | BFS, 63 distinct, depth 15, stopped at the violation | **SaveSettlesOrTold** violated |
-| `MC_premise_serial_live_bfs.out` | BFS, 15 distinct, depth 8, stopped at the violation | **NoSubmissionInv** violated |
-| `MC_premise_settles_live_bfs.out` | BFS, 10 distinct, depth 6, stopped at the violation | **NoCommitInv** violated |
-| `MC_readfail_up1_live_bfs.out` | BFS, 56 distinct, depth 14, stopped at the violation | **SaveSettlesOrTold** violated |
-| `MC_var_ctl_s1_one_board_bfs.out` | BFS, 360 distinct, depth 28, complete | No violation |
-| `MC_var_ctl_s2_daily_no_menu_bfs.out` | BFS, 7,937 distinct, depth 37, complete | No violation |
-| `MC_var_ctl_s2_no_menu_bfs.out` | BFS, 2,800,147 distinct, depth 56, complete | No violation |
-| `MC_var_ctl_s4_no_remount_bfs.out` | BFS, 43 distinct, depth 14, complete | No violation |
-| `MC_var_ctl_s5_reminder_bfs.out` | BFS, 7,477 distinct, depth 38, complete | No violation |
-| `MC_var_ctl_s5_streak_bfs.out` | BFS, 186,319 distinct, depth 45, complete | No violation |
-| `MC_var_ctl_s5_tickets_bfs.out` | BFS, 35,899 distinct, depth 42, complete | No violation |
-| `MC_var_ctl_s7_serial_bfs.out` | BFS, 2,802 distinct, depth 29, complete | No violation |
-| `MC_var_ctl_s8_stay_bfs.out` | BFS, 25,530 distinct, depth 34, complete | No violation |
-| `MC_var_s1_campaign_bfs.out` | BFS, 552 distinct, depth 16, stopped at the violation | **NoDraftForSolvedBoard** violated |
-| `MC_var_s1_daily_bfs.out` | BFS, 468 distinct, depth 17, stopped at the violation | **NoDraftForSolvedBoard** violated |
-| `MC_var_s2_archive_board_bfs.out` | BFS, 6,487 distinct, depth 22, stopped at the violation | **NoOtherBoardReplaced** violated |
-| `MC_var_s2_campaign_grid_bfs.out` | BFS, 4,084 distinct, depth 17, stopped at the violation | **NoOlderMoveReplacesDraft** violated |
-| `MC_var_s2_free_board_bfs.out` | BFS, 3,454 distinct, depth 17, stopped at the violation | **NoOtherBoardReplaced** violated |
-| `MC_var_s2_hell_board_bfs.out` | BFS, 22,839 distinct, depth 21, stopped at the violation | **NoOtherBoardReplaced** violated |
-| `MC_var_s3_hell_solve_bfs.out` | BFS, 258 distinct, depth 12, stopped at the violation | **NoOldSolveInImportedSave** violated |
-| `MC_var_s3_hint_bfs.out` | BFS, 1,512 distinct, depth 16, stopped at the violation | **NoOldHintAlone** violated |
-| `MC_var_s4_bad_save_bfs.out` | BFS, 23 distinct, depth 10, stopped at the violation | **ConfirmedImportCanBeStored** violated |
-| `MC_var_s5_ticket_solve_bfs.out` | BFS, 262 distinct, depth 12, stopped at the violation | **DayTicketsExact** violated |
-| `MC_var_s6_failed_stays_bfs.out` | BFS, 22 distinct, depth 8, stopped at the violation | **QuietMeansSent** violated |
-| `MC_var_s6_first_race_bfs.out` | BFS, 176 distinct, depth 21, stopped at the violation | **QuietMeansSent** violated |
-| `MC_var_s6_late_request_bfs.out` | BFS, 967 distinct, depth 15, stopped at the violation | **BelievedCurrentIsCurrent** violated |
-| `MC_var_s7_two_hours_bfs.out` | BFS, 985 distinct, depth 12, stopped at the violation | **OneReminderPerDay** violated |
-| `MC_var_s8_long_campaign_bfs.out` | BFS, 219 distinct, depth 11, stopped at the violation | **NoTimeTooLong** violated |
-| `MC_var_s8_short_campaign_bfs.out` | BFS, 432 distinct, depth 12, stopped at the violation | **NoTimeTooShort** violated |
-| `MC_var_s8_short_weekly_bfs.out` | BFS, 361 distinct, depth 12, stopped at the violation | **NoTimeTooShort** violated |
+Both were missed by the first campaign because the model was wrong, not because the search was too short. Their status comes from the confirmation (`finding-confirmation/`), not from these runs.
 
-**Supplementary run, beyond the workflow**: `MC_combined.cfg` switches every part on at once (six modes, import, dates, leaderboard, reminders, kills, storage and network faults) and checks the baseline and structural properties only. Simulation, 11,627,681 states in 89,145 traces (mean length 119), 30 min: no violation.
+- **CR-3**, `MC_hunt_s3_import` violates `ImportIsolation`: a board is won, a save is imported from that game, `InitSession` loads the board of the imported save, and `StaleSolvedEffect` (the completion effect of the same flush, `useGame.ts:446-463`) still sees the solved board and records the win in the imported save. The old model had no such step and reported this configuration as complete without a violation; it rejected the real traces `import_from_won_level` and `import_from_won_weekly`. `Update_s3_import_rest` finds no other cause.
+- **CR-5**, `Update_s5_late_read` violates `DayTicketsExact`: a daily is won while the save cannot be read, midnight passes, the save is read, and `Rebase` credits the tickets to the new day. The ghost `earn` counted a replayed change on the day of the replay, as the code does; it now counts it on the day the change was made. Real trace: `read_fails_over_midnight`. `Update_s5_late_read_rest` found no other cause within its 6 minutes.
 
-**Liveness**: fairness covers the event loop, storage calls that settle, and the server handling requests it received (`MC.tla`, `Fairness`); none on faults. All six BFS runs finished. Each violation stays when the nearest workload bound is raised by one (`MC_*_up1_live_bfs.out`). Every liveness counterexample ends in stuttering with no fair action enabled.
+CR-1, CR-2 and CR-7 lie outside the model (`brief-coverage.md`, Gaps) and rest on their tests.
 
-## Limits of these results
+## Violated, but not findings
 
-- A config that holds, holds for its bounds and scheduling gates only (header of `MC.tla`). `MC_hunt_s2_shared_slot.cfg` was not exhausted once its known violation was dropped.
-- Traces come from the app's own code under jest, with stand-ins for the native modules and the score server. Nothing was run on a device, and the production leaderboard was never contacted.
+- `MC_hunt_render_gap` (`BatchedRender` and `EagerReact` off): a board is opened again before React has rendered the save made on leaving it. Two presses would have to fall into the gap; React renders the state of one press before it handles the next. Same disposition as in the previous run.
+- `Update_s6_old_provider`, `Update_s6_restart`: the first visible symptom of MC-27 (the removal flag differs between memory and disk); `Update_s6_old_provider_kept` shows the loss itself.
+- `Update_s6_faults`, `Update_s6_failure_live`, `Update_s6_post`: MC-26 and MC-23 by other routes. The `_rest` runs mark exactly these two causes in the ghost set and find no other one in their complete state spaces; with a remount there is one more, MC-30.
+- `Update_s6_restart_rest` first showed a message that is sent before the change behind it is stored: a save that is rejected, or slower than the 2 s delay, and a kill leave a record the device does not know. The previous version sends in the same way, and losing the last change to a kill is documented as accepted (`ARCHITECTURE.md:224`); not caused by the update. The configuration now prunes it (`StoredBeforeSent`).
+- `Update_full`: MC-24, the shallowest of the known causes, in the complete `MCNext`. `Update_full_rest` looks past all of them.
 
-## Spec changes during hunting
+## Model corrections made on the way
 
-All are in `changelog.md`. After each, traces and `MC.cfg` were run again.
+- Storage answers in the order it was asked (`ReadFirst`); without it a save read again could be applied after a later write, which `SerialExecutor.java` rules out.
+- Timers and answers wait for the render of a press (`Prompt` in `MC.tla`), because React renders discrete events before the task ends.
+- `DayTicketsExact` speaks about the day the app shows.
+- A replay on which nothing was drawn starts a new attempt when it is opened again; the code says so, and Reset clears the clock at any time.
+- Earlier runs of the same configurations, before the last refinements of ghost state and gates, went further without another cause: `MC` 8.2 million states generated, `MC_hunt_baseline` 7.4, `MC_hunt_s4_queue` 7.2, `Update_discharge` 6.0, `Update_full_rest` 5.1, `Update_focus` 4.9, `MC_hunt_s2_shared_slot` 3.1 (`spec/output/superseded/`, or the campaign log for those rerun since).
 
-- `Move` no longer changes a solved *daily* board: the train overlay blocks the board and the summary then replaces it (Case B).
-- Settings, import and purchases are possible only where the app offers them (Case B).
-- The `EagerReact` gate also waits for `SolvedEffect` (Case B, found by the combined simulation).
-- `DraftsAreUnsolved` became `NoSolvedDraftSaved`: the game loads a solved draft but never writes one (Case A). One real trace that had been set aside is accepted again.
+
+---
+
+## MC-23: A message equal to the last settled one is not sent while another is under way, so the leaderboard keeps the other name or totals
+
+- **Scenario**: Scenario 6
+- **Severity**: High
+- **Property violated**: `BelievedCurrentIsCurrent`
+- **Configuration**: `Update_s6_names.cfg`
+- **Counterexample**: 26 states, `spec/output/Update_s6_names_bfs.out`
+- **Ledger**: D-42
+
+### Trace summary
+
+1. 'ann' is settled or being sent; the name is cleared, the removal is sent (`GET`, `PATCH`).
+2. While the removal is under way 'ann' is typed again: the message equals `settled`, so `job` stays `none`.
+3. The removal lands: the record is emptied and `settled` becomes the removal. Nothing is scheduled; the named player is off the boards.
+4. Other forms: name A, B, A (trace `name_back_and_forth`); B reached the server but its answer was lost.
+
+### Root cause
+
+The send effect of LeaderboardSync returns without scheduling anything when key === settledKeyRef.current (LeaderboardSync.tsx:76-78). settledKeyRef is the last message the server took, not what the server will hold when the delivery under way lands. Sequence: message A is settled; the name changes and B is being sent (it needs a GET and a PATCH, up to 10 s each); the name goes back and the message is A again; the effect finds it settled and returns; B lands and settledKeyRef becomes B, but the effect does not run again because key did not change. The record keeps B until the next ranked change or launch. The same happens when B reached the server but its answer was lost (counterexample spec/output/Update_s6_faults_rest_bfs.out before the constraint NoStaleSkip), with a cleared name typed again (the named player's record stays emptied) and with a name typed and cleared again (a player who left stays listed, NoNameNoRecord). The previous version compared with the last message sent and sent A. Real traces on the same path: traces/name_back_and_forth.ndjson, traces/name_cleared_again.ndjson. Ledger row D-42.
+
+### Affected code
+
+- `src/leaderboard/LeaderboardSync.tsx:76`
+- `src/leaderboard/LeaderboardSync.tsx:92-96`
+- `src/leaderboard/LeaderboardSync.tsx:104-113`
+
+### Recommendation
+
+Decide after `await sendingRef.current` whether the message is already on the server, and forget `settledKeyRef` when another delivery starts.
+
+---
+
+## MC-24: After a failed first read, opening a board replaces the stored game of that board once the save can be read
+
+- **Scenario**: Scenario 9
+- **Severity**: High
+- **Property violated**: `RecoveryKeepsStoredGames`
+- **Configuration**: `Update_s9_recover.cfg`
+- **Counterexample**: 10 states, `spec/output/Update_s9_recover_bfs.out`
+- **Ledger**: D-43
+
+### Trace summary
+
+1. The read at launch fails; the game goes on with an empty document.
+2. Today's daily is opened: an untouched draft is saved, which asks for the save again.
+3. The read succeeds and holds a started game of today. `rebase` puts the empty board in its place; the write stores it.
+4. Second path (`Update_s9_left_open_bfs.out`): a weekly board is opened and left open, the save is read and shown, and leaving the board saves it empty over the stored game.
+
+### Root cause
+
+The repair of MC-9 lets the player go on while the save cannot be read and reads it again later. Two paths then destroy a started game that the stored save holds. (1) Replay: the changes of the session are applied to the loaded save (rebase, ProgressProvider.tsx:233-237,280-285), and a draft change replaces whatever the slot holds. Opening today's daily or an archive day at once saves a draft marked untouched (useGame.ts:250-253); saveDailyDraft checks only for a newer date and keepsDraft protects only another board (:179-181), so the started game of the same day becomes an empty board with a new start time. In the other modes one move is enough (Update_s9_recover_played.cfg). (2) The game left open: a game opened before the read succeeded is not loaded again afterwards, because neither importCount nor the return check changes (useGame.ts:217-230); its next move, or just leaving it, saves its own empty or older board over the recovered one (Update_s9_left_open.cfg). The result is written to storage without a message. The previous version stored nothing in such a session, so the stored game survived. Real traces on the same paths: traces/read_fails_board_opened.ndjson and traces/read_fails_game_left_open.ndjson (half-played weekly board loaded and stored, then replaced by an untouched one on leaving). Ledger row D-43. Condition: getItem rejects at launch, as in MC-9, and the board is opened before a later read succeeds.
+
+### Affected code
+
+- `src/state/ProgressProvider.tsx:233-237`
+- `src/state/ProgressProvider.tsx:270-292`
+- `src/state/ProgressProvider.tsx:385-396`
+- `src/state/ProgressProvider.tsx:358-365`
+- `src/game/useGame.ts:217-230`
+- `src/game/useGame.ts:250-253`
+
+### Recommendation
+
+Load open games again when the save is read at last. When a read succeeds after a failed one, keep the stored draft unless the session's own one has more on it, and load open games again (as after an import).
+
+---
+
+## MC-25: Study time is forgotten on leaving when the slot still holds another started board, such as last week's
+
+- **Scenario**: Scenario 8
+- **Severity**: Medium
+- **Property violated**: `NoTimeTooShort`
+- **Configuration**: `Update_s8_slot.cfg`
+- **Counterexample**: 19 states, `spec/output/Update_s8_slot_bfs.out`
+- **Ledger**: D-44
+
+### Trace summary
+
+1. The save holds last week's started weekly board; the new week begins.
+2. This week's board is opened, one unit of time passes, the player leaves: the untouched draft with the time is refused.
+3. The board is opened again at 0 and solved: 0 is recorded for 1 unit played.
+
+### Root cause
+
+The repair of MC-22 stores the play time of a board on which nothing is drawn in a draft marked untouched. keepsDraft refuses such a draft when the slot holds another board that was started. For the weekly challenge that other board can be last week's unfinished one, which can never be opened again and stays in the slot until this week's first move. Opening this week's board, thinking, leaving and opening it again therefore restarts the clock at zero, and the best time is stored too short, exactly as in MC-22. The same holds for an archive day or an Inferno level next to a started one. Real trace on the same path: traces/study_time_slot_taken.ndjson (one unit on the board, 0 stored). Ledger row D-44.
+
+### Affected code
+
+- `src/state/ProgressProvider.tsx:175-181`
+- `src/state/ProgressProvider.tsx:436-451`
+- `src/state/ProgressProvider.tsx:412-421`
+- `src/state/ProgressProvider.tsx:495-509`
+- `src/game/useGame.ts:250-274`
+
+### Recommendation
+
+Let an untouched draft replace a board that can no longer be opened (another week), or keep the play time apart from the draft.
+
+---
+
+## MC-26: A first submission that reaches the server late is not covered by the revisions: the newer one is refused for good, or a removed name becomes public again
+
+- **Scenario**: Scenario 6
+- **Severity**: Medium
+- **Property violated**: `NoNameNoRecord`
+- **Configuration**: `Update_s6_first.cfg`
+- **Counterexample**: 25 states, `spec/output/Update_s6_first_bfs.out`
+- **Ledger**: D-45
+
+### Trace summary
+
+1. First submission: `GET` 404, `POST` on its way; the name is cleared meanwhile.
+2. The client gives the `POST` up after 10 s and starts the removal: `GET` 404, so nothing to remove, done.
+3. The late `POST` creates the record with the name the player gave up.
+4. With another name instead of none, the second `POST` gets 400 and counts as settled (`Update_s6_post_bfs.out`).
+
+### Root cause
+
+Updates carry a revision, so a late one is refused. The creating POST has none. If it gets no answer within 10 s the client gives up, but the server may still carry it out. (a) The name or totals change, the next delivery's GET still answers 404, the late POST creates the record, and the second POST is refused with 400; isTemporaryError counts 400 as final (api.ts:57-67), so settledKeyRef is set and the older values stay (BelievedCurrentIsCurrent, Update_s6_post.cfg; liveness RecordConverges, Update_s6_failure_live.cfg). (b) The name is cleared, the removal's GET answers 404 and counts as done (api.ts:275-277), then the late POST publishes the name. After a remount of the provider two creations can overlap without any timeout (Update_s6_restart). Real trace on path (a): traces/first_submission_late.ndjson. Ledger row D-45.
+
+### Affected code
+
+- `src/leaderboard/api.ts:57-67`
+- `src/leaderboard/api.ts:231-238`
+- `src/leaderboard/api.ts:275-277`
+- `src/leaderboard/LeaderboardSync.tsx:94-96`
+
+### Recommendation
+
+Treat 400 on the creation as a conflict (read again); after a creation without an answer, keep the removal pending for some time or check again at the next launch.
+
+---
+
+## MC-27: A removal answered after the activity was recreated lets the old provider overwrite newer progress
+
+- **Scenario**: Scenario 4
+- **Severity**: Medium
+- **Property violated**: `AcknowledgedIsKept`
+- **Configuration**: `Update_s6_old_provider_kept.cfg`
+- **Counterexample**: 20 states, `spec/output/Update_s6_old_provider_kept_bfs.out`
+- **Ledger**: D-46
+
+### Trace summary
+
+1. A removal is being sent when the provider is mounted again.
+2. The new provider loads the save; a change is stored and its caller gets `true`.
+3. The removal is answered: the old provider writes its old document. The stored change is gone from the disk.
+
+### Root cause
+
+After a removal, deliver() calls markLeaderboardRemoved() of the provider it was rendered under (LeaderboardSync.tsx:89-92), without looking whether the component is still mounted. update() and write() of ProgressProvider do not check mountedRef either: they apply the change to the progressRef of the unmounted provider and hand that old document to the shared write queue. Sequence: the name was cleared and its removal is under way; Android recreates the activity in the same JavaScript runtime (the case of MC-7); the new provider loads the save, the player makes progress and it is stored and acknowledged; the removal is answered; the old document is written over it, or replaces it in the waiting write. The newer progress exists only in memory until the next change and is lost if the app closes first. The previous version called no provider function after an awaited request. Real trace on the same path: traces/removal_after_remount.ndjson (setting 1 stored, then 0). Ledger row D-46.
+
+### Affected code
+
+- `src/leaderboard/LeaderboardSync.tsx:85-93`
+- `src/state/ProgressProvider.tsx:331-356`
+- `src/state/ProgressProvider.tsx:239-259`
+- `src/state/ProgressProvider.tsx:629-635`
+
+### Recommendation
+
+Do nothing in `update` when the provider is unmounted, and check `replaced`/mounted before `markLeaderboardRemoved`.
+
+---
+
+## MC-28: After the activity was recreated, the failure of a write that was still pending is not shown
+
+- **Scenario**: Scenario 4
+- **Severity**: Medium
+- **Property violated**: `StoredNewestOrTold`
+- **Configuration**: `Update_s4_remount_fail.cfg`
+- **Counterexample**: 13 states, `spec/output/Update_s4_remount_fail_bfs.out`
+- **Ledger**: D-47
+
+### Trace summary
+
+1. A setting is changed; its write is under way.
+2. The provider is mounted again and starts from the queued document.
+3. The write is rejected. Disk: old save. Memory: new value, no message, nothing pending.
+
+### Root cause
+
+The repair of MC-7 lets a new provider start from the newest queued save (loadProgress, progressStorage.ts:649-653) before that write has settled. If the write is then rejected, the error belongs to a caller of the unmounted provider, whose setError does nothing (ProgressProvider.tsx:241-245). The new provider shows the document as loaded, has no unsaved change and no message, while the storage holds the older save. The change is lost if the app closes before another change is made. Real trace on the same path: traces/remount_write_fails.ndjson. Ledger row D-47. Condition: two faults together, a recreated activity and a rejected write.
+
+### Affected code
+
+- `src/storage/progressStorage.ts:649-653`
+- `src/state/ProgressProvider.tsx:241-256`
+- `src/state/ProgressProvider.tsx:270-292`
+
+### Recommendation
+
+Let the new provider wait for the queued write or subscribe to its result.
+
+---
+
+## MC-29: An older slow write that lands clears the message that a newer change is not saved
+
+- **Scenario**: Scenario 4
+- **Severity**: Medium
+- **Property violated**: `SlowSaveStaysTold`
+- **Configuration**: `Update_s4_slow.cfg`
+- **Counterexample**: 15 states, `spec/output/Update_s4_slow_bfs.out`
+- **Ledger**: D-48
+
+### Trace summary
+
+1. One write is under way, a second change waits.
+2. The timers of both fire: 'not saved' is shown.
+3. The first write lands and clears the message; the second change is still not stored.
+
+### Root cause
+
+Each write() announces its change as not saved after 10 s, 'until it lands' (ProgressProvider.tsx:142-143,246). setError(null) runs for every write that finishes (:251), whichever change it held. With one write under way and one waiting, both older than 10 s, the end of the first clears the message although the second change is still not stored and its own timer has already fired. If the second write then hangs or the app is closed, the player was last told that all is well. Real trace on the same path: traces/slow_writes.ndjson. Ledger row D-48.
+
+### Affected code
+
+- `src/state/ProgressProvider.tsx:142-143`
+- `src/state/ProgressProvider.tsx:239-259`
+
+### Recommendation
+
+Clear the message only when no change is left in `unsavedRef`.
+
+---
+
+## MC-30: A delivery that outlives its component overwrites the newer leaderboard record with an older name
+
+- **Scenario**: Scenario 6
+- **Severity**: Medium
+- **Property violated**: `CurrentPastKnown`
+- **Configuration**: `Update_s6_old_delivery.cfg`
+- **Counterexample**: 25 states, `spec/output/Update_s6_old_delivery_bfs.out`
+- **Ledger**: D-54
+
+### Trace summary
+
+1. A delivery of 'ann' waits for its `GET`; the name becomes 'bob'.
+2. The provider and `LeaderboardSync` are mounted again; the new component sends 'bob', which is settled.
+3. The old `GET` is answered with the newest revision; the old component writes 'ann' with the next one. Nothing is scheduled any more.
+
+### Root cause
+
+LeaderboardSync sends one message at a time, but the promise that orders the sends (sendingRef, LeaderboardSync.tsx:73,104-113) belongs to one mounted component. When Android recreates the activity in the same JavaScript runtime, the delivery under way goes on: the cleanup only sets `replaced`, which deliver() checks for the retry, not between its GET and its PATCH. If its GET is answered after the new component has sent a newer message, it reads the newest revision and its PATCH with the older name is accepted (api.ts:188-255). The new component has its message settled and does not send again until the next ranked change or launch; other players see the older name. Totals are protected by the maximum. CurrentPastKnown is BelievedCurrentIsCurrent without the causes of MC-23 and MC-26. Real trace on the same path: traces/old_delivery_after_remount.ndjson. Ledger row D-54.
+
+### Affected code
+
+- `src/leaderboard/LeaderboardSync.tsx:73`
+- `src/leaderboard/LeaderboardSync.tsx:85-113`
+- `src/leaderboard/api.ts:223-255`
+
+### Recommendation
+
+Check in `deliver` after the read whether the component is still mounted, and keep the promise that orders the sends at module level.
+

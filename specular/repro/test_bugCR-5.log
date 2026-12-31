@@ -1,0 +1,64 @@
+=== BUG
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+    > 435 |     animation.start();
+SEEN resume: won at: "Fri Nov 06 2026 23:40:14 GMT+0000 (Coordinated Universal Time)"
+SEEN resume: save read at: "Sat Nov 07 2026 08:00:00 GMT+0000 (Coordinated Universal Time)"
+SEEN resume: completedDaily: {"2026-11-06":"daily-2026-11-06"}
+SEEN resume: ticketDay, ticketHistory: [{"date":"2026-11-07","startTickets":0},{"2026-11-06":0}]
+SEEN resume: leaderboard record: {"rev":0,"id":"abc123abc123abc","name":"Lou","day":"2026-11-07","stars":0,"levels":0,"tickets":105,"dayTickets":105}
+SEEN resume: leaderboard writes: ["Lou day=2026-11-07 dayTickets=105"]
+SEEN resume: board of 7 November on screen: ["Toi : 105","1. Lou (toi), 105","2. Zoe, 10"]
+    > 435 |     animation.start();
+SEEN open: still 6 November: "Fri Nov 06 2026 23:59:59 GMT+0000 (Coordinated Universal Time)"
+SEEN open: save read before: "Sat Nov 07 2026 00:01:00 GMT+0000 (Coordinated Universal Time)"
+SEEN open: completedDaily: {"2026-11-06":"daily-2026-11-06"}
+SEEN open: ticketDay, ticketHistory: [{"date":"2026-11-07","startTickets":0},{"2026-11-06":0}]
+SEEN open: leaderboard record: {"rev":0,"id":"abc123abc123abc","name":"Lou","day":"2026-11-07","stars":0,"levels":0,"tickets":105,"dayTickets":105}
+SEEN open: leaderboard writes: ["Lou day=2026-11-07 dayTickets=105"]
+    ✓ BUG, resume: the save becomes readable the next morning (7082 ms)
+    ✓ BUG, app left open: a retry succeeds just after midnight (6601 ms)
+Tests:       5 skipped, 2 passed, 7 total
+Time:        15.909 s, estimated 17 s
+=== CONTROL
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+    > 435 |     animation.start();
+SEEN same evening: completedDaily: {"2026-11-06":"daily-2026-11-06"}
+SEEN same evening: ticketDay, ticketHistory: [{"date":"2026-11-06","startTickets":0},{}]
+SEEN same evening: leaderboard record: {"rev":0,"id":"abc123abc123abc","name":"Lou","day":"2026-11-06","stars":0,"levels":0,"tickets":105,"dayTickets":105}
+SEEN same evening: leaderboard writes: ["Lou day=2026-11-06 dayTickets=105"]
+SEEN same evening, next morning: completedDaily: {"2026-11-06":"daily-2026-11-06"}
+SEEN same evening, next morning: ticketDay, ticketHistory: [{"date":"2026-11-07","startTickets":105},{"2026-11-06":105}]
+SEEN same evening, next morning: leaderboard record: {"rev":1,"id":"abc123abc123abc","name":"Lou","day":"2026-11-07","stars":0,"levels":0,"tickets":105,"dayTickets":0}
+SEEN same evening, next morning: leaderboard writes: ["Lou day=2026-11-06 dayTickets=105","Lou day=2026-11-07 dayTickets=0"]
+SEEN same evening: board of 7 November on screen: ["Toi : 0","1. Zoe, 10","2. Lou (toi), 0"]
+    > 435 |     animation.start();
+SEEN healthy: completedDaily: {"2026-11-06":"daily-2026-11-06"}
+SEEN healthy: ticketDay, ticketHistory: [{"date":"2026-11-07","startTickets":105},{"2026-11-06":105}]
+SEEN healthy: leaderboard record: {"rev":2,"id":"abc123abc123abc","name":"Lou","day":"2026-11-07","stars":0,"levels":0,"tickets":105,"dayTickets":0}
+SEEN healthy: leaderboard writes: ["Lou day=2026-11-06 dayTickets=0","Lou day=2026-11-06 dayTickets=105","Lou day=2026-11-07 dayTickets=0"]
+    ✓ CONTROL: the save becomes readable the same evening (7334 ms)
+    ✓ CONTROL: the storage works all along (6627 ms)
+Tests:       5 skipped, 2 passed, 7 total
+Time:        16.196 s, estimated 17 s
+=== the rest of the Scenario
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+SEEN straddle: date when won: "Sat Nov 07 2026 00:00:32 GMT+0000 (Coordinated Universal Time)"
+    > 435 |     animation.start();
+SEEN straddle: completedDaily: {"2026-11-06":"daily-2026-11-06"}
+SEEN straddle: ticketDay, ticketHistory: [{"date":"2026-11-07","startTickets":0},{"2026-11-06":0}]
+SEEN straddle: leaderboard record: {"rev":2,"id":"abc123abc123abc","name":"Lou","day":"2026-11-07","stars":0,"levels":0,"tickets":45,"dayTickets":45}
+SEEN straddle: leaderboard writes: ["Lou day=2026-11-06 dayTickets=0","Lou day=2026-11-07 dayTickets=0","Lou day=2026-11-07 dayTickets=45"]
+SEEN straddle: streak on 7 November: 1
+SEEN straddle: replay opens: {"mode":"archive","puzzleId":"daily-2026-11-06","date":"2026-11-06"}
+SEEN straddle: menu opens: {"mode":"daily","puzzleId":"daily-2026-11-07","date":"2026-11-07"}
+    > 435 |     animation.start();
+SEEN one hour: after the step forward: {"rev":2,"id":"abc123abc123abc","name":"Lou","day":"2026-11-07","stars":0,"levels":0,"tickets":105,"dayTickets":0}
+SEEN one hour: after the step back: {"rev":3,"id":"abc123abc123abc","name":"Lou","day":"2026-11-06","stars":0,"levels":0,"tickets":105,"dayTickets":105}
+    > 435 |     animation.start();
+SEEN seven-day limit: tickets of 6 November after 7 and 8 other dates: {"7":105,"8":0}
+    ✓ a daily opened before midnight and won after it keeps its day; its tickets are today’s (7323 ms)
+    ✓ a clock moved by one hour, across midnight and back, loses no ticket (6547 ms)
+    ✓ the limit of seven remembered days needs eight other dates before the day comes back (5059 ms)
+Tests:       4 skipped, 3 passed, 7 total
+Time:        21.195 s
+exit status 0

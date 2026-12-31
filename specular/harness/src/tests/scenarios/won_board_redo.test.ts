@@ -1,4 +1,4 @@
-/** D-1: undo and redo on a won board leave its draft behind; the replay opens almost solved. */
+/** MC-5: undo and redo on a won board leave no draft; the replay opens empty. */
 import { save, scenario } from '../app';
 
 scenario('won_board_redo', () => ({ save: save(1) }), [
@@ -11,5 +11,9 @@ scenario('won_board_redo', () => ({ save: save(1) }), [
     await app.tap('redo');
     await app.watchTrain();
     await app.tap('replay');
+    await app.draw(0.5);
+    await app.openSettings();
+    await app.tap('resetLevel');
+    await app.answer('reset');
   },
 ]);

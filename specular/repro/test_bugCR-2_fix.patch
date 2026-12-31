@@ -1,0 +1,33 @@
+--- a/src/screens/GameScreen.tsx
++++ b/src/screens/GameScreen.tsx
+@@ -1,3 +1,4 @@
++import { StackActions } from '@react-navigation/native';
+ import { NativeStackScreenProps } from '@react-navigation/native-stack';
+ import { StatusBar } from 'expo-status-bar';
+ import { useEffect, useRef, useState } from 'react';
+@@ -143,10 +144,24 @@
+ }
+ 
+ function GameContent({
+-  navigation,
++  navigation: screenNavigation,
+   route,
+   puzzle,
+ }: Props & { puzzle: PuzzleDefinition }) {
++  // With a target, the router acts on this game even when another screen covers it.
++  const [navigation] = useState(() => {
++    const own = (action: object) =>
++      screenNavigation.dispatch({
++        ...action,
++        source: route.key,
++        target: screenNavigation.getState().key,
++      } as never);
++    return {
++      ...screenNavigation,
++      replace: (name: string, params?: object) => own(StackActions.replace(name, params)),
++      popTo: (name: string, params?: object) => own(StackActions.popTo(name, params)),
++    } as typeof screenNavigation;
++  });
+   const styles = useStyles();
+   const dialogStyles = useDialogStyles();
+   const { mode, date } = route.params;

@@ -1,0 +1,94 @@
+app: ed7b97c Merge pull request #8 from bruno-cadorette/claude/confident-ptolemy-ibvl91; src changes: src/leaderboard/config.ts (only LEADERBOARD_URL)
+server: pocketbase version 0.40.6, stock
+
+B1 name cleared, stalled POST (path b, the counterexample): WRONG RECORD, not repaired by reopening the app
+    0.0s player: name = "Ann"
+    2.2s server answered GET -> 404
+    2.2s link: this POST's connection stalls for 18 s; others work
+    5.5s player: cleared the name
+   12.2s server answered GET -> 404
+   20.2s server answered POST name="Ann" -> 200  (the app had given up on it)
+   20.2s stored: Ann (rev 0)
+   22.7s app open 1 h more (its clock moved on, 7 timer beats): 0 requests sent; stored: Ann (rev 0)
+   24.0s player: closed and reopened the app
+   27.8s another player's board: ["1. Ann, 0"]; the player's own board: []
+   27.8s after closing and reopening the app: Ann (rev 0)
+
+B2 name cleared, healthy network, server too busy to write (path b): WRONG RECORD, not repaired by reopening the app
+    0.0s player: name = "Ann"
+    2.0s server answered GET -> 404
+    2.0s server: a long write is under way, new writes wait
+    5.1s player: cleared the name
+   12.0s server answered GET -> 404
+   16.1s server: the long write is over
+   16.2s server answered POST name="Ann" -> 200  (the app had given up on it)
+   16.2s stored: Ann (rev 0)
+   18.7s app open 1 h more (its clock moved on, 7 timer beats): 0 requests sent; stored: Ann (rev 0)
+   19.9s player: closed and reopened the app
+   23.7s another player's board: ["1. Ann, 0"]; the player's own board: []
+   23.7s after closing and reopening the app: Ann (rev 0)
+
+B3 name cleared, app reopened, no timeout involved (restart path): WRONG RECORD, not repaired by reopening the app
+    0.0s player: name = "Ann"
+    1.9s server answered GET -> 404
+    2.0s link: this POST's connection stalls for 8 s; others work
+    2.7s player: cleared the name
+    4.0s player: closed and reopened the app
+    6.2s server answered GET -> 404
+   10.0s server answered POST name="Ann" -> 200  (the app had given up on it)
+   10.0s stored: Ann (rev 0)
+   12.4s app open 1 h more (its clock moved on, 7 timer beats): 0 requests sent; stored: Ann (rev 0)
+   13.9s player: closed and reopened the app
+   17.6s another player's board: ["1. Ann, 0"]; the player's own board: []
+   17.6s after closing and reopening the app: Ann (rev 0)
+
+A1 name changed, stalled POST lands between the next GET and POST (path a): WRONG RECORD, repaired only by reopening the app
+    0.0s player: name = "Ann"
+    3.2s server answered GET -> 404
+    4.4s link: this POST's connection stalls for 10 s; others work
+    7.5s player: name = "Lou"
+   14.4s server answered GET -> 404
+   15.0s server answered POST name="Ann" -> 200  (the app had given up on it)
+   16.8s server answered POST name="Lou" -> 400
+   16.8s stored: Ann (rev 0)
+   19.3s app open 1 h more (its clock moved on, 7 timer beats): 0 requests sent; stored: Ann (rev 0)
+   22.1s player: closed and reopened the app
+   25.6s server answered GET -> 200
+   28.1s server answered PATCH name="Lou" -> 200
+   33.0s another player's board: ["1. Ann, 0"]; the player's own board: ["1. Lou (toi), 0"]
+   33.0s after closing and reopening the app: Lou (rev 1)
+
+L0 LEVEL 0 no delay: name, changed, cleared: correct
+    0.0s player: name = "Ann"
+    1.9s server answered GET -> 404
+    2.0s server answered POST name="Ann" -> 200
+    2.1s player: name = "Lou"
+    4.1s server answered GET -> 200
+    4.1s server answered PATCH name="Lou" -> 200
+    4.2s player: cleared the name
+    6.2s server answered GET -> 200
+    6.2s server answered PATCH name="-" -> 200
+    6.2s stored: - (rev 2)
+    8.7s app open 1 h more (its clock moved on, 7 timer beats): 0 requests sent; stored: - (rev 2)
+    9.5s player: closed and reopened the app
+   13.2s another player's board: []; the player's own board: []
+   13.2s after closing and reopening the app: - (rev 2)
+
+C1 CONTROL same stall as B1, but on an update (it has a revision): correct
+    0.0s player: name = "Ann"
+    2.0s server answered GET -> 404
+    2.0s server answered POST name="Ann" -> 200
+    2.2s player: name = "Lou"
+    4.2s server answered GET -> 200
+    4.2s link: this PATCH's connection stalls for 18 s; others work
+    7.3s player: cleared the name
+   14.2s server answered GET -> 200
+   14.2s server answered PATCH name="-" -> 200
+   22.2s server answered PATCH name="Lou" -> 404  (the app had given up on it)
+   22.2s stored: - (rev 1)
+   24.6s app open 1 h more (its clock moved on, 7 timer beats): 0 requests sent; stored: - (rev 1)
+   26.1s player: closed and reopened the app
+   29.8s another player's board: []; the player's own board: []
+   29.8s after closing and reopening the app: - (rev 1)
+
+RESULT: BUG REPRODUCED (every bug run ends wrong, both controls end right)

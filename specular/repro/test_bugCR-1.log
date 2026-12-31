@@ -1,0 +1,85 @@
+source: specular/repro/../confirmation/CR-1/worktree
+=== 0-old-version
+    [old version, undo] A=free-6x6-t-fvbi85: stored freeSolves={"6x6":1} last=free-6x6-t-fvbi85 remembered=no list draft=free-6x6-t-fvbi85 tickets=5
+    [old version, reset] A=free-6x6-t-r8o1in: stored freeSolves={"6x6":1} last=free-6x6-t-r8o1in remembered=no list draft=free-6x6-t-r8o1in tickets=5
+    ✓ board A won, then undo (1490 ms)
+    ✓ board A won, then reset (1018 ms)
+Tests:       2 passed, 2 total
+=== limit-49
+    [new save] 1. A won and reset: stored freeSolves={"6x6":1} last=free-6x6-t-lmvfrx remembered=1 draft=free-6x6-t-lmvfrx tickets=5
+    [new save] 2. 49 boards of 4×4 solved, one stroke each: stored freeSolves={"6x6":1,"4x4":49} last=free-4x4-t-jxsxv7 remembered=50 draft=free-6x6-t-lmvfrx tickets=5
+    [new save] 3. A resumed and finished, card "Trip already completed: it only counts once.": stored freeSolves={"6x6":1,"4x4":49} last=free-4x4-t-jxsxv7 remembered=50 draft=none tickets=5
+    [new save] RESULT: 50 boards solved, 50 counted
+    ✓ CONTROL 49 boards in between: A is counted once (21084 ms)
+Tests:       6 skipped, 1 passed, 7 total
+exit 0
+=== limit-50
+    [new save] 1. A won and reset: stored freeSolves={"6x6":1} last=free-6x6-t-nf8lde remembered=1 draft=free-6x6-t-nf8lde tickets=5
+    [new save] 2. 50 boards of 4×4 solved, one stroke each: stored freeSolves={"6x6":1,"4x4":50} last=free-4x4-t-qxocqw remembered=50 draft=free-6x6-t-nf8lde tickets=5
+    [new save] 3. A resumed and finished, card "Trip complete! +5 tickets.": stored freeSolves={"6x6":2,"4x4":50} last=free-6x6-t-nf8lde remembered=50 draft=none tickets=10
+    [new save] RESULT: 51 boards solved, 52 counted
+    ✕ LIMIT 50 boards in between: A is counted once (22262 ms)
+    - Expected  - 2
+    + Received  + 2
+    -   "tickets": 5,
+    -   "trips": 51,
+    +   "tickets": 10,
+    +   "trips": 52,
+Tests:       1 failed, 6 skipped, 7 total
+exit 1
+=== old-save
+    [read undo] last=A freeSolvedIds=[]
+    [read undo] last=A freeSolvedIds=[]
+    [read reset] last=A freeSolvedIds=[]
+    [read reset] last=A freeSolvedIds=[]
+    [old save, control] opened: stored freeSolves={"6x6":1} last=free-6x6-t-fvbi85 remembered=no list draft=free-6x6-t-fvbi85 tickets=5
+    [old save, control] A finished again, card "Trip already completed: it only counts once.": stored freeSolves={"6x6":1} last=free-6x6-t-fvbi85 remembered=0 draft=none tickets=5
+    [old save, undo] 1. opened in the new version: stored freeSolves={"6x6":1} last=free-6x6-t-fvbi85 remembered=no list draft=free-6x6-t-fvbi85 tickets=5
+    [old save, undo] 2. one 4×4 board solved in one stroke: stored freeSolves={"6x6":1,"4x4":1} last=free-4x4-t-o8ouq7 remembered=1 draft=free-6x6-t-fvbi85 tickets=5
+    [old save, undo] 3. A resumed and finished, card "Trip complete! +5 tickets.": stored freeSolves={"6x6":2,"4x4":1} last=free-6x6-t-fvbi85 remembered=2 draft=none tickets=10
+    [old save, undo] RESULT: 2 boards solved, 3 counted; shop balance after a restart: 10
+    [old save, reset] 1. opened in the new version: stored freeSolves={"6x6":1} last=free-6x6-t-r8o1in remembered=no list draft=free-6x6-t-r8o1in tickets=5
+    [old save, reset] 2. one 4×4 board solved in one stroke: stored freeSolves={"6x6":1,"4x4":1} last=free-4x4-t-ufengd remembered=1 draft=free-6x6-t-r8o1in tickets=5
+    [old save, reset] 3. A resumed and finished, card "Trip complete! +5 tickets.": stored freeSolves={"6x6":2,"4x4":1} last=free-6x6-t-r8o1in remembered=2 draft=none tickets=10
+    [old save, reset] RESULT: 2 boards solved, 3 counted; shop balance after a restart: 10
+    ✓ CONTROL the old save and the old code are read, but A is only known as the last one (7 ms)
+    ✓ CONTROL old save: A finished again at once is not counted (2533 ms)
+    ✕ BUG old save (undo): A is counted once (2039 ms)
+    ✕ BUG old save (reset): A is counted once (2036 ms)
+    - Expected  - 2
+    + Received  + 2
+    -   "tickets": 5,
+    -   "trips": 2,
+    +   "tickets": 10,
+    +   "trips": 3,
+    - Expected  - 2
+    + Received  + 2
+    -   "tickets": 5,
+    -   "trips": 2,
+    +   "tickets": 10,
+    +   "trips": 3,
+Tests:       2 failed, 3 skipped, 2 passed, 7 total
+exit 1
+=== one-between
+    [new save] 1. A won and reset: stored freeSolves={"6x6":1} last=free-6x6-t-ed1lcz remembered=1 draft=free-6x6-t-ed1lcz tickets=5
+    [new save] 2. 1 boards of 4×4 solved, one stroke each: stored freeSolves={"6x6":1,"4x4":1} last=free-4x4-t-ytx3bq remembered=2 draft=free-6x6-t-ed1lcz tickets=5
+    [new save] 3. A resumed and finished, card "Trip already completed: it only counts once.": stored freeSolves={"6x6":1,"4x4":1} last=free-4x4-t-ytx3bq remembered=2 draft=none tickets=5
+    [new save] RESULT: 2 boards solved, 2 counted
+    ✓ CONTROL 1 board in between: A is counted once (3301 ms)
+Tests:       6 skipped, 1 passed, 7 total
+exit 0
+=== orders
+    [orders campaign] 300 games, {"wins":851,"rewins":377,"undoAfterWin":508,"reopened":1881,"checks":13500}
+    [orders daily] 300 games, {"wins":871,"rewins":574,"undoAfterWin":534,"reopened":1881,"checks":13500}
+    [orders archive] 300 games, {"wins":813,"rewins":354,"undoAfterWin":497,"reopened":1881,"checks":13500}
+    [orders weekly] 300 games, {"wins":813,"rewins":354,"undoAfterWin":497,"reopened":1881,"checks":13500}
+    [orders free] 300 games, {"wins":812,"rewins":353,"undoAfterWin":497,"reopened":1881,"checks":13500}
+    [orders hell] 300 games, {"wins":822,"rewins":373,"undoAfterWin":481,"reopened":1878,"checks":13500}
+  ✓ campaign: no order brings a won board back or counts it twice (4586 ms)
+  ✓ daily: no order brings a won board back or counts it twice (3396 ms)
+  ✓ archive: no order brings a won board back or counts it twice (3905 ms)
+  ✓ weekly: no order brings a won board back or counts it twice (3601 ms)
+  ✓ free: no order brings a won board back or counts it twice (3579 ms)
+  ✓ hell: no order brings a won board back or counts it twice (3000 ms)
+Tests:       6 passed, 6 total
+exit 0

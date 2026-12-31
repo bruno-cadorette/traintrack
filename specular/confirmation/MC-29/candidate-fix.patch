@@ -1,0 +1,13 @@
+--- a/src/state/ProgressProvider.tsx
++++ b/src/state/ProgressProvider.tsx
+@@ -248,7 +248,9 @@
+       await saveProgress(progressRef.current);
+       const saved = last ? unsavedRef.current.indexOf(last) + 1 : 0;
+       unsavedRef.current.splice(0, saved);
+-      setError(null);
++      if (unsavedRef.current.length === 0) {
++        setError(null);
++      }
+       return true;
+     } catch {
+       setError(SAVE_FAILED);

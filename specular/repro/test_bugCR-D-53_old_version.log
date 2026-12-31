@@ -1,0 +1,94 @@
+revision e2d8cde (old)
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (.checkout/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/crd53.test.tsx:19:1)
+
+
+[old] (a) import of a save that has another player id leaves the former record listed under its old name, next to the transferred one
+    another player sees, after the import: ["1. Web name, 12","2. Phone name, 6"]
+    another player sees, three days later: ["1. Web name, 12","2. Phone name, 6"]
+    writes to the former record in those days: []
+    another player sees, once both copies have cleared the name: ["1. Web name, 12","2. Phone name, 6"]
+    a copy still knows the former player id: false
+
+[old] (a) import of a save that has another player id keeps the old name listed although the imported game has no name
+    name on the phone after the import: ""
+    removal still to be sent: "(no such field)"
+    the phone itself shows: ["1. Phone name, 6"]
+
+[old] (a) import of a save that has another player id control: the same import with the SAME player id takes the name off the boards
+    another player sees: ["1. Phone name, 6"]
+PASS tests/crd53.test.tsx (35.58 s)
+  (a) import of a save that has another player id
+    ✓ leaves the former record listed under its old name, next to the transferred one (11655 ms)
+    ✓ keeps the old name listed although the imported game has no name (2798 ms)
+    ✓ control: the same import with the SAME player id takes the name off the boards (2547 ms)
+  (b) older copy of a transferred save
+    ○ skipped brings the older name back when it is opened, until the new copy is opened again
+    ○ skipped lists again, for good, a player who had left the boards
+
+Test Suites: 1 passed, 1 total
+Tests:       2 skipped, 3 passed, 5 total
+Snapshots:   0 total
+Time:        36.12 s
+Ran all test suites matching /tests\/crd53.test.tsx/i with tests matching "^\(a\)".
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (.checkout/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/crd53.test.tsx:19:1)
+
+
+[old] (b) older copy of a transferred save brings the older name back when it is opened, until the new copy is opened again
+    writes when the older copy is only opened: ["PATCH u33iqhb1z1pgup7 name=\"Old name\" stars=6"]
+    another player sees: ["1. Old name, 6"]
+    another player sees, a month later: ["1. Old name, 6"]
+    another player sees, once the new copy is opened again: ["1. New name, 6"]
+
+[old] (b) older copy of a transferred save lists again, for good, a player who had left the boards
+    another player sees, after the player cleared their name: ["1. Old name, 6"]
+    writes when the older copy is only opened: ["PATCH rb7jixogww8m12w name=\"Old name\" stars=6"]
+    another player sees: ["1. Old name, 6"]
+    writes by the new copy, opened daily for three days: []
+    another player sees, three days later: ["1. Old name, 6"]
+    the new copy itself shows: ["1. Old name (you), 6"]
+PASS tests/crd53.test.tsx (33.562 s)
+  (a) import of a save that has another player id
+    ○ skipped leaves the former record listed under its old name, next to the transferred one
+    ○ skipped keeps the old name listed although the imported game has no name
+    ○ skipped control: the same import with the SAME player id takes the name off the boards
+  (b) older copy of a transferred save
+    ✓ brings the older name back when it is opened, until the new copy is opened again (8229 ms)
+    ✓ lists again, for good, a player who had left the boards (6510 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 skipped, 2 passed, 5 total
+Snapshots:   0 total
+Time:        33.942 s
+Ran all test suites matching /tests\/crd53.test.tsx/i with tests matching "^\(b\)".
+
+real	0m37.200s
+user	1m8.447s
+sys	0m2.360s

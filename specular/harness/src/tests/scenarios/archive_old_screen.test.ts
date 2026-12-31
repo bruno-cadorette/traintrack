@@ -1,4 +1,4 @@
-/** D-4: an older archive screen, still in the stack, takes the slot of the newer board. */
+/** MC-1: the way back to the archive closes the solved board; a board only looked at leaves the started one alone. */
 import { save, scenario } from '../app';
 
 scenario('archive_old_screen', () => ({ modes: ['archive'], day: 3, save: save(3) }), [
@@ -13,7 +13,9 @@ scenario('archive_old_screen', () => ({ modes: ['archive'], day: 3, save: save(3
     await app.openDay(1);
     await app.draw(0.5);
     await app.tap('previousScreen');
-    await app.tap('backToMenu'); // the archive's own back button: day 2, solved
-    await app.tap('undo');
+    await app.openDay(2); // a replay, nothing drawn
+    await app.tap('previousScreen');
+    await app.openDay(1);
+    await app.draw(1);
   },
 ]);

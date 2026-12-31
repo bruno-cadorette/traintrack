@@ -1,0 +1,266 @@
+as expected, K and L fail without the mask
+=== stacks
+NAV CALLS 47 in 92 source files
+NORMAL USE: 11901 states up to 7 screens, 10745 hold several games, 26 kinds of shared slot, 0 over a game not won
+  hell h1 won + hell h2: day1 Home > Game(hell h1 won.) > Game(hell h2)
+    Home: hell1 | Game: solve | Game: tutorial | Game: next
+  hell h2 won + hell h2: day1 Home > Game(hell h2 won.) > Game(hell h2)
+    Home: hell2 | Game: solve | Game: tutorial | Game: next
+  campaign c2 won + campaign c2: day1 Home > Campaign > Game(campaign c2 won.) > Game(campaign c2)
+    Home: Campaign | Campaign: level2 | Game: solve | Game: tutorial | Game: next
+  free fA won + free fA: day1 Home > FreePlay > Game(free fA won.) > Game(free fA)
+    Home: FreePlay | FreePlay: freeA | Game: solve | Game: tutorial | Game: againA
+  free fA won + free fB: day1 Home > FreePlay > Game(free fA won.) > Game(free fB)
+    Home: FreePlay | FreePlay: freeA | Game: solve | Game: tutorial | Game: againB
+  free fB won + free fA: day1 Home > FreePlay > Game(free fB won.) > Game(free fA)
+    Home: FreePlay | FreePlay: freeB | Game: solve | Game: tutorial | Game: againA
+  free fB won + free fB: day1 Home > FreePlay > Game(free fB won.) > Game(free fB)
+    Home: FreePlay | FreePlay: freeB | Game: solve | Game: tutorial | Game: againB
+  daily d1 won + daily d1: day1 Home > Game(daily d1 won.) > Game(daily d1)
+    Home: daily | Game: solve | Game: tutorial | Game: summary | DailySummary: replay
+  hell h1 won + hell h2 won: day1 Home > Game(hell h1 won.) > Game(hell h2 won)
+    Home: hell1 | Game: solve | Game: tutorial | Game: next | Game: solve
+  hell h2 won + hell h2 won: day1 Home > Game(hell h2 won.) > Game(hell h2 won)
+    Home: hell2 | Game: solve | Game: tutorial | Game: next | Game: solve
+  campaign c2 won + campaign c2 won: day1 Home > Campaign > Game(campaign c2 won.) > Game(campaign c2 won)
+    Home: Campaign | Campaign: level2 | Game: solve | Game: tutorial | Game: next | Game: solve
+  free fA won + free fA won: day1 Home > FreePlay > Game(free fA won.) > Game(free fA won)
+    Home: FreePlay | FreePlay: freeA | Game: solve | Game: tutorial | Game: againA | Game: solve
+  free fA won + free fB won: day1 Home > FreePlay > Game(free fA won.) > Game(free fB won)
+    Home: FreePlay | FreePlay: freeA | Game: solve | Game: tutorial | Game: againB | Game: solve
+  free fB won + free fA won: day1 Home > FreePlay > Game(free fB won.) > Game(free fA won)
+    Home: FreePlay | FreePlay: freeB | Game: solve | Game: tutorial | Game: againA | Game: solve
+  free fB won + free fB won: day1 Home > FreePlay > Game(free fB won.) > Game(free fB won)
+    Home: FreePlay | FreePlay: freeB | Game: solve | Game: tutorial | Game: againB | Game: solve
+  daily d1 won + daily d1 won: day1 Home > Game(daily d1 won.) > Game(daily d1 won)
+    Home: daily | Game: solve | Game: tutorial | Game: summary | DailySummary: replay | Game: solve
+  daily d2 won + daily d2: day2 Home > Game(daily d2 won.) > Game(daily d2)
+    midnight | Home: daily | Game: solve | Game: tutorial | Game: summary | DailySummary: replay
+  archive d1 won + archive d-1: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d-1)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive-1
+  archive d1 won + archive d0: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d0)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive0
+  archive d1 won + archive d1: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d1)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive1
+  daily d2 won + daily d2 won: day2 Home > Game(daily d2 won.) > Game(daily d2 won)
+    midnight | Home: daily | Game: solve | Game: tutorial | Game: summary | DailySummary: replay | Game: solve
+  archive d1 won + archive d-1 won: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d-1 won)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive-1 | Game: solve
+  archive d1 won + archive d0 won: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d0 won)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive0 | Game: solve
+  archive d1 won + archive d1 won: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d1 won)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive1 | Game: solve
+  daily d1 won + daily d2: day2 Home > Game(daily d1 won.) > DailyArchive > Game(daily d2)
+    Home: daily | Game: solve | Game: tutorial | Game: summary | midnight | DailySummary: replay | Game: solve | Game: archive | DailyArchive: today game
+  daily d1 won + daily d2 won: day2 Home > Game(daily d1 won.) > DailyArchive > Game(daily d2 won)
+    Home: daily | Game: solve | Game: tutorial | Game: summary | midnight | DailySummary: replay | Game: solve | Game: archive | DailyArchive: today game | Game: solve
+PASS tests/_stacks.test.tsx
+  ✓ table: the screens make exactly the navigation calls modelled here (9 ms)
+  ✓ normal use: a slot is only ever shared with a game already won (831 ms)
+Test Suites: 1 passed, 1 total
+Tests:       1 skipped, 2 passed, 3 total
+Snapshots:   0 total
+Time:        1.437 s
+=== stacks-double-touch
+ONE DOUBLE TOUCH: 158394 states up to 7 screens, 138022 hold several games, 36 kinds of shared slot, 10 over a game not won
+  daily d1 + daily d1: day1 Home > Game(daily d1) > DailyArchive > Game(daily d1)
+    Home: daily | (second touch) Home: DailyArchive | DailyArchive: today game
+  daily d1 + daily d1 won: day1 Home > Game(daily d1) > DailyArchive > Game(daily d1 won)
+    Home: daily | (second touch) Home: DailyArchive | DailyArchive: today game | Game: solve
+  daily d1 + daily d2: day2 Home > Game(daily d1) > DailyArchive > Game(daily d2)
+    Home: daily | (second touch) Home: DailyArchive | midnight | DailyArchive: today game
+  hell h1 won + hell h2: day1 Home > Game(hell h1 won.) > Game(hell h2)
+    Home: hell1 | Game: solve | Game: tutorial | Game: next
+  hell h2 won + hell h2: day1 Home > Game(hell h2 won.) > Game(hell h2)
+    Home: hell2 | Game: solve | Game: tutorial | Game: next
+  daily d2 + daily d2: day2 Home > Game(daily d2) > DailyArchive > Game(daily d2)
+    midnight | Home: daily | (second touch) Home: DailyArchive | DailyArchive: today game
+  campaign c2 won + campaign c2: day1 Home > Campaign > Game(campaign c2 won.) > Game(campaign c2)
+    Home: Campaign | Campaign: level2 | Game: solve | Game: tutorial | Game: next
+  free fA won + free fA: day1 Home > FreePlay > Game(free fA won.) > Game(free fA)
+    Home: FreePlay | FreePlay: freeA | Game: solve | Game: tutorial | Game: againA
+  free fA won + free fB: day1 Home > FreePlay > Game(free fA won.) > Game(free fB)
+    Home: FreePlay | FreePlay: freeA | Game: solve | Game: tutorial | Game: againB
+  free fB won + free fA: day1 Home > FreePlay > Game(free fB won.) > Game(free fA)
+    Home: FreePlay | FreePlay: freeB | Game: solve | Game: tutorial | Game: againA
+  free fB won + free fB: day1 Home > FreePlay > Game(free fB won.) > Game(free fB)
+    Home: FreePlay | FreePlay: freeB | Game: solve | Game: tutorial | Game: againB
+  archive d-1 + archive d1: day2 Home > DailyArchive > Game(archive d-1) > Game(archive d1)
+    Home: DailyArchive | DailyArchive: archive-1 | (second touch) DailyArchive: today summary | midnight | DailySummary: replay
+  archive d0 + archive d1: day2 Home > DailyArchive > Game(archive d0) > Game(archive d1)
+    Home: DailyArchive | DailyArchive: archive0 | (second touch) DailyArchive: today summary | midnight | DailySummary: replay
+  daily d1 + daily d2 won: day2 Home > Game(daily d1) > DailyArchive > Game(daily d2 won)
+    Home: daily | (second touch) Home: DailyArchive | midnight | DailyArchive: today game | Game: solve
+  daily d1 won + daily d1: day1 Home > Game(daily d1 won.) > Game(daily d1)
+    Home: daily | Game: solve | Game: tutorial | Game: summary | DailySummary: replay
+  hell h1 won + hell h2 won: day1 Home > Game(hell h1 won.) > Game(hell h2 won)
+    Home: hell1 | Game: solve | Game: tutorial | Game: next | Game: solve
+  hell h2 won + hell h2 won: day1 Home > Game(hell h2 won.) > Game(hell h2 won)
+    Home: hell2 | Game: solve | Game: tutorial | Game: next | Game: solve
+  daily d2 + daily d2 won: day2 Home > Game(daily d2) > DailyArchive > Game(daily d2 won)
+    midnight | Home: daily | (second touch) Home: DailyArchive | DailyArchive: today game | Game: solve
+  campaign c2 won + campaign c2 won: day1 Home > Campaign > Game(campaign c2 won.) > Game(campaign c2 won)
+    Home: Campaign | Campaign: level2 | Game: solve | Game: tutorial | Game: next | Game: solve
+  free fA won + free fA won: day1 Home > FreePlay > Game(free fA won.) > Game(free fA won)
+    Home: FreePlay | FreePlay: freeA | Game: solve | Game: tutorial | Game: againA | Game: solve
+  free fA won + free fB won: day1 Home > FreePlay > Game(free fA won.) > Game(free fB won)
+    Home: FreePlay | FreePlay: freeA | Game: solve | Game: tutorial | Game: againB | Game: solve
+  free fB won + free fA won: day1 Home > FreePlay > Game(free fB won.) > Game(free fA won)
+    Home: FreePlay | FreePlay: freeB | Game: solve | Game: tutorial | Game: againA | Game: solve
+  free fB won + free fB won: day1 Home > FreePlay > Game(free fB won.) > Game(free fB won)
+    Home: FreePlay | FreePlay: freeB | Game: solve | Game: tutorial | Game: againB | Game: solve
+  archive d-1 + archive d1 won: day2 Home > DailyArchive > Game(archive d-1) > Game(archive d1 won)
+    Home: DailyArchive | DailyArchive: archive-1 | (second touch) DailyArchive: today summary | midnight | DailySummary: replay | Game: solve
+  archive d0 + archive d1 won: day2 Home > DailyArchive > Game(archive d0) > Game(archive d1 won)
+    Home: DailyArchive | DailyArchive: archive0 | (second touch) DailyArchive: today summary | midnight | DailySummary: replay | Game: solve
+  daily d1 won + daily d1 won: day1 Home > Game(daily d1 won.) > Game(daily d1 won)
+    Home: daily | Game: solve | Game: tutorial | Game: summary | DailySummary: replay | Game: solve
+  daily d2 won + daily d2: day2 Home > Game(daily d2 won.) > Game(daily d2)
+    midnight | Home: daily | Game: solve | Game: tutorial | Game: summary | DailySummary: replay
+  archive d1 won + archive d-1: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d-1)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive-1
+  archive d1 won + archive d0: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d0)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive0
+  archive d1 won + archive d1: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d1)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive1
+  daily d2 won + daily d2 won: day2 Home > Game(daily d2 won.) > Game(daily d2 won)
+    midnight | Home: daily | Game: solve | Game: tutorial | Game: summary | DailySummary: replay | Game: solve
+  archive d1 won + archive d-1 won: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d-1 won)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive-1 | Game: solve
+  archive d1 won + archive d0 won: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d0 won)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive0 | Game: solve
+  archive d1 won + archive d1 won: day2 Home > Game(archive d1 won.) > DailyArchive > Game(archive d1 won)
+    Home: summary | midnight | DailySummary: replay | Game: solve | Game: tutorial | Game: archive | DailyArchive: archive1 | Game: solve
+  daily d1 won + daily d2: day2 Home > Game(daily d1 won.) > DailyArchive > Game(daily d2)
+    Home: daily | Game: solve | Game: tutorial | Game: summary | midnight | DailySummary: replay | Game: solve | Game: archive | DailyArchive: today game
+  daily d1 won + daily d2 won: day2 Home > Game(daily d1 won.) > DailyArchive > Game(daily d2 won)
+    Home: daily | Game: solve | Game: tutorial | Game: summary | midnight | DailySummary: replay | Game: solve | Game: archive | DailyArchive: today game | Game: solve
+PASS tests/_stacks-double-touch.test.tsx (5.782 s)
+  ✓ one double touch during a transition: lists the slots shared (5463 ms)
+Test Suites: 1 passed, 1 total
+Tests:       2 skipped, 1 passed, 3 total
+Snapshots:   0 total
+Time:        5.999 s
+=== guards
+[archive] 100 players x 25 steps: 0 mismatches
+[archive + blank reset] 100 players: 0 mismatches
+[weekly] 100 players x 25 steps: 0 mismatches
+[weekly + blank reset] 100 players: 0 mismatches
+[hell] 100 players x 25 steps: 0 mismatches
+[hell + blank reset] 100 players: 0 mismatches
+[free] 100 players x 25 steps: 0 mismatches
+[free + blank reset] 100 players: 17 mismatches | slot holds free-5x5-n-aaaaaa instead of the started free-5x5-n-bbbbbb | open free-5x5-n-bbbbbb > undo free-5x5-n-bbbbbb > draw free-5x5-n-bbbbbb > leave > open free-5x5-n-aaaaaa > restart free-5x5-n-aaaaaa
+PASS tests/_guards.test.tsx (8.276 s)
+  ✓ archive: the slot holds the last game worked on (100 random players) (1292 ms)
+  ✓ archive: same, with "reset level" also pressed on blank boards (807 ms)
+  ✓ weekly: the slot holds the last game worked on (100 random players) (1295 ms)
+  ✓ weekly: same, with "reset level" also pressed on blank boards (945 ms)
+  ✓ hell: the slot holds the last game worked on (100 random players) (862 ms)
+  ✓ hell: same, with "reset level" also pressed on blank boards (936 ms)
+  ✓ free: the slot holds the last game worked on (100 random players) (578 ms)
+  ✓ free: same, with "reset level" also pressed on blank boards (594 ms)
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        8.468 s
+=== app-games
+A stack ["Home","Game(weekly 2026-W45)","Campaign"]
+A back in the weekly game, marks 3
+A marks 3 -> 4 elapsed 2900 -> 4200
+G ["Home","DailyArchive"] draft null best {"2026-11-02":2650}
+  console.error
+    Interpolation property 'easing' is not supported by native animated module
+  console.error
+    Interpolation property 'easing' is not supported by native animated module
+  console.error
+    Interpolation property 'easing' is not supported by native animated module
+H after a look at the replay: 2026-11-02 2 | shown 2 | after one more: 2026-11-02 3
+M before free-6x6-t-9ngk0g 2 after free-6x6-t-mx9hz0 0 REPLACED BY A BLANK BOARD
+C stored 2026-11-02 marks 2
+D before free-6x6-t-vf470r 2 after free-6x6-t-vf470r 2
+E before free-6x6-t-gl0pma 2 after free-6x6-t-eqx54z 0 REPLACED BY A BLANK BOARD
+PASS tests/_app-games.test.tsx (15.258 s)
+  ✓ A weekly game left under the campaign, through the tutorial, is found again as it was (4445 ms)
+  ✓ G a solved archive game is closed by its button and does not come back (1649 ms)
+  ✓ H two archive days, by a double touch and a replay after midnight: the last one worked on is kept (1514 ms)
+  ✓ M free trip won, "one more" over another screen, then "reset level" on the old board (reported, both versions) (3089 ms)
+  ✓ C an archive game under way survives a look at another day (627 ms)
+  ✓ D free play: a look at a new board keeps the trip under way (691 ms)
+  ✓ E free play: "reset level" on a new, still blank board (reported, both versions) (831 ms)
+Test Suites: 1 passed, 1 total
+Tests:       8 skipped, 7 passed, 15 total
+Snapshots:   0 total
+Time:        15.453 s
+=== app-shared-slots
+B gap 0 ms: marks shown 2 stored after one more 3
+B gap 16 ms: marks shown 2 stored after one more 3
+B gap 100 ms: marks shown 2 stored after one more 3
+B gap 300 ms: marks shown 2 stored after one more 3
+B control, one batch: marks shown 0
+F on ["Home","Game(daily 2026-11-06)"] stored 2026-11-07 marks 2
+  console.error
+    Interpolation property 'easing' is not supported by native animated module
+K stack once the train arrived ["Home","Game(daily 2026-11-06)","DailySummary"]
+K on ["Home"] | won board shown true | replay kept 2 | best {"2026-11-06":3600} {"2026-11-06":3600}
+L stack ["Home","FreePlay","Game(free free-6x6-t-mdy4lj)","Game(free free-6x6-t-seltmz)"]
+L on ["Home","FreePlay"] | won board shown true | trip kept true 2 | solves {"6x6":1}
+PASS tests/_app-shared-slots.test.tsx (16.705 s)
+  ✓ B two touches 0 ms apart: the older session of the same daily takes the newer board (1731 ms)
+  ✓ B two touches 16 ms apart: the older session of the same daily takes the newer board (1150 ms)
+  ✓ B two touches 100 ms apart: the older session of the same daily takes the newer board (901 ms)
+  ✓ B two touches 300 ms apart: the older session of the same daily takes the newer board (840 ms)
+  ✓ B control: both presses in one React batch (no real pair of touches does this) (689 ms)
+  ✓ F after midnight, yesterday’s daily left underneath does not replace today’s (1277 ms)
+  ✓ K daily won, its train arriving under another screen: the replay above it is kept (4494 ms)
+  ✓ L free trip won, "one more" pressed over another screen: the new trip is kept (3034 ms)
+Test Suites: 1 passed, 1 total
+Tests:       7 skipped, 8 passed, 15 total
+Snapshots:   0 total
+Time:        16.8 s, estimated 17 s
+=== previous-version
+M before free-6x6-t-r50b1t 2 after free-6x6-t-77wp2h 0 REPLACED BY A BLANK BOARD
+D before free-6x6-t-nfv0oc 2 after free-6x6-t-nfv0oc 2
+E before free-6x6-t-uymi3l 2 after free-6x6-t-q0hizt 0 REPLACED BY A BLANK BOARD
+PASS tests/_previous-version.test.tsx (7.197 s)
+  ✓ M free trip won, "one more" over another screen, then "reset level" on the old board (reported, both versions) (3967 ms)
+  ✓ D free play: a look at a new board keeps the trip under way (702 ms)
+  ✓ E free play: "reset level" on a new, still blank board (reported, both versions) (845 ms)
+Test Suites: 1 passed, 1 total
+Tests:       12 skipped, 3 passed, 15 total
+Snapshots:   0 total
+Time:        7.286 s
+=== mask-off
+  console.error
+    Interpolation property 'easing' is not supported by native animated module
+K stack once the train arrived ["Home","Game(daily 2026-11-06)","DailySummary"]
+K on ["Home"] | won board shown true | replay kept 1 | best {"2026-11-06":3600} {"2026-11-06":3600}
+L stack ["Home","FreePlay","Game(free free-6x6-t-qlaiqx)","Game(free free-6x6-t-b83fde)"]
+L on ["Home","FreePlay"] | won board shown true | trip kept false 1 | solves {"6x6":1}
+FAIL tests/_mask-off.test.tsx (9.579 s)
+  ✕ K daily won, its train arriving under another screen: the replay above it is kept (4975 ms)
+  ✕ L free trip won, "one more" pressed over another screen: the new trip is kept (2850 ms)
+  ● K daily won, its train arriving under another screen: the replay above it is kept
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Array [
+        1,
+        true,
+    -   2,
+    +   1,
+      ]
+  ● L free trip won, "one more" pressed over another screen: the new trip is kept
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 2
+    + Received  + 2
+      Array [
+        true,
+    -   "free-6x6-t-b83fde",
+    -   2,
+    +   "free-6x6-t-qlaiqx",
+    +   1,
+      ]
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 13 skipped, 15 total
+Snapshots:   0 total
+Time:        9.674 s

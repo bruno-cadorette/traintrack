@@ -4,6 +4,7 @@ import type { Worker } from 'node:worker_threads';
 import { deviceDir, realNode, waitFor } from '../node';
 
 const KEY = '@traintrack/progress-v2';
+const BACKUP_KEY = '@traintrack/progress-v2-backup';
 const LONG_WAIT_MS = 10 * 60 * 1000;
 
 type NativeError = { message: string };
@@ -71,6 +72,15 @@ export const storageDevice = {
     return row?.value ?? null;
   },
 
+  /** What lies under the key of the copy made before an import. */
+  storedBackup(): string | null {
+    reader ??= openDatabase();
+    const row = reader.prepare('SELECT value FROM catalystLocalStorage WHERE key = ?').get(BACKUP_KEY) as
+      | { value: string }
+      | undefined;
+    return row?.value ?? null;
+  },
+
   /** Puts a save on the device before the first launch. */
   install(text: string | null): void {
     const db = openDatabase();
@@ -100,8 +110,8 @@ export const storageDevice = {
     rival.exec('BEGIN EXCLUSIVE');
   },
   /** Every write fails with SQLITE_BUSY from now on. */
-  async breakWrites(): Promise<void> {
-    await setBusyTimeout(50);
+  async breakWrites(afterMs = 50): Promise<void> {
+    await setBusyTimeout(afterMs);
     rival = openDatabase();
     rival.exec('BEGIN IMMEDIATE');
   },

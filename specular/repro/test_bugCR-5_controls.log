@@ -1,0 +1,37 @@
+# old version e2d8cde, same steps (test_bugCR-5_tickets_on_wrong_day, -t resume)
+SEEN resume: won at: "Fri Nov 06 2026 23:40:14 GMT+0000 (Coordinated Universal Time)"
+SEEN resume: save read at: "Sat Nov 07 2026 08:00:00 GMT+0000 (Coordinated Universal Time)"
+SEEN resume: completedDaily: {}
+SEEN resume: ticketDay, ticketHistory: [{"date":"2026-11-06","startTickets":0},null]
+SEEN resume: leaderboard record: undefined
+SEEN resume: leaderboard writes: []
+SEEN resume: board of 7 November on screen: ["Toi : 0","1. Zoe, 10"]
+
+# ed7b97c + test_bugCR-5_fix.patch (the BUG checks fail because the bug is gone)
+SEEN resume: won at: "Fri Nov 06 2026 23:40:14 GMT+0000 (Coordinated Universal Time)"
+SEEN resume: save read at: "Sat Nov 07 2026 08:00:00 GMT+0000 (Coordinated Universal Time)"
+SEEN resume: completedDaily: {"2026-11-06":"daily-2026-11-06"}
+SEEN resume: ticketDay, ticketHistory: [{"date":"2026-11-07","startTickets":105},{"2026-11-06":105}]
+SEEN resume: leaderboard record: {"rev":0,"id":"abc123abc123abc","name":"Lou","day":"2026-11-07","stars":0,"levels":0,"tickets":105,"dayTickets":0}
+SEEN resume: leaderboard writes: ["Lou day=2026-11-07 dayTickets=0"]
+SEEN resume: board of 7 November on screen: ["Toi : 0","1. Zoe, 10","2. Lou (toi), 0"]
+SEEN open: still 6 November: "Fri Nov 06 2026 23:59:59 GMT+0000 (Coordinated Universal Time)"
+SEEN open: save read before: "Sat Nov 07 2026 00:01:00 GMT+0000 (Coordinated Universal Time)"
+SEEN open: completedDaily: {"2026-11-06":"daily-2026-11-06"}
+SEEN open: ticketDay, ticketHistory: [{"date":"2026-11-07","startTickets":105},{"2026-11-06":105}]
+SEEN open: leaderboard record: {"rev":0,"id":"abc123abc123abc","name":"Lou","day":"2026-11-07","stars":0,"levels":0,"tickets":105,"dayTickets":0}
+SEEN open: leaderboard writes: ["Lou day=2026-11-07 dayTickets=0"]
+    ✕ BUG, resume: the save becomes readable the next morning (7223 ms)
+    ✕ BUG, app left open: a retry succeeds just after midnight (6546 ms)
+    Expected: 0
+    Received: 105
+    Expected: 0
+    Received: 105
+Tests:       2 failed, 5 skipped, 7 total
+
+# existing tests on the fixed copy: tests/state LeaderboardSync shop gameSession App
+Tests:       43 passed, 43 total
+tsc exit 0
+
+# update-day probe
+SEEN upgrade: {"ticketDay":{"date":"2026-11-06","startTickets":155},"before":135,"won":100,"dayTickets":80}

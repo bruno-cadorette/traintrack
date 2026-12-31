@@ -34,15 +34,19 @@ export type Tables = {
   playerIds: Record<string, number>;
   /** `date:startTickets` -> model tickets of the document the count started from. */
   dayStarts: Record<string, number>;
+  /** `date:tickets` of the ticket history -> model tickets earned on that day. */
+  histories: Record<string, number>;
   /** Fields of a submission -> its key record. */
   submissions: Record<string, KeyRecord>;
 };
 
-export type KeyRecord = { pid: number; name: string; day: number; total: number; dayT: number };
-export const NULL_KEY: KeyRecord = { pid: 0, name: '', day: 0, total: 0, dayT: 0 };
+export type KeyRecord = { pid: number; name: string; day: number; total: number; dayT: number; rm: boolean };
+export const NULL_KEY: KeyRecord = { pid: 0, name: '', day: 0, total: 0, dayT: 0, rm: false };
+export type ServerRecord = { name: string; day: number; total: number; dayT: number; rev: number };
+export const NO_RECORD: ServerRecord = { name: '', day: 0, total: 0, dayT: 0, rev: -1 };
 
-type DraftRecord = { board: number; grid: number; clk: number; hint: boolean };
-const NO_DRAFT: DraftRecord = { board: 0, grid: 0, clk: 0, hint: false };
+type DraftRecord = { board: number; grid: number; clk: number; el: number; hint: boolean; u: boolean };
+const NO_DRAFT: DraftRecord = { board: 0, grid: 0, clk: 0, el: 0, hint: false, u: false };
 
 function fail(message: string): never {
   throw new Error(`specular: ${message}`);
@@ -99,7 +103,8 @@ export class Values {
   }
 
   duration(ms: number): number {
-    return Math.floor(ms / this.config.tickMs);
+    // Scenarios act right after a clock unit, so the nearest unit is the one meant.
+    return Math.round(ms / this.config.tickMs);
   }
 
   instant(ms: number): number {
@@ -128,7 +133,9 @@ export class Values {
         mode === 'daily' || mode === 'archive'
           ? this.instant(draft.startedAtMs ?? fail('dated draft without a start'))
           : this.duration(draft.elapsedMs ?? 0),
+      el: this.duration(draft.elapsedMs ?? 0),
       hint: draft.hintUsed === true,
+      u: draft.untouched === true,
     };
   }
 
@@ -140,9 +147,24 @@ export class Values {
     );
   }
 
-  registerDayStart(date: string, startTickets: number, from: ProgressDocument): void {
+  /** startTicketDay began a day: its start, and the count of the day it replaced. */
+  registerNewDay(from: ProgressDocument, to: ProgressDocument): void {
+    const earned = this.modelTickets(from);
+    const { date, startTickets } = to.ticketDay!;
+    const before = from.ticketHistory[date];
+    this.registerDayStart(date, startTickets, Math.max(0, earned - (before === undefined ? 0 : this.history(date, before))));
+    const previous = from.ticketDay;
+    if (previous) {
+      this.tables.histories[`${previous.date}:${to.ticketHistory[previous.date]}`] = Math.max(0, earned - this.dayStart(previous));
+    }
+  }
+
+  private history(date: string, tickets: number): number {
+    return tickets === 0 ? 0 : (this.tables.histories[`${date}:${tickets}`] ?? fail(`tickets of ${date} were never registered`));
+  }
+
+  registerDayStart(date: string, startTickets: number, value: number): void {
     const entry = `${date}:${startTickets}`;
-    const value = this.modelTickets(from);
     if ((this.tables.dayStarts[entry] ?? value) !== value) {
       fail(`two different ticket day starts for ${entry}`);
     }
@@ -220,6 +242,7 @@ export class Values {
       hell: document.hellCleared,
       freeN,
       freeLast: document.freeLastSolvedId === null ? 0 : this.free(document.freeLastSolvedId),
+      freeSet: document.freeSolvedIds.map((id) => this.free(id)),
       shop: document.ownedCosmetics.length,
       pref: document.settings.soundEnabled ? 0 : 1,
       name: document.settings.playerName,
@@ -228,13 +251,25 @@ export class Values {
       tday: document.ticketDay
         ? { date: this.day(document.ticketDay.date), start: this.dayStart(document.ticketDay) }
         : { date: 0, start: 0 },
+      hist: Object.entries(document.ticketHistory).reduce(
+        (list, [date, tickets]) => {
+          list[this.day(date) - 1] = this.history(date, tickets);
+          return list;
+        },
+        Array.from({ length: config.maxDay }, () => 0),
+      ),
       pid: this.playerId(document.playerId),
+      rmv: document.leaderboardRemoval,
     };
   }
 
   /** The key string LeaderboardSync built, in model tickets; `document` is the one it was built from. */
   registerSubmission(key: string, document: ProgressDocument): KeyRecord {
-    const submission = JSON.parse(key) as Submission;
+    const message = JSON.parse(key) as Message;
+    if ('removedPlayerId' in message) {
+      return { ...NULL_KEY, pid: this.playerId(message.removedPlayerId), rm: true };
+    }
+    const submission = message.score;
     const rewards = getAchievementRewards(document) - (document.ownedCosmetics.length > 0 ? 20 : 0);
     const total = submission.tickets - rewards;
     const started = document.ticketDay?.date === submission.day ? document.ticketDay : null;
@@ -248,6 +283,7 @@ export class Values {
       day: this.day(submission.day),
       total,
       dayT: started ? Math.max(0, total - this.dayStart(started)) : 0,
+      rm: false,
     };
     this.tables.submissions[submissionFields(submission.playerId.slice(0, 15), submission)] = record;
     return record;
@@ -262,11 +298,35 @@ export class Values {
     if (key === null) {
       return NULL_KEY;
     }
-    const submission = JSON.parse(key) as Submission;
-    return this.submission(submission.playerId.slice(0, 15), submission);
+    const message = JSON.parse(key) as Message;
+    if ('removedPlayerId' in message) {
+      return { ...NULL_KEY, pid: this.playerId(message.removedPlayerId), rm: true };
+    }
+    return this.submission(message.score.playerId.slice(0, 15), message.score);
+  }
+
+  /** A record as the server holds it, or a request body with its revision. */
+  record(recordId: string, fields: (Omit<Submission, 'playerId'> & { rev?: number }) | null): ServerRecord {
+    if (!fields) {
+      return NO_RECORD;
+    }
+    const rev = fields.rev ?? 0;
+    if (fields.name === '-') {
+      // An emptied record keeps its day; a request that empties one does not name it.
+      return { name: '-', day: fields.day === undefined ? 0 : this.day(fields.day), total: 0, dayT: 0, rev };
+    }
+    const { name, day, total, dayT } = this.submission(recordId, fields);
+    return { name, day, total, dayT, rev };
+  }
+
+  /** The number of a player from the id of its record. */
+  recordOwner(recordId: string): number {
+    const id = Object.keys(this.tables.playerIds).find((playerId) => playerId.startsWith(recordId));
+    return this.playerId(id ?? fail(`record ${recordId} belongs to nobody`));
   }
 }
 
+export type Message = { score: Submission } | { removedPlayerId: string };
 export type Submission = {
   playerId: string;
   name: string;

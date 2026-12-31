@@ -1,4 +1,4 @@
-/** D-37: boards studied without a move, left and opened again. One unit is 20 seconds. */
+/** MC-22: boards studied without a move, left and opened again; the time goes on. One unit is 20 seconds. */
 import { save, scenario } from '../app';
 
 const UNIT = 20 * 1000;

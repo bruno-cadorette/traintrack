@@ -1,0 +1,29 @@
+--- .checkout/src/leaderboard/LeaderboardSync.tsx	2026-12-28 00:25:57.823066615 +0000
++++ .checkout/src/leaderboard/LeaderboardSync.tsx	2026-12-28 00:30:51.356229237 +0000
+@@ -71,6 +71,14 @@
+   const settledKeyRef = useRef<string | null>(null);
+   /** The send under way, if any; it never fails. */
+   const sendingRef = useRef<Promise<void>>(Promise.resolve());
++  const mountedRef = useRef(true);
++
++  useEffect(() => {
++    mountedRef.current = true;
++    return () => {
++      mountedRef.current = false;
++    };
++  }, []);
+ 
+   useEffect(() => {
+     if (!key || key === settledKeyRef.current) {
+@@ -88,7 +96,10 @@
+           await submitScore(current.score);
+         } else {
+           await removeScore(current.removedPlayerId);
+-          void markLeaderboardRemoved();
++          // An unmounted provider holds an old document: the new one sends its own removal.
++          if (mountedRef.current) {
++            void markLeaderboardRemoved();
++          }
+         }
+         settledKeyRef.current = key;
+       } catch (error) {

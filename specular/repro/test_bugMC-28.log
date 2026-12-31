@@ -1,0 +1,202 @@
+===== new (ed7b97c), expecting: silent
+
+[control: the writes succeed and the activity is recreated: the win is kept]
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t= 1500 ms  native: write {daily WON, sound on} -> ok
+  21 hints solve the board; menu={"daily":"Terminé","warned":false} won on disk=true
+
+[control: the write fails and the activity stays: the player is told]
+    t= 1500 ms  native: write {daily WON, sound on} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+  menu={"daily":"Terminé","warned":true} won on disk=false
+
+[MC-28: the write of a win fails after the activity was recreated]
+    t=    0 ms  the player makes the winning move
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t=  300 ms  menu={"daily":"Terminé","warned":false}
+    t= 1500 ms  native: write {daily WON, sound on} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+    t=10300 ms  menu={"daily":"Terminé","warned":false} won on disk=false
+  six hours later, with space again: 0 more writes, menu={"daily":"Terminé","warned":false} won on disk=false
+    t=21610905 ms  native: read -> ok
+  after a kill and a new start: menu={"daily":"En cours","warned":false} tickets on disk=0
+
+[counterexample: a setting is changed, the activity recreated, the write fails]
+    t=    0 ms  the player turns the sound off
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t= 1500 ms  native: write {daily not won, sound off} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+  warned=false sound switch=false sound on disk=true
+
+[a write without an answer: announced after 10 s, but not once the activity was recreated]
+  30 s after the change, told that it is not saved: {"stays":true,"recreated":false}
+
+[how slow the failing write must be]
+  new root 300 ms after the change; shown but not stored, nothing said, when the write takes: 300, 500, 1000, 5000 (of 5, 50, 150, 250, 300, 500, 1000, 5000) ms
+
+[limit: the next change stores everything, or tells the player]
+  next change, storage working again: warned=false won on disk=true
+  next change, storage still full: warned=true won on disk=false
+  left open past midnight, no change by the player: won on disk=true
+PASS tests/test_bugMC-28_remount_hides_failed_write.test.tsx (78.442 s)
+  ✓ control: the writes succeed and the activity is recreated: the win is kept (30616 ms)
+  ✓ control: the write fails and the activity stays: the player is told (3264 ms)
+  ✓ MC-28: the write of a win fails after the activity was recreated (4983 ms)
+  ✓ counterexample: a setting is changed, the activity recreated, the write fails (1720 ms)
+  ✓ a write without an answer: announced after 10 s, but not once the activity was recreated (2588 ms)
+  ✓ how slow the failing write must be (13331 ms)
+  ✓ limit: the next change stores everything, or tells the player (18748 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        78.888 s
+Ran all test suites within paths "tests/test_bugMC-28_remount_hides_failed_write.test.tsx".
+--- /dev/fd/63	2026-12-28 00:33:41.096129635 +0000
++++ /tmp/tmp.iTjK2otp6e/fixed/src/storage/progressStorage.ts	2026-12-28 00:33:41.088083689 +0000
+@@ -146,6 +146,7 @@
+ >;
+ 
+ export type ProgressLoadResult = {
++  unwritten?: boolean;
+   document: ProgressDocument;
+   found: boolean;
+   canPersist: boolean;
+@@ -649,7 +650,7 @@
+   // Reopened while a save is still being written: that save is the newest one,
+   // and the storage may still hold the one before.
+   if (newestWrite?.storage === storage) {
+-    return { document: newestWrite.document, found: true, canPersist: true };
++    return { document: newestWrite.document, found: true, canPersist: true, unwritten: true };
+   }
+ 
+   let raw: string | null;
+--- /dev/fd/63	2026-12-28 00:33:41.107420857 +0000
++++ /tmp/tmp.iTjK2otp6e/fixed/src/state/ProgressProvider.tsx	2026-12-28 00:33:41.096129635 +0000
+@@ -279,7 +279,7 @@
+       setStorageError(result.warning ?? null);
+       if (result.canPersist) {
+         rebase(result.document);
+-        if (unsavedRef.current.length > 0) {
++        if (unsavedRef.current.length > 0 || result.unwritten) {
+           void write();
+         }
+       }
+===== fixed (ed7b97c), expecting: told
+
+[control: the writes succeed and the activity is recreated: the win is kept]
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t= 1500 ms  native: write {daily WON, sound on} -> ok
+    t= 3000 ms  native: write {daily WON, sound on} -> ok
+  21 hints solve the board; menu={"daily":"Terminé","warned":false} won on disk=true
+
+[control: the write fails and the activity stays: the player is told]
+    t= 1500 ms  native: write {daily WON, sound on} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+  menu={"daily":"Terminé","warned":true} won on disk=false
+
+[MC-28: the write of a win fails after the activity was recreated]
+    t=    0 ms  the player makes the winning move
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t=  300 ms  menu={"daily":"Terminé","warned":false}
+    t= 1500 ms  native: write {daily WON, sound on} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+    t= 3000 ms  native: write {daily WON, sound on} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+    t=10300 ms  menu={"daily":"Terminé","warned":true} won on disk=false
+  six hours later, with space again: 0 more writes, menu={"daily":"Terminé","warned":true} won on disk=false
+    t=21610905 ms  native: read -> ok
+  after a kill and a new start: menu={"daily":"En cours","warned":false} tickets on disk=0
+
+[counterexample: a setting is changed, the activity recreated, the write fails]
+    t=    0 ms  the player turns the sound off
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t= 1500 ms  native: write {daily not won, sound off} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+    t= 3000 ms  native: write {daily not won, sound off} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+  warned=true sound switch=false sound on disk=true
+
+[a write without an answer: announced after 10 s, but not once the activity was recreated]
+  30 s after the change, told that it is not saved: {"stays":true,"recreated":true}
+
+[how slow the failing write must be]
+  new root 300 ms after the change; shown but not stored, nothing said, when the write takes: none (of 5, 50, 150, 250, 300, 500, 1000, 5000) ms
+
+[limit: the next change stores everything, or tells the player]
+  next change, storage working again: warned=false won on disk=true
+  next change, storage still full: warned=true won on disk=false
+  left open past midnight, no change by the player: won on disk=true
+PASS tests/test_bugMC-28_remount_hides_failed_write.test.tsx (81.04 s)
+  ✓ control: the writes succeed and the activity is recreated: the win is kept (30982 ms)
+  ✓ control: the write fails and the activity stays: the player is told (3433 ms)
+  ✓ MC-28: the write of a win fails after the activity was recreated (4398 ms)
+  ✓ counterexample: a setting is changed, the activity recreated, the write fails (1731 ms)
+  ✓ a write without an answer: announced after 10 s, but not once the activity was recreated (2478 ms)
+  ✓ how slow the failing write must be (13914 ms)
+  ✓ limit: the next change stores everything, or tells the player (20773 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        81.883 s
+Ran all test suites within paths "tests/test_bugMC-28_remount_hides_failed_write.test.tsx".
+===== old (e2d8cde), expecting: old
+
+[control: the writes succeed and the activity is recreated: the win is kept]
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t= 1500 ms  native: write {daily WON, sound on} -> ok
+    t= 1505 ms  native: read -> ok
+  21 hints solve the board; menu={"daily":"Terminé","warned":false} won on disk=true
+
+[control: the write fails and the activity stays: the player is told]
+    t= 1500 ms  native: write {daily WON, sound on} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+  menu={"daily":"Terminé","warned":true} won on disk=false
+
+[MC-28: the write of a win fails after the activity was recreated]
+    t=    0 ms  the player makes the winning move
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t=  300 ms  menu={"daily":"À jouer","warned":false}
+    t= 1500 ms  native: write {daily WON, sound on} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+    t= 1505 ms  native: read -> ok
+    t=10300 ms  menu={"daily":"En cours","warned":false} won on disk=false
+  six hours later, with space again: 0 more writes, menu={"daily":"En cours","warned":false} won on disk=false
+    t=21610905 ms  native: read -> ok
+  after a kill and a new start: menu={"daily":"En cours","warned":false} tickets on disk=0
+
+[counterexample: a setting is changed, the activity recreated, the write fails]
+    t=    0 ms  the player turns the sound off
+    t=    0 ms  activity destroyed (root unmounted)
+    t=  250 ms  new activity (root mounted again)
+    t= 1500 ms  native: write {daily not won, sound off} -> ERROR database or disk is full (code 13 SQLITE_FULL)
+    t= 1505 ms  native: read -> ok
+  warned=false sound switch=true sound on disk=true
+
+[a write without an answer: announced after 10 s, but not once the activity was recreated]
+  30 s after the change, told that it is not saved: {"stays":false,"recreated":false}
+
+[how slow the failing write must be]
+  new root 300 ms after the change; shown but not stored, nothing said, when the write takes: none (of 5, 50, 150, 250, 300, 500, 1000, 5000) ms
+
+[limit: the next change stores everything, or tells the player]
+  next change, storage working again: warned=false won on disk=false
+  next change, storage still full: warned=true won on disk=false
+  left open past midnight, no change by the player: won on disk=false
+PASS tests/test_bugMC-28_remount_hides_failed_write.test.tsx (80.943 s)
+  ✓ control: the writes succeed and the activity is recreated: the win is kept (30672 ms)
+  ✓ control: the write fails and the activity stays: the player is told (3114 ms)
+  ✓ MC-28: the write of a win fails after the activity was recreated (4906 ms)
+  ✓ counterexample: a setting is changed, the activity recreated, the write fails (1551 ms)
+  ✓ a write without an answer: announced after 10 s, but not once the activity was recreated (2483 ms)
+  ✓ how slow the failing write must be (14793 ms)
+  ✓ limit: the next change stores everything, or tells the player (19967 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        81.585 s
+Ran all test suites within paths "tests/test_bugMC-28_remount_hides_failed_write.test.tsx".
+
+real	1m25.225s
+user	3m8.639s
+sys	0m5.938s

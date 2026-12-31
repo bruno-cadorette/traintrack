@@ -4,78 +4,64 @@
 
 - Run status: **Complete**
 
-Of 41 entries, 38 are `REPRODUCED`, 1 is `ENV_LIMITED`, none are `MASKED`, and 2 have other dispositions. The main practical conclusion is that ordinary play can silently lose or alter saved progress, especially around older screens left open, midnight, imports and storage failures, and that the public leaderboard, play times, tickets and reminders can stop matching what the player actually did.
+Reproduced bugs: 17; other unresolved findings: 1; other dispositions: 39.
 
 ## Findings
 
-- **MC-1 — A game screen left in the stack overwrites the newer draft of its mode** — Status: `REPRODUCED`. Impact: The player permanently loses a newer unfinished board, while completions, stars and tickets are untouched. Evidence: Exercised through the app's own controls, and confirmed in Chrome on the web build.
-- **MC-2 — Replaying an older daily erases today's draft** — Status: `REPRODUCED`. Impact: Today's unfinished board and its start time are permanently lost. Evidence: Exercised through the app's own buttons and the Android back key, with a simulated clock.
-- **MC-3 — Completing an older daily erases today's draft** — Status: `REPRODUCED`. Impact: Today's half-finished daily is permanently deleted and reopens empty. Evidence: Exercised through taps, board strokes and the back button, with a controlled clock.
-- **MC-4 — An import does not end the running game, which writes old state into the imported save** — Status: `REPRODUCED`. Impact: The imported save can lose its draft, open a locked zone or record the wrong stars. Evidence: Exercised through the app's own controls with a pasted save code; native modules were mocked.
-- **MC-5 — Undo and Redo on a won board bring its draft back** — Status: `REPRODUCED`. Impact: A finished board reopens almost solved, which can distort a daily replay time or pay a free board twice. Evidence: Exercised through the app's own buttons and board strokes in all six modes.
-- **MC-6 — A free board is counted and paid again when boards alternate** — Status: `REPRODUCED`. Impact: The player's free play count, ticket balance and leaderboard total are permanently inflated. Evidence: Exercised with button presses in the app and in the web build in Chrome, with a stubbed leaderboard.
-- **MC-7 — A provider remount loses a waiting change and then erases it from storage** — Status: `REPRODUCED`. Impact: A win, its best time and its tickets disappear from the save without a message. Evidence: Required controlled storage delay and remount timing; the Android activity recreation behind it was read from library sources, not run on a device.
-- **MC-8 — A write that never settles blocks every later save without a message** — Status: `ENV_LIMITED`. Impact: Everything played after the unanswered write is lost when the app closes, and the player is never told. Evidence: Could not be exercised on a real Android device because no Android SDK or virtualization was available; the effect was shown only by injecting an unanswered write.
-- **MC-9 — One failed read at launch means nothing is saved for the whole session** — Status: `REPRODUCED`. Impact: Every win of that session is gone at the next launch, although the earlier save survives. Evidence: Exercised through the app's own buttons with one real database-locked error, then a relaunch in a new process.
-- **MC-10 — A confirmed import cannot be stored after an unreadable load** — Status: `REPRODUCED`. Impact: The imported save and everything played afterwards are lost at the next launch, although the player is warned that the import was not stored. Evidence: Required a controlled precondition, either one rejected read or a damaged stored save, and was then exercised through the web build's own screens.
-- **MC-11 — A change made while the save is loading is lost** — Status: `REPRODUCED`. Impact: A changed setting or player name reverts without a message and is never stored. Evidence: Required a delayed storage read after a simulated Android activity recreation.
-- **MC-12 — Tickets earned by the first change of a new day are missing from today's total** — Status: `REPRODUCED`. Impact: The player's score on the Today board is too small for that day, while the all-time total stays correct. Evidence: Exercised through the app's own screens and board gestures, with a simulated clock and score server.
-- **MC-13 — Setting the date back and forth resets today's tickets** — Status: `REPRODUCED`. Impact: Tickets already earned that day vanish from the Today board for every player, while total tickets are unaffected. Evidence: Exercised in Chrome on the web build, with an emulated clock and time zone.
-- **MC-14 — After midnight in the foreground, reminders are planned for the wrong day** — Status: `REPRODUCED`. Impact: A reminder rings for a puzzle already solved, or an unsolved day gets none and the streak can be lost. Evidence: Exercised through the app's own controls with a simulated clock and notification scheduler; reopening the app before the reminder hour repairs the queue.
-- **MC-15 — An archive screen drawn yesterday credits a past day to the streak** — Status: `REPRODUCED`. Impact: The player permanently receives a streak and extra tickets for a day that was missed. Evidence: Exercised in the whole app and in Chrome on the web build, with a controlled clock.
-- **MC-16 — An older score submission can win while the client believes the newest was sent** — Status: `REPRODUCED`. Impact: Other players see an outdated name or totals until the player's next ranked change or launch. Evidence: Required controlled network interruptions, using the web build and a local leaderboard server.
-- **MC-17 — A failed score submission is not sent again until something changes** — Status: `REPRODUCED`. Impact: Other players keep seeing the old record, and that day's score may never reach the Today board. Evidence: Exercised in Chrome with two players and a few seconds offline, against a local stand-in server.
-- **MC-18 — Two overlapping first submissions leave the older values on the server** — Status: `REPRODUCED`. Impact: A new player's public record keeps an outdated name or total until another change or a relaunch. Evidence: Required added network delay, using the web build and a local leaderboard server.
-- **MC-19 — Clearing the name leaves the old public record on the leaderboard** — Status: `REPRODUCED`. Impact: The player's old name and totals stay public after the player opts out, and the app has no way to remove them. Evidence: Exercised through the app's own settings against an in-memory leaderboard stub.
-- **MC-20 — Overlapping reminder syncs leave outdated or duplicate notifications** — Status: `REPRODUCED`. Impact: The phone can keep showing reminders after they were switched off, or show two a day. Evidence: Exercised by tapping the real settings buttons with a stubbed notification module; a later sync clears the queue.
-- **MC-21 — Time away from the app counts as play time** — Status: `REPRODUCED`. Impact: Weekly times can be hours too long, and a quickly solved campaign board can lose a star. Evidence: Exercised in Chrome on the web build with a real clock; the eight-hour absence was simulated.
-- **MC-22 — Time since the last move is forgotten when a game is left** — Status: `REPRODUCED`. Impact: Best times are recorded far too short and can wrongly grant a star or an achievement with tickets. Evidence: Exercised in Chrome on the web build using only normal input and real elapsed time.
-- **CR-D-3 — Confirming Reset after a daily is solved saves a new draft for the completed day** — Status: `REPRODUCED`. Impact: The next replay of that daily starts with time already on its clock, so a faster result may not be recorded. Evidence: Exercised in Chromium on the web build using only normal input.
-- **CR-D-8 — The settings dialog writes the pre-import name over the imported one** — Status: `REPRODUCED`. Impact: The imported player is renamed on the public leaderboard, or drops off it if the old name was empty. Evidence: Exercised through the web build's own interface with a leaderboard stub.
-- **CR-D-9 — An older copy of a transferred save overwrites the newer leaderboard record** — Status: `REPRODUCED`. Impact: The player's public totals and rank fall back to outdated values each time the older copy is opened. Evidence: Exercised in Chromium with separate browser profiles and a local leaderboard server.
-- **CR-D-10 — Importing a save with reminders on schedules nothing without permission** — Status: `REPRODUCED`. Impact: Settings show the daily reminder as on, but the player never receives one and is not told. Evidence: Exercised through the app's own buttons on Android and iOS test presets with simulated notifications; switching the reminder off and on repairs it.
-- **CR-D-11 — An import drops unreadable entries and still reports success** — Status: `REPRODUCED`. Impact: The importing device can lose completed boards and tickets while the player is told that the import succeeded. Evidence: Exercised through the settings screen after changing one character of an exported code.
-- **CR-D-19 — A failed save is not shown on the shop and several other screens** — Status: `REPRODUCED`. Impact: A purchase looks successful but is gone at the next start, with the tickets returned. Evidence: Exercised in Chrome on the web build with browser storage actually full; a later successful save stores the purchase.
-- **CR-D-20 — On the web, a second tab overwrites the progress of the first** — Status: `REPRODUCED`. Impact: Completed boards, stars and tickets won in one tab are permanently erased without a warning. Evidence: Exercised in Chromium on the web build with two real tabs sharing the same storage.
-- **CR-D-25 — Setting the clock back during a game records a best time of zero** — Status: `REPRODUCED`. Impact: The player keeps a best time that can never be beaten, and a daily can also grant an unearned achievement and its tickets. Evidence: Exercised through the app's own buttons with a simulated device clock.
-- **CR-D-30 — A failed load creates an extra public leaderboard record** — Status: `REPRODUCED`. Impact: The public board lists the same player several times, and the app cannot remove the extra rows. Evidence: Exercised in Chrome with browser storage blocked, against a local leaderboard stub.
-- **CR-D-31 — A player outside the first 50 is always shown as number 51** — Status: `REPRODUCED`. Impact: Players ranked 52nd or worse see a wrong rank until they really reach 51st. Evidence: Exercised in Chrome on the web build with up to 200 other players on a local server.
-- **CR-D-32 — A stalled response body leaves the leaderboard loading without end** — Status: `REPRODUCED`. Impact: The leaderboard keeps loading with no error and no Retry button. Evidence: Exercised in Chrome with a relay that withheld the rest of the response; changing tabs loads the board.
-- **CR-D-34 — The streak reminder promises a streak that is already lost** — Status: `REPRODUCED`. Impact: The phone tells the player that a streak can still be saved when it has already been reset. Evidence: Exercised through the app with a simulated phone for notifications; opening the app before the reminder hour replaces the wrong text.
-- **CR-D-35 — Reminders ring at the wrong local hour after a time zone change** — Status: `REPRODUCED`. Impact: A travelling player gets reminders at the wrong hour, sometimes after the day has already ended. Evidence: Exercised through the app's own settings with a simulated clock, time zone and alarm queue.
-- **CR-D-38 — A solved daily pays again when replayed from the archive** — Status: `REPRODUCED`. Impact: The ticket balance and leaderboard total are permanently inflated by paying for the same puzzle twice. Evidence: Exercised through the app's own buttons with a simulated date.
-- **CR-D-39 — Replaying a beaten weekly or hell board announces tickets that are not paid** — Status: `REPRODUCED`. Impact: The player is told that tickets were earned when the balance has not changed. Evidence: Exercised in the whole app from empty storage using only normal player actions.
-- **CR-D-40 — Replaying a level after a hint gives different stars depending on how it is reopened** — Status: `REPRODUCED`. Impact: A win without hints can be stored with one star too few, along with fewer tickets and leaderboard stars. Evidence: Exercised through the app's own buttons, board touches and dialogs from empty storage.
-- **CR-D-41 — On Android, a typed leaderboard name is lost when the dialog is closed** — Status: `REPRODUCED`. Impact: The player's name is not stored, so the player does not appear on the leaderboard and must type it again. Evidence: Exercised in Chrome with the Escape key; the Android case ran the app's production bundle on a modelled native host.
-- Other dispositions: 2.
+- **MC-23 — A message equal to the last settled one is not sent while another is under way, so the leaderboard keeps the other name or totals** — Status: `REPRODUCED`. Impact: The server keeps B and nothing is sent again: other players see the wrong name, do not see the player, or still see a player who left, until another message or a new launch..
+- **MC-24 — After failed reads at launch, opening a board replaces the stored game of that board once the save can be read** — Status: `REPRODUCED`. Impact: The started game is gone for good: storage holds an empty or almost empty board, no copy is kept and no message is shown. The previous version kept the stored game with the same steps..
+- **MC-25 — Study time is lost on leaving when the mode's draft slot holds another started board, such as last week's challenge** — Status: `REPRODUCED`. Impact: The clock restarts at zero at each opening, and the best time is stored too short for good: 109 s instead of 711 s after two five-minute visits, shown as 01:49 on the Home screen..
+- **MC-26 — A first submission carried out late by the server publishes a removed name again, or makes the server refuse the newer name and totals** — Status: `REPRODUCED`. Impact: (b) The name the player gave up is public on every other player's board and nothing removes it, not even reopening the app. (a) The board keeps the older name or totals until the next change of name, totals or day, or until the app is reopened. The player's own screen hides both..
+- **MC-27 — A removal answered after the activity was recreated lets the old provider overwrite newer progress** — Status: `REPRODUCED`. Impact: The stored save goes back to the state before the activity was recreated: a won level, a setting or an imported save already reported as saved is gone at the next start, with no message..
+- **MC-28 — After the activity was recreated, the failure of a write that was still pending is not shown** — Status: `REPRODUCED`. Impact: The app shows the change as saved (for example today's puzzle won) with no message, while storage holds the older save. The change is lost if the app closes before another change..
+- **MC-29 — An older slow write that lands clears the message that a newer change is not saved** — Status: `REPRODUCED`. Impact: The 'last change could not be saved' message disappears from the screen while the last change is not stored. If the second write never answers, or the app is closed before it lands, the change is lost and the player was last told nothing was wrong..
+- **MC-30 — A delivery that outlives its component overwrites the newer leaderboard record with an older name** — Status: `REPRODUCED`. Impact: Other players see the older name until the player's next launch, ranked change or day. A player who cleared the name is back on the boards with name and totals, and no later launch sends anything..
+- **CR-1 — The last free board solved before the update can be counted and paid a second time** — Status: `REPRODUCED`. Impact: A counts as a second trip and pays 5 more tickets if it is 6x6 or larger; the result card and the shop balance show the extra tickets, and they stay after a restart..
+- **CR-2 — A solved game covered while its train runs stays mounted under another game of the same draft slot** — Status: `MASKED`. Impact: Two games of one draft slot are mounted and Back leads to the old solved board. Its moves and undo would replace the newer draft, but useGame does not save a board already won..
+- **CR-3 — Importing a save from a won board records that win in the imported save, with a time of 0 and without its draft** — Status: `REPRODUCED`. Impact: The imported save gains a win it never had (campaign level with 3 stars, weekly or archive best time of 0 ms, Inferno level, free board, and their tickets), loses its own draft of that board, does not save the next moves of the restarted game, and wrong totals go to the leaderboard..
+- **CR-5 — Tickets won while the save cannot be read count on the day it is read again, not the day they were won** — Status: `REPRODUCED`. Impact: Day D is closed without the tickets, and day D+1 starts with them: the public board of D+1 ranks the player on tickets not won that day..
+- **CR-7 — Returning to the app cancels today's reminder when Android has not delivered it yet** — Status: `REPRODUCED`. Impact: No reminder is shown that day. The previous version delivered it in the same sequence..
+- **CR-D-49 — An import made inside a game never shows its result message** — Status: `REPRODUCED`. Impact: The dialog comes back scrolled to the top without any result: neither 'Game imported!', nor that it could not be saved, nor that reminders were turned off because the phone refused them. The version before the update showed the message..
+- **CR-D-50 — Leaving a campaign level after an import, without drawing, opens its locked zone in the imported save** — Status: `REPRODUCED`. Impact: The zone stays open in the imported save after a restart, and if it is the second open zone the new-horizons achievement adds 50 spendable tickets..
+- **CR-D-51 — A name cleared in the previous version stays public after the app is updated** — Status: `REPRODUCED`. Impact: Other players still see the old name and totals on the leaderboard, while the player's own screen hides the row..
+- **CR-D-52 — On the web, a game left open in one tab writes its old grid into a save imported in another tab** — Status: `REPRODUCED`. Impact: The old board is stored in the imported save and its solve is credited there for good (level completed, stars from the old time and hint). With two windows side by side, an imported draft of the same board is replaced by the old grid..
+- **CR-D-53 — Imports and older copies leave or bring back an old name on the leaderboard** — Status: `REPRODUCED`. Impact: (a) The former record stays listed under its old name, and no copy holds its id any more to empty it. (b) The older name replaces the new one until the new copy is opened again; a player who had left the boards is listed again and stays listed, while the new copy hides that row from them..
+- Other dispositions: 39.
 
 ## Validation limits
 
-- No finding was confirmed on a physical phone: Android and iOS behavior relied on test presets, mocked or modelled native modules, or library sources.
-- MC-8 could not be tested on a real Android device, its unanswered write was injected, and nothing in the app was found to cause one.
-- MC-7, MC-11, MC-16 and MC-18 needed controlled storage or network timing. How often MC-7, MC-9 and MC-20 occur on real phones was not measured.
-- MC-10 needed a rejected read or a damaged stored save, and nothing in the app was found to produce a damaged save.
-- Findings about midnight, clock changes, time zones and reminders used simulated or controlled clocks, and the reminder findings also used simulated notification scheduling.
-- Leaderboard findings used local servers or stubs. The production server was not contacted, so its exact configuration is unconfirmed.
-- For MC-16, MC-17, MC-18 and CR-D-9, the player's own screen shows local values, which hides the outdated public record without correcting it.
-- CR-D-20 needs two tabs of the web build on the same origin, which is outside the one-instance assumption.
-- For CR-D-32, the real wait was 45 seconds and the 30-minute wait was simulated.
-- The intended behavior is not fully settled for CR-D-38 and CR-D-40, so the maintainer should confirm it.
+- Nine searches ended at their time limit without a violation and are not proofs: MC, MC_hunt_baseline, MC_hunt_s2_shared_slot, MC_hunt_s4_queue, MC_hunt_s8_clock, Update_full_rest, Update_focus, Update_discharge, Update_s5_late_read_rest.
+- CR-1, CR-2, CR-7 and the CR-D findings lie outside the model; they were confirmed by tests of the app code only.
+- Two browser tabs and two devices were read and tested, not modeled.
+- No phone, emulator or production leaderboard was used. The app ran in Jest, partly in Chromium, against local stand-ins for storage and notifications, and a stub of the leaderboard server; only MC-26 was also tested on a local PocketBase.
+- A re-created Android activity was simulated as an unmount and a mount in one JavaScript runtime.
 
-
-## Run coverage
-
-- Stage coverage details are unavailable because this run resumed after an interruption.
-- Independent reviews were not run.
 
 ## Run details
 
 | Item | Value |
 |---|---|
 | Target | traintrack |
-| Source commit | e2d8cde97d72c4a336ef45d3c6dce811078fbf1e, with the leaderboard pointed at localhost |
+| Original source commit | ed7b97c79cb03d7c05ead45881c703051616fd4e |
+| Current attempt source commit | ed7b97c79cb03d7c05ead45881c703051616fd4e |
 
 ## Detailed reports
 
+- CI verdict: **FAIL** ([finding dispositions](ci-verdict.json))
+- [Incremental CI report](ci-report.md)
 - [Confirmation report](findings.md)
 - [Severity report](severity.md)
+
+## Resource usage
+
+| Step | Estimated cost |
+|---|---:|
+| Analysis, model and searches | $33.39 |
+| Confirmation of the 18 findings | $56.81 |
+| Follow-up searches and report | $13.89 |
+| **Total** | **$104.09** |
+
+Added up from the usage record of every agent run. The table Specular wrote said $63.33: after the last resume it no longer counted the earlier part of the confirmation.
+
+- Configured maximum parallelism: 1 workflow Agent; up to 4 confirmation tasks
+- Configured TLC limits: 8G memory; unbounded (report only) workers

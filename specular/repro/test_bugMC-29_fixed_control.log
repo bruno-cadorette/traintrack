@@ -1,0 +1,168 @@
+$ ./test_bugMC-29_run.sh <copy with candidate-fix.patch>   # the bug assertions must FAIL here
+source: ?  /tmp/mc29-fixed
+
+--- Level 0: storage that answers at once does not trigger: no write is ever slow
+t=  0s  player: turns the sound off
+t=  0s  storage: write 1 starts
+t=  0s  storage: write 1 landed
+t=  2s  player: turns the vibration off
+t=  2s  storage: write 2 starts
+t=  2s  storage: write 2 landed
+
+--- Level 1: storage that takes its time A. each write takes 15 s: message withdrawn, app closed, the change is lost
+t=  0s  player: turns the sound off
+t=  0s  storage: write 1 starts
+t=  2s  player: turns the vibration off
+t= 10s  SCREEN: "not saved" message SHOWN
+t= 15s  storage: write 1 landed
+t= 15s  storage: write 2 starts
+t= 20s  stored: sound=false vibration=true
+
+--- Level 1: storage that takes its time B. a campaign level is won while the storage is slow: the win is lost unannounced
+t=  0s  player: last move but one
+t=  0s  storage: write 1 starts
+t=  1s  player: winning move
+t=  8s  player: goes back to the campaign map
+t= 10s  SCREEN: "not saved" message SHOWN
+t= 15s  storage: write 1 landed
+t= 15s  storage: write 2 starts
+t= 20s  stored wins: []
+t= 20s  the app's process is killed
+after reopening: stored wins: [] message: false
+
+--- Level 1: storage that takes its time C. the second write never answers: the message never comes back
+t=  0s  player: turns the sound off
+t=  0s  storage: write 1 starts
+t=  2s  player: turns the vibration off
+t= 10s  SCREEN: "not saved" message SHOWN
+t= 15s  storage: write 1 landed
+t= 15s  storage: write 2 starts
+t=3615s  stored: sound=false vibration=true, message: true
+
+--- Controls: what the code does right, and what could hide the bug D. a single write that never answers stays announced
+t=  0s  player: turns the sound off
+t=  0s  storage: write 1 starts
+t= 10s  SCREEN: "not saved" message SHOWN
+t=3600s  message: true
+
+--- Controls: what the code does right, and what could hide the bug E. if the second write lands, nothing is lost
+t=  0s  player: turns the sound off
+t=  0s  storage: write 1 starts
+t=  2s  player: turns the vibration off
+t= 10s  SCREEN: "not saved" message SHOWN
+t= 15s  storage: write 1 landed
+t= 15s  storage: write 2 starts
+t= 30s  storage: write 2 landed
+t= 30s  SCREEN: "not saved" message GONE
+t= 42s  stored: sound=false vibration=false, message: false
+
+--- Controls: what the code does right, and what could hide the bug F. if the second write is refused, the message comes back
+t=  0s  player: turns the sound off
+t=  0s  storage: write 1 starts
+t=  2s  player: turns the vibration off
+t= 10s  SCREEN: "not saved" message SHOWN
+t= 15s  storage: write 1 landed
+t= 15s  storage: write 2 starts
+t= 42s  stored: sound=false vibration=true, message: true
+
+--- Controls: what the code does right, and what could hide the bug G. after C, only another change brings the message back, 10 s later
+t=  0s  player: turns the sound off
+t=  0s  storage: write 1 starts
+t=  2s  player: turns the vibration off
+t= 10s  SCREEN: "not saved" message SHOWN
+t= 15s  storage: write 1 landed
+t= 15s  storage: write 2 starts
+FAIL tests/test_bugMC-29_cleared_message.test.tsx (62.535 s)
+  Level 0: storage that answers at once
+    ✓ does not trigger: no write is ever slow (2734 ms)
+  Level 1: storage that takes its time
+    ✕ A. each write takes 15 s: message withdrawn, app closed, the change is lost (1281 ms)
+    ✕ B. a campaign level is won while the storage is slow: the win is lost unannounced (4926 ms)
+    ✕ C. the second write never answers: the message never comes back (22496 ms)
+  Controls: what the code does right, and what could hide the bug
+    ✓ D. a single write that never answers stays announced (24253 ms)
+    ✓ E. if the second write lands, nothing is lost (1725 ms)
+    ✓ F. if the second write is refused, the message comes back (1763 ms)
+    ✕ G. after C, only another change brings the message back, 10 s later (2238 ms)
+
+  ● Level 1: storage that takes its time › A. each write takes 15 s: message withdrawn, app closed, the change is lost
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      187 |     say(`${at()}  stored: ${holds(stored())}`);
+      188 |     expect(holds(stored())).toBe('sound=false vibration=true');
+    > 189 |     expect(app.told()).toBe(false); // BUG: 18 s old, not stored, and nothing says so
+          |                        ^
+      190 |     kill();
+      191 |
+      192 |     usual = { afterMs: 0 };
+
+      at Object.toBe (tests/test_bugMC-29_cleared_message.test.tsx:189:24)
+      at asyncGeneratorStep (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● Level 1: storage that takes its time › B. a campaign level is won while the storage is slow: the win is lost unannounced
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      253 |     say(`after reopening: stored wins: [${stored().completedCampaignIds}] message: ${again.told()}`);
+      254 |     expect(toldBefore).toBe(true);
+    > 255 |     expect(toldAfter).toBe(false); // BUG
+          |                       ^
+      256 |     expect(stored().completedCampaignIds).toEqual([]);
+      257 |     expect(again.told()).toBe(false);
+      258 |   });
+
+      at Object.toBe (tests/test_bugMC-29_cleared_message.test.tsx:255:23)
+      at asyncGeneratorStep (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● Level 1: storage that takes its time › C. the second write never answers: the message never comes back
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      266 |     await app.wait(3_600_000);
+      267 |     say(`${at()}  stored: ${holds(stored())}, message: ${app.told()}`);
+    > 268 |     expect(app.told()).toBe(false); // BUG: an hour later, still nothing
+          |                        ^
+      269 |     expect(holds(stored())).toBe('sound=false vibration=true');
+      270 |   });
+      271 | });
+
+      at Object.toBe (tests/test_bugMC-29_cleared_message.test.tsx:268:24)
+      at asyncGeneratorStep (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● Controls: what the code does right, and what could hide the bug › G. after C, only another change brings the message back, 10 s later
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: false
+    Received: true
+
+      306 |     await changeTwoSettings(app);
+      307 |     await app.wait(60_000);
+    > 308 |     expect(app.told()).toBe(false);
+          |                        ^
+      309 |     await app.press('button', 'Configuration');
+      310 |     await app.wait(1000);
+      311 |     say(`${at()}  player: turns the vibration on again`);
+
+      at Object.toBe (tests/test_bugMC-29_cleared_message.test.tsx:308:24)
+      at asyncGeneratorStep (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (.checkout/node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+Test Suites: 1 failed, 1 total
+Tests:       4 failed, 4 passed, 8 total
+Snapshots:   0 total
+Time:        62.666 s, estimated 89 s
+exit 1

@@ -1,0 +1,151 @@
+=== new
+source: ed7b97c, expected after leaving: zone 2 open
+    [CR-D-50] MAIN: banner before leaving = none, after leaving = SUCCÈS DÉBLOQUÉ : Nouveaux horizons
+    [CR-D-50] MAIN: import in level 51, back button, no move
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : untouched=true, elapsedMs=2000
+      new-horizons in seenAchievements           : true
+      after restart, map says                    : Niveau 52, grille 5 par 4, JOUER
+      after restart, pressing level 52 opens it   : true
+      after restart, shop balance                : 170 billets
+      after restart, 150-ticket item can be bought: true
+    [CR-D-50] VARIANT: import in level 51, app sent to background
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : untouched=true, elapsedMs=2000
+      new-horizons in seenAchievements           : true
+      after restart, map says                    : Niveau 52, grille 5 par 4, JOUER
+      after restart, pressing level 52 opens it   : true
+      after restart, shop balance                : 170 billets
+      after restart, 150-ticket item can be bought: true
+    [CR-D-50] CONTROL: import in level 51, killed before leaving
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : none
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] CONTROL: import from the home screen
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : none
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] SCOPE: import in level 51, one hint, back button
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : untouched=false, elapsedMs=3000
+      new-horizons in seenAchievements           : true
+      after restart, map says                    : Niveau 52, grille 5 par 4, JOUER
+      after restart, pressing level 52 opens it   : true
+      after restart, shop balance                : 170 billets
+      after restart, 150-ticket item can be bought: true
+  ✓ MAIN: import inside level 51, then the back button, nothing drawn (18546 ms)
+  ✓ VARIANT: import inside level 51, then switch to another app, nothing drawn (5327 ms)
+  ✓ CONTROL: import inside level 51, app killed before leaving the level (4778 ms)
+  ✓ CONTROL: import from the home screen, no game open (3537 ms)
+  ✓ SCOPE: import inside level 51, one hint, then the back button (7097 ms)
+Tests:       5 passed, 5 total
+jest status: 0
+=== old
+source: e2d8cde, expected after leaving: zone 2 locked
+    [CR-D-50] MAIN: banner before leaving = none, after leaving = none
+    [CR-D-50] MAIN: import in level 51, back button, no move
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : none
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] VARIANT: import in level 51, app sent to background
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : none
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] CONTROL: import in level 51, killed before leaving
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : none
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] CONTROL: import from the home screen
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : none
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] SCOPE: import in level 51, one hint, back button
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : untouched=false, elapsedMs=6000
+      new-horizons in seenAchievements           : true
+      after restart, map says                    : Niveau 52, grille 5 par 4, JOUER
+      after restart, pressing level 52 opens it   : true
+      after restart, shop balance                : 170 billets
+      after restart, 150-ticket item can be bought: true
+  ✓ MAIN: import inside level 51, then the back button, nothing drawn (17293 ms)
+  ✓ VARIANT: import inside level 51, then switch to another app, nothing drawn (6239 ms)
+  ✓ CONTROL: import inside level 51, app killed before leaving the level (5163 ms)
+  ✓ CONTROL: import from the home screen, no game open (3245 ms)
+  ✓ SCOPE: import inside level 51, one hint, then the back button (6677 ms)
+Tests:       5 passed, 5 total
+jest status: 0
+=== fix
+patch applied: test_bugCR-D-50_fix.patch
+source: ed7b97c, expected after leaving: zone 2 locked
+    [CR-D-50] MAIN: banner before leaving = none, after leaving = none
+    [CR-D-50] MAIN: import in level 51, back button, no move
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : untouched=true, elapsedMs=2000
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] VARIANT: import in level 51, app sent to background
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : untouched=true, elapsedMs=2000
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] CONTROL: import in level 51, killed before leaving
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : none
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] CONTROL: import from the home screen
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : none
+      new-horizons in seenAchievements           : false
+      after restart, map says                    : Niveau 52, verrouillé
+      after restart, pressing level 52 opens it   : false
+      after restart, shop balance                : 120 billets
+      after restart, 150-ticket item can be bought: false
+    [CR-D-50] SCOPE: import in level 51, one hint, back button
+      finished levels in zone 1 (40 needed)      : 5
+      stored draft of level 51                   : untouched=false, elapsedMs=3000
+      new-horizons in seenAchievements           : true
+      after restart, map says                    : Niveau 52, grille 5 par 4, JOUER
+      after restart, pressing level 52 opens it   : true
+      after restart, shop balance                : 170 billets
+      after restart, 150-ticket item can be bought: true
+  ✓ MAIN: import inside level 51, then the back button, nothing drawn (16655 ms)
+  ✓ VARIANT: import inside level 51, then switch to another app, nothing drawn (5978 ms)
+  ✓ CONTROL: import inside level 51, app killed before leaving the level (4460 ms)
+  ✓ CONTROL: import from the home screen, no game open (2893 ms)
+  ✓ SCOPE: import inside level 51, one hint, then the back button (6280 ms)
+Tests:       5 passed, 5 total
+jest status: 0

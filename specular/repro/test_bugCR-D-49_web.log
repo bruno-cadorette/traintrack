@@ -1,0 +1,6 @@
+OBSERVED new home: {"codePrefix":"TRAINTRACK2.","done":true,"loading":false,"messageNow":true,"dialogOpen":true}
+OBSERVED new game: {"codePrefix":"TRAINTRACK2.","done":false,"loading":true,"messageNow":false,"dialogOpen":true}
+new exit 0
+OBSERVED old home: {"codePrefix":"TRAINTRACK1.","done":true,"loading":false,"messageNow":true,"dialogOpen":true}
+OBSERVED old game: {"codePrefix":"TRAINTRACK1.","done":true,"loading":false,"messageNow":true,"dialogOpen":true}
+old exit 0

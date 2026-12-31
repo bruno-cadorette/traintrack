@@ -1,0 +1,11 @@
+--- a/src/game/useGame.ts
++++ b/src/game/useGame.ts
+@@ -406,7 +406,7 @@
+ 
+       if (analysis.isSolved) {
+         recordCompletion();
+-      } else if (!completionRequestedRef.current) {
++      } else {
+         // Moves on a board already won, such as an undo, are not a game under way.
+         saveDraft(next.grid);
+       }

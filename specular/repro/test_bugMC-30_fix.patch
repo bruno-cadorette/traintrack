@@ -1,0 +1,36 @@
+--- a/src/leaderboard/LeaderboardSync.tsx	2026-12-27 15:39:40.000000000 +0000
++++ b/src/leaderboard/LeaderboardSync.tsx	2026-12-28 00:34:44.808006527 +0000
+@@ -22,6 +22,12 @@
+ type Message = { score: ScoreSubmission } | { removedPlayerId: string };
+ 
+ /**
++ * The send under way, if any; it never fails. Not kept in the component: when
++ * Android recreates the activity, a send of the old one goes on.
++ */
++let sending: Promise<void> = Promise.resolve();
++
++/**
+  * Keeps the player's leaderboard record up to date: gives the player an id,
+  * starts each day's ticket count, and sends the totals whenever they or the
+  * name change. Players without a name are never sent; one who gives up their
+@@ -69,8 +75,6 @@
+ 
+   /** The last message the server took, or refused for good. */
+   const settledKeyRef = useRef<string | null>(null);
+-  /** The send under way, if any; it never fails. */
+-  const sendingRef = useRef<Promise<void>>(Promise.resolve());
+ 
+   useEffect(() => {
+     if (!key || key === settledKeyRef.current) {
+@@ -106,9 +110,9 @@
+       retrying = false;
+       // One send at a time, or an older one could land last. Whatever changed
+       // while waiting has replaced this message with the newest one.
+-      await sendingRef.current;
++      await sending;
+       if (!replaced && settledKeyRef.current !== key) {
+-        sendingRef.current = deliver();
++        sending = deliver();
+       }
+     };
+ 

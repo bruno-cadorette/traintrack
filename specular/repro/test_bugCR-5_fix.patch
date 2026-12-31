@@ -1,0 +1,61 @@
+--- a/src/state/ProgressProvider.tsx
++++ b/src/state/ProgressProvider.tsx
+@@ -151,16 +151,17 @@
+  * late or written by another tab.
+  */
+ type Change = (current: ProgressDocument) => ProgressDocument;
++/** A change and the local date it was made on, which its tickets belong to. */
++type DatedChange = { change: Change; day: string };
+ 
+ function addUnique(items: string[], value: string): string[] {
+   return items.includes(value) ? items : [...items, value];
+ }
+ 
+ /** The day's ticket count starts from what was earned before the change. */
+-function applyChange(current: ProgressDocument, change: Change): ProgressDocument {
+-  const today = getLocalDateKey();
++function applyChange(current: ProgressDocument, { change, day }: DatedChange): ProgressDocument {
+   // Twice, because an import brings its own ticket day.
+-  return startTicketDay(change(startTicketDay(current, today)), today);
++  return startTicketDay(change(startTicketDay(current, day)), day);
+ }
+ 
+ function changeSettings(settings: Partial<AppSettings>): Change {
+@@ -216,7 +217,7 @@
+   const canPersistRef = useRef(false);
+   const mountedRef = useRef(true);
+   /** Changes made here that no finished save holds yet, oldest first. */
+-  const unsavedRef = useRef<Change[]>([]);
++  const unsavedRef = useRef<DatedChange[]>([]);
+   const readingRef = useRef<Promise<void> | null>(null);
+   /** The save could not be read, but may be later. */
+   const retryableRef = useRef(false);
+@@ -232,7 +233,12 @@
+ 
+   /** Moves this session's unsaved changes onto a save that was not made here. */
+   const rebase = useCallback(
+-    (document: ProgressDocument) => show(unsavedRef.current.reduce(applyChange, document)),
++    (document: ProgressDocument) =>
++      show(
++        unsavedRef.current.length > 0
++          ? startTicketDay(unsavedRef.current.reduce(applyChange, document), getLocalDateKey())
++          : document,
++      ),
+     [show],
+   );
+ 
+@@ -337,11 +343,12 @@
+           rebase(document);
+         }
+       }
+-      const next = applyChange(progressRef.current, change);
++      const dated = { change, day: getLocalDateKey() };
++      const next = applyChange(progressRef.current, dated);
+       if (next === progressRef.current) {
+         return true;
+       }
+-      unsavedRef.current.push(change);
++      unsavedRef.current.push(dated);
+       show(next);
+       if (!canPersistRef.current) {
+         if (readingRef.current || retryableRef.current) {

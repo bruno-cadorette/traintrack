@@ -1,0 +1,73 @@
+== ed7b97c (update): in-game message expected to be LOST
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../../../../source/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugCR-D-49_import_message_lost.test.tsx:16:1)
+
+OBSERVED home, saved: {"done":true,"notSaved":false,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":true}
+OBSERVED home, reminders refused: {"done":true,"notSaved":false,"denied":true,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":true}
+OBSERVED game, saved: {"done":false,"notSaved":false,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":false}
+OBSERVED game, write fails: {"done":false,"notSaved":false,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":false,"boardWarning":true}
+OBSERVED game, reminders refused: {"done":false,"notSaved":false,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":false,"reminderEnabled":false}
+PASS tests/test_bugCR-D-49_import_message_lost.test.tsx (12.22 s)
+  ✓ control: from the home screen, the result is shown (1485 ms)
+  ✓ control: from the home screen, the refused reminders are explained (1517 ms)
+  ✓ in a game: the import works, and its result (1929 ms)
+  ✓ in a game, when the phone cannot write the save (2267 ms)
+  ✓ in a game, when the phone refuses the reminders of the save (1535 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        12.422 s, estimated 21 s
+Ran all test suites matching /tests\/test_bugCR-D-49_import_message_lost.test.tsx/i.
+== e2d8cde (before): in-game message expected to be SHOWN
+  console.warn
+    'Splashscreen.setOptions' cannot be used in Expo Go. To customize the splash screen, you can use development builds.
+
+       6 | /** Keeps the native splash screen up until it is told the app is ready. */
+       7 | export function holdSplashScreen() {
+    >  8 |   SplashScreen.setOptions({ duration: 300, fade: true });
+         |                ^
+       9 |   void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+      10 | }
+      11 |
+
+      at Object.warn (../../../../source/node_modules/expo-splash-screen/src/SplashScreen.native.ts:14:13)
+      at setOptions (src/state/SplashGate.tsx:8:16)
+      at Object.<anonymous> (App.tsx:13:17)
+      at Object.require (tests/test_bugCR-D-49_import_message_lost.test.tsx:16:1)
+
+OBSERVED home, saved: {"done":true,"notSaved":false,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":true}
+OBSERVED home, reminders refused: {"done":true,"notSaved":false,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":true}
+OBSERVED game, saved: {"done":true,"notSaved":false,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":true}
+OBSERVED game, write fails: {"done":false,"notSaved":true,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":true,"boardWarning":true}
+OBSERVED game, reminders refused: {"done":true,"notSaved":false,"denied":false,"dialogOpen":true,"importPanelOpen":false,"sameSaveTransfer":true,"reminderEnabled":true}
+PASS tests/test_bugCR-D-49_import_message_lost.test.tsx (12.038 s)
+  ✓ control: from the home screen, the result is shown (1680 ms)
+  ✓ control: from the home screen, the refused reminders are explained (1744 ms)
+  ✓ in a game: the import works, and its result (2141 ms)
+  ✓ in a game, when the phone cannot write the save (1788 ms)
+  ✓ in a game, when the phone refuses the reminders of the save (1421 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        12.2 s, estimated 20 s
+Ran all test suites matching /tests\/test_bugCR-D-49_import_message_lost.test.tsx/i.
+== exit 0 (0: the bug shows on the update and not before it)
+
+real	0m13.656s
+user	0m19.496s
+sys	0m1.253s
