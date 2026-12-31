@@ -35,6 +35,12 @@
  *   quint run generator.qnt --main=BOARD --max-steps=300
  *   quint verify generator.qnt --main=BOARD --backend=tlc
  *   quint verify generator.qnt --main=BOARD --backend=tlc --temporal=terminates
+ *
+ * Those check one size of board at a time. `railsAreEnough` is also proved for every
+ * size and every option: the proof is in generator.lean, and Veil checks it:
+ *
+ *   quint verify generator.qnt --main=generator --backend=veil \
+ *     --invariants=railsAreEnough --proofs=generator.lean
  */
 module generator {
   // ------------------------------------------------------------------ options
@@ -413,29 +419,28 @@ module generator {
     gen' = { ...gen, obstacles: gen.obstacles.union(Set(cell)) },
   }
 
-  /** The phase after a ground that takes no more cells. */
-  pure def phaseAfterGround(g: Generation): Option[Phase] =
+  /** The next phase once a ground takes no more cells; until then, the same phase. */
+  pure def phaseAfterGround(g: Generation): Phase =
     if (g.phase == PlacingStations and (g.stations.size() >= STATIONS or stationSites(g) == Set()))
-      Some(PlacingRouteIce)
+      PlacingRouteIce
     else if (g.phase == PlacingRouteIce and (g.routeIce.size() >= ICE or routeIceSites(g) == Set()))
-      Some(PlacingGroundIce)
+      PlacingGroundIce
     else if (
       g.phase == PlacingGroundIce and
         (g.groundIce.size() >= GROUND_ICE or groundIceSites(g) == Set())
     )
-      Some(PlacingObstacles)
+      PlacingObstacles
     else if (
       g.phase == PlacingObstacles and
         (g.obstacles.size() >= obstacleCount(g) or obstacleSites(g) == Set())
     )
-      Some(CheckingBridge)
-    else None
+      CheckingBridge
+    else g.phase
 
-  action finishGround =
-    match phaseAfterGround(gen) {
-      | Some(phase) => gen' = { ...gen, phase: phase }
-      | None => all { false, gen' = gen }
-    }
+  action finishGround = all {
+    phaseAfterGround(gen) != gen.phase,
+    gen' = { ...gen, phase: phaseAfterGround(gen) },
+  }
 
   /** The loop of generatePuzzleWithGround. */
   action keepOrReseed = all {
@@ -721,7 +726,7 @@ module generator {
 
   /** The point of it all: the board can be won, by following the route. */
   invariant routeSolvesThePuzzle =
-    isDone implies isSolved(puzzle, trackAlong(gen.route, gen.entry, gen.exit))
+    isDone implies isSolved(puzzleOf(gen), trackAlong(gen.route, gen.entry, gen.exit))
 
   /** The clues of a route: how many of its cells a row or a column holds. */
   pure def rowClue(route: List[Position], row: int): int =
