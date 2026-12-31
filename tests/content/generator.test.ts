@@ -250,3 +250,60 @@ describe('special ground', () => {
     ]);
   });
 });
+
+describe('trace flag', () => {
+  const options = {
+    id: 'traced',
+    rows: 7,
+    columns: 7,
+    seed: 3,
+    terrain: { bridge: true, stations: 2, ice: 2, obstacleShare: 0.3 },
+  };
+
+  /** Generates the board in a generator loaded with the flag, and what it printed. */
+  function generateWithFlag(flag: string) {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    const previous = process.env.EXPO_PUBLIC_TRACE_GENERATOR;
+    process.env.EXPO_PUBLIC_TRACE_GENERATOR = flag;
+    try {
+      let generated!: ReturnType<typeof generatePuzzleWithRoute>;
+      jest.isolateModules(() => {
+        const generator: typeof import('../../src/content/generator') = require('../../src/content/generator');
+        generated = generator.generatePuzzleWithRoute(options);
+      });
+      return { ...generated, lines: log.mock.calls.map(([line]) => String(line)) };
+    } finally {
+      if (previous === undefined) {
+        delete process.env.EXPO_PUBLIC_TRACE_GENERATOR;
+      } else {
+        process.env.EXPO_PUBLIC_TRACE_GENERATOR = previous;
+      }
+      log.mockRestore();
+    }
+  }
+
+  it('prints nothing when it is off', () => {
+    expect(generateWithFlag('').lines).toEqual([]);
+  });
+
+  it('prints the choices that lead to the board without changing it', () => {
+    const { puzzle, route, lines } = generateWithFlag('1');
+    const events = lines.map((line) => JSON.parse(line.replace('[generator] ', '')));
+    const lastWalk = events.slice(events.map(({ event }) => event).lastIndexOf('entry'));
+    const cellsOf = (ground: string) =>
+      events.find((item) => item.event === 'ground' && item.ground === ground).cells;
+
+    expect(puzzle).toEqual(generatePuzzleWithRoute(options).puzzle);
+    expect(events[0]).toEqual({ event: 'seed', ...options });
+    expect(lastWalk[0]).toEqual({ event: 'entry', ...puzzle.entry });
+    expect(lastWalk[1]).toEqual({ event: 'bridge', position: puzzle.bridges?.[0] });
+    expect([
+      puzzle.entry.position,
+      ...lastWalk.flatMap(({ event, cells }) => (event === 'move' ? cells : [])),
+    ]).toEqual(route);
+    expect(lastWalk).toContainEqual({ event: 'exit', ...puzzle.exit });
+    expect(new Set(cellsOf('stations'))).toEqual(new Set(puzzle.stations));
+    expect(new Set([...cellsOf('routeIce'), ...cellsOf('groundIce')])).toEqual(new Set(puzzle.ice));
+    expect(new Set(cellsOf('obstacles'))).toEqual(new Set(puzzle.obstacles));
+  });
+});
