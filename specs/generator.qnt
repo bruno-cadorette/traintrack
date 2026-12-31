@@ -1,0 +1,891 @@
+// -*- mode: Bluespec; -*-
+
+/**
+ * The board generator of TrainTrack: src/content/generator.ts.
+ *
+ * The generator draws a route first and derives the puzzle from it:
+ *
+ *   1. walk at random from a random entry until the walk has gone through every
+ *      row and every column and stands on the edge; start over at a dead end;
+ *   2. when too many walks fail, take an L from one corner to the opposite one;
+ *   3. count the clues along the route and impose the rails of its two ends;
+ *   4. scatter stations, ice and obstacles around the finished route;
+ *   5. a board that should have a bridge and has none tries the next seed.
+ *
+ * What the model leaves out:
+ *
+ *   - The random numbers. Every draw is a free choice (`oneOf`), so what holds
+ *     here holds for every seed. That one seed always gives the same board is
+ *     therefore not something this spec can state.
+ *   - The odds. The code takes a crossing within reach 3 times out of 4; here it
+ *     may take it or not.
+ *   - The order of stations, ice and obstacles, which the code sorts. They are
+ *     sets here, picked one cell at a time instead of shuffled then cut.
+ *
+ * Commands, with one of the boards at the end of this file as BOARD:
+ *
+ *   quint test generator.qnt --main=scenarios
+ *   quint run generator.qnt --main=BOARD --max-steps=300
+ *   quint verify generator.qnt --main=BOARD --backend=tlc
+ *   quint verify generator.qnt --main=BOARD --backend=tlc --temporal=terminates
+ */
+module generator {
+  // ------------------------------------------------------------------ options
+
+  /** Size of the board. */
+  const ROWS: int
+  const COLUMNS: int
+
+  /** terrain.stations and terrain.ice, 0 when left out. */
+  const STATIONS: int
+  const ICE: int
+
+  /** terrain.obstacleShare in percent, as Quint only has integers. */
+  const OBSTACLE_PERCENT: int
+
+  /** terrain.bridge */
+  const BRIDGE: bool
+
+  /** MIN_BRIDGE_BOARD_SIZE: 5 in the game, less here to check small boards. */
+  const MIN_BRIDGE_SIZE: int
+
+  /** MAX_BRIDGE_WALK_ATTEMPTS and MAX_WALK_ATTEMPTS: 2000 and 64 in the game. */
+  const MAX_BRIDGE_WALKS: int
+  const MAX_WALKS: int
+
+  /**
+   * BRIDGE_SEED_TRIES: 8 for generatePuzzleWithGround (weekly, free play and
+   * Inferno boards), 1 for generateRandomPuzzle (daily and campaign boards),
+   * which never tries another seed.
+   */
+  const SEED_TRIES: int
+
+  /** Any other size makes the code throw a RangeError. */
+  assume validSize = ROWS > 0 and COLUMNS > 0 and ROWS * COLUMNS >= 2
+
+  // -------------------------------------------------------------------- board
+
+  type Direction = North | East | South | West
+  type Axis = Vertical | Horizontal
+  type Position = { row: int, column: int }
+  type Option[a] = Some(a) | None
+
+  /** A cell on the edge and the side of it that opens to the outside. */
+  type Endpoint = { position: Position, side: Direction }
+
+  pure val DIRECTIONS: Set[Direction] = Set(North, East, South, West)
+
+  pure val CELLS: Set[Position] =
+    tuples(0.to(ROWS - 1), 0.to(COLUMNS - 1)).map(((row, column)) => { row: row, column: column })
+
+  pure def move(position: Position, direction: Direction): Position =
+    match direction {
+      | North => { ...position, row: position.row - 1 }
+      | East => { ...position, column: position.column + 1 }
+      | South => { ...position, row: position.row + 1 }
+      | West => { ...position, column: position.column - 1 }
+    }
+
+  pure def opposite(direction: Direction): Direction =
+    match direction {
+      | North => South
+      | East => West
+      | South => North
+      | West => East
+    }
+
+  pure def axisOf(direction: Direction): Axis =
+    if (direction == North or direction == South) Vertical else Horizontal
+
+  /** directionTo: the two cells are always neighbors. */
+  pure def directionTo(from: Position, target: Position): Direction =
+    if (target.row < from.row) North
+    else if (target.row > from.row) South
+    else if (target.column > from.column) East
+    else West
+
+  pure def isInside(position: Position): bool =
+    and {
+      0 <= position.row, position.row < ROWS,
+      0 <= position.column, position.column < COLUMNS,
+    }
+
+  pure def isBoundary(position: Position): bool =
+    DIRECTIONS.exists(direction => not(isInside(move(position, direction))))
+
+  /** boundaryPorts: a corner has two of them, a cell of a one-row board too. */
+  pure val PORTS: Set[Endpoint] =
+    tuples(CELLS, DIRECTIONS)
+      .filter(((position, side)) => not(isInside(move(position, side))))
+      .map(((position, side)) => { position: position, side: side })
+
+  pure def portsAt(position: Position): Set[Endpoint] =
+    PORTS.filter(port => port.position == position)
+
+  pure def last(route: List[Position]): Position = route[route.length() - 1]
+
+  pure def cellsOf(route: List[Position]): Set[Position] =
+    route.indices().map(index => route[index])
+
+  pure def bridgeCells(bridge: Option[Position]): Set[Position] =
+    match bridge {
+      | Some(position) => Set(position)
+      | None => Set()
+    }
+
+  // --------------------------------------------------------------- parameters
+
+  pure val WANTS_BRIDGE: bool =
+    BRIDGE and ROWS >= MIN_BRIDGE_SIZE and COLUMNS >= MIN_BRIDGE_SIZE
+
+  /** minimumPathLength */
+  pure val MIN_ROUTE_LENGTH: int = {
+    pure val halfPerimeter = (ROWS + COLUMNS + 1) / 2
+    pure val wanted = if (halfPerimeter > 3) halfPerimeter else 3
+    if (wanted < ROWS * COLUMNS) wanted else ROWS * COLUMNS
+  }
+
+  /** Where a bridge can stand: it needs a neighbor on every side. */
+  pure val BRIDGE_SITES: Set[Position] = CELLS.filter(position => not(isBoundary(position)))
+
+  // -------------------------------------------------------------------- state
+
+  type Phase =
+    | ChoosingEntry
+    | Walking
+    | ChoosingExit
+    | PlacingStations
+    | PlacingRouteIce
+    | PlacingGroundIce
+    | PlacingObstacles
+    | CheckingBridge
+    | Done
+
+  type Generation = {
+    phase: Phase,
+    /** 0 for the seed itself, n for the derived seed `seed#n`. */
+    seedTry: int,
+    failedBridgeWalks: int,
+    failedWalks: int,
+    entry: Endpoint,
+    exit: Endpoint,
+    /** Entry first; the bridge appears twice once the route has crossed itself. */
+    route: List[Position],
+    /** The cell the current walk has to cross both ways, if any. */
+    bridge: Option[Position],
+    crossed: Set[Axis],
+    stations: Set[Position],
+    /** `ice` in two parts: on the route, where it runs straight, and off it. */
+    routeIce: Set[Position],
+    groundIce: Set[Position],
+    obstacles: Set[Position],
+  }
+
+  var gen: Generation
+
+  /** Stands for an endpoint that is not chosen yet. */
+  pure val NO_PORT: Endpoint = { position: { row: -1, column: -1 }, side: North }
+
+  pure def startSeed(seedTry: int): Generation = {
+    phase: ChoosingEntry,
+    seedTry: seedTry,
+    failedBridgeWalks: 0,
+    failedWalks: 0,
+    entry: NO_PORT,
+    exit: NO_PORT,
+    route: [],
+    bridge: None,
+    crossed: Set(),
+    stations: Set(),
+    routeIce: Set(),
+    groundIce: Set(),
+    obstacles: Set(),
+  }
+
+  // ---------------------------------------------------------------- the walks
+
+  /** One step of a walk: a neighbor, or the bridge and the cell right behind it. */
+  type Move = { cells: List[Position], axis: Option[Axis] }
+
+  /**
+   * The candidates of createRandomWalk and the steps of createBridgeWalk. They
+   * only differ around the bridge, which a plain walk does not have.
+   */
+  pure def movesFrom(g: Generation): Set[Move] = {
+    pure val visited = cellsOf(g.route)
+    pure def isFree(position: Position): bool = isInside(position) and not(position.in(visited))
+    DIRECTIONS.map(direction => {
+      pure val neighbor = move(last(g.route), direction)
+      if (g.bridge == Some(neighbor)) {
+        pure val beyond = move(neighbor, direction)
+        if (not(axisOf(direction).in(g.crossed)) and isFree(beyond))
+          Set({ cells: [neighbor, beyond], axis: Some(axisOf(direction)) })
+        else Set()
+      } else if (isFree(neighbor)) Set({ cells: [neighbor], axis: None })
+      else Set()
+    }).flatten()
+  }
+
+  pure def visitsEveryLine(route: List[Position]): bool = and {
+    0.to(ROWS - 1).forall(row => cellsOf(route).exists(cell => cell.row == row)),
+    0.to(COLUMNS - 1).forall(column => cellsOf(route).exists(cell => cell.column == column)),
+  }
+
+  /** What stops a walk, looked at after every step. */
+  pure def isFinished(g: Generation): bool = and {
+    g.bridge != None implies g.crossed == Set(Vertical, Horizontal),
+    g.route.length() >= MIN_ROUTE_LENGTH,
+    visitsEveryLine(g.route),
+    isBoundary(last(g.route)),
+  }
+
+  pure def take(g: Generation, chosen: Move): Generation = {
+    pure val moved = {
+      ...g,
+      route: g.route.concat(chosen.cells),
+      crossed: match chosen.axis {
+        | Some(axis) => g.crossed.union(Set(axis))
+        | None => g.crossed
+      },
+    }
+    { ...moved, phase: if (isFinished(moved)) ChoosingExit else Walking }
+  }
+
+  /** createFallbackPath: along the row of the corner, then along the far column. */
+  pure def fallbackRoute(corner: Position): List[Position] = {
+    pure def columnAt(step: int): int = if (corner.column == 0) step else COLUMNS - 1 - step
+    pure def rowAt(step: int): int = if (corner.row == 0) step else ROWS - 1 - step
+    pure val alongRow = range(0, COLUMNS).foldl([], (route, step) =>
+      route.append({ row: corner.row, column: columnAt(step) }))
+    range(1, ROWS).foldl(alongRow, (route, step) =>
+      route.append({ row: rowAt(step), column: columnAt(COLUMNS - 1) }))
+  }
+
+  pure val CORNERS: Set[Position] =
+    tuples(Set(0, ROWS - 1), Set(0, COLUMNS - 1))
+      .map(((row, column)) => { row: row, column: column })
+
+  action startBridgeWalkAt(port: Endpoint, bridge: Position): bool = all {
+    gen.phase == ChoosingEntry,
+    WANTS_BRIDGE,
+    gen.failedBridgeWalks < MAX_BRIDGE_WALKS,
+    gen' = { ...gen, phase: Walking, entry: port, route: [port.position], bridge: Some(bridge) },
+  }
+
+  action startWalkAt(port: Endpoint): bool = all {
+    gen.phase == ChoosingEntry,
+    WANTS_BRIDGE implies gen.failedBridgeWalks >= MAX_BRIDGE_WALKS,
+    gen.failedWalks < MAX_WALKS,
+    gen' = { ...gen, phase: Walking, entry: port, route: [port.position] },
+  }
+
+  action advance(chosen: Move): bool = all {
+    gen.phase == Walking,
+    chosen.in(movesFrom(gen)),
+    gen' = take(gen, chosen),
+  }
+
+  /**
+   * A dead end: the walk is thrown away. The code also gives up on a walk as
+   * long as the board, but such a walk has no free cell left to go to either.
+   */
+  action giveUpWalk = all {
+    gen.phase == Walking,
+    movesFrom(gen) == Set(),
+    gen' = {
+      ...startSeed(gen.seedTry),
+      failedBridgeWalks: gen.failedBridgeWalks + (if (gen.bridge != None) 1 else 0),
+      failedWalks: gen.failedWalks + (if (gen.bridge == None) 1 else 0),
+    },
+  }
+
+  /** Every walk failed. This route never has a bridge, even when one was asked for. */
+  action fallBackFrom(port: Endpoint): bool = all {
+    gen.phase == ChoosingEntry,
+    WANTS_BRIDGE implies gen.failedBridgeWalks >= MAX_BRIDGE_WALKS,
+    gen.failedWalks >= MAX_WALKS,
+    port.position.in(CORNERS),
+    gen' = { ...gen, phase: ChoosingExit, entry: port, route: fallbackRoute(port.position) },
+  }
+
+  action leaveBy(port: Endpoint): bool = all {
+    gen.phase == ChoosingExit,
+    port.in(portsAt(last(gen.route))),
+    gen' = { ...gen, phase: PlacingStations, exit: port },
+  }
+
+  // --------------------------------------------------------------- the ground
+
+  /** Cells off the route. */
+  pure def groundCells(g: Generation): Set[Position] = CELLS.exclude(cellsOf(g.route))
+
+  /** Cells of the route that can be special: neither an end nor the bridge. */
+  pure def innerCells(g: Generation): Set[Position] =
+    cellsOf(g.route)
+      .exclude(Set(g.route[0], last(g.route)))
+      .exclude(bridgeCells(g.bridge))
+
+  pure def runsStraightAt(route: List[Position], cell: Position): bool =
+    1.to(route.length() - 2).exists(index => and {
+      route[index] == cell,
+      or {
+        route[index - 1].row == route[index + 1].row,
+        route[index - 1].column == route[index + 1].column,
+      },
+    })
+
+  // The free cells left for each ground, in the order the code places them.
+  pure def stationSites(g: Generation): Set[Position] = innerCells(g).exclude(g.stations)
+
+  pure def routeIceSites(g: Generation): Set[Position] =
+    innerCells(g)
+      .filter(cell => runsStraightAt(g.route, cell))
+      .exclude(g.stations)
+      .exclude(g.routeIce)
+
+  pure def groundIceSites(g: Generation): Set[Position] = groundCells(g).exclude(g.groundIce)
+
+  pure def obstacleSites(g: Generation): Set[Position] =
+    groundCells(g).exclude(g.groundIce).exclude(g.obstacles)
+
+  /** Math.ceil(ice / 2) */
+  pure val GROUND_ICE: int = (ICE + 1) / 2
+
+  /**
+   * Math.round(offRoute.length * obstacleShare): a share of all the ground, even
+   * of the part that ice already covers.
+   */
+  pure def obstacleCount(g: Generation): int =
+    (2 * groundCells(g).size() * OBSTACLE_PERCENT + 100) / 200
+
+  // Each ground takes cells until it has its number or no cell is left for it.
+  action placeStation(cell: Position): bool = all {
+    gen.phase == PlacingStations,
+    gen.stations.size() < STATIONS,
+    cell.in(stationSites(gen)),
+    gen' = { ...gen, stations: gen.stations.union(Set(cell)) },
+  }
+
+  action placeRouteIce(cell: Position): bool = all {
+    gen.phase == PlacingRouteIce,
+    gen.routeIce.size() < ICE,
+    cell.in(routeIceSites(gen)),
+    gen' = { ...gen, routeIce: gen.routeIce.union(Set(cell)) },
+  }
+
+  action placeGroundIce(cell: Position): bool = all {
+    gen.phase == PlacingGroundIce,
+    gen.groundIce.size() < GROUND_ICE,
+    cell.in(groundIceSites(gen)),
+    gen' = { ...gen, groundIce: gen.groundIce.union(Set(cell)) },
+  }
+
+  action placeObstacle(cell: Position): bool = all {
+    gen.phase == PlacingObstacles,
+    gen.obstacles.size() < obstacleCount(gen),
+    cell.in(obstacleSites(gen)),
+    gen' = { ...gen, obstacles: gen.obstacles.union(Set(cell)) },
+  }
+
+  /** The phase after a ground that takes no more cells. */
+  pure def phaseAfterGround(g: Generation): Option[Phase] =
+    if (g.phase == PlacingStations and (g.stations.size() >= STATIONS or stationSites(g) == Set()))
+      Some(PlacingRouteIce)
+    else if (g.phase == PlacingRouteIce and (g.routeIce.size() >= ICE or routeIceSites(g) == Set()))
+      Some(PlacingGroundIce)
+    else if (
+      g.phase == PlacingGroundIce and
+        (g.groundIce.size() >= GROUND_ICE or groundIceSites(g) == Set())
+    )
+      Some(PlacingObstacles)
+    else if (
+      g.phase == PlacingObstacles and
+        (g.obstacles.size() >= obstacleCount(g) or obstacleSites(g) == Set())
+    )
+      Some(CheckingBridge)
+    else None
+
+  action finishGround =
+    match phaseAfterGround(gen) {
+      | Some(phase) => gen' = { ...gen, phase: phase }
+      | None => all { false, gen' = gen }
+    }
+
+  /** The loop of generatePuzzleWithGround. */
+  action keepOrReseed = all {
+    gen.phase == CheckingBridge,
+    if (WANTS_BRIDGE and gen.bridge == None and gen.seedTry + 1 < SEED_TRIES)
+      gen' = startSeed(gen.seedTry + 1)
+    else
+      gen' = { ...gen, phase: Done },
+  }
+
+  // ------------------------------------------------------------ state machine
+
+  action init = gen' = startSeed(0)
+
+  action step = any {
+    {
+      nondet port = PORTS.oneOf()
+      nondet bridge = BRIDGE_SITES.oneOf()
+      startBridgeWalkAt(port, bridge)
+    },
+    {
+      nondet port = PORTS.oneOf()
+      startWalkAt(port)
+    },
+    all {
+      gen.phase == Walking,
+      {
+        nondet chosen = movesFrom(gen).oneOf()
+        advance(chosen)
+      },
+    },
+    giveUpWalk,
+    {
+      nondet port = PORTS.oneOf()
+      fallBackFrom(port)
+    },
+    {
+      nondet port = PORTS.oneOf()
+      leaveBy(port)
+    },
+    {
+      nondet cell = CELLS.oneOf()
+      any {
+        placeStation(cell),
+        placeRouteIce(cell),
+        placeGroundIce(cell),
+        placeObstacle(cell),
+      }
+    },
+    finishGround,
+    keepOrReseed,
+  }
+
+  // --------------------------------------------------------------- the puzzle
+
+  type ForcedCell = { position: Position, connections: Set[Direction] }
+
+  type Puzzle = {
+    entry: Endpoint,
+    exit: Endpoint,
+    rowClues: int -> int,
+    columnClues: int -> int,
+    forcedCells: Set[ForcedCell],
+    stations: Set[Position],
+    ice: Set[Position],
+    obstacles: Set[Position],
+    bridges: Set[Position],
+  }
+
+  // A cell counts once, however many times the route goes over it.
+  pure def rowCounts(cells: Set[Position]): int -> int =
+    0.to(ROWS - 1).mapBy(row => cells.filter(cell => cell.row == row).size())
+
+  pure def columnCounts(cells: Set[Position]): int -> int =
+    0.to(COLUMNS - 1).mapBy(column => cells.filter(cell => cell.column == column).size())
+
+  /** What the generator returns, once it is done. */
+  pure def puzzleOf(g: Generation): Puzzle = {
+    entry: g.entry,
+    exit: g.exit,
+    rowClues: rowCounts(cellsOf(g.route)),
+    columnClues: columnCounts(cellsOf(g.route)),
+    forcedCells: Set(
+      {
+        position: g.entry.position,
+        connections: Set(g.entry.side, directionTo(g.entry.position, g.route[1])),
+      },
+      {
+        position: g.exit.position,
+        connections: Set(
+          directionTo(g.exit.position, g.route[g.route.length() - 2]),
+          g.exit.side
+        ),
+      }
+    ),
+    stations: g.stations,
+    ice: g.routeIce.union(g.groundIce),
+    obstacles: g.obstacles,
+    bridges: bridgeCells(g.bridge),
+  }
+
+  // -------------------------------------- the rules of the game (rules.ts)
+
+  /** The cells that carry track, and the sides each of them reaches. */
+  type Track = Position -> Set[Direction]
+
+  /** The track a player lays to follow a route from the entry to the exit. */
+  pure def trackAlong(route: List[Position], entry: Endpoint, exit: Endpoint): Track = {
+    pure val end = route.length() - 1
+    cellsOf(route).mapBy(cell =>
+      route.indices().filter(index => route[index] == cell).map(index => Set(
+        if (index == 0) entry.side else directionTo(cell, route[index - 1]),
+        if (index == end) exit.side else directionTo(cell, route[index + 1])
+      )).flatten())
+  }
+
+  /**
+   * checkPath: rides the track from the entry, straight over a bridge, until it
+   * leaves the board. A bridge counts once per crossing. The track has to be
+   * well connected, which `isSolved` checks first.
+   */
+  pure def ride(puzzle: Puzzle, track: Track): { at: Endpoint, passes: int, isOut: bool } =
+    range(0, 2 * ROWS * COLUMNS).foldl(
+      { at: puzzle.entry, passes: 0, isOut: false },
+      (train, _) =>
+        if (train.isOut) train
+        else {
+          // Going in, `at.side` is the side the train comes from.
+          pure val cell = train.at.position
+          pure val from = train.at.side
+          pure val side =
+            if (cell.in(puzzle.bridges)) opposite(from)
+            else track.get(cell).exclude(Set(from)).getOnlyElement()
+          pure val neighbor = move(cell, side)
+          if (isInside(neighbor))
+            { ...train, at: { position: neighbor, side: opposite(side) }, passes: train.passes + 1 }
+          else
+            { at: { position: cell, side: side }, passes: train.passes + 1, isOut: true }
+        }
+    )
+
+  /** analyzeGrid(...).isSolved for a board whose cells are all decided. */
+  pure def isSolved(puzzle: Puzzle, track: Track): bool = {
+    pure val cells = track.keys()
+    and {
+      // Two sides for a rail, four for a bridge; no turn on ice.
+      cells.forall(cell =>
+        if (cell.in(puzzle.bridges)) track.get(cell) == DIRECTIONS
+        else track.get(cell).size() == 2),
+      cells.intersect(puzzle.ice).forall(cell =>
+        track.get(cell).map(side => axisOf(side)).size() == 1),
+      // Neighbors agree, and only the entry and the exit open to the outside.
+      cells.forall(cell => track.get(cell).forall(side => {
+        pure val neighbor = move(cell, side)
+        if (isInside(neighbor)) neighbor.in(cells) and opposite(side).in(track.get(neighbor))
+        else { position: cell, side: side }.in(Set(puzzle.entry, puzzle.exit))
+      })),
+      Set(puzzle.entry, puzzle.exit).forall(end =>
+        end.position.in(cells) and end.side.in(track.get(end.position))),
+      puzzle.forcedCells.forall(forced =>
+        forced.position.in(cells) and track.get(forced.position) == forced.connections),
+      cells.intersect(puzzle.obstacles) == Set(),
+      puzzle.stations.subseteq(cells.exclude(puzzle.bridges)),
+      rowCounts(cells) == puzzle.rowClues,
+      columnCounts(cells) == puzzle.columnClues,
+      // One single path, with no loop left beside it.
+      ride(puzzle, track) == {
+        at: puzzle.exit,
+        passes: cells.size() + puzzle.bridges.size(),
+        isOut: true,
+      },
+    }
+  }
+
+  // --------------------------------------------------------------- invariants
+
+  val isDone = gen.phase == Done
+  val puzzle = puzzleOf(gen)
+
+  /** The route goes from neighbor to neighbor and stays on the board. */
+  invariant routeIsContinuous = and {
+    cellsOf(gen.route).subseteq(CELLS),
+    1.to(gen.route.length() - 1).forall(index =>
+      DIRECTIONS.exists(direction => move(gen.route[index - 1], direction) == gen.route[index])),
+  }
+
+  /** No cell is taken twice but the bridge, which the walk only takes straight across. */
+  invariant routeOnlyMeetsItselfOnTheBridge = {
+    val passes = CELLS.mapBy(cell => gen.route.indices().filter(i => gen.route[i] == cell).size())
+    CELLS.forall(cell =>
+      if (cell.in(bridgeCells(gen.bridge))) and {
+        passes.get(cell) == gen.crossed.size(),
+        gen.route.indices().filter(i => gen.route[i] == cell).forall(i => and {
+          i > 0,
+          i < gen.route.length() - 1,
+          directionTo(gen.route[i - 1], cell) == directionTo(cell, gen.route[i + 1]),
+        }),
+      }
+      else passes.get(cell) <= 1)
+  }
+
+  /**
+   * Two tests of the code never decide when a walk stops. The rows a walk has
+   * seen are always next to each other, and so are the columns: the last one to
+   * be reached lies on the edge, and by then the walk is long enough. Only a
+   * bridge walk, which may still have a crossing to do, needs the edge test.
+   */
+  invariant everyLineIsEnoughToStop =
+    gen.route != [] and visitsEveryLine(gen.route) implies and {
+      gen.route.length() >= MIN_ROUTE_LENGTH,
+      gen.bridge == None implies isBoundary(last(gen.route)),
+    }
+
+  /** A finished walk stands on the edge: randomPortAt never throws. */
+  invariant routeCanLeaveTheBoard =
+    gen.phase == ChoosingExit implies portsAt(last(gen.route)) != Set()
+
+  /** The route joins two different cells, each open to the outside. */
+  invariant endpointsOpenOutside = isDone implies and {
+    puzzle.entry.in(PORTS),
+    puzzle.exit.in(PORTS),
+    puzzle.entry.position == gen.route[0],
+    puzzle.exit.position == last(gen.route),
+    puzzle.entry.position != puzzle.exit.position,
+  }
+
+  /** Every row and column has track, and both sets of clues count the same cells. */
+  invariant cluesAreConsistent = isDone implies {
+    pure def sum(clues: int -> int): int =
+      clues.keys().fold(0, (total, line) => total + clues.get(line))
+    and {
+      puzzle.rowClues.keys().forall(row =>
+        1 <= puzzle.rowClues.get(row) and puzzle.rowClues.get(row) <= COLUMNS),
+      puzzle.columnClues.keys().forall(column =>
+        1 <= puzzle.columnClues.get(column) and puzzle.columnClues.get(column) <= ROWS),
+      sum(puzzle.rowClues) == cellsOf(gen.route).size(),
+      sum(puzzle.columnClues) == cellsOf(gen.route).size(),
+    }
+  }
+
+  /** The two rails given from the start are real rails, one at each end. */
+  invariant forcedCellsAreTheEnds = isDone implies and {
+    puzzle.forcedCells.map(forced => forced.position) ==
+      Set(puzzle.entry.position, puzzle.exit.position),
+    puzzle.forcedCells.size() == 2,
+    puzzle.forcedCells.forall(forced => forced.connections.size() == 2),
+  }
+
+  /** A cell has one special ground at most, where that ground is allowed. */
+  invariant groundIsWellPlaced = {
+    val grounds =
+      [gen.stations, gen.routeIce, gen.groundIce, gen.obstacles, bridgeCells(gen.bridge)]
+    val ends = Set(gen.entry.position, gen.exit.position)
+    and {
+      tuples(grounds.indices(), grounds.indices()).forall(((first, second)) =>
+        first == second or grounds[first].intersect(grounds[second]) == Set()),
+      gen.stations.union(gen.routeIce).subseteq(cellsOf(gen.route).exclude(ends)),
+      gen.routeIce.forall(cell => runsStraightAt(gen.route, cell)),
+      gen.groundIce.union(gen.obstacles).subseteq(groundCells(gen)),
+      bridgeCells(gen.bridge).subseteq(BRIDGE_SITES),
+    }
+  }
+
+  /** Never more ground than asked for, and less only for want of room. */
+  invariant groundHasItsNumber = isDone implies {
+    pure def smaller(a: int, b: int): int = if (a < b) a else b
+    val straight = innerCells(gen).filter(cell => runsStraightAt(gen.route, cell))
+    val ground = groundCells(gen)
+    and {
+      gen.stations.size() == smaller(STATIONS, innerCells(gen).size()),
+      gen.routeIce.size() == smaller(ICE, straight.exclude(gen.stations).size()),
+      gen.groundIce.size() == smaller(GROUND_ICE, ground.size()),
+      gen.obstacles.size() == smaller(obstacleCount(gen), ground.exclude(gen.groundIce).size()),
+    }
+  }
+
+  /** A bridge is only there when asked for, and is then really crossed both ways. */
+  invariant bridgeIsCrossedBothWays = isDone and gen.bridge != None implies and {
+    WANTS_BRIDGE,
+    gen.crossed == Set(Vertical, Horizontal),
+  }
+
+  /** The point of it all: the board can be won, by following the route. */
+  invariant routeSolvesThePuzzle =
+    isDone implies isSolved(puzzle, trackAlong(gen.route, gen.entry, gen.exit))
+
+  /** The generator always ends, given that it keeps running. */
+  temporal terminates = weakFair(step, gen) implies eventually(isDone)
+
+  // ------------------------------------------------------------- observations
+
+  // What the algorithm allows on some boards. The boards below tell which.
+  val walkedIntoADeadEnd = gen.phase == Walking and movesFrom(gen) == Set()
+  val fellBackToAnL = isDone and gen.failedWalks == MAX_WALKS
+  val triedAnotherSeed = gen.seedTry > 0
+  val finishedWithABridge = isDone and gen.bridge != None
+  val finishedWithoutItsBridge = isDone and WANTS_BRIDGE and gen.bridge == None
+  val finishedWithLessRouteIce = isDone and gen.routeIce.size() < ICE
+
+  /**
+   * Another route wins too. The generator never looks for one, so nothing rules
+   * it out. Like findPuzzleSolutions, for boards without a bridge.
+   */
+  val hasAnotherSolution = isDone and gen.bridge == None and {
+    def canGoTo(route: List[Position], cell: Position): bool = and {
+      isInside(cell),
+      not(cell.in(cellsOf(route))),
+      cellsOf(route).filter(other => other.row == cell.row).size() <
+        puzzle.rowClues.get(cell.row),
+      cellsOf(route).filter(other => other.column == cell.column).size() <
+        puzzle.columnClues.get(cell.column),
+    }
+    // The clues give the length of every solution.
+    val routes = range(1, gen.route.length()).foldl(Set([gen.entry.position]), (known, _) =>
+      known.map(route =>
+        DIRECTIONS
+          .map(direction => move(last(route), direction))
+          .filter(cell => canGoTo(route, cell))
+          .map(cell => route.append(cell))).flatten())
+    routes.exists(route => and {
+      route != gen.route,
+      last(route) == gen.exit.position,
+      isSolved(puzzle, trackAlong(route, gen.entry, gen.exit)),
+    })
+  }
+}
+
+// ---------------------------------------------------------------------- boards
+
+// Small enough for `quint verify` to go through every board. One or two tries of
+// each kind are as good as 2000: any walk can already succeed or fail on the first.
+
+/** The smallest board of the campaign, without special ground. */
+module plain3x3 {
+  import generator(
+    ROWS = 3, COLUMNS = 3, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
+    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 1
+  ).*
+
+  observation deadEnd = walkedIntoADeadEnd
+  observation fallback = fellBackToAnL
+}
+
+/** The smallest size on which the clues may leave several solutions. */
+module plain4x4 {
+  import generator(
+    ROWS = 4, COLUMNS = 4, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
+    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
+  ).*
+
+  observation severalSolutions = hasAnotherSolution
+}
+
+/** One row: every cell is on the edge twice. */
+module line1x4 {
+  import generator(
+    ROWS = 1, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
+    BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2, MAX_WALKS = 2, SEED_TRIES = 2
+  ).*
+
+  observation fallback = fellBackToAnL
+}
+
+/** Every ground but the bridge. */
+module grounds3x4 {
+  import generator(
+    ROWS = 3, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
+    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
+  ).*
+
+  observation lessRouteIce = finishedWithLessRouteIce
+}
+
+/** Every ground, on a board the game would find too small for a bridge. */
+module bridge3x4 {
+  import generator(
+    ROWS = 3, COLUMNS = 4, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 40,
+    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 2
+  ).*
+
+  observation withBridge = finishedWithABridge
+  observation otherSeed = triedAnotherSeed
+  observation withoutBridge = finishedWithoutItsBridge
+}
+
+// Boards of the game with its own limits, for `quint run`.
+
+/** The daily puzzle on its largest days. */
+module daily6x6 {
+  import generator(
+    ROWS = 6, COLUMNS = 6, STATIONS = 0, ICE = 0, OBSTACLE_PERCENT = 0,
+    BRIDGE = false, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1
+  ).*
+}
+
+/**
+ * campaign-250, the last finale: 9 × 9 with every ground. Its bridge takes many
+ * walks to succeed: --max-steps=2000 --max-samples=10.
+ */
+module finale9x9 {
+  import generator(
+    ROWS = 9, COLUMNS = 9, STATIONS = 2, ICE = 2, OBSTACLE_PERCENT = 20,
+    BRIDGE = true, MIN_BRIDGE_SIZE = 5, MAX_BRIDGE_WALKS = 2000, MAX_WALKS = 64, SEED_TRIES = 1
+  ).*
+}
+
+// ------------------------------------------------------------------- scenarios
+
+module scenarios {
+  import generator(
+    ROWS = 3, COLUMNS = 3, STATIONS = 1, ICE = 1, OBSTACLE_PERCENT = 50,
+    BRIDGE = true, MIN_BRIDGE_SIZE = 3, MAX_BRIDGE_WALKS = 1, MAX_WALKS = 1, SEED_TRIES = 1
+  ).*
+
+  pure def at(row: int, column: int): Position = { row: row, column: column }
+  pure def stepTo(row: int, column: int): Move = { cells: [at(row, column)], axis: None }
+  pure def crossTo(cells: List[Position], axis: Axis): Move = { cells: cells, axis: Some(axis) }
+
+  /**
+   * East over the bridge, round the top right corner and back down over the
+   * bridge. The board of tests/game/terrain.test.ts goes on to the last corner;
+   * the generator stops as soon as it stands on the edge.
+   */
+  run bridgeBoardTest =
+    init
+      .then(startBridgeWalkAt({ position: at(1, 0), side: West }, at(1, 1)))
+      .then(advance(crossTo([at(1, 1), at(1, 2)], Horizontal)))
+      .then(advance(stepTo(0, 2)))
+      .then(advance(stepTo(0, 1)))
+      // On the edge with one crossing left to do: the walk goes on.
+      .expect(gen.phase == Walking)
+      .then(advance(crossTo([at(1, 1), at(2, 1)], Vertical)))
+      // Every row, every column and both crossings: the walk stops at once.
+      .expect(gen.phase == ChoosingExit)
+      .then(leaveBy({ position: at(2, 1), side: South }))
+      .then(placeStation(at(0, 1)))
+      .then(finishGround)
+      // The only straight cells of this route are its ends and its bridge.
+      .expect(routeIceSites(gen) == Set())
+      .then(finishGround)
+      .then(placeGroundIce(at(0, 0)))
+      .then(finishGround)
+      // Half of three cells of ground, rounded up.
+      .then(placeObstacle(at(2, 0)))
+      .then(placeObstacle(at(2, 2)))
+      .then(finishGround)
+      .then(keepOrReseed)
+      .expect(and {
+        isDone,
+        puzzle.rowClues == Map(0 -> 2, 1 -> 3, 2 -> 1),
+        puzzle.columnClues == Map(0 -> 1, 1 -> 3, 2 -> 2),
+        routeSolvesThePuzzle,
+      })
+
+  /** Both kinds of walk run into a dead end, so the route is an L. */
+  run fallbackTest =
+    init
+      .then(startBridgeWalkAt({ position: at(0, 1), side: North }, at(1, 1)))
+      .then(advance(stepTo(0, 0)))
+      .then(advance(stepTo(1, 0)))
+      .then(advance(crossTo([at(1, 1), at(1, 2)], Horizontal)))
+      .then(advance(stepTo(2, 2)))
+      .then(advance(stepTo(2, 1)))
+      .then(advance(stepTo(2, 0)))
+      .then(giveUpWalk)
+      // The bridge walk used its only try: the plain walk gets the next one.
+      .then(startWalkAt({ position: at(0, 1), side: North }))
+      .then(advance(stepTo(0, 0)))
+      .then(advance(stepTo(1, 0)))
+      .then(advance(stepTo(1, 1)))
+      .then(advance(stepTo(1, 2)))
+      .then(advance(stepTo(0, 2)))
+      .then(giveUpWalk)
+      .then(fallBackFrom({ position: at(2, 0), side: West }))
+      .expect(and {
+        gen.route == [at(2, 0), at(2, 1), at(2, 2), at(1, 2), at(0, 2)],
+        gen.bridge == None,
+      })
+}
