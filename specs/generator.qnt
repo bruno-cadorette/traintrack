@@ -34,14 +34,14 @@
  *   quint verify generator.qnt --main=BOARD --backend=tlc
  *   quint verify generator.qnt --main=BOARD --backend=tlc --temporal=terminates
  *
- * Those check one size of board at a time. Twelve invariants are also proved for every
- * size and every option: the proofs are in generator.lean, and Veil checks them:
+ * Those check one size of board at a time. The invariants are also proved for every size
+ * and every option: the proofs are in generator.lean, and Veil checks them:
  *
  *   quint verify generator.qnt --main=generator --backend=veil --proofs=generator.lean \
  *     --invariants everyStepIsSound routeIsContinuous routeOnlyMeetsItselfOnTheBridge \
  *     groundIsWellPlaced onlyTheGroundAskedFor routeCanLeaveTheBoard endpointsOpenOutside \
  *     bridgeIsCrossedBothWays forcedCellsFollowTheRoute routeSolvesThePuzzle railsAreEnough \
- *     solutionIsUnique
+ *     solutionIsUnique groundHasItsNumber everyLineIsEnoughToStop
  */
 module generator {
   // ------------------------------------------------------------------ options
@@ -82,6 +82,9 @@ module generator {
 
   /** Any other size makes the code throw a RangeError. */
   assume validSize = ROWS > 0 and COLUMNS > 0 and ROWS * COLUMNS >= 2
+
+  /** No negative number of stations, ice or obstacles is asked for. */
+  assume validGround = STATIONS >= 0 and ICE >= 0 and OBSTACLE_PERCENT >= 0
 
   // -------------------------------------------------------------------- board
 
@@ -748,17 +751,29 @@ module generator {
 
   invariant onlyTheGroundAskedFor = onlyHasTheGroundAskedFor(gen)
 
+  pure def smaller(a: int, b: int): int = if (a < b) a else b
+
+  // Each ground has the number of cells asked for, or every cell it can have.
+  pure def hasItsStations(g: Generation): bool =
+    g.stations.size() == smaller(STATIONS, innerCells(g).size())
+
+  pure def hasItsRouteIce(g: Generation): bool = {
+    pure val straight = innerCells(g).filter(cell => runsStraightAt(g.route, cell))
+    g.routeIce.size() == smaller(ICE, straight.exclude(g.stations).size())
+  }
+
+  pure def hasItsGroundIce(g: Generation): bool =
+    g.groundIce.size() == smaller(GROUND_ICE, groundCells(g).size())
+
+  pure def hasItsObstacles(g: Generation): bool =
+    g.obstacles.size() == smaller(obstacleCount(g), groundCells(g).exclude(g.groundIce).size())
+
   /** Never more ground than asked for, and less only for want of room. */
-  invariant groundHasItsNumber = isDone implies {
-    pure def smaller(a: int, b: int): int = if (a < b) a else b
-    val straight = innerCells(gen).filter(cell => runsStraightAt(gen.route, cell))
-    val ground = groundCells(gen)
-    and {
-      gen.stations.size() == smaller(STATIONS, innerCells(gen).size()),
-      gen.routeIce.size() == smaller(ICE, straight.exclude(gen.stations).size()),
-      gen.groundIce.size() == smaller(GROUND_ICE, ground.size()),
-      gen.obstacles.size() == smaller(obstacleCount(gen), ground.exclude(gen.groundIce).size()),
-    }
+  invariant groundHasItsNumber = isDone implies and {
+    hasItsStations(gen),
+    hasItsRouteIce(gen),
+    hasItsGroundIce(gen),
+    hasItsObstacles(gen),
   }
 
   /** A bridge is only there when asked for, and is then really crossed both ways. */
@@ -876,11 +891,29 @@ module generator {
       g.obstacles == Set(),
   }
 
+  /** No ground ever has too many cells, and each has its number once the next one starts. */
+  pure def groundsHaveTheirNumber(g: Generation): bool = and {
+    g.stations.size() <= STATIONS,
+    g.routeIce.size() <= ICE,
+    g.groundIce.size() <= GROUND_ICE,
+    g.obstacles.size() <= obstacleCount(g),
+    g.phase == PlacingStations or hasItsStations(g),
+    g.phase.in(Set(PlacingStations, PlacingRouteIce)) or hasItsRouteIce(g),
+    g.phase.in(Set(PlacingStations, PlacingRouteIce, PlacingGroundIce)) or hasItsGroundIce(g),
+    g.phase.in(Set(PlacingStations, PlacingRouteIce, PlacingGroundIce, PlacingObstacles)) or
+      hasItsObstacles(g),
+  }
+
   /** What each phase can count on. */
   pure def isSound(g: Generation): bool =
     match g.phase {
       | ChoosingEntry => and { isBare(g), g.route == [], g.bridge == None, g.crossed == Set() }
-      | Walking => and { isBare(g), startsWell(g) }
+      | Walking => and {
+        isBare(g),
+        startsWell(g),
+        // Without a bridge, the walk stops as soon as it has seen every line.
+        g.bridge == None implies not(visitsEveryLine(g.route)),
+      }
       | ChoosingExit => and {
         isBare(g),
         startsWell(g),
@@ -895,6 +928,7 @@ module generator {
         groundsComeInOrder(g),
         g.rails.subseteq(innerCells(g)),
         onlyHasTheGroundAskedFor(g),
+        groundsHaveTheirNumber(g),
       }
     }
 
