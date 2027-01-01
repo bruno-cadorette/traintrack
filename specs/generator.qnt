@@ -34,14 +34,15 @@
  *   quint verify generator.qnt --main=BOARD --backend=tlc
  *   quint verify generator.qnt --main=BOARD --backend=tlc --temporal=terminates
  *
- * Those check one size of board at a time. The invariants are also proved for every size
- * and every option: the proofs are in generator.lean, and Veil checks them:
+ * Those check one size of board at a time. The invariants and `terminates` are also proved
+ * for every size and every option: the proofs are in generator.lean, and Veil checks them:
  *
  *   quint verify generator.qnt --main=generator --backend=veil --proofs=generator.lean \
  *     --invariants everyStepIsSound routeIsContinuous routeOnlyMeetsItselfOnTheBridge \
  *     groundIsWellPlaced onlyTheGroundAskedFor routeCanLeaveTheBoard endpointsOpenOutside \
  *     bridgeIsCrossedBothWays forcedCellsFollowTheRoute routeSolvesThePuzzle railsAreEnough \
- *     solutionIsUnique groundHasItsNumber everyLineIsEnoughToStop
+ *     solutionIsUnique groundHasItsNumber everyLineIsEnoughToStop \
+ *     --temporal terminates
  */
 module generator {
   // ------------------------------------------------------------------ options
@@ -85,6 +86,9 @@ module generator {
 
   /** No negative number of stations, ice or obstacles is asked for. */
   assume validGround = STATIONS >= 0 and ICE >= 0 and OBSTACLE_PERCENT >= 0
+
+  /** A bridge needs a cell off the edge: without one, the generator would wait for it forever. */
+  assume validBridge = MIN_BRIDGE_SIZE >= 3
 
   // -------------------------------------------------------------------- board
 
@@ -913,6 +917,9 @@ module generator {
         startsWell(g),
         // Without a bridge, the walk stops as soon as it has seen every line.
         g.bridge == None implies not(visitsEveryLine(g.route)),
+        // If this walk fails, it still counts as one of those allowed.
+        if (g.bridge == None) g.failedWalks < MAX_WALKS
+        else g.failedBridgeWalks < MAX_BRIDGE_WALKS,
       }
       | ChoosingExit => and {
         isBare(g),
@@ -936,7 +943,60 @@ module generator {
 
   // -------------------------------------------------------------- the end
 
-  /** The generator always ends, given that it keeps running. */
+  /** How many phases come after this one, up to the end. */
+  pure def phasesLeft(phase: Phase): int =
+    match phase {
+      | ChoosingEntry => 9
+      | Walking => 8
+      | ChoosingExit => 7
+      | PlacingStations => 6
+      | PlacingRouteIce => 5
+      | PlacingGroundIce => 4
+      | PlacingObstacles => 3
+      | CheckingBridge => 2
+      | ImposingRails => 1
+      | Done => 0
+    }
+
+  /** The cells that the phase can still take. */
+  pure def cellsLeft(g: Generation): Set[Position] =
+    match g.phase {
+      | Walking => groundCells(g)
+      | PlacingStations => stationSites(g)
+      | PlacingRouteIce => routeIceSites(g)
+      | PlacingGroundIce => groundIceSites(g)
+      | PlacingObstacles => obstacleSites(g)
+      | ImposingRails => innerCells(g).exclude(g.rails)
+      | _ => Set()
+    }
+
+  /** What is left before the end: seeds to try, walks that may fail, phases, cells. */
+  pure def leftToDo(g: Generation): List[int] = [
+    SEED_TRIES - g.seedTry,
+    MAX_BRIDGE_WALKS - g.failedBridgeWalks,
+    MAX_WALKS - g.failedWalks,
+    phasesLeft(g.phase),
+    cellsLeft(g).size(),
+  ]
+
+  /**
+   * One step closer to the end: the first number of `leftToDo` that changes goes down,
+   * and not below 0. The next ones may go up: another seed starts every walk again.
+   */
+  pure def isCloser(after: Generation, before: Generation): bool = {
+    pure val left = leftToDo(after)
+    pure val wasLeft = leftToDo(before)
+    left.indices().exists(i => and {
+      0 <= left[i],
+      left[i] < wasLeft[i],
+      left.indices().forall(j => j < i implies left[j] == wasLeft[j]),
+    })
+  }
+
+  /**
+   * The generator always ends, given that it keeps running: it can always take a step until
+   * it is done, and every step brings it closer to the end.
+   */
   temporal terminates = weakFair(step, gen) implies eventually(isDone)
 
   // ------------------------------------------------------------- observations
