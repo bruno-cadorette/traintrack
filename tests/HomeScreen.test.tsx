@@ -56,9 +56,9 @@ beforeEach(() => {
 it('keeps the daily progress summary off the home screen after completion', () => {
   const { screen } = renderHome();
 
-  expect(screen.queryByText('7 DERNIERS JOURS')).toBeNull();
-  expect(screen.queryByText('SÉRIE ACTUELLE')).toBeNull();
-  expect(screen.queryByText('MEILLEUR TEMPS')).toBeNull();
+  expect(screen.queryByText('7 derniers jours')).toBeNull();
+  expect(screen.queryByText('Série actuelle')).toBeNull();
+  expect(screen.queryByText('Meilleur temps')).toBeNull();
 });
 
 it('opens the daily summary directly when today’s puzzle is already complete', () => {
@@ -157,8 +157,8 @@ it('shows this week’s challenge ticket and opens it', () => {
   const { screen, navigation } = renderHome();
   const weekly = getWeeklySelection(getLocalDateKey(new Date()));
 
-  expect(screen.getByText('DÉFI HEBDO')).toBeTruthy();
-  expect(screen.getByText(/^À JOUER · [89]×[89]$/)).toBeTruthy();
+  expect(screen.getByText('Défi hebdo')).toBeTruthy();
+  expect(screen.getByText(/^À jouer · [89]×[89]$/)).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Défi de la semaine' }));
 
   expect(navigation.navigate).toHaveBeenCalledWith('Game', {
@@ -181,13 +181,13 @@ it('shows the weekly challenge as in progress, then done with its time', () => {
     }),
   });
   const first = renderHome();
-  expect(first.screen.getByText(/^EN COURS · /)).toBeTruthy();
+  expect(first.screen.getByText(/^En cours · /)).toBeTruthy();
   first.screen.unmount();
 
   context.progress.weeklyBestTimes[weekly.week] = 300000;
   mockedUseProgress.mockReturnValue(context);
   const { screen } = renderHome();
-  expect(screen.getByText(/^TERMINÉ · /)).toBeTruthy();
+  expect(screen.getByText(/^Terminé · /)).toBeTruthy();
   expect(screen.getByText('Temps : 05:00')).toBeTruthy();
 });
 
@@ -202,8 +202,8 @@ it('opens free play from its ticket, which shows the board under way', () => {
   mockedUseProgress.mockReturnValue(context);
   const { screen, navigation } = renderHome();
 
-  expect(screen.getByText('VOYAGE LIBRE')).toBeTruthy();
-  expect(screen.getByText('EN COURS · 5×5')).toBeTruthy();
+  expect(screen.getByText('Voyage libre')).toBeTruthy();
+  expect(screen.getByText('En cours · 5×5')).toBeTruthy();
   expect(screen.getByText('3')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Voyage libre' }));
 

@@ -52,15 +52,15 @@ it('shows the daily result with the seven-day history, streak, and a new record'
   );
 
   expect(screen.getByText('Chemin terminé')).toBeTruthy();
-  expect(screen.getByText('7 DERNIERS JOURS')).toBeTruthy();
+  expect(screen.getByText('7 derniers jours')).toBeTruthy();
   fireEvent(screen.getByTestId('week-tickets'), 'layout', {
     nativeEvent: { layout: { height: 110, width: 330, x: 0, y: 0 } },
   });
-  expect(screen.getByText('SÉRIE ACTUELLE')).toBeTruthy();
+  expect(screen.getByText('Série actuelle')).toBeTruthy();
   expect(screen.getByText('3')).toBeTruthy();
   expect(screen.getByText('jours')).toBeTruthy();
   expect(screen.getByText('01:05')).toBeTruthy();
-  expect(screen.getByText('NOUVEAU RECORD !')).toBeTruthy();
+  expect(screen.getByText('Nouveau record !')).toBeTruthy();
   expect(screen.getAllByLabelText(/: Terminé$/)).toHaveLength(3);
   expect(screen.getAllByLabelText(/: Non terminé$/)).toHaveLength(4);
 });
@@ -75,7 +75,7 @@ it('shows the previous best when the run is not a record', () => {
 
   expect(screen.getByText('01:20')).toBeTruthy();
   expect(screen.getByText('Record : 01:10')).toBeTruthy();
-  expect(screen.queryByText('NOUVEAU RECORD !')).toBeNull();
+  expect(screen.queryByText('Nouveau record !')).toBeNull();
 });
 
 it('draws the day as a ticket off screen, ready to be shared as a picture', () => {
@@ -89,7 +89,7 @@ it('draws the day as a ticket off screen, ready to be shared as a picture', () =
   const ticket = within(screen.getByTestId('share-ticket', { includeHiddenElements: true }));
   const hidden = { includeHiddenElements: true };
 
-  expect(ticket.getByText('TRAIN TRACK', hidden)).toBeTruthy();
+  expect(ticket.getByText('Train Track', hidden)).toBeTruthy();
   expect(ticket.getByText('Puzzle du jour', hidden)).toBeTruthy();
   expect(ticket.getByText('01:05', hidden)).toBeTruthy();
   expect(ticket.getByText(`${puzzle.rows}×${puzzle.columns}`, hidden)).toBeTruthy();

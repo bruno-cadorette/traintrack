@@ -1,14 +1,17 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { fonts } from '../app/fonts';
 import { t, translateStorageError, TranslationKey } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
+import { theme } from '../app/theme';
 import { makeStyles } from '../app/ThemeProvider';
 import { useToday } from '../app/useToday';
-import { BackButton, GameButton } from '../components/GameMenu';
+import { ScreenHeader, useScreenStyles } from '../components/Screen';
 import { SettingsDialog } from '../components/SettingsDialog';
+import { GameButton, Surface, Tabs } from '../components/ui';
 import {
   fetchLeaderboard,
   fetchRank,
@@ -42,7 +45,8 @@ const STAT_FOR_BOARD: Record<LeaderboardBoard, keyof LeaderboardStats> = {
   tickets: 'tickets',
   day: 'dayTickets',
 };
-const MEDALS = ['#F4B400', '#A7B4C2', '#CD7F32'] as const;
+/** Gold, silver and bronze, pale enough for the dark ink of the rank. */
+const MEDALS = ['#EBC463', '#CBD2D9', '#DDAE86'] as const;
 
 /**
  * The server's board with the player's own row as this device knows it now:
@@ -66,6 +70,7 @@ type LoadState =
 
 export function LeaderboardScreen({ navigation }: Props) {
   const styles = useStyles();
+  const screenStyles = useScreenStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const playerName = progress.progress.settings.playerName;
@@ -193,7 +198,11 @@ export function LeaderboardScreen({ navigation }: Props) {
                   index < MEDALS.length ? { backgroundColor: MEDALS[index] } : undefined,
                 ]}
               >
-                <Text adjustsFontSizeToFit numberOfLines={1} style={styles.rankText}>
+                <Text
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                  style={[styles.rankText, index < MEDALS.length ? styles.rankTextMedal : undefined]}
+                >
                   {rank}
                 </Text>
               </View>
@@ -210,43 +219,21 @@ export function LeaderboardScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.hud}>
-        <View style={styles.hudRow}>
-          <BackButton
-            accessibilityLabel={t(language, 'backToMenu')}
-            onPress={() => navigation.goBack()}
-          />
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
-            {t(language, 'leaderboardTitle')}
-          </Text>
-        </View>
-        <View style={styles.tabs}>
-          {LEADERBOARD_BOARDS.map((kind) => {
-            const selected = board === kind;
-            return (
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                key={kind}
-                onPress={() => setBoard(kind)}
-                style={[styles.tab, selected ? styles.tabSelected : undefined]}
-              >
-                <Text
-                  adjustsFontSizeToFit
-                  numberOfLines={1}
-                  style={[styles.tabText, selected ? styles.tabTextSelected : undefined]}
-                >
-                  {t(language, TAB_LABELS[kind])}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </SafeAreaView>
+    <View style={screenStyles.root}>
+      <ScreenHeader
+        backLabel={t(language, 'backToMenu')}
+        onBack={() => navigation.goBack()}
+        title={t(language, 'leaderboardTitle')}
+      >
+        <Tabs
+          onSelect={setBoard}
+          selected={board}
+          tabs={LEADERBOARD_BOARDS.map((kind) => ({ label: t(language, TAB_LABELS[kind]), value: kind }))}
+        />
+      </ScreenHeader>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <SafeAreaView edges={['bottom']} style={styles.column}>
+      <ScrollView contentContainerStyle={screenStyles.content}>
+        <SafeAreaView edges={['bottom']} style={screenStyles.column}>
           {configured && !progress.isLoading && !progress.canPersist ? (
             // A name typed now would be lost: say so instead of asking for one.
             <View style={styles.nameBanner}>
@@ -264,13 +251,15 @@ export function LeaderboardScreen({ navigation }: Props) {
               />
             </View>
           ) : null}
-          <View style={styles.card}>
-            <Text style={styles.heading}>{t(language, HEADINGS[board])}</Text>
-            <Text style={styles.mine}>
-              {t(language, 'leaderboardYourStats', { value: myValue })}
-            </Text>
+          <Surface radius={theme.radius.lg} raised style={screenStyles.panel}>
+            <View>
+              <Text style={screenStyles.sectionTitle}>{t(language, HEADINGS[board])}</Text>
+              <Text style={styles.mine}>
+                {t(language, 'leaderboardYourStats', { value: myValue })}
+              </Text>
+            </View>
             {renderBody()}
-          </View>
+          </Surface>
         </SafeAreaView>
       </ScrollView>
 
@@ -280,108 +269,29 @@ export function LeaderboardScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
-  root: {
-    backgroundColor: c.skyMid,
-    flex: 1,
-  },
-  hud: {
-    backgroundColor: c.campaignFace,
-    borderBottomColor: c.outline,
-    borderBottomWidth: 3,
-    gap: 10,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-  },
-  hudRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-    paddingTop: 8,
-  },
-  hudTitle: {
-    color: c.white,
-    flex: 1,
-    fontSize: 26,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 3, width: 0 },
-    textShadowRadius: 0,
-  },
-  tabs: {
-    backgroundColor: c.campaignEdge,
-    borderColor: c.outline,
-    borderRadius: 14,
-    borderWidth: 2.5,
-    flexDirection: 'row',
-    padding: 3,
-  },
-  tab: {
-    alignItems: 'center',
-    borderRadius: 10,
-    flex: 1,
-    paddingVertical: 7,
-  },
-  tabSelected: {
-    backgroundColor: c.surface,
-  },
-  tabText: {
-    color: c.white,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  tabTextSelected: {
-    color: c.text,
-  },
-  content: {
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-  },
-  column: {
-    gap: 14,
-    maxWidth: 430,
-    width: '100%',
-  },
   nameBanner: {
     backgroundColor: c.surfaceGold,
-    borderColor: c.outline,
-    borderRadius: 16,
-    borderWidth: 2.5,
-    gap: 10,
-    padding: 12,
+    borderRadius: theme.radius.lg,
+    gap: 12,
+    padding: 16,
   },
   bannerText: {
     color: c.text,
-    fontSize: 14,
-    fontWeight: '800',
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    lineHeight: 21,
     textAlign: 'center',
   },
-  card: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 18,
-    borderWidth: 2.5,
-    gap: 10,
-    padding: 14,
-  },
-  heading: {
-    color: c.accentText,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
   mine: {
-    color: c.text,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
     fontSize: 15,
-    fontWeight: '900',
   },
   notice: {
-    color: c.text,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-    opacity: 0.8,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    lineHeight: 21,
     paddingVertical: 12,
     textAlign: 'center',
   },
@@ -389,54 +299,50 @@ const useStyles = makeStyles((c) => ({
     gap: 8,
   },
   list: {
-    gap: 6,
+    marginHorizontal: -8,
   },
   row: {
     alignItems: 'center',
-    backgroundColor: c.surfaceSoft,
-    borderColor: c.settingsEdge,
-    borderRadius: 12,
-    borderWidth: 2,
+    borderRadius: theme.radius.sm,
     flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 10,
+    gap: 12,
+    paddingHorizontal: 8,
     paddingVertical: 8,
   },
   rowMine: {
-    backgroundColor: c.surfaceGold,
-    borderColor: c.outline,
+    backgroundColor: c.primarySoft,
   },
   rank: {
     alignItems: 'center',
-    backgroundColor: c.surfaceSunken,
-    borderColor: c.outline,
-    borderRadius: 14,
-    borderWidth: 2,
-    height: 28,
+    borderRadius: 15,
+    height: 30,
     justifyContent: 'center',
-    width: 28,
+    width: 30,
   },
   rankText: {
-    color: c.text,
-    fontSize: 13,
+    color: c.textMuted,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
+  },
+  rankTextMedal: {
+    color: c.outline,
   },
   name: {
     color: c.text,
     flex: 1,
-    fontSize: 15,
-    fontWeight: '800',
+    fontFamily: fonts.medium,
+    fontSize: 16,
   },
   you: {
     color: c.accentText,
-    fontSize: 12,
-    fontWeight: '900',
+    fontFamily: fonts.semibold,
+    fontSize: 14,
   },
   value: {
     color: c.text,
-    fontSize: 16,
+    fontFamily: fonts.bold,
+    fontSize: 17,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
   },
 }));

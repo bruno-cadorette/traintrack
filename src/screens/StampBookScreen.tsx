@@ -6,19 +6,21 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Line, Path } from 'react-native-svg';
 
+import { fonts } from '../app/fonts';
 import { AppLanguage, t } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
+import { theme } from '../app/theme';
 import { makeStyles, useColors, useIsDark } from '../app/ThemeProvider';
 import { ZONE_THEMES } from '../components/CampaignMap';
-import { BackButton, ChunkyFrame } from '../components/GameMenu';
 import { InkStamp } from '../components/InkStamp';
+import { ScreenHeader, useScreenStyles } from '../components/Screen';
 import { StarIcon } from '../components/Stars';
+import { Surface } from '../components/ui';
 import { getLocalDateKey } from '../game/daily';
 import { getStamps, getStampTilt, Stamp } from '../game/stampBook';
 import { useProgress } from '../state/ProgressProvider';
@@ -26,30 +28,28 @@ import { useProgress } from '../state/ProgressProvider';
 type Props = NativeStackScreenProps<RootStackParamList, 'StampBook'>;
 
 /** Passport cover, the same by day and by night. */
-const PASSPORT_COVER = '#8E2440';
-const PASSPORT_COVER_EDGE = '#5E1429';
-const COVER_GOLD = '#FFC23C';
+const PASSPORT_COVER = '#27435A';
+const COVER_GOLD = '#D9B26A';
 
-/** Cream paper of the pages, a little dimmed at night so it does not glare. */
+/** Paper of the pages, a little dimmed at night so it does not glare. */
 const PAPER = {
-  day: { paper: '#FFF6DE', edge: '#E3CFA2', line: '#F2E4BF', gutter: '#D9C08A' },
-  night: { paper: '#E4D6B2', edge: '#8C7A54', line: '#D8C79C', gutter: '#A8915E' },
+  day: { paper: '#FBF6EA', edge: '#DDD2BA', line: '#F1E9D6' },
+  night: { paper: '#DED5C0', edge: '#8C8370', line: '#D3C9B1' },
 };
 
-const GOLD_INK = '#B07A00';
-const GOLD_TEXT = '#6B4A00';
+const GOLD_INK = '#946A12';
+const GOLD_TEXT = '#4E380A';
 /** Streak stamps get warmer as they get rarer. */
-const STREAK_INKS: Record<number, string> = { 7: '#C8620A', 30: '#A61E2A', 100: '#852E99' };
+const STREAK_INKS: Record<number, string> = { 7: '#A8591A', 30: '#9A2F35', 100: '#6B3F7C' };
 /** Month postmarks cycle through the zone inks, one per calendar month. */
-const MONTH_INKS = ['#1E4FB0', '#0B706E', '#A61E2A', '#852E99', '#C8620A', '#1E7A37'];
+const MONTH_INKS = ['#2F5480', '#1F6663', '#9A2F35', '#6B3F7C', '#A8591A', '#2F6B45'];
 
 const ROUND_SIZE = 108;
 const SEAL_SIZE = 116;
 const FRAME_WIDTH = 132;
 const FRAME_HEIGHT = 90;
 const STAMP_BOX = 124;
-const PAGE_DEPTH = 7;
-const PAGE_HEADER = 36;
+const PAGE_HEADER = 44;
 
 const MONTH_NAMES: Record<AppLanguage, { short: readonly string[]; long: readonly string[] }> = {
   fr: {
@@ -95,7 +95,7 @@ function usePaper() {
 function inkFor(stamp: Stamp): string {
   switch (stamp.kind) {
     case 'zone':
-      return ZONE_THEMES[stamp.zoneIndex]!.bannerDark;
+      return ZONE_THEMES[stamp.zoneIndex]!.banner;
     case 'zoneGold':
       return GOLD_INK;
     case 'streak':
@@ -142,14 +142,12 @@ function StampRibbon({
   label,
   stroke,
   textColor,
-  textShadow,
   width,
 }: {
   fill: string;
   label: string;
   stroke: string;
   textColor: string;
-  textShadow?: string;
   width: number;
 }) {
   const styles = useStyles();
@@ -163,17 +161,13 @@ function StampRibbon({
           fill={fill}
           stroke={stroke}
           strokeLinejoin="round"
-          strokeWidth={2}
+          strokeWidth={1.2}
         />
       </Svg>
       <Text
         adjustsFontSizeToFit
         numberOfLines={1}
-        style={[
-          styles.ribbonText,
-          { color: textColor },
-          textShadow ? { textShadowColor: textShadow, textShadowOffset: { height: 1.5, width: 0 }, textShadowRadius: 0 } : undefined,
-        ]}
+        style={[styles.ribbonText, { color: textColor }]}
       >
         {label.toUpperCase()}
       </Text>
@@ -198,7 +192,7 @@ function InkedStamp({ language, stamp }: { language: AppLanguage; stamp: Stamp }
     const size = gold ? SEAL_SIZE : ROUND_SIZE;
     return (
       <View style={[styles.inked, { height: size, width: size }, placed]}>
-        <InkStamp color={ink} ringWidth={gold ? 3 : 3.5} shape={gold ? 'seal' : 'round'} width={size}>
+        <InkStamp color={ink} ringWidth={gold ? 2 : 2.4} shape={gold ? 'seal' : 'round'} width={size}>
           <View style={[styles.stampColumn, gold ? styles.stampColumnSeal : undefined]}>
             <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.stampCaption, inkText]}>
               {caption}
@@ -220,7 +214,6 @@ function InkedStamp({ language, stamp }: { language: AppLanguage; stamp: Stamp }
             label={t(language, stamp.labelKey)}
             stroke={ink}
             textColor={gold ? GOLD_TEXT : '#FFFFFF'}
-            textShadow={gold ? undefined : zone.bannerDark}
             width={size + 18}
           />
         </View>
@@ -231,7 +224,7 @@ function InkedStamp({ language, stamp }: { language: AppLanguage; stamp: Stamp }
   if (stamp.kind === 'streak') {
     return (
       <View style={[styles.inked, { height: ROUND_SIZE, width: ROUND_SIZE }, placed]}>
-        <InkStamp color={ink} ringWidth={3.5} width={ROUND_SIZE}>
+        <InkStamp color={ink} ringWidth={2.4} width={ROUND_SIZE}>
           <Text style={[styles.stampCaption, inkText]}>{caption}</Text>
           <Text style={[styles.streakNumber, inkText]}>{stamp.days}</Text>
           <Text style={[styles.stampFooter, inkText]}>{t(language, 'stampStreakUnit')}</Text>
@@ -246,7 +239,7 @@ function InkedStamp({ language, stamp }: { language: AppLanguage; stamp: Stamp }
   const month = monthParts(stamp.month, language);
   return (
     <View style={[styles.inked, { height: FRAME_HEIGHT, width: FRAME_WIDTH }, placed]}>
-      <InkStamp color={ink} height={FRAME_HEIGHT} radius={14} ringWidth={3.5} shape="frame" width={FRAME_WIDTH}>
+      <InkStamp color={ink} height={FRAME_HEIGHT} radius={14} ringWidth={2.4} shape="frame" width={FRAME_WIDTH}>
         <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.stampCaption, inkText]}>
           {caption}
         </Text>
@@ -351,8 +344,7 @@ function StampCell({ language, stamp }: { language: AppLanguage; stamp: Stamp })
 }
 
 /**
- * One page of the book: cream paper with fine guilloché lines, the binding
- * shadow down the left and the edges of the pages below peeking out.
+ * One page of the book: paper with fine guilloché lines under a ruled title.
  */
 function PassportPage({
   children,
@@ -365,7 +357,6 @@ function PassportPage({
   number: number;
   title: string;
 }) {
-  const c = useColors();
   const styles = useStyles();
   const paper = usePaper();
   const [width, setWidth] = useState(0);
@@ -385,69 +376,53 @@ function PassportPage({
   };
 
   return (
-    <View style={[styles.page, { backgroundColor: paper.edge }]}>
-      <View style={[styles.pageEdgeLine, { backgroundColor: c.outline }]} />
-      <View onLayout={onLayout} style={[styles.pageFace, { backgroundColor: paper.paper }]}>
-        {width > 0 && height > 0 ? (
-          <Svg height={height} style={StyleSheet.absoluteFill} width={width}>
-            <Defs>
-              <LinearGradient id="pageGutter" x1="0" x2="1" y1="0" y2="0">
-                <Stop offset="0" stopColor={paper.gutter} stopOpacity={0.7} />
-                <Stop offset="1" stopColor={paper.gutter} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            {Array.from({ length: waves }, (_, index) => (
-              <Path
-                d={wave(PAGE_HEADER + 14 + index * 18, index)}
-                fill="none"
-                key={index}
-                stroke={paper.line}
-                strokeWidth={1.2}
-              />
-            ))}
-            <Rect fill="url(#pageGutter)" height={height} width={16} />
-            <Line
-              stroke={paper.edge}
-              strokeDasharray="5 5"
-              strokeLinecap="round"
-              strokeWidth={2}
-              x1={18}
-              x2={width - 14}
-              y1={PAGE_HEADER}
-              y2={PAGE_HEADER}
+    <View
+      onLayout={onLayout}
+      style={[styles.page, { backgroundColor: paper.paper, borderColor: paper.edge }]}
+    >
+      {width > 0 && height > 0 ? (
+        <Svg height={height} style={StyleSheet.absoluteFill} width={width}>
+          {Array.from({ length: waves }, (_, index) => (
+            <Path
+              d={wave(PAGE_HEADER + 14 + index * 18, index)}
+              fill="none"
+              key={index}
+              stroke={paper.line}
+              strokeWidth={1}
             />
-          </Svg>
-        ) : null}
-        <View style={styles.pageHeader}>
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.pageTitle}>
-            {title}
-          </Text>
-          <Text style={styles.pageNumber}>{t(language, 'stampPageNumber', { page: number })}</Text>
-        </View>
-        <View style={styles.grid}>{children}</View>
+          ))}
+          <Line
+            stroke={paper.edge}
+            strokeWidth={1}
+            x1={16}
+            x2={width - 16}
+            y1={PAGE_HEADER}
+            y2={PAGE_HEADER}
+          />
+        </Svg>
+      ) : null}
+      <View style={styles.pageHeader}>
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.pageTitle}>
+          {title}
+        </Text>
+        <Text style={styles.pageNumber}>{t(language, 'stampPageNumber', { page: number })}</Text>
       </View>
+      <View style={styles.grid}>{children}</View>
     </View>
   );
 }
 
-/** Burgundy cover with gold lettering and the running count stamped in gold. */
+/** Navy cover with gold lettering and the running count stamped in gold. */
 function Cover({ count, language, total }: { count: number; language: AppLanguage; total: number }) {
   const styles = useStyles();
   return (
-    <ChunkyFrame
-      depth={7}
-      edge={PASSPORT_COVER_EDGE}
-      face={PASSPORT_COVER}
-      pressed={false}
-      radius={22}
-      style={styles.cover}
-    >
+    <Surface fill={PASSPORT_COVER} radius={theme.radius.lg} style={styles.cover}>
       <View
         accessibilityLabel={`${t(language, 'stampBook')}, ${t(language, 'stampBookCount', { count, total })}`}
         accessible
         style={styles.coverInner}
       >
-        <InkStamp color={COVER_GOLD} inset={5} ringWidth={3} style={styles.coverStamp} width={70}>
+        <InkStamp color={COVER_GOLD} inset={5} style={styles.coverStamp} width={70}>
           <Text style={styles.coverCount}>{count}</Text>
           <Text style={styles.coverTotal}>{`/ ${total}`}</Text>
         </InkStamp>
@@ -458,11 +433,11 @@ function Cover({ count, language, total }: { count: number; language: AppLanguag
           <Text style={styles.coverSubtitle}>{t(language, 'stampBookCoverSubtitle')}</Text>
         </View>
       </View>
-    </ChunkyFrame>
+    </Surface>
   );
 }
 
-/** Small burgundy passport button that opens the book, for other screens' headers. */
+/** Small passport button that opens the book, for other screens' headers. */
 export function StampBookButton({ language, onPress }: { language: AppLanguage; onPress: () => void }) {
   const styles = useStyles();
   return (
@@ -473,27 +448,19 @@ export function StampBookButton({ language, onPress }: { language: AppLanguage; 
       onPress={onPress}
     >
       {({ pressed }) => (
-        <ChunkyFrame
-          depth={5}
-          edge={PASSPORT_COVER_EDGE}
-          face={PASSPORT_COVER}
-          pressed={pressed}
-          radius={14}
-          style={styles.bookButton}
-        >
-          <InkStamp color={COVER_GOLD} innerWidth={1} inset={3.5} ringWidth={2} style={styles.bookButtonStamp} width={22} />
+        <Surface fill={PASSPORT_COVER} pressed={pressed} style={styles.bookButton}>
+          <InkStamp color={COVER_GOLD} inset={3.5} ringWidth={1.5} style={styles.bookButtonStamp} width={22} />
           <Text style={styles.bookButtonText}>{t(language, 'stampBookButton')}</Text>
-        </ChunkyFrame>
+        </Surface>
       )}
     </Pressable>
   );
 }
 
 export function StampBookScreen({ navigation }: Props) {
-  const styles = useStyles();
+  const screenStyles = useScreenStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
-  const { width } = useWindowDimensions();
   const stamps = getStamps(progress.progress, getLocalDateKey(new Date()));
   const earned = stamps.filter((stamp) => stamp.earned).length;
   const pages = [
@@ -503,21 +470,15 @@ export function StampBookScreen({ navigation }: Props) {
   ];
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.hud}>
-        <View style={styles.hudRow}>
-          <BackButton
-            accessibilityLabel={t(language, 'backToMenu')}
-            onPress={() => navigation.goBack()}
-          />
-          <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={styles.hudTitle}>
-            {t(language, 'stampBook')}
-          </Text>
-        </View>
-      </SafeAreaView>
+    <View style={screenStyles.root}>
+      <ScreenHeader
+        backLabel={t(language, 'backToMenu')}
+        onBack={() => navigation.goBack()}
+        title={t(language, 'stampBook')}
+      />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <SafeAreaView edges={['bottom']} style={[styles.column, { width: Math.min(430, width - 32) }]}>
+      <ScrollView contentContainerStyle={screenStyles.content}>
+        <SafeAreaView edges={['bottom']} style={screenStyles.column}>
           <Cover count={earned} language={language} total={stamps.length} />
           {pages.map((page, index) => (
             <PassportPage key={page.title} language={language} number={index + 1} title={page.title}>
@@ -532,132 +493,68 @@ export function StampBookScreen({ navigation }: Props) {
   );
 }
 
-function outlinedText(color: string) {
-  return {
-    textShadowColor: color,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
-  } as const;
-}
-
 const useStyles = makeStyles((c) => ({
-  root: {
-    backgroundColor: c.skyMid,
-    flex: 1,
-  },
-  hud: {
-    backgroundColor: PASSPORT_COVER,
-    borderBottomColor: c.outline,
-    borderBottomWidth: 3,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-  },
-  hudRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-    paddingTop: 8,
-  },
-  hudTitle: {
-    color: c.white,
-    flex: 1,
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 3, width: 0 },
-    textShadowRadius: 0,
-  },
-  content: {
-    alignItems: 'center',
-    paddingVertical: 18,
-  },
-  column: {
-    gap: 16,
-  },
   cover: {
-    padding: 10,
+    padding: 8,
   },
   coverInner: {
     alignItems: 'center',
     borderColor: COVER_GOLD,
-    borderRadius: 14,
-    borderWidth: 2,
+    borderRadius: 10,
+    borderWidth: 1,
     flexDirection: 'row',
-    gap: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    gap: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   coverStamp: {
     transform: [{ rotate: '-8deg' }],
   },
   coverCount: {
-    ...outlinedText(PASSPORT_COVER_EDGE),
     color: COVER_GOLD,
-    fontSize: 22,
+    fontFamily: fonts.bold,
+    fontSize: 24,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    lineHeight: 24,
+    lineHeight: 26,
   },
   coverTotal: {
     color: COVER_GOLD,
-    fontSize: 10,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    letterSpacing: 0.6,
   },
   coverCopy: {
     flex: 1,
     gap: 2,
   },
   coverTitle: {
-    ...outlinedText(PASSPORT_COVER_EDGE),
     color: COVER_GOLD,
-    fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontFamily: fonts.bold,
+    fontSize: 22,
   },
   coverSubtitle: {
     color: COVER_GOLD,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-    opacity: 0.9,
+    fontFamily: fonts.medium,
+    fontSize: 15,
   },
   bookButton: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: 7,
+    minHeight: 44,
+    paddingHorizontal: 12,
   },
   bookButtonStamp: {
     transform: [{ rotate: '-10deg' }],
   },
   bookButtonText: {
-    ...outlinedText(PASSPORT_COVER_EDGE),
     color: COVER_GOLD,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 0.8,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
   },
   page: {
-    borderColor: c.outline,
-    borderRadius: 18,
-    borderWidth: 3,
-    paddingBottom: PAGE_DEPTH,
-  },
-  // Thin line in the depth edge, so it reads as a stack of pages.
-  pageEdgeLine: {
-    bottom: 3,
-    height: 1.5,
-    left: 10,
-    opacity: 0.25,
-    position: 'absolute',
-    right: 10,
-  },
-  pageFace: {
-    borderRadius: 15,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
     overflow: 'hidden',
     paddingBottom: 14,
   },
@@ -666,24 +563,20 @@ const useStyles = makeStyles((c) => ({
     flexDirection: 'row',
     height: PAGE_HEADER,
     justifyContent: 'space-between',
-    paddingLeft: 20,
-    paddingRight: 14,
+    paddingHorizontal: 16,
   },
   pageTitle: {
     color: c.outline,
     flexShrink: 1,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.4,
-    opacity: 0.8,
+    fontFamily: fonts.semibold,
+    fontSize: 17,
   },
   pageNumber: {
     color: c.outline,
-    fontSize: 10,
+    fontFamily: fonts.medium,
+    fontSize: 13,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    letterSpacing: 1,
-    opacity: 0.5,
+    opacity: 0.65,
   },
   grid: {
     flexDirection: 'row',
@@ -710,7 +603,7 @@ const useStyles = makeStyles((c) => ({
     opacity: 0.93,
   },
   outline: {
-    opacity: 0.35,
+    opacity: 0.42,
   },
   stampColumn: {
     alignItems: 'center',
@@ -725,24 +618,24 @@ const useStyles = makeStyles((c) => ({
     paddingTop: 9,
   },
   stampCaption: {
-    fontSize: 9,
+    fontFamily: fonts.bold,
+    fontSize: 11,
     maxWidth: '100%',
     paddingHorizontal: 4,
-    fontWeight: '900',
-    letterSpacing: 1.2,
+    letterSpacing: 0.5,
     textAlign: 'center',
   },
   stampFooter: {
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    letterSpacing: 0.5,
     textAlign: 'center',
   },
   stampDate: {
-    fontSize: 8.5,
+    fontFamily: fonts.bold,
+    fontSize: 11,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    letterSpacing: 0.6,
+    letterSpacing: 0.3,
     marginTop: 1,
     opacity: 0.85,
   },
@@ -766,14 +659,14 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: 13,
   },
   ribbonText: {
-    fontSize: 11.5,
-    fontWeight: '900',
-    letterSpacing: 0.6,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    letterSpacing: 0.3,
   },
   streakNumber: {
+    fontFamily: fonts.bold,
     fontSize: 32,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
     lineHeight: 34,
   },
   monthLine: {
@@ -783,34 +676,35 @@ const useStyles = makeStyles((c) => ({
     marginVertical: 1,
   },
   monthName: {
+    fontFamily: fonts.bold,
     fontSize: 24,
-    fontWeight: '900',
     letterSpacing: 0.5,
     lineHeight: 27,
   },
   monthYear: {
+    fontFamily: fonts.bold,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    letterSpacing: 0.6,
+    letterSpacing: 0.3,
   },
   outlineText: {
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    letterSpacing: 0.5,
     textAlign: 'center',
   },
   outlineName: {
-    fontSize: 10,
+    fontFamily: fonts.bold,
+    fontSize: 12,
     marginTop: 2,
     paddingHorizontal: 12,
   },
   hint: {
     color: c.outline,
-    fontSize: 11,
-    fontWeight: '800',
-    lineHeight: 14,
-    opacity: 0.7,
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 16,
+    opacity: 0.75,
     paddingHorizontal: 6,
     textAlign: 'center',
   },

@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -11,17 +10,18 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RootStackParamList } from '../app/navigation';
+import { fonts } from '../app/fonts';
 import { t } from '../app/locale';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
 import { ZONE_THEMES } from '../components/CampaignMap';
 import { GameBackdrop } from '../components/GameBackdrop';
 import { useDialogStyles } from '../components/dialogStyles';
-import { ChunkyCard, GameButton, Medallion } from '../components/GameMenu';
+import { Card, GameButton, IconButton, Medallion } from '../components/ui';
 import { getEquippedLook } from '../content/cosmetics';
 import { getHintAction, getMostObviousHint } from '../content/hints';
 import { TUTORIAL_STEPS, TutorialStep } from '../content/tutorial';
-import { GameToolbox, IconButton } from '../game/components/GameControls';
+import { GameToolbox } from '../game/components/GameControls';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { playSound } from '../game/sounds';
 import { useGame } from '../game/useGame';
@@ -29,8 +29,7 @@ import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Tutorial'>;
 
-const zone = ZONE_THEMES[0]!;
-const accent = { face: zone.banner, edge: zone.bannerDark };
+const accent = ZONE_THEMES[0]!.banner;
 /** Room left above the board for the lesson card. */
 const LESSON_HEIGHT = 130;
 
@@ -54,7 +53,6 @@ function TutorialStepBoard({
   const look = getEquippedLook(progress);
   const [trainArrived, setTrainArrived] = useState(false);
   const { width } = useWindowDimensions();
-  const headerButtonSize = width < 380 ? 42 : 48;
   const contentWidth = Math.min(430, width - 32);
   const isLastStep = stepIndex === TUTORIAL_STEPS.length - 1;
   const solved = game.analysis.isSolved;
@@ -72,22 +70,17 @@ function TutorialStepBoard({
           accessibilityLabel={t(language, 'previousScreen')}
           icon="back"
           onPress={() => navigation.goBack()}
-          size={headerButtonSize}
         />
         <View pointerEvents="none" style={styles.headerTitle}>
-          <View style={[styles.titleRibbon, { backgroundColor: accent.face }]}>
-            <Text numberOfLines={1} style={styles.title}>
-              {t(language, 'tutorial')}
-            </Text>
-          </View>
-          <View style={styles.stepPill}>
-            <Text style={styles.stepText}>
-              {t(language, 'tutorialStep', {
-                step: stepIndex + 1,
-                total: TUTORIAL_STEPS.length,
-              })}
-            </Text>
-          </View>
+          <Text numberOfLines={1} style={styles.title}>
+            {t(language, 'tutorial')}
+          </Text>
+          <Text numberOfLines={1} style={styles.stepText}>
+            {t(language, 'tutorialStep', {
+              step: stepIndex + 1,
+              total: TUTORIAL_STEPS.length,
+            })}
+          </Text>
         </View>
         <Pressable
           accessibilityLabel={t(language, 'tutorialSkipAccessibility')}
@@ -109,7 +102,7 @@ function TutorialStepBoard({
         <>
           <PuzzleBoard
             analysis={game.analysis}
-            frame={accent}
+            accent={accent}
             grid={game.state.grid}
             language={language}
             onCellPress={(index) => game.dispatch({ type: 'paintCell', index })}
@@ -154,15 +147,11 @@ function TutorialStepBoard({
         visible={solved && trainArrived}
       >
         <View style={dialogStyles.modalBackdrop}>
-          <ChunkyCard style={styles.dialog}>
+          <Card style={dialogStyles.compactDialog}>
             <View style={dialogStyles.header}>
-              <Medallion color={c.statusDone}>
-                <Text style={dialogStyles.check}>✓</Text>
-              </Medallion>
+              <Medallion color={c.statusDone} icon="check" tint={c.statusDoneSoft} />
               {isLastStep ? (
-                <View style={[dialogStyles.ribbon, { backgroundColor: accent.face }]}>
-                  <Text style={dialogStyles.ribbonText}>{t(language, 'tutorialFinished')}</Text>
-                </View>
+                <Text style={dialogStyles.eyebrow}>{t(language, 'tutorialFinished')}</Text>
               ) : null}
               <Text style={dialogStyles.title}>{t(language, 'tutorialStepDone')}</Text>
             </View>
@@ -182,7 +171,7 @@ function TutorialStepBoard({
             ) : (
               <GameButton label={t(language, 'tutorialNextStep')} onPress={onNext} />
             )}
-          </ChunkyCard>
+          </Card>
         </View>
       </Modal>
     </View>
@@ -219,7 +208,7 @@ export function TutorialScreen({ navigation }: Props) {
 
 const useStyles = makeStyles((c) => ({
   root: {
-    backgroundColor: c.skyMid,
+    backgroundColor: c.canvas,
     flex: 1,
   },
   safeArea: {
@@ -236,79 +225,50 @@ const useStyles = makeStyles((c) => ({
   header: {
     alignItems: 'center',
     flexDirection: 'row',
-    height: 60,
-    justifyContent: 'space-between',
+    gap: 12,
   },
   headerTitle: {
-    alignItems: 'center',
-    bottom: 0,
-    justifyContent: 'center',
-    left: 70,
-    position: 'absolute',
-    right: 70,
-    top: 0,
-  },
-  titleRibbon: {
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 3,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
+    flex: 1,
   },
   title: {
-    color: c.white,
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
-  },
-  stepPill: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 2,
-    marginTop: -3,
-    paddingHorizontal: 8,
-    paddingVertical: 1,
+    color: c.text,
+    fontFamily: fonts.bold,
+    fontSize: 20,
   },
   stepText: {
-    color: c.text,
-    fontSize: 11,
-    fontWeight: '900',
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 14,
   },
   skipButton: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 14,
-    borderWidth: 2.5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingLeft: 10,
   },
   skipText: {
-    color: c.text,
-    fontSize: 13,
-    fontWeight: '900',
+    color: c.accentText,
+    fontFamily: fonts.semibold,
+    fontSize: 16,
   },
   lesson: {
     backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 16,
-    borderWidth: 2.5,
-    gap: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    borderColor: c.border,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    gap: 3,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   lessonTitle: {
-    color: c.accentText,
-    fontSize: 16,
-    fontWeight: '900',
+    color: c.text,
+    fontFamily: fonts.semibold,
+    fontSize: 18,
   },
   lessonBody: {
-    color: c.text,
-    fontSize: 14,
-    lineHeight: 19,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    lineHeight: 20,
   },
   loading: {
     alignItems: 'center',
@@ -316,11 +276,8 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
   },
   loadingText: {
-    color: c.text,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
     fontSize: 16,
-    fontWeight: '900',
-  },
-  dialog: {
-    maxWidth: 380,
   },
 }));

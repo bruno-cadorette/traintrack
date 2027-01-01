@@ -4,7 +4,7 @@ import Svg, { G, Rect } from 'react-native-svg';
 import { AppLanguage, t, TranslationKey } from '../../app/locale';
 import { makeStyles, useColors } from '../../app/ThemeProvider';
 import { useDialogStyles } from '../../components/dialogStyles';
-import { ChunkyCard, GameButton } from '../../components/GameMenu';
+import { Card, GameButton } from '../../components/ui';
 import { RailLivery } from '../../content/cosmetics';
 import { RailShape, Terrain } from '../types';
 import { RailArtwork } from './RailArtwork';
@@ -69,8 +69,8 @@ export function TerrainPreview({
         fill={c.boardCell}
         height={rows.length * 100 + 4}
         rx={10}
-        stroke={c.outline}
-        strokeWidth={5}
+        stroke={c.borderStrong}
+        strokeWidth={3}
         width={columns * 100 + 4}
         x={-2}
         y={-2}
@@ -97,13 +97,11 @@ export function TerrainPreview({
 
 /** Shown the first time a board uses a ground the player has not met yet. */
 export function TerrainIntroDialog({
-  accentColor,
   language,
   livery,
   onClose,
   terrain,
 }: {
-  accentColor: string;
   language: AppLanguage;
   livery?: RailLivery;
   onClose: () => void;
@@ -121,11 +119,9 @@ export function TerrainIntroDialog({
     >
       <View style={dialogStyles.modalBackdrop}>
         {terrain ? (
-          <ChunkyCard style={dialogStyles.compactDialog}>
+          <Card style={dialogStyles.compactDialog}>
             <View style={dialogStyles.header}>
-              <View style={[dialogStyles.ribbon, { backgroundColor: accentColor }]}>
-                <Text style={dialogStyles.ribbonText}>{t(language, 'terrainIntroEyebrow')}</Text>
-              </View>
+              <Text style={dialogStyles.eyebrow}>{t(language, 'terrainIntroEyebrow')}</Text>
               <Text style={dialogStyles.title}>{t(language, TERRAIN_TEXT[terrain].title)}</Text>
             </View>
             <View style={styles.preview}>
@@ -133,7 +129,7 @@ export function TerrainIntroDialog({
             </View>
             <Text style={dialogStyles.text}>{t(language, TERRAIN_TEXT[terrain].body)}</Text>
             <GameButton label={t(language, 'terrainIntroStart')} onPress={onClose} />
-          </ChunkyCard>
+          </Card>
         ) : null}
       </View>
     </Modal>

@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Platform, Share, Text, TextInput, View } from 'react-native';
 
+import { fonts } from '../app/fonts';
 import { AppLanguage, t } from '../app/locale';
 import { remindersSupported, requestReminderPermission } from '../app/reminders';
+import { theme } from '../app/theme';
 import { makeStyles } from '../app/ThemeProvider';
 import { useProgress } from '../state/ProgressProvider';
 import type { ProgressDocument } from '../storage/progressStorage';
 import { exportSaveCode, importSaveCode } from '../storage/saveCode';
 import { showAlert } from './AppAlert';
-import { GameButton } from './GameMenu';
+import { GameButton } from './ui';
 
 type Panel = 'closed' | 'export' | 'import';
 
@@ -189,16 +191,16 @@ const useStyles = makeStyles((c) => ({
     flex: 1,
   },
   description: {
-    color: c.text,
-    fontSize: 12,
-    lineHeight: 17,
-    opacity: 0.75,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    lineHeight: 20,
   },
   code: {
-    backgroundColor: c.surfaceSoft,
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2,
+    backgroundColor: c.surface,
+    borderColor: c.borderStrong,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
     color: c.text,
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
     fontSize: 11,
@@ -208,8 +210,8 @@ const useStyles = makeStyles((c) => ({
   },
   message: {
     color: c.accentText,
-    fontSize: 13,
-    fontWeight: '800',
+    fontFamily: fonts.semibold,
+    fontSize: 14,
     textAlign: 'center',
   },
 }));

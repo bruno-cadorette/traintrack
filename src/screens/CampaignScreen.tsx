@@ -9,10 +9,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { fonts } from '../app/fonts';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
-import { makeStyles, useColors } from '../app/ThemeProvider';
 import { theme } from '../app/theme';
+import { makeStyles, useColors } from '../app/ThemeProvider';
 import {
   buildCampaignMapLayout,
   CampaignMapLayout,
@@ -34,8 +35,9 @@ import {
 import { StarIcon } from '../components/Stars';
 import { getUnlockedZones, ZONE_UNLOCK_THRESHOLD } from '../game/campaignProgress';
 import { showAlert } from '../components/AppAlert';
-import { BackButton, MenuIcon } from '../components/GameMenu';
 import { useReduceMotion } from '../components/menuMotion';
+import { ScreenHeader, useScreenStyles } from '../components/Screen';
+import { ProgressBar } from '../components/ui';
 import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { getEquippedLook } from '../content/cosmetics';
 import { useProgress } from '../state/ProgressProvider';
@@ -108,6 +110,7 @@ function tileRangeAround(offset: number, viewport: number, tileCount: number): T
 export function CampaignScreen({ navigation }: Props) {
   const c = useColors();
   const styles = useStyles();
+  const screenStyles = useScreenStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const reduceMotion = useReduceMotion();
@@ -139,9 +142,6 @@ export function CampaignScreen({ navigation }: Props) {
       count: ZONE_UNLOCK_THRESHOLD,
       zone: t(language, ZONE_NAME_KEYS[(zoneIndex - 1) % ZONE_NAME_KEYS.length]!),
     });
-  const completion = CAMPAIGN_LEVELS.length
-    ? (completedCount / CAMPAIGN_LEVELS.length) * 100
-    : 0;
   const animated = !reduceMotion;
   const viewport = viewportHeight || windowHeight;
   const focusY = nextIndex >= 0 ? layout.stations[nextIndex]!.y : layout.terminus.y;
@@ -176,54 +176,48 @@ export function CampaignScreen({ navigation }: Props) {
   const train = trainPose(layout, nextIndex);
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.hud}>
-        <View style={styles.hudRow}>
-          <BackButton
-            accessibilityLabel={t(language, 'backToMenu')}
-            onPress={() => navigation.goBack()}
-          />
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
-            {t(language, 'campaign')}
-          </Text>
+    <View style={screenStyles.root}>
+      <View style={styles.headerBar}>
+        <ScreenHeader
+          backLabel={t(language, 'backToMenu')}
+          onBack={() => navigation.goBack()}
+          right={
+            <View
+              accessibilityLabel={t(language, 'campaignStarsProgress', {
+                stars: starCount,
+                total: CAMPAIGN_LEVELS.length * 3,
+              })}
+              accessible
+              style={styles.stars}
+            >
+              <StarIcon filled size={18} />
+              <Text style={styles.starsText}>{starCount}</Text>
+            </View>
+          }
+          title={t(language, 'campaign')}
+        >
           <View
             accessibilityLabel={t(language, 'campaignStopsProgress', {
               completed: completedCount,
               total: CAMPAIGN_LEVELS.length,
             })}
             accessible
-            style={styles.counter}
+            style={styles.progressRow}
           >
-            <MenuIcon kind="campaign" size={22} />
-            <Text style={styles.counterText}>
-              {completedCount}/{CAMPAIGN_LEVELS.length}
+            <View style={styles.progressBar}>
+              <ProgressBar height={8} progress={completedCount / CAMPAIGN_LEVELS.length} />
+            </View>
+            <Text style={styles.progressText}>
+              {completedCount} / {CAMPAIGN_LEVELS.length}
             </Text>
           </View>
-        </View>
-        <View style={styles.progressRow}>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${completion}%` }]}>
-              <View style={styles.progressShine} />
-            </View>
-          </View>
-          <View
-            accessibilityLabel={t(language, 'campaignStarsProgress', {
-              stars: starCount,
-              total: CAMPAIGN_LEVELS.length * 3,
-            })}
-            accessible
-            style={styles.starCounter}
-          >
-            <StarIcon filled size={16} />
-            <Text style={styles.starCounterText}>{starCount}</Text>
-          </View>
-        </View>
-        {progress.storageError ? (
-          <Text style={styles.storageWarning}>
-            {translateStorageError(progress.storageError, language)}
-          </Text>
-        ) : null}
-      </SafeAreaView>
+          {progress.storageError ? (
+            <Text style={screenStyles.warning}>
+              {translateStorageError(progress.storageError, language)}
+            </Text>
+          ) : null}
+        </ScreenHeader>
+      </View>
 
       <ScrollView
         contentOffset={{ x: 0, y: initialOffset }}
@@ -364,109 +358,40 @@ export function CampaignScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
-  root: {
-    backgroundColor: c.skyTop,
-    flex: 1,
-  },
-  hud: {
-    backgroundColor: c.skyTop,
-    borderBottomColor: c.outline,
-    borderBottomWidth: 3,
-    gap: 10,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
+  headerBar: {
+    backgroundColor: c.canvas,
+    borderBottomColor: c.border,
+    borderBottomWidth: 1,
     zIndex: 2,
   },
-  hudRow: {
+  stars: {
     alignItems: 'center',
+    backgroundColor: c.surfaceGold,
+    borderRadius: theme.radius.sm,
     flexDirection: 'row',
-    gap: 12,
-    paddingTop: 8,
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: 12,
   },
-  hudTitle: {
-    color: c.white,
-    flex: 1,
-    fontSize: 26,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 3, width: 0 },
-    textShadowRadius: 0,
-  },
-  counter: {
-    alignItems: 'center',
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 16,
-    borderWidth: 2.5,
-    flexDirection: 'row',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  counterText: {
+  starsText: {
     color: c.text,
-    fontSize: 16,
+    fontFamily: fonts.bold,
+    fontSize: 18,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
   },
   progressRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
   },
-  starCounter: {
-    alignItems: 'center',
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2.5,
-    flexDirection: 'row',
-    gap: 3,
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-  },
-  starCounterText: {
-    color: c.text,
-    fontSize: 14,
-    fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-  },
-  progressTrack: {
+  progressBar: {
     flex: 1,
-    backgroundColor: '#1F5F9E',
-    borderColor: c.outline,
-    borderRadius: 9,
-    borderWidth: 2.5,
-    height: 18,
-    overflow: 'hidden',
-    padding: 2,
   },
-  progressFill: {
-    backgroundColor: c.trainGold,
-    borderRadius: 5,
-    height: '100%',
-    minWidth: 10,
-    overflow: 'hidden',
-  },
-  progressShine: {
-    backgroundColor: 'rgba(255, 255, 255, 0.45)',
-    height: 3,
-    marginHorizontal: 4,
-    marginTop: 2,
-    borderRadius: 2,
-  },
-  storageWarning: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 2,
-    color: c.trainRedDark,
-    fontSize: 12,
-    fontWeight: '700',
-    overflow: 'hidden',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+  progressText: {
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
   },
   map: {
     flex: 1,

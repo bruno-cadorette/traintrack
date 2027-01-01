@@ -1,10 +1,10 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
 
+import { fonts } from '../app/fonts';
+import { formatDay } from '../app/formatDate';
 import { RootStackParamList } from '../app/navigation';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { DailyShare, shareDailyResult } from '../app/shareDaily';
@@ -15,9 +15,10 @@ import { showAlert } from '../components/AppAlert';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
 import { useDialogStyles } from '../components/dialogStyles';
 import { dailySceneryIndex, GameBackdrop } from '../components/GameBackdrop';
-import { ChunkyCard, GameButton } from '../components/GameMenu';
+import { Icon } from '../components/Icon';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { ShareTicket } from '../components/ShareTicket';
+import { Card, GameButton, IconButton, Surface } from '../components/ui';
 import { CAMPAIGN_PUZZLE_IDS, getNextCampaignPuzzleId } from '../content/campaign';
 import { CAMPAIGN_LEVELS, CAMPAIGN_LEVELS_PER_ZONE, ZONE_TERRAINS } from '../content/campaignLevels';
 import { getEquippedLook } from '../content/cosmetics';
@@ -38,7 +39,7 @@ import {
   isCampaignPuzzleUnlocked,
   ZONE_UNLOCK_THRESHOLD,
 } from '../game/campaignProgress';
-import { GameToolbox, IconButton } from '../game/components/GameControls';
+import { GameToolbox } from '../game/components/GameControls';
 import { HelpDialog, ResultDialog } from '../game/components/GameDialogs';
 import { PuzzleBoard } from '../game/components/PuzzleBoard';
 import { TerrainIntroDialog } from '../game/components/TerrainIntro';
@@ -55,8 +56,6 @@ import { useProgress } from '../state/ProgressProvider';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Game'>;
 
-const NIGHT_ZONE = 4;
-
 function UnknownPuzzle({
   navigation,
   puzzleId,
@@ -70,7 +69,7 @@ function UnknownPuzzle({
       <GameBackdrop height={height} width={width} zoneIndex={0} />
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.recoverableState}>
-          <ChunkyCard>
+          <Card>
             <Text style={dialogStyles.eyebrow}>{t(language, 'unknownPuzzleEyebrow')}</Text>
             <Text style={dialogStyles.title}>{t(language, 'unknownPuzzleTitle')}</Text>
             <Text style={dialogStyles.text}>
@@ -80,7 +79,7 @@ function UnknownPuzzle({
               label={t(language, 'backToMenu')}
               onPress={() => navigation.popToTop()}
             />
-          </ChunkyCard>
+          </Card>
         </View>
       </SafeAreaView>
     </View>
@@ -107,17 +106,7 @@ function GameTimer({
       })}
       style={styles.timer}
     >
-      <Svg height={18} viewBox="0 0 24 24" width={18}>
-        <Circle cx={12} cy={13} fill={c.white} r={9} stroke={c.outline} strokeWidth={2.6} />
-        <Path
-          d="M12 8.5 V13 L15 15 M9.5 2.5 H14.5"
-          fill="none"
-          stroke={c.outline}
-          strokeLinecap="round"
-          strokeWidth={2.6}
-        />
-      </Svg>
-      <Text style={styles.timerLabel}>{t(language, 'time')}</Text>
+      <Icon color={c.textMuted} name="clock" size={18} />
       <Text style={styles.timerValue}>{formatDailyTime(elapsedMs)}</Text>
       {targetMs !== null ? (
         <Text
@@ -183,9 +172,7 @@ function GameContent({
   );
   const targetMs = mode === 'campaign' ? getCampaignTargetMs(puzzle) : null;
   const { height, width } = useWindowDimensions();
-  const headerButtonSize = width < 380 ? 42 : 48;
-  const headerGap = 6;
-  const headerSlotWidth = headerButtonSize * 2 + headerGap;
+  const headerButtonSize = width < 380 ? 40 : 44;
   const gameContentWidth = Math.min(430, width - 32);
 
   // The board can be loaded again in place: after an import, or when it was
@@ -278,7 +265,7 @@ function GameContent({
           ? Math.floor((campaignLevel - 1) / CAMPAIGN_LEVELS_PER_ZONE) % ZONE_THEMES.length
           : 0;
   const zone = ZONE_THEMES[zoneIndex]!;
-  const accent = hellLevel !== undefined ? HELL_ACCENT : { face: zone.banner, edge: zone.bannerDark };
+  const accent = hellLevel !== undefined ? HELL_ACCENT : zone.banner;
   const isFinale = campaignLevel > 0 && CAMPAIGN_LEVELS[campaignLevel - 1]?.finale === true;
   const subtitleLabel =
     mode === 'archive'
@@ -296,7 +283,7 @@ function GameContent({
               : t(language, ZONE_NAME_KEYS[zoneIndex]!);
   const subtitle = `${puzzle.rows}×${puzzle.columns} · ${subtitleLabel}`;
   const title = isDateMode
-    ? date
+    ? formatDay(date ?? '', language, mode === 'archive')
     : isWeekly
       ? t(language, 'weeklyWeekLabel', { week: getWeekNumber(date ?? '') })
       : freePlay
@@ -443,16 +430,12 @@ function GameContent({
         },
       };
 
-  const backdrop = (
-    <>
-      {zoneIndex === NIGHT_ZONE || hellLevel !== undefined ? <StatusBar style="light" /> : null}
-      {hellLevel !== undefined ? (
-        <HellBackdrop height={height} width={width} />
-      ) : (
-        <GameBackdrop height={height} width={width} zoneIndex={zoneIndex} />
-      )}
-    </>
-  );
+  const backdrop =
+    hellLevel !== undefined ? (
+      <HellBackdrop height={height} width={width} />
+    ) : (
+      <GameBackdrop height={height} width={width} zoneIndex={zoneIndex} />
+    );
 
   if (!isReady) {
     return (
@@ -460,7 +443,9 @@ function GameContent({
         {backdrop}
         <SafeAreaView style={styles.safeArea}>
           <View style={styles.loadingState}>
-            <Text style={styles.loadingText}>{t(language, 'loadingGame')}</Text>
+            <Surface raised style={styles.loadingCard}>
+              <Text style={styles.loadingText}>{t(language, 'loadingGame')}</Text>
+            </Surface>
           </View>
         </SafeAreaView>
       </View>
@@ -471,60 +456,44 @@ function GameContent({
     <View style={styles.root}>
       {backdrop}
       {dailyShare ? <ShareTicket {...dailyShare} grid={puzzle} ref={ticketRef} /> : null}
-      <SafeAreaView style={styles.safeArea}>
-        <View style={[styles.gameContent, { width: gameContentWidth }]}>
-          <View style={styles.gameHeader}>
-            <View style={[styles.headerSide, { width: headerSlotWidth }]}>
-              <IconButton
-                accessibilityLabel={t(language, 'previousScreen')}
-                icon="back"
-                onPress={() => navigation.goBack()}
-                size={headerButtonSize}
-              />
-            </View>
-            <View
-              pointerEvents="none"
-              style={[styles.headerTitle, { left: headerSlotWidth, right: headerSlotWidth }]}
-            >
-              <View style={[styles.titleRibbon, { backgroundColor: accent.face }]}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.gameTitle}>
-                  {title}
-                </Text>
-              </View>
-              <View style={styles.metadataPill}>
-                <Text numberOfLines={1} style={styles.metadataText}>
-                  {subtitle}
-                </Text>
-              </View>
-            </View>
-            <View
-              style={[
-                styles.headerSide,
-                styles.headerActions,
-                { gap: headerGap, width: headerSlotWidth },
-              ]}
-            >
-              <IconButton
-                accessibilityLabel={t(language, 'help')}
-                icon="help"
-                onPress={() => setShowHelp(true)}
-                size={headerButtonSize}
-              />
-              <IconButton
-                accessibilityLabel={t(language, 'settings')}
-                icon="settings"
-                onPress={() => setShowSettings(true)}
-                size={headerButtonSize}
-              />
-            </View>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.headerBar}>
+        <View style={[styles.gameHeader, { width: gameContentWidth }]}>
+          <IconButton
+            accessibilityLabel={t(language, 'previousScreen')}
+            icon="back"
+            onPress={() => navigation.goBack()}
+            size={headerButtonSize}
+          />
+          <View pointerEvents="none" style={styles.headerTitle}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.gameTitle}>
+              {title}
+            </Text>
+            <Text numberOfLines={1} style={styles.gameSubtitle}>
+              {subtitle}
+            </Text>
           </View>
-
+          <IconButton
+            accessibilityLabel={t(language, 'help')}
+            icon="help"
+            onPress={() => setShowHelp(true)}
+            size={headerButtonSize}
+          />
+          <IconButton
+            accessibilityLabel={t(language, 'settings')}
+            icon="settings"
+            onPress={() => setShowSettings(true)}
+            size={headerButtonSize}
+          />
+        </View>
+      </SafeAreaView>
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.safeArea}>
+        <View style={[styles.gameContent, { width: gameContentWidth }]}>
           <GameTimer elapsedMs={elapsedMs} language={language} targetMs={targetMs} />
 
           <View style={styles.boardSection}>
             <PuzzleBoard
               analysis={game.analysis}
-              frame={accent}
+              accent={accent}
               grid={game.state.grid}
               language={language}
               onDragPath={(indices) => send({ type: 'drawPath', indices, reverseErases: reverseDragErases })}
@@ -568,7 +537,6 @@ function GameContent({
         </View>
 
         <TerrainIntroDialog
-          accentColor={accent.face}
           language={language}
           livery={look.rail}
           onClose={() => {
@@ -602,7 +570,6 @@ function GameContent({
         </SettingsDialog>
 
         <ResultDialog
-          accentColor={accent.face}
           campaignResult={game.campaignResult}
           durationMs={resultElapsedMs}
           language={language}
@@ -639,74 +606,45 @@ export function GameScreen({ navigation, route }: Props) {
 
 const useStyles = makeStyles((c) => ({
   root: {
-    backgroundColor: c.skyMid,
+    backgroundColor: c.canvas,
     flex: 1,
   },
   safeArea: {
     flex: 1,
+  },
+  headerBar: {
+    backgroundColor: c.canvas,
+    borderBottomColor: c.border,
+    borderBottomWidth: 1,
+  },
+  gameHeader: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 60,
+    paddingVertical: 7,
+  },
+  headerTitle: {
+    flex: 1,
+    paddingLeft: 4,
+  },
+  gameTitle: {
+    color: c.text,
+    fontFamily: fonts.bold,
+    fontSize: 20,
+  },
+  gameSubtitle: {
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 14,
   },
   gameContent: {
     alignSelf: 'center',
     flex: 1,
     justifyContent: 'space-between',
     paddingBottom: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
-  },
-  gameHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    height: 60,
-    justifyContent: 'space-between',
-    position: 'relative',
-  },
-  headerSide: {
-    alignItems: 'center',
-    height: 60,
-    justifyContent: 'center',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-  },
-  headerTitle: {
-    alignItems: 'center',
-    bottom: 0,
-    justifyContent: 'center',
-    position: 'absolute',
-    top: 0,
-  },
-  titleRibbon: {
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 3,
-    maxWidth: '100%',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  gameTitle: {
-    color: c.white,
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-    textAlign: 'center',
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
-  },
-  metadataPill: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 2,
-    marginTop: -3,
-    maxWidth: '100%',
-    paddingHorizontal: 8,
-    paddingVertical: 1,
-  },
-  metadataText: {
-    color: c.text,
-    fontSize: 11,
-    fontWeight: '900',
+    paddingTop: 10,
   },
   loadingState: {
     alignItems: 'center',
@@ -715,16 +653,13 @@ const useStyles = makeStyles((c) => ({
     padding: theme.spacing.lg,
   },
   loadingText: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 14,
-    borderWidth: 2.5,
     color: c.text,
+    fontFamily: fonts.semibold,
     fontSize: 16,
-    fontWeight: '900',
-    overflow: 'hidden',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+  },
+  loadingCard: {
+    paddingHorizontal: 18,
+    paddingVertical: 10,
   },
   recoverableState: {
     flex: 1,
@@ -738,49 +673,36 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     alignSelf: 'center',
     backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 16,
-    borderWidth: 2.5,
+    borderColor: c.border,
+    borderRadius: 18,
+    borderWidth: 1,
     flexDirection: 'row',
-    gap: 6,
-    marginTop: theme.spacing.sm,
-    paddingHorizontal: 12,
-    paddingVertical: 3,
-  },
-  timerLabel: {
-    color: c.text,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 1,
-    opacity: 0.7,
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
   },
   timerValue: {
     color: c.text,
-    fontSize: 19,
+    fontFamily: fonts.bold,
+    fontSize: 20,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    letterSpacing: 1,
   },
   timerTarget: {
-    color: c.text,
-    fontSize: 13,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 15,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    opacity: 0.55,
   },
   timerTargetMissed: {
-    color: c.trainRed,
-    opacity: 1,
+    color: c.statusTodo,
     textDecorationLine: 'line-through',
   },
   storageWarning: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 2,
-    color: c.trainRedDark,
+    backgroundColor: c.statusTodoSoft,
+    borderRadius: theme.radius.sm,
+    color: c.statusTodo,
+    fontFamily: fonts.medium,
     fontSize: theme.text.small,
-    fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.sm,
     overflow: 'hidden',

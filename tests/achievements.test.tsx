@@ -99,7 +99,7 @@ describe('AchievementToaster', () => {
     const screen = renderToaster();
 
     expect(markAchievementsSeen).toHaveBeenCalledWith(['first-trip', 'traveller']);
-    expect(screen.queryByText('SUCCÈS DÉBLOQUÉ')).toBeNull();
+    expect(screen.queryByText('Succès débloqué')).toBeNull();
   });
 
   it('announces a new achievement once, then opens the list when tapped', () => {
@@ -108,16 +108,16 @@ describe('AchievementToaster', () => {
 
     const screen = renderToaster();
 
-    expect(screen.getByText('SUCCÈS DÉBLOQUÉ')).toBeTruthy();
+    expect(screen.getByText('Succès débloqué')).toBeTruthy();
     expect(screen.getByText('Premier trajet')).toBeTruthy();
     expect(screen.getByText('+20')).toBeTruthy();
     expect(markAchievementsSeen).toHaveBeenCalledWith(['first-trip']);
 
     act(() => {
-      fireEvent.press(screen.getByRole('button', { name: 'SUCCÈS DÉBLOQUÉ : Premier trajet' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Succès débloqué : Premier trajet' }));
     });
     expect(navigationRef.navigate).toHaveBeenCalledWith('Achievements');
-    expect(screen.queryByText('SUCCÈS DÉBLOQUÉ')).toBeNull();
+    expect(screen.queryByText('Succès débloqué')).toBeNull();
   });
 
   it('stays quiet for achievements already announced', () => {
@@ -127,7 +127,7 @@ describe('AchievementToaster', () => {
 
     const screen = renderToaster();
 
-    expect(screen.queryByText('SUCCÈS DÉBLOQUÉ')).toBeNull();
+    expect(screen.queryByText('Succès débloqué')).toBeNull();
     expect(markAchievementsSeen).not.toHaveBeenCalled();
   });
 });

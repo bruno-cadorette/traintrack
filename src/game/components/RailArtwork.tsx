@@ -70,7 +70,7 @@ const HUB_SLEEPERS: Sleeper[] = [
   { x: 50, y: HUB_MAX, rotation: 0 },
 ];
 
-const PLATFORM = '#F1D6AA';
+const PLATFORM = '#E9DBC2';
 
 /** Rounds so the path strings stay short. */
 function fmt(value: number): string {
@@ -276,7 +276,7 @@ export function RailArtwork(props: RailArtworkProps) {
           d={track.sleeperBody}
           fill={livery.sleeper}
           stroke={livery.sleeperOutline}
-          strokeWidth={2.5}
+          strokeWidth={1.5}
         />
         <Path
           d={track.sleeperHighlight}
@@ -299,21 +299,21 @@ export function RailArtwork(props: RailArtworkProps) {
           fill="none"
           stroke={livery.railOutline}
           strokeLinecap="round"
-          strokeWidth={15}
+          strokeWidth={13}
         />
         <Path
           d={track.rails}
           fill="none"
           stroke={props.railColor ?? livery.rail}
           strokeLinecap="round"
-          strokeWidth={10.5}
+          strokeWidth={9.5}
         />
         <Path
           d={track.rails}
           fill="none"
           stroke={props.highlightColor ?? livery.railShine}
           strokeLinecap="round"
-          strokeWidth={2.3}
+          strokeWidth={2}
         />
       </G>
     </G>

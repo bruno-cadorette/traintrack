@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { fonts } from '../../app/fonts';
 import {
   AppLanguage,
   DEFAULT_LANGUAGE,
@@ -300,7 +301,7 @@ const useStyles = makeStyles((c) => ({
     backgroundColor: c.boardInvalid,
   },
   fixedMark: {
-    color: c.campaignEdge,
+    color: c.accentText,
     fontSize: 20,
     lineHeight: 16,
     position: 'absolute',
@@ -308,9 +309,9 @@ const useStyles = makeStyles((c) => ({
     top: 0,
   },
   uncertainMark: {
-    color: c.campaignEdge,
+    color: c.accentText,
+    fontFamily: fonts.bold,
     fontSize: 26,
-    fontWeight: '900',
   },
   uncertainOverlay: {
     ...StyleSheet.absoluteFill,

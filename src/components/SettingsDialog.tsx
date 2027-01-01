@@ -12,14 +12,16 @@ import {
 
 import { AppLanguage, t, TranslationKey } from '../app/locale';
 import { FEATURES } from '../app/features';
+import { fonts } from '../app/fonts';
 import { remindersSupported, requestReminderPermission } from '../app/reminders';
+import { theme } from '../app/theme';
 import { makeStyles, THEME_MODES, ThemeMode, useColors } from '../app/ThemeProvider';
 import { playSound } from '../game/sounds';
 import { useProgress } from '../state/ProgressProvider';
 import { PLAYER_NAME_MAX_LENGTH, REMINDER_HOURS } from '../storage/progressStorage';
 import { useDialogStyles } from './dialogStyles';
 import { SaveTransfer } from './SaveTransfer';
-import { ChunkyCard, ChunkyFrame, GameButton, Medallion, MenuIcon } from './GameMenu';
+import { Card, GameButton, Medallion } from './ui';
 
 const THEME_LABEL_KEYS: Record<ThemeMode, TranslationKey> = {
   system: 'themeSystem',
@@ -74,7 +76,6 @@ function OptionRow<T extends string | number>({
   options: readonly { value: T; label: string }[];
   selected: T;
 }) {
-  const c = useColors();
   const styles = useStyles();
   return (
     <View style={styles.options}>
@@ -87,22 +88,11 @@ function OptionRow<T extends string | number>({
             accessibilityState={{ selected: isSelected }}
             key={String(value)}
             onPress={() => onSelect(value)}
-            style={styles.option}
+            style={[styles.option, isSelected ? styles.optionSelected : undefined]}
           >
-            {({ pressed }) => (
-              <ChunkyFrame
-                depth={5}
-                edge={isSelected ? c.dailyEdge : c.settingsEdge}
-                face={isSelected ? c.dailyFace : c.surface}
-                pressed={pressed || isSelected}
-                radius={14}
-                style={styles.optionFace}
-              >
-                <Text style={[styles.optionText, isSelected ? styles.optionTextSelected : undefined]}>
-                  {label}
-                </Text>
-              </ChunkyFrame>
-            )}
+            <Text style={[styles.optionText, isSelected ? styles.optionTextSelected : undefined]}>
+              {label}
+            </Text>
           </Pressable>
         );
       })}
@@ -192,16 +182,14 @@ export function SettingsDialog({
     >
       <View style={dialogStyles.modalBackdrop}>
         <Pressable accessible={false} onPress={onClose} style={StyleSheet.absoluteFill} />
-        <ChunkyCard style={{ maxHeight: height * 0.9 }}>
+        <Card style={{ maxHeight: height * 0.9 }}>
           <ScrollView
             contentContainerStyle={dialogStyles.scrollContent}
             showsVerticalScrollIndicator={false}
             style={dialogStyles.scroll}
           >
             <View style={dialogStyles.header}>
-              <Medallion>
-                <MenuIcon kind="settings" size={32} />
-              </Medallion>
+              <Medallion icon="settings" />
               <Text style={dialogStyles.title}>{t(language, 'settingsTitle')}</Text>
             </View>
 
@@ -332,7 +320,7 @@ export function SettingsDialog({
             label={t(language, 'continue')}
             onPress={onClose}
           />
-        </ChunkyCard>
+        </Card>
       </View>
     </Modal>
   );
@@ -341,42 +329,48 @@ export function SettingsDialog({
 const useStyles = makeStyles((c) => ({
   label: {
     color: c.text,
-    fontSize: 15,
-    fontWeight: '900',
+    fontFamily: fonts.semibold,
+    fontSize: 16,
   },
   nameInput: {
-    backgroundColor: c.surfaceSoft,
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2.5,
+    backgroundColor: c.surface,
+    borderColor: c.borderStrong,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
     color: c.text,
-    fontSize: 16,
-    fontWeight: '800',
+    fontFamily: fonts.medium,
+    fontSize: 17,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   nameHint: {
-    color: c.text,
-    fontSize: 12,
-    lineHeight: 17,
-    opacity: 0.7,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
   },
   options: {
+    backgroundColor: c.surfaceSunken,
+    borderRadius: theme.radius.md,
     flexDirection: 'row',
-    gap: 8,
+    padding: 3,
   },
   option: {
-    flex: 1,
-  },
-  optionFace: {
     alignItems: 'center',
+    borderRadius: 9,
+    flex: 1,
     justifyContent: 'center',
     minHeight: 40,
+    paddingHorizontal: 4,
+  },
+  optionSelected: {
+    backgroundColor: c.primary,
   },
   optionText: {
     color: c.text,
-    fontSize: 14,
-    fontWeight: '900',
+    fontFamily: fonts.semibold,
+    fontSize: 15,
   },
   optionTextSelected: {
     color: c.white,
@@ -388,51 +382,47 @@ const useStyles = makeStyles((c) => ({
   },
   switchCopy: {
     flex: 1,
-    gap: 3,
+    gap: 2,
   },
   switchToggle: {
     alignItems: 'center',
-    gap: 5,
-    minWidth: 66,
+    gap: 4,
+    minWidth: 64,
   },
   switchTrack: {
     backgroundColor: c.switchOff,
-    borderColor: c.outline,
-    borderRadius: 18,
-    borderWidth: 3,
-    height: 36,
+    borderRadius: 14,
+    height: 28,
     justifyContent: 'center',
     padding: 3,
-    width: 64,
+    width: 48,
   },
   switchTrackEnabled: {
-    backgroundColor: c.statusDone,
+    backgroundColor: c.primary,
   },
   switchThumb: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2.5,
-    height: 24,
-    width: 24,
+    backgroundColor: c.white,
+    borderRadius: 11,
+    boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.2)',
+    height: 22,
+    width: 22,
   },
   switchThumbEnabled: {
     alignSelf: 'flex-end',
   },
   switchValue: {
-    color: c.text,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 12,
   },
   reminderGroup: {
     gap: 8,
   },
   reminderMessage: {
-    color: c.trainRedDark,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 17,
+    color: c.statusTodo,
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
     textAlign: 'center',
   },
 }));

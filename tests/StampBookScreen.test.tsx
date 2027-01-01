@@ -53,9 +53,9 @@ describe('StampBookScreen', () => {
     mockProgress(travelledProgress());
     const screen = renderBook();
 
-    expect(screen.getByRole('header', { name: 'CARNET DE VOYAGE' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Carnet de voyage' })).toBeTruthy();
     // Meadow + 7-day streak, out of 10 zone stamps, 3 streaks and this month.
-    expect(screen.getByLabelText('CARNET DE VOYAGE, 2 / 14 tampons')).toBeTruthy();
+    expect(screen.getByLabelText('Carnet de voyage, 2 / 14 tampons')).toBeTruthy();
 
     expect(screen.getByTestId('stamp-zone-1').props.accessibilityLabel).toBe(
       'La Prairie, terminée : tampon obtenu',
@@ -78,7 +78,7 @@ describe('StampBookScreen', () => {
     mockProgress(travelledProgress('en'));
     const screen = renderBook();
 
-    expect(screen.getByLabelText('TRAVEL BOOK, 2 / 14 stamps')).toBeTruthy();
+    expect(screen.getByLabelText('Travel book, 2 / 14 stamps')).toBeTruthy();
     expect(screen.getByText('Play 100 days in a row (best: 7)')).toBeTruthy();
     expect(screen.getAllByText('MEADOW')).toHaveLength(2);
   });

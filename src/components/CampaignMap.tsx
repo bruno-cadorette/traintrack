@@ -1,8 +1,9 @@
 import { memo } from 'react';
 import seedrandom from 'seedrandom';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
+import { fonts } from '../app/fonts';
 import { TranslationKey } from '../app/locale';
 import { Palette } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
@@ -14,7 +15,7 @@ import {
   TrainLivery,
   TrainModel,
 } from '../content/cosmetics';
-import { ChunkyFrame } from './GameMenu';
+import { Icon } from './Icon';
 import { StarRow } from './Stars';
 import { SmokeParticle, TopViewCar } from './trainArt';
 import { shiftPhase, useLoopProgress } from './menuMotion';
@@ -29,7 +30,7 @@ const ZONE_EDGE = 26;
 const TERMINUS_SPACE = 250;
 const WAVE = (2 * Math.PI) / 5;
 const SLEEPER_SPACING = 16;
-const SLEEPER_THICKNESS = 6;
+const SLEEPER_THICKNESS = 4;
 
 export type DecorKind =
   | 'tree'
@@ -52,8 +53,8 @@ export type ZoneTheme = {
   groundEdge: string;
   speck: string;
   ballast: string;
+  /** Dark enough for white text. */
   banner: string;
-  bannerDark: string;
   decor: readonly DecorKind[];
   /** Average vertical distance between two scenery props (smaller = denser). */
   decorSpacing: number;
@@ -63,56 +64,51 @@ export type ZoneTheme = {
 
 export const ZONE_THEMES: readonly ZoneTheme[] = [
   {
-    ground: '#8BD66B',
-    groundEdge: '#6CC04E',
-    speck: '#6CC04E',
-    ballast: '#CDB48E',
-    banner: '#E63946',
-    bannerDark: '#A61E2A',
+    ground: '#CBDCC0',
+    groundEdge: '#B5CBA8',
+    speck: '#B5CBA8',
+    ballast: '#DDD3BE',
+    banner: '#4E8062',
     decor: ['tree', 'bush', 'flowers', 'flowers', 'tree'],
     decorSpacing: 52,
     decorClearance: 74,
   },
   {
-    ground: '#4FA65B',
-    groundEdge: '#3D8C49',
-    speck: '#3D8C49',
-    ballast: '#B89572',
-    banner: '#FF9F1C',
-    bannerDark: '#C8620A',
+    ground: '#ABC5AA',
+    groundEdge: '#95B396',
+    speck: '#95B396',
+    ballast: '#D3CAB5',
+    banner: '#2F6650',
     decor: ['pine', 'pine', 'mushroom', 'pine', 'bush'],
     decorSpacing: 44,
     decorClearance: 70,
   },
   {
-    ground: '#F3CF7A',
-    groundEdge: '#E2B75B',
-    speck: '#E2B75B',
-    ballast: '#D9A864',
-    banner: '#14A3A0',
-    bannerDark: '#0B706E',
+    ground: '#EDDDBB',
+    groundEdge: '#DECAA0',
+    speck: '#DECAA0',
+    ballast: '#F7EEDB',
+    banner: '#A8641F',
     decor: ['cactus', 'cactus', 'rock'],
     decorSpacing: 56,
     decorClearance: 74,
   },
   {
-    ground: '#CFE7F6',
-    groundEdge: '#A5CFEA',
-    speck: '#F4FAFE',
-    ballast: '#A9B9C6',
-    banner: '#3B82F6',
-    bannerDark: '#1E4FB0',
+    ground: '#DEE8EF',
+    groundEdge: '#C6D6E1',
+    speck: '#F8FBFD',
+    ballast: '#F6F9FB',
+    banner: '#3F7396',
     decor: ['snowPine', 'snowPine', 'iceRock', 'snowman', 'snowPine'],
     decorSpacing: 50,
     decorClearance: 72,
   },
   {
-    ground: '#4B4A86',
-    groundEdge: '#3A3970',
-    speck: '#FFE066',
-    ballast: '#6E6C9E',
-    banner: '#C04BD8',
-    bannerDark: '#852E99',
+    ground: '#50536F',
+    groundEdge: '#43465F',
+    speck: '#7D80A0',
+    ballast: '#9A9DB6',
+    banner: '#5B5690',
     decor: ['building', 'building', 'tower', 'building', 'lamp', 'cityTree', 'building', 'tower'],
     decorSpacing: 15,
     decorClearance: 58,
@@ -352,7 +348,7 @@ export function trackPoseBefore(
 
 export type Decor = { kind: DecorKind | 'speck'; x: number; y: number; size: number };
 
-const CITY_FACADES = ['#2E2C5C', '#3B3874', '#27254F', '#46417F'];
+const CITY_FACADES = ['#3A3D57', '#43465F', '#34374F', '#4A4D69'];
 
 function scatterDecor(zone: MapZone, layout: CampaignMapLayout): Decor[] {
   const random = seedrandom(`campaign-zone-${zone.index}`);
@@ -417,58 +413,49 @@ function scatterDecor(zone: MapZone, layout: CampaignMapLayout): Decor[] {
   );
 }
 
-/** One scenery prop (tree, cactus, building…) standing on the ground at (x, y). */
-export function DecorShape({ item, speck }: { item: Decor; speck: string }) {
+/** One scenery prop (tree, cactus, building…) standing on the ground at (x, y), in flat colours. */
+function DecorShape({ item, speck }: { item: Decor; speck: string }) {
   const c = useColors();
   const { x, y, size: s } = item;
-  const o = c.outline;
   switch (item.kind) {
     case 'speck':
       return <Ellipse cx={x} cy={y} fill={speck} rx={3.5 * s} ry={2 * s} />;
     case 'tree':
       return (
-        <G stroke={o} strokeWidth={2.5}>
-          <Rect fill={c.treeTrunk} height={18 * s} rx={2} width={7 * s} x={x - 3.5 * s} y={y - 16 * s} />
-          <Circle cx={x} cy={y - 26 * s} fill="#4DB848" r={15 * s} />
-          <Circle cx={x - 5 * s} cy={y - 31 * s} fill={c.white} opacity={0.3} r={4 * s} stroke="none" />
+        <G>
+          <Rect fill="#9A8068" height={14 * s} rx={1} width={4 * s} x={x - 2 * s} y={y - 14 * s} />
+          <Circle cx={x} cy={y - 24 * s} fill="#7FA67C" r={14 * s} />
+          <Circle cx={x - 4 * s} cy={y - 28 * s} fill="#93B78F" r={6 * s} />
         </G>
       );
     case 'bush':
       return (
-        <G fill="#3E9E4A" stroke={o} strokeWidth={2.5}>
-          <Circle cx={x - 8 * s} cy={y - 6 * s} r={8 * s} />
-          <Circle cx={x + 8 * s} cy={y - 6 * s} r={8 * s} />
-          <Circle cx={x} cy={y - 11 * s} r={10 * s} />
+        <G fill="#8BAF86">
+          <Circle cx={x - 7 * s} cy={y - 5 * s} r={6 * s} />
+          <Circle cx={x + 7 * s} cy={y - 5 * s} r={6 * s} />
+          <Circle cx={x} cy={y - 8 * s} r={8 * s} />
         </G>
       );
     case 'flowers':
       return (
-        <G stroke={o} strokeWidth={1.5}>
-          {[
-            [-8, 0, '#FF6B9A'],
-            [6, -5, '#FFFFFF'],
-            [2, 7, '#FFD23F'],
-          ].map(([dx, dy, color]) => (
-            <G key={`${dx}`}>
-              <Circle cx={x + (dx as number) * s} cy={y + (dy as number) * s} fill={color as string} r={4.5 * s} />
-              <Circle cx={x + (dx as number) * s} cy={y + (dy as number) * s} fill="#FFB800" r={1.6 * s} stroke="none" />
-            </G>
-          ))}
+        <G>
+          <Circle cx={x - 8 * s} cy={y} fill="#D99A8C" r={2.6 * s} />
+          <Circle cx={x + 6 * s} cy={y - 5 * s} fill="#FBFAF5" r={2.6 * s} />
+          <Circle cx={x + 2 * s} cy={y + 7 * s} fill="#E6C67A" r={2.6 * s} />
         </G>
       );
     case 'pine':
     case 'snowPine': {
-      const leaf = item.kind === 'pine' ? '#2F7F3A' : '#3C8C5A';
+      const [low, high] = item.kind === 'pine' ? ['#5B8A6C', '#699979'] : ['#7E9F98', '#8FAFA8'];
       return (
-        <G stroke={o} strokeLinejoin="round" strokeWidth={2.5}>
-          <Rect fill={c.treeTrunk} height={10 * s} width={6 * s} x={x - 3 * s} y={y - 8 * s} />
-          <Path d={`M${x - 16 * s} ${y - 6 * s} L${x} ${y - 30 * s} L${x + 16 * s} ${y - 6 * s} Z`} fill={leaf} />
-          <Path d={`M${x - 12 * s} ${y - 20 * s} L${x} ${y - 42 * s} L${x + 12 * s} ${y - 20 * s} Z`} fill={leaf} />
+        <G>
+          <Rect fill="#8A7260" height={8 * s} width={4 * s} x={x - 2 * s} y={y - 7 * s} />
+          <Path d={`M${x - 14 * s} ${y - 6 * s} L${x} ${y - 30 * s} L${x + 14 * s} ${y - 6 * s} Z`} fill={low} />
+          <Path d={`M${x - 10.5 * s} ${y - 20 * s} L${x} ${y - 42 * s} L${x + 10.5 * s} ${y - 20 * s} Z`} fill={high} />
           {item.kind === 'snowPine' ? (
             <Path
-              d={`M${x - 5 * s} ${y - 33 * s} L${x} ${y - 42 * s} L${x + 5 * s} ${y - 33 * s} Q${x} ${y - 30 * s} ${x - 5 * s} ${y - 33 * s} Z`}
-              fill={c.white}
-              strokeWidth={1.5}
+              d={`M${x - 5 * s} ${y - 31.5 * s} L${x} ${y - 42 * s} L${x + 5 * s} ${y - 31.5 * s} Z`}
+              fill="#FFFFFF"
             />
           ) : null}
         </G>
@@ -476,46 +463,47 @@ export function DecorShape({ item, speck }: { item: Decor; speck: string }) {
     }
     case 'mushroom':
       return (
-        <G stroke={o} strokeWidth={2}>
-          <Rect fill="#FFF3DC" height={10 * s} rx={3} width={8 * s} x={x - 4 * s} y={y - 9 * s} />
-          <Path d={`M${x - 12 * s} ${y - 8 * s} Q${x} ${y - 26 * s} ${x + 12 * s} ${y - 8 * s} Z`} fill={c.trainRed} />
-          <Circle cx={x - 4 * s} cy={y - 13 * s} fill={c.white} r={2 * s} stroke="none" />
-          <Circle cx={x + 4 * s} cy={y - 15 * s} fill={c.white} r={1.6 * s} stroke="none" />
+        <G>
+          <Rect fill="#F1E9D8" height={8 * s} rx={2} width={6 * s} x={x - 3 * s} y={y - 8 * s} />
+          <Path d={`M${x - 9 * s} ${y - 7 * s} Q${x} ${y - 22 * s} ${x + 9 * s} ${y - 7 * s} Z`} fill="#BC6E5E" />
         </G>
       );
     case 'cactus':
       return (
-        <G fill="#3FA34D" stroke={o} strokeLinejoin="round" strokeWidth={2.5}>
-          <Path d={`M${x - 12 * s} ${y - 20 * s} L${x - 12 * s} ${y - 12 * s} L${x - 4 * s} ${y - 12 * s}`} fill="none" strokeLinecap="round" strokeWidth={7 * s} stroke={o} />
-          <Path d={`M${x + 12 * s} ${y - 26 * s} L${x + 12 * s} ${y - 18 * s} L${x + 4 * s} ${y - 18 * s}`} fill="none" strokeLinecap="round" strokeWidth={7 * s} stroke={o} />
-          <Path d={`M${x - 12 * s} ${y - 20 * s} L${x - 12 * s} ${y - 12 * s} L${x - 4 * s} ${y - 12 * s}`} fill="none" stroke="#3FA34D" strokeLinecap="round" strokeWidth={3 * s} />
-          <Path d={`M${x + 12 * s} ${y - 26 * s} L${x + 12 * s} ${y - 18 * s} L${x + 4 * s} ${y - 18 * s}`} fill="none" stroke="#3FA34D" strokeLinecap="round" strokeWidth={3 * s} />
-          <Rect height={36 * s} rx={6 * s} width={12 * s} x={x - 6 * s} y={y - 34 * s} />
+        <G
+          fill="none"
+          stroke="#7FA37A"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={4.5 * s}
+        >
+          <Path d={`M${x - 11 * s} ${y - 21 * s} V${y - 13 * s} H${x}`} />
+          <Path d={`M${x + 11 * s} ${y - 27 * s} V${y - 19 * s} H${x}`} />
+          <Path d={`M${x} ${y - 4 * s} V${y - 32 * s}`} strokeWidth={9 * s} />
         </G>
       );
     case 'rock':
       return (
-        <G stroke={o} strokeWidth={2.5}>
-          <Path d={`M${x - 14 * s} ${y} Q${x - 14 * s} ${y - 14 * s} ${x - 2 * s} ${y - 15 * s} Q${x + 14 * s} ${y - 14 * s} ${x + 14 * s} ${y} Z`} fill="#C08A55" />
-          <Path d={`M${x - 6 * s} ${y - 10 * s} Q${x} ${y - 13 * s} ${x + 4 * s} ${y - 11 * s}`} fill="none" stroke={c.white} strokeOpacity={0.5} strokeWidth={2} />
+        <G>
+          <Path d={`M${x - 13 * s} ${y} Q${x - 13 * s} ${y - 13 * s} ${x - 2 * s} ${y - 14 * s} Q${x + 13 * s} ${y - 13 * s} ${x + 13 * s} ${y} Z`} fill="#CFAF84" />
+          <Path d={`M${x - 13 * s} ${y} Q${x - 13 * s} ${y - 13 * s} ${x - 2 * s} ${y - 14 * s} Q${x - 4 * s} ${y - 6 * s} ${x - 3 * s} ${y} Z`} fill="#DBC09A" />
         </G>
       );
     case 'snowman':
       return (
-        <G stroke={o} strokeWidth={2.5}>
-          <Circle cx={x} cy={y - 10 * s} fill={c.white} r={11 * s} />
-          <Circle cx={x} cy={y - 27 * s} fill={c.white} r={8 * s} />
-          <Path d={`M${x} ${y - 27 * s} L${x + 9 * s} ${y - 25 * s} L${x} ${y - 24 * s} Z`} fill="#FF8A1C" strokeWidth={1.5} />
-          <Circle cx={x - 3 * s} cy={y - 30 * s} fill={o} r={1.2 * s} stroke="none" />
-          <Circle cx={x + 3 * s} cy={y - 30 * s} fill={o} r={1.2 * s} stroke="none" />
-          <Path d={`M${x - 8 * s} ${y - 20 * s} L${x + 8 * s} ${y - 20 * s}`} stroke={c.trainRed} strokeWidth={3} />
+        <G>
+          <Circle cx={x} cy={y - 9 * s} fill="#FFFFFF" r={10 * s} />
+          <Circle cx={x} cy={y - 24 * s} fill="#FFFFFF" r={7 * s} />
+          <Rect fill="#B87A6C" height={2.6 * s} rx={1} width={12 * s} x={x - 6 * s} y={y - 19.5 * s} />
+          <Circle cx={x - 2.4 * s} cy={y - 26 * s} fill={c.outline} r={1 * s} />
+          <Circle cx={x + 2.4 * s} cy={y - 26 * s} fill={c.outline} r={1 * s} />
         </G>
       );
     case 'iceRock':
       return (
-        <G stroke={o} strokeLinejoin="round" strokeWidth={2.5}>
-          <Path d={`M${x - 12 * s} ${y} L${x - 8 * s} ${y - 18 * s} L${x} ${y - 26 * s} L${x + 8 * s} ${y - 16 * s} L${x + 13 * s} ${y} Z`} fill="#9FD8F5" />
-          <Path d={`M${x - 4 * s} ${y - 17 * s} L${x} ${y - 23 * s}`} stroke={c.white} strokeWidth={2.5} />
+        <G>
+          <Path d={`M${x - 12 * s} ${y} L${x - 8 * s} ${y - 18 * s} L${x} ${y - 26 * s} L${x + 8 * s} ${y - 16 * s} L${x + 13 * s} ${y} Z`} fill="#AFC9D8" />
+          <Path d={`M${x - 12 * s} ${y} L${x - 8 * s} ${y - 18 * s} L${x} ${y - 26 * s} L${x - 1 * s} ${y} Z`} fill="#C9DCE7" />
         </G>
       );
     case 'building':
@@ -532,9 +520,7 @@ export function DecorShape({ item, speck }: { item: Decor; speck: string }) {
           <Rect
             fill={CITY_FACADES[hash % CITY_FACADES.length]}
             height={h}
-            rx={2}
-            stroke={o}
-            strokeWidth={2.5}
+            rx={1.5}
             width={w}
             x={left}
             y={y - h}
@@ -542,40 +528,34 @@ export function DecorShape({ item, speck }: { item: Decor; speck: string }) {
           {Array.from({ length: floors }, (_, row) =>
             Array.from({ length: columns }, (_, col) => (
               <Rect
-                fill={(row * 3 + col + hash) % 4 === 0 ? '#5B5890' : c.sun}
-                height={6}
+                fill={(row * 3 + col + hash) % 3 === 0 ? '#DFC387' : '#5C5F7C'}
+                height={5}
                 key={`${row}-${col}`}
-                rx={1}
-                width={6}
-                x={left + 5 + col * 11 + (w - columns * 11 - 6) / 2}
-                y={y - h + 5 + row * 11}
+                width={5}
+                x={left + 5.5 + col * 11 + (w - columns * 11 - 6) / 2}
+                y={y - h + 5.5 + row * 11}
               />
             )),
           )}
           {isTower ? (
-            <G stroke={o} strokeWidth={2}>
-              <Path d={`M${x} ${y - h} V${y - h - 14}`} />
-              <Circle cx={x} cy={y - h - 15} fill={c.trainRed} r={3} />
-            </G>
-          ) : hash % 3 === 0 ? (
-            <Rect fill="#27254F" height={7} stroke={o} strokeWidth={2} width={10} x={left + 4} y={y - h - 7} />
+            <Path d={`M${x} ${y - h} V${y - h - 12}`} stroke="#34374F" strokeWidth={2} />
           ) : null}
         </G>
       );
     }
     case 'cityTree':
       return (
-        <G stroke={o} strokeWidth={2.5}>
-          <Rect fill={c.treeTrunk} height={12 * s} width={5 * s} x={x - 2.5 * s} y={y - 10 * s} />
-          <Circle cx={x} cy={y - 18 * s} fill="#2F7A55" r={10 * s} />
+        <G>
+          <Rect fill="#6B5F58" height={10 * s} width={3 * s} x={x - 1.5 * s} y={y - 10 * s} />
+          <Circle cx={x} cy={y - 17 * s} fill="#55796B" r={9 * s} />
         </G>
       );
     case 'lamp':
       return (
-        <G stroke={o} strokeWidth={2}>
-          <Circle cx={x} cy={y - 30} fill={c.sun} opacity={0.25} r={14} stroke="none" />
-          <Rect fill="#2E2C5C" height={28} width={4} x={x - 2} y={y - 28} />
-          <Circle cx={x} cy={y - 31} fill={c.sunGlow} r={5} />
+        <G>
+          <Circle cx={x} cy={y - 30} fill="#F0D79A" opacity={0.18} r={13} />
+          <Rect fill="#34374F" height={28} width={2.5} x={x - 1.25} y={y - 28} />
+          <Circle cx={x} cy={y - 30} fill="#F0D79A" r={3.5} />
         </G>
       );
   }
@@ -617,7 +597,6 @@ function SleeperLines({
   halfLength: number;
   sleepers: Sleeper[];
 }) {
-  const c = useColors();
   return (
     <Path
       d={sleepers
@@ -627,7 +606,7 @@ function SleeperLines({
         )
         .join(' ')}
       fill="none"
-      stroke={c.sleeper}
+      stroke="#A58B72"
       strokeWidth={SLEEPER_THICKNESS}
     />
   );
@@ -688,7 +667,7 @@ function MapTileArt({ index, layout }: { index: number; layout: CampaignMapLayou
           <G key={zone.index}>
             <Path d={ground.fill} fill={zone.theme.ground} />
             {ground.edge ? (
-              <Path d={ground.edge} fill="none" stroke={zone.theme.groundEdge} strokeWidth={4} />
+              <Path d={ground.edge} fill="none" stroke={zone.theme.groundEdge} strokeWidth={3} />
             ) : null}
           </G>
         );
@@ -705,20 +684,18 @@ function MapTileArt({ index, layout }: { index: number; layout: CampaignMapLayou
           )),
       )}
       <G strokeLinejoin="round">
-        {trackLayer(c.outline, 34)}
-        {trackLayer(null, 29)}
-        <SleeperLines halfLength={13} sleepers={sleepers} />
-        {trackLayer(c.outline, 18)}
-        {trackLayer(c.railShine, 14)}
-        {trackLayer(c.outline, 9)}
-        {trackLayer(null, 7)}
-        <SleeperLines halfLength={3.5} sleepers={sleepers} />
+        {trackLayer(null, 32)}
+        <SleeperLines halfLength={12} sleepers={sleepers} />
+        {/* One wide stroke with a narrower one over it leaves the two rails. */}
+        {trackLayer(c.rail, 17)}
+        {trackLayer(null, 12)}
+        <SleeperLines halfLength={6} sleepers={sleepers} />
       </G>
       {showBuffer ? (
-        <G stroke={c.outline} strokeWidth={3}>
-          <Rect fill={c.trainRed} height={16} rx={4} width={52} x={tx - 26} y={ty - 12} />
+        <G>
+          <Rect fill={c.trainRed} height={12} rx={2} width={48} x={tx - 24} y={ty - 10} />
           <Path
-            d={`M${tx - 14} ${ty - 12} l-6 16 M${tx + 2} ${ty - 12} l-6 16 M${tx + 18} ${ty - 12} l-6 16`}
+            d={`M${tx - 12} ${ty - 10} l-5 12 M${tx + 2} ${ty - 10} l-5 12 M${tx + 16} ${ty - 10} l-5 12`}
             stroke={c.white}
             strokeWidth={4}
           />
@@ -749,88 +726,37 @@ export function ZoneBanner({
   const styles = useStyles();
   return (
     <View pointerEvents="none" style={[styles.bannerWrap, { top }]}>
-      <View style={styles.banner}>
-        <Svg height={58} style={StyleSheet.absoluteFill} viewBox="0 0 300 58" width={300}>
-          <G stroke={c.outline} strokeLinejoin="round" strokeWidth={3}>
-            <Path d="M2 18 L36 18 L36 52 L2 52 L14 35 Z" fill={zoneTheme.bannerDark} />
-            <Path d="M298 18 L264 18 L264 52 L298 52 L286 35 Z" fill={zoneTheme.bannerDark} />
-            <Rect fill={zoneTheme.banner} height={40} rx={4} width={250} x={25} y={4} />
-          </G>
-          <Rect fill={c.white} height={5} opacity={0.3} rx={2.5} width={230} x={35} y={9} />
-        </Svg>
+      <View style={[styles.banner, { backgroundColor: zoneTheme.banner }]}>
         <Text numberOfLines={1} style={styles.bannerTitle}>
           {title}
         </Text>
-      </View>
-      <View
-        style={[
-          styles.bannerPill,
-          done ? styles.bannerPillDone : undefined,
-          locked ? styles.bannerPillLocked : undefined,
-        ]}
-      >
-        {done ? <CheckMark size={14} /> : null}
-        {locked ? <Padlock size={14} /> : null}
-        <Text style={[styles.bannerPillText, done ? styles.bannerPillTextDone : undefined]}>
-          {subtitle}
-        </Text>
+        <View style={styles.bannerStatus}>
+          {done ? <Icon color={c.white} name="check" size={15} weight={2.6} /> : null}
+          {locked ? <Icon color={c.white} name="padlock" size={14} weight={2.4} /> : null}
+          <Text style={styles.bannerSubtitle}>{subtitle}</Text>
+        </View>
       </View>
     </View>
   );
 }
 
-function CheckMark({ size }: { size: number }) {
-  const c = useColors();
-  return (
-    <Svg height={size} viewBox="0 0 16 16" width={size}>
-      <Path
-        d="M3 8.5 L6.5 12 L13 4.5"
-        fill="none"
-        stroke={c.white}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={3}
-      />
-    </Svg>
-  );
-}
-
-export function Padlock({ size, color }: { size: number; color?: string }) {
-  const c = useColors();
-  const ink = color ?? c.text;
-  return (
-    <Svg height={size} viewBox="0 0 16 16" width={size}>
-      <Path
-        d="M5 7 V5 A3 3 0 0 1 11 5 V7"
-        fill="none"
-        stroke={ink}
-        strokeLinecap="round"
-        strokeWidth={2}
-      />
-      <Rect fill={ink} height={7.5} rx={1.5} width={10} x={3} y={7} />
-    </Svg>
-  );
-}
-
 export type StationState = 'completed' | 'inProgress' | 'ready' | 'locked';
 
-function stationColors(
-  c: Palette,
-): Record<StationState | 'next', { edge: string; face: string; text: string }> {
+function stationColors(c: Palette): Record<StationState | 'next', { face: string; text: string }> {
   return {
-    completed: { edge: c.statusDoneEdge, face: c.statusDone, text: c.white },
-    locked: { edge: c.settingsEdge, face: c.switchOff, text: '#6F7B88' },
-    inProgress: { edge: c.campaignEdge, face: c.campaignFace, text: c.white },
-    next: { edge: c.dailyEdge, face: c.dailyFace, text: c.white },
-    ready: { edge: c.settingsEdge, face: c.surface, text: c.text },
+    completed: { face: '#3F8566', text: c.white },
+    locked: { face: c.surfaceSunken, text: c.textMuted },
+    inProgress: { face: '#A4630F', text: c.white },
+    next: { face: c.primary, text: c.white },
+    ready: { face: c.surface, text: c.text },
   };
 }
 
 function difficultyPips(c: Palette): Record<string, { count: number; color: string }> {
   return {
     Facile: { count: 1, color: c.statusDone },
-    Moyen: { count: 2, color: c.campaignFace },
-    Difficile: { count: 3, color: c.trainRed },
+    Moyen: { count: 2, color: c.statusDraft },
+    Difficile: { count: 3, color: c.statusTodo },
   };
 }
 
@@ -857,7 +783,7 @@ export function StationButton({
   animated: boolean;
   callout?: string;
   difficulty: string;
-  /** The zone's last stop, drawn in gold with a ribbon instead of difficulty pips. */
+  /** The zone's last stop, drawn in gold with its name instead of difficulty pips. */
   finale?: boolean;
   finaleLabel?: string;
   gridLabel: string;
@@ -875,7 +801,7 @@ export function StationButton({
   const stateColors = stationColors(c)[isNext && state === 'ready' ? 'next' : state];
   const colors =
     finale && state !== 'locked' && state !== 'completed'
-      ? { edge: '#B57A00', face: c.trainGold, text: c.outline }
+      ? { face: c.trainGold, text: c.outline }
       : stateColors;
   const pipsByDifficulty = difficultyPips(c);
   const pips = pipsByDifficulty[difficulty] ?? pipsByDifficulty.Difficile!;
@@ -906,59 +832,46 @@ export function StationButton({
               ],
             }}
           >
-            <View style={{ width: STATION_SIZE }}>
-              <ChunkyFrame
-                depth={6}
-                edge={colors.edge}
-                face={colors.face}
-                pressed={pressed}
-                radius={STATION_SIZE / 2}
-                style={styles.stationFace}
+            <View style={styles.stationSpot}>
+              <View
+                style={[
+                  styles.stationFace,
+                  { backgroundColor: colors.face },
+                  pressed ? styles.stationPressed : undefined,
+                ]}
               >
-                <Text
-                  style={[
-                    styles.stationNumber,
-                    { color: colors.text },
-                    colors.text === c.white ? styles.stationNumberShadow : undefined,
-                  ]}
-                >
-                  {level}
-                </Text>
-              </ChunkyFrame>
+                <Text style={[styles.stationNumber, { color: colors.text }]}>{level}</Text>
+              </View>
               {state === 'locked' ? (
                 <View style={styles.stationLock}>
-                  <Padlock color={c.white} size={13} />
+                  <Icon color={c.surface} name="padlock" size={12} weight={2.8} />
                 </View>
               ) : null}
             </View>
           </Animated.View>
           {state === 'completed' ? (
             <View pointerEvents="none" style={styles.stationStars}>
-              <StarRow arc count={stars} size={17} />
+              <StarRow count={stars} size={13} />
             </View>
           ) : null}
-          {finale ? (
-            <View style={[styles.stationTag, styles.finaleTag]}>
-              <Text style={[styles.stationTagText, styles.finaleTagText]}>
-                {finaleLabel ? `${finaleLabel} · ${gridLabel}` : gridLabel}
-              </Text>
-            </View>
-          ) : (
-          <View style={styles.stationTag}>
-            <Text style={styles.stationTagText}>{gridLabel}</Text>
-            <View style={styles.pips}>
-              {Array.from({ length: 3 }, (_, index) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.pip,
-                    { backgroundColor: index < pips.count ? pips.color : '#DCE3EA' },
-                  ]}
-                />
-              ))}
-            </View>
+          <View style={[styles.stationTag, finale ? styles.finaleTag : undefined]}>
+            <Text style={[styles.stationTagText, finale ? styles.finaleTagText : undefined]}>
+              {finale && finaleLabel ? `${finaleLabel} · ${gridLabel}` : gridLabel}
+            </Text>
+            {finale ? null : (
+              <View style={styles.pips}>
+                {Array.from({ length: 3 }, (_, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.pip,
+                      { backgroundColor: index < pips.count ? pips.color : c.starEmpty },
+                    ]}
+                  />
+                ))}
+              </View>
+            )}
           </View>
-          )}
           {callout ? (
             <View style={styles.callout}>
               <Text style={styles.calloutText}>{callout}</Text>
@@ -973,17 +886,19 @@ export function StationButton({
 
 function Trophy({ finished, size }: { finished: boolean; size: number }) {
   const c = useColors();
-  const gold = finished ? c.trainGold : '#D5DCE4';
-  const shade = finished ? '#E09A00' : '#AEB8C4';
+  const gold = finished ? c.trainGold : '#C3CAD1';
+  const shade = finished ? '#B9842A' : '#A3ADB6';
   return (
     <Svg height={size} viewBox="0 0 64 64" width={size}>
-      <G stroke={c.outline} strokeLinejoin="round" strokeWidth={3}>
-        <Path d="M16 12 C4 12 4 30 20 32 M48 12 C60 12 60 30 44 32" fill="none" strokeWidth={4} />
-        <Path d="M16 8 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z" fill={gold} />
-        <Rect fill={shade} height={10} width={8} x={28} y={39} />
-        <Rect fill={gold} height={9} rx={3} width={30} x={17} y={48} />
-      </G>
-      <Path d="M22 12 V22 C22 28 25 32 28 34" fill="none" opacity={0.6} stroke={c.white} strokeLinecap="round" strokeWidth={3} />
+      <Path
+        d="M16 13 C6 13 6 29 19 30 M48 13 C58 13 58 29 45 30"
+        fill="none"
+        stroke={shade}
+        strokeWidth={3.5}
+      />
+      <Path d="M16 8 H48 V22 C48 34 40 40 32 40 C24 40 16 34 16 22 Z" fill={gold} />
+      <Rect fill={shade} height={9} width={6} x={29} y={39} />
+      <Rect fill={gold} height={7} rx={2} width={28} x={18} y={48} />
       {finished ? (
         <Path d="M32 15 L34 20 L39 20.5 L35.3 24 L36.4 29 L32 26.5 L27.6 29 L28.7 24 L25 20.5 L30 20 Z" fill={c.white} />
       ) : null}
@@ -1003,13 +918,16 @@ export function TerminusMarker({
   const styles = useStyles();
   return (
     <View pointerEvents="none" style={[styles.terminus, { left: point.x - 90, top: point.y - 134 }]}>
-      <Trophy finished={finished} size={76} />
+      <Trophy finished={finished} size={72} />
       <View style={[styles.terminusSign, finished ? styles.terminusSignDone : undefined]}>
         <Text style={styles.terminusText}>{label}</Text>
       </View>
     </View>
   );
 }
+
+/** Lifts signs and stations off the scenery. */
+const MAP_SHADOW = '0px 1px 4px rgba(20, 30, 40, 0.18)';
 
 export const MAP_TRAIN_LENGTH = 88;
 const MAP_TRAIN_WIDTH = 30;
@@ -1110,28 +1028,28 @@ export function MapTrain({
         )}
         {model !== 'steam' ? null : (
           <Svg height={MAP_TRAIN_WIDTH} viewBox="0 0 88 30" width={MAP_TRAIN_LENGTH}>
-            <Rect fill="rgba(29, 43, 58, 0.25)" height={26} rx={8} width={84} x={3} y={5} />
-            <G stroke={c.outline} strokeLinejoin="round" strokeWidth={2.5}>
+            <Rect fill="rgba(34, 48, 60, 0.2)" height={26} rx={8} width={84} x={3} y={5} />
+            <G stroke={c.outline} strokeLinejoin="round" strokeWidth={1.5}>
               {[7, 21, 42, 56, 70].map((x) => (
                 <Rect fill={livery.iron} height={29} key={x} rx={2} width={7} x={x} y={0.5} />
               ))}
               <Rect fill={livery.tender} height={22} rx={5} width={28} x={2} y={4} />
-              <Rect fill={c.coal} height={14} rx={4} strokeWidth={2} width={20} x={6} y={8} />
-              <Rect fill={livery.iron} height={6} strokeWidth={2} width={7} x={29} y={12} />
+              <Rect fill={c.coal} height={14} rx={4} strokeWidth={1.2} width={20} x={6} y={8} />
+              <Rect fill={livery.iron} height={6} strokeWidth={1.2} width={7} x={29} y={12} />
               <Rect fill={livery.body} height={24} rx={8} width={50} x={35} y={3} />
               <Rect fill={livery.bodyDark} height={24} rx={6} width={17} x={35} y={3} />
-              <Rect fill={livery.trim} height={23} strokeWidth={1.5} width={4} x={57} y={3.5} />
-              <Rect fill={livery.trim} height={23} strokeWidth={1.5} width={4} x={69} y={3.5} />
-              <Circle cx={65} cy={15} fill={livery.trim} r={4} strokeWidth={2} />
-              <Circle cx={78} cy={15} fill={livery.iron} r={5} strokeWidth={2} />
+              <Rect fill={livery.trim} height={23} strokeWidth={1} width={4} x={57} y={3.5} />
+              <Rect fill={livery.trim} height={23} strokeWidth={1} width={4} x={69} y={3.5} />
+              <Circle cx={65} cy={15} fill={livery.trim} r={4} strokeWidth={1.2} />
+              <Circle cx={78} cy={15} fill={livery.iron} r={5} strokeWidth={1.2} />
               <Circle cx={85} cy={15} fill="#FFF6C2" r={2.6} strokeWidth={1.5} />
             </G>
             <Circle cx={78} cy={15} fill="#101018" r={2.4} />
             <Circle cx={10} cy={12} fill="#5A5A6E" r={2} />
             <Circle cx={18} cy={17} fill="#5A5A6E" r={2.2} />
-            <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={10} x={39} y={6} />
-            <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={6} x={62} y={6} />
-            <Rect fill={c.white} height={3} opacity={0.4} rx={1.5} width={20} x={6} y={5.5} />
+            <Rect fill={c.white} height={3} opacity={0.25} rx={1.5} width={10} x={39} y={6} />
+            <Rect fill={c.white} height={3} opacity={0.25} rx={1.5} width={6} x={62} y={6} />
+            <Rect fill={c.white} height={3} opacity={0.25} rx={1.5} width={20} x={6} y={5.5} />
           </Svg>
         )}
         {Array.from({ length: MAP_SMOKE_PUFFS }, (_, index) => (
@@ -1181,152 +1099,135 @@ const useStyles = makeStyles((c) => ({
   },
   banner: {
     alignItems: 'center',
-    height: 58,
-    paddingBottom: 12,
-    paddingHorizontal: 44,
-    justifyContent: 'center',
-    width: 300,
+    borderRadius: theme.radius.md,
+    boxShadow: MAP_SHADOW,
+    gap: 1,
+    maxWidth: 320,
+    minWidth: 220,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
   },
   bannerTitle: {
     color: c.white,
+    fontFamily: fonts.bold,
     fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
-    textTransform: 'uppercase',
   },
-  bannerPill: {
+  bannerStatus: {
     alignItems: 'center',
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2.5,
     flexDirection: 'row',
-    gap: 4,
-    marginTop: -4,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
+    gap: 5,
   },
-  bannerPillDone: {
-    backgroundColor: c.statusDone,
-  },
-  bannerPillLocked: {
-    backgroundColor: c.surfaceSunken,
-  },
-  bannerPillText: {
-    color: c.text,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-  },
-  bannerPillTextDone: {
+  bannerSubtitle: {
     color: c.white,
+    flexShrink: 1,
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    opacity: 0.9,
+    textAlign: 'center',
   },
   station: {
     alignItems: 'center',
     position: 'absolute',
     width: STATION_BOX_WIDTH,
   },
+  stationSpot: {
+    alignItems: 'center',
+    height: STATION_SIZE,
+    justifyContent: 'center',
+    width: STATION_SIZE,
+  },
   stationFace: {
     alignItems: 'center',
-    height: STATION_SIZE - 12,
+    borderColor: c.surface,
+    borderRadius: 30,
+    borderWidth: 3,
+    boxShadow: MAP_SHADOW,
+    height: 60,
     justifyContent: 'center',
+    width: 60,
+  },
+  stationPressed: {
+    opacity: 0.8,
   },
   stationNumber: {
-    fontSize: 24,
+    fontFamily: fonts.bold,
+    fontSize: 22,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-  },
-  stationNumberShadow: {
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
   },
   stationLock: {
     alignItems: 'center',
-    backgroundColor: '#6F7B88',
-    borderColor: c.outline,
+    backgroundColor: c.textMuted,
+    borderColor: c.surface,
     borderRadius: 12,
-    borderWidth: 2.5,
+    borderWidth: 2,
     height: 24,
     justifyContent: 'center',
     position: 'absolute',
-    right: -6,
-    top: -4,
+    right: -1,
+    top: 0,
     width: 24,
   },
   stationStars: {
+    backgroundColor: c.surface,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     position: 'absolute',
-    top: -16,
+    top: -9,
   },
   stationTag: {
     alignItems: 'center',
     backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 9,
-    borderWidth: 2,
+    borderRadius: 7,
+    boxShadow: MAP_SHADOW,
     flexDirection: 'row',
-    gap: 5,
-    marginTop: 3,
-    paddingHorizontal: 7,
+    gap: 6,
+    marginTop: 1,
+    paddingHorizontal: 8,
     paddingVertical: 2,
   },
   stationTagText: {
     color: c.text,
-    fontSize: 10,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
   },
   finaleTag: {
-    backgroundColor: c.ribbon,
+    backgroundColor: c.outline,
   },
   finaleTagText: {
     color: c.white,
-    letterSpacing: 0.6,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 1, width: 0 },
-    textShadowRadius: 0,
   },
   pips: {
     flexDirection: 'row',
     gap: 2,
   },
   pip: {
-    borderColor: c.outline,
-    borderRadius: 3,
-    borderWidth: 1,
-    height: 6,
-    width: 6,
+    borderRadius: 2.5,
+    height: 5,
+    width: 5,
   },
   callout: {
     alignItems: 'center',
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2.5,
-    bottom: STATION_SIZE + 22,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    backgroundColor: c.primaryDark,
+    borderRadius: theme.radius.sm,
+    bottom: STATION_SIZE + 26,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     position: 'absolute',
   },
   calloutText: {
-    color: c.text,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    color: c.white,
+    fontFamily: fonts.semibold,
+    fontSize: 14,
   },
   calloutPointer: {
-    backgroundColor: c.surface,
-    borderBottomWidth: 2.5,
-    borderColor: c.outline,
-    borderRightWidth: 2.5,
-    bottom: -7,
-    height: 12,
+    backgroundColor: c.primaryDark,
+    bottom: -4,
+    height: 10,
     position: 'absolute',
     transform: [{ rotate: '45deg' }],
-    width: 12,
+    width: 10,
   },
   terminus: {
     alignItems: 'center',
@@ -1334,24 +1235,18 @@ const useStyles = makeStyles((c) => ({
     width: 180,
   },
   terminusSign: {
-    backgroundColor: c.settingsEdge,
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 2.5,
-    marginTop: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    backgroundColor: '#5E6A75',
+    borderRadius: theme.radius.sm,
+    marginTop: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
   },
   terminusSignDone: {
-    backgroundColor: c.trainRed,
+    backgroundColor: '#3F8566',
   },
   terminusText: {
     color: c.white,
-    fontSize: 14,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
   },
 }));

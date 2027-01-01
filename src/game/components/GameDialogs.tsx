@@ -1,15 +1,17 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
+import { fonts } from '../../app/fonts';
 import { AppLanguage, t, TranslationKey } from '../../app/locale';
+import { theme } from '../../app/theme';
 import { makeStyles, useColors } from '../../app/ThemeProvider';
 import { ZONE_NAME_KEYS, ZONE_THEMES } from '../../components/CampaignMap';
 import { useDialogStyles } from '../../components/dialogStyles';
-import { ChunkyCard, GameButton, Medallion } from '../../components/GameMenu';
+import { Icon } from '../../components/Icon';
 import { StarRow } from '../../components/Stars';
+import { Card, GameButton, Medallion } from '../../components/ui';
 import { formatDailyTime, formatDuration } from '../dailyProgress';
 import { CampaignStarResult } from '../stars';
 import { Terrain } from '../types';
-import { HudIcon } from './GameControls';
 import { TERRAIN_TEXT, TerrainPreview } from './TerrainIntro';
 
 const RULE_SECTIONS: readonly [TranslationKey, TranslationKey][] = [
@@ -34,7 +36,6 @@ export function HelpDialog({
   terrains?: readonly Terrain[];
   visible: boolean;
 }) {
-  const c = useColors();
   const dialogStyles = useDialogStyles();
   const styles = useStyles();
   const { height } = useWindowDimensions();
@@ -47,16 +48,14 @@ export function HelpDialog({
       visible={visible}
     >
       <View style={dialogStyles.modalBackdrop}>
-        <ChunkyCard style={{ maxHeight: height * 0.86 }}>
+        <Card style={{ maxHeight: height * 0.86 }}>
           <ScrollView
             contentContainerStyle={dialogStyles.scrollContent}
             showsVerticalScrollIndicator={false}
             style={dialogStyles.scroll}
           >
             <View style={dialogStyles.header}>
-              <Medallion color={c.dailyFace}>
-                <HudIcon color={c.white} name="help" size={28} />
-              </Medallion>
+              <Medallion icon="help" />
               <Text style={dialogStyles.eyebrow}>{t(language, 'guideEyebrow')}</Text>
               <Text style={dialogStyles.title}>{t(language, 'rulesTitle')}</Text>
             </View>
@@ -65,7 +64,7 @@ export function HelpDialog({
                 <TerrainPreview size={30} terrain={terrain} />
                 <View style={styles.terrainText}>
                   <Text style={dialogStyles.sectionTitle}>
-                    {t(language, TERRAIN_TEXT[terrain].title).toUpperCase()}
+                    {t(language, TERRAIN_TEXT[terrain].title)}
                   </Text>
                   <Text style={dialogStyles.sectionText}>
                     {t(language, TERRAIN_TEXT[terrain].body)}
@@ -90,7 +89,7 @@ export function HelpDialog({
             onPress={onReplayTutorial}
             variant="secondary"
           />
-        </ChunkyCard>
+        </Card>
       </View>
     </Modal>
   );
@@ -107,6 +106,7 @@ function StarCriteria({
   language: AppLanguage;
   result: CampaignStarResult;
 }) {
+  const c = useColors();
   const styles = useStyles();
   const criteria = [
     { met: true, label: t(language, 'starFinished') },
@@ -119,10 +119,18 @@ function StarCriteria({
   return (
     <View style={styles.criteria}>
       {criteria.map(({ label, met }) => (
-        <View key={label} style={styles.criterion}>
-          <Text style={[styles.criterionMark, met ? styles.criterionMet : undefined]}>
-            {met ? '✓' : '✗'}
-          </Text>
+        <View
+          accessibilityLabel={`${label} : ${t(language, met ? 'completed' : 'dailyMissed')}`}
+          accessible
+          key={label}
+          style={styles.criterion}
+        >
+          <Icon
+            color={met ? c.statusDone : c.textMuted}
+            name={met ? 'check' : 'close'}
+            size={18}
+            weight={2.4}
+          />
           <Text style={[styles.criterionText, met ? undefined : styles.criterionMissed]}>
             {label}
           </Text>
@@ -137,7 +145,6 @@ function StarCriteria({
 
 /** End-of-puzzle card: stars for the campaign, the time for dated puzzles, then what to do next. */
 export function ResultDialog({
-  accentColor,
   campaignResult,
   durationMs,
   language,
@@ -150,7 +157,6 @@ export function ResultDialog({
   unlockedZone,
   visible,
 }: {
-  accentColor: string;
   campaignResult: CampaignStarResult | null;
   durationMs: number;
   language: AppLanguage;
@@ -176,7 +182,7 @@ export function ResultDialog({
       visible={visible}
     >
       <View style={dialogStyles.modalBackdrop}>
-        <ChunkyCard style={dialogStyles.compactDialog}>
+        <Card style={dialogStyles.compactDialog}>
           <View style={dialogStyles.header}>
             {campaignResult ? (
               <View
@@ -186,13 +192,9 @@ export function ResultDialog({
                 <StarRow arc count={campaignResult.stars} size={44} />
               </View>
             ) : (
-              <Medallion color={c.statusDone}>
-                <Text style={dialogStyles.check}>✓</Text>
-              </Medallion>
+              <Medallion color={c.statusDone} icon="check" tint={c.statusDoneSoft} />
             )}
-            <View style={[dialogStyles.ribbon, { backgroundColor: accentColor }]}>
-              <Text style={dialogStyles.ribbonText}>{t(language, 'resultEyebrow')}</Text>
-            </View>
+            <Text style={dialogStyles.eyebrow}>{t(language, 'resultEyebrow')}</Text>
             <Text style={dialogStyles.title}>{t(language, 'resultTitle')}</Text>
           </View>
           {campaignResult ? (
@@ -228,7 +230,7 @@ export function ResultDialog({
               <Text style={styles.replayText}>{t(language, 'replay')}</Text>
             </Pressable>
           ) : null}
-        </ChunkyCard>
+        </Card>
       </View>
     </Modal>
   );
@@ -245,64 +247,51 @@ const useStyles = makeStyles((c) => ({
     gap: 4,
   },
   criteria: {
-    backgroundColor: c.surface,
-    borderColor: c.settingsEdge,
-    borderRadius: 16,
-    borderWidth: 2,
-    gap: 4,
+    backgroundColor: c.surfaceSoft,
+    borderRadius: theme.radius.md,
+    gap: 6,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
   criterion: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 8,
-  },
-  criterionMark: {
-    color: c.trainRed,
-    fontSize: 16,
-    fontWeight: '900',
-    width: 16,
-  },
-  criterionMet: {
-    color: c.statusDone,
+    gap: 10,
   },
   criterionText: {
     color: c.text,
     flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
+    fontFamily: fonts.medium,
+    fontSize: 15,
   },
   criterionMissed: {
-    opacity: 0.55,
+    color: c.textMuted,
   },
   criteriaTime: {
-    color: c.accentText,
-    fontSize: 13,
-    fontWeight: '900',
-    marginTop: 2,
+    borderTopColor: c.border,
+    borderTopWidth: 1,
+    color: c.text,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    marginTop: 4,
+    paddingTop: 10,
     textAlign: 'center',
   },
   unlockBanner: {
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2.5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   unlockText: {
     color: c.white,
-    fontSize: 15,
-    fontWeight: '900',
+    fontFamily: fonts.semibold,
+    fontSize: 16,
     textAlign: 'center',
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 1.5, width: 0 },
-    textShadowRadius: 0,
   },
   time: {
-    color: c.accentText,
-    fontSize: 22,
-    fontWeight: '900',
+    color: c.text,
+    fontFamily: fonts.bold,
+    fontSize: 24,
     textAlign: 'center',
   },
   replayButton: {
@@ -312,10 +301,8 @@ const useStyles = makeStyles((c) => ({
     minHeight: 40,
   },
   replayText: {
-    color: c.text,
-    fontSize: 14,
-    fontWeight: '900',
-    opacity: 0.7,
-    textDecorationLine: 'underline',
+    color: c.accentText,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
   },
 }));

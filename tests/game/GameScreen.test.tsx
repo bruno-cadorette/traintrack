@@ -155,9 +155,9 @@ it('ouvre les règles et les mouvements depuis le bouton d’aide', () => {
   fireEvent.press(screen.getByRole('button', { name: 'Aide' }));
 
   expect(screen.getByText('Règles du jeu')).toBeTruthy();
-  expect(screen.getByText('LIRE LES INDICES')).toBeTruthy();
-  expect(screen.getByText('TRACER AU DOIGT')).toBeTruthy();
-  expect(screen.getByText('LES AUTRES OUTILS')).toBeTruthy();
+  expect(screen.getByText('Lire les indices')).toBeTruthy();
+  expect(screen.getByText('Tracer au doigt')).toBeTruthy();
+  expect(screen.getByText('Les autres outils')).toBeTruthy();
 
   fireEvent.press(screen.getByRole('button', { name: 'Fermer l’aide' }));
   expect(screen.queryByText('Règles du jeu')).toBeNull();
@@ -238,7 +238,8 @@ it('shows the stars earned on a campaign level and what each one needs', () => {
   expect(screen.getByLabelText('2 étoiles sur 3')).toBeTruthy();
   expect(screen.getByText('Sans indice')).toBeTruthy();
   expect(screen.getByText('En moins de 00:47')).toBeTruthy();
-  expect(screen.getByText('✗')).toBeTruthy();
+  expect(screen.getByLabelText('En moins de 00:47 : Terminé')).toBeTruthy();
+  expect(screen.getByLabelText('Sans indice : Non terminé')).toBeTruthy();
 });
 
 it('returns archive wins to the archive instead of the daily summary', () => {

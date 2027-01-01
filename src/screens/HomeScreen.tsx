@@ -1,28 +1,26 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
+import { fonts } from '../app/fonts';
+import { formatDay } from '../app/formatDate';
 import { AppLanguage, t, translateStorageError } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
+import { theme } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { useToday } from '../app/useToday';
 import { GameLogo, MenuButton, MenuTile } from '../components/GameMenu';
-import { RailStage, SkyBackdrop } from '../components/HomeScene';
+import { RailStage, SHEET_OVERLAP, SkyBackdrop } from '../components/HomeScene';
 import { useReduceMotion } from '../components/menuMotion';
+import { useScreenStyles } from '../components/Screen';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { CAMPAIGN_PUZZLE_IDS } from '../content/campaign';
 import { getEquippedLook } from '../content/cosmetics';
 import { InkStamp } from '../components/InkStamp';
-import { DateStamp } from '../components/TicketArt';
+import { DateStamp, TICKET_INK } from '../components/TicketArt';
 import { TicketButton } from '../components/TicketButton';
+import { IconButton } from '../components/ui';
 import { getDailySelectionForDate } from '../content/daily';
 import { parseFreePuzzleId } from '../content/freePlay';
 import { getHellPuzzleId, hellLevelSize } from '../content/hell';
@@ -47,21 +45,10 @@ function getDailyStatus(
   return underWay ? t(language, 'inProgress') : t(language, 'toPlay');
 }
 
-function formatDailyDate(dateKey: string, language: AppLanguage): string {
-  const [year, month, day] = dateKey.split('-').map(Number);
-  try {
-    return new Date(year, month - 1, day).toLocaleDateString(
-      language === 'fr' ? 'fr-CA' : 'en-CA',
-      { day: 'numeric', month: 'long' },
-    );
-  } catch {
-    return dateKey;
-  }
-}
-
 export function HomeScreen({ navigation }: Props) {
   const c = useColors();
   const styles = useStyles();
+  const screenStyles = useScreenStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const daily = getDailySelectionForDate(useToday());
@@ -119,46 +106,19 @@ export function HomeScreen({ navigation }: Props) {
     tutorialOpenedRef.current = true;
     navigation.navigate('Tutorial');
   }, [navigation, progress.isLoading, progress.progress.tutorialSeen]);
-  // The window can measure 0 wide on the first web render; a negative SVG size is invalid.
-  const compact = windowHeight < 900;
-  const logoWidth = Math.max(
-    0,
-    Math.min(windowWidth - 48, 340, windowHeight * (compact ? 0.26 : 0.36)),
-  );
+  const compact = windowHeight < 760;
 
   return (
     <View style={styles.root}>
       <SkyBackdrop animated={animated} height={windowHeight} width={windowWidth} />
 
       <SafeAreaView edges={['top']} style={styles.header}>
-        <GameLogo
-          animated={!reduceMotion}
-          subtitle={t(language, 'homeTitle')}
-          width={logoWidth}
-        />
-      </SafeAreaView>
-
-      <SafeAreaView edges={['top']} pointerEvents="box-none" style={styles.trophyBar}>
-        <Pressable
+        <GameLogo subtitle={t(language, 'homeTitle')} />
+        <IconButton
           accessibilityLabel={t(language, 'leaderboardOpen')}
-          accessibilityRole="button"
-          hitSlop={8}
+          icon="trophy"
           onPress={() => navigation.navigate('Leaderboard')}
-          style={({ pressed }) => [
-            styles.trophy,
-            pressed ? styles.trophyPressed : undefined,
-          ]}
-        >
-          <Svg height={26} viewBox="0 0 26 26" width={26}>
-            <Path
-              d="M7 3 H19 V10 C19 14 16.5 16.5 13 16.5 C9.5 16.5 7 14 7 10 Z M7 5 H3.5 C3.5 9 5 11 7.6 11.6 M19 5 H22.5 C22.5 9 21 11 18.4 11.6 M13 16.5 V20 M8.5 23 H17.5 L16.5 20 H9.5 Z"
-              fill="#F4B400"
-              stroke={c.outline}
-              strokeLinejoin="round"
-              strokeWidth={2}
-            />
-          </Svg>
-        </Pressable>
+        />
       </SafeAreaView>
 
       <View
@@ -173,37 +133,33 @@ export function HomeScreen({ navigation }: Props) {
         />
       </View>
 
-      <SafeAreaView edges={['bottom']} style={styles.ground}>
-        {/* Short phones tighten the menu so the ticket row leaves room for the rail scene. */}
+      <SafeAreaView edges={['bottom']} style={styles.sheet}>
+        {/* Short phones tighten the menu so that the rail scene keeps some room. */}
         <View style={[styles.menu, compact ? styles.menuCompact : undefined]}>
           <MenuButton
             accessibilityHint={campaignProgress}
             accessibilityLabel={t(language, 'playCampaign')}
             disabled={progress.isLoading}
-            edge={c.campaignEdge}
-            face={c.campaignFace}
             icon="campaign"
             onPress={() => navigation.navigate('Campaign')}
-            pulse={animated}
-            size="large"
+            progress={completedCampaignCount / CAMPAIGN_PUZZLE_IDS.length}
             subtitle={campaignProgress}
             title={t(language, 'campaign')}
+            variant="primary"
           />
 
           <MenuButton
             accessibilityHint={dailyStatus}
             accessibilityLabel={t(language, 'dailyPuzzle')}
             badge={{
-              color: dailyDone
-                ? c.statusDone
-                : dailyUnderWay
-                  ? c.statusDraft
-                  : c.statusTodo,
               label: dailyStatus,
+              ...(dailyDone
+                ? { color: c.statusDone, tint: c.statusDoneSoft }
+                : dailyUnderWay
+                  ? { color: c.statusDraft, tint: c.statusDraftSoft }
+                  : { color: c.statusTodo, tint: c.statusTodoSoft }),
             }}
             disabled={progress.isLoading}
-            edge={c.dailyEdge}
-            face={c.dailyFace}
             icon="daily"
             onPress={() => {
               if (dailyDone) {
@@ -221,7 +177,7 @@ export function HomeScreen({ navigation }: Props) {
                 date: daily.date,
               });
             }}
-            subtitle={formatDailyDate(daily.date, language)}
+            subtitle={formatDay(daily.date, language)}
             title={t(language, 'dailyPuzzle')}
           />
 
@@ -234,15 +190,15 @@ export function HomeScreen({ navigation }: Props) {
               detail={weeklyDetail}
               detailColor={
                 weeklyBestTime !== undefined
-                  ? c.statusDone
+                  ? TICKET_INK.done
                   : weeklyUnderWay
-                    ? c.statusDraft
-                    : c.statusTodo
+                    ? TICKET_INK.draft
+                    : TICKET_INK.todo
               }
               disabled={progress.isLoading}
               eyebrow={t(language, 'weeklyTicketEyebrow', {
                 size: `${weeklyProfile.size}×${weeklyProfile.size}`,
-                status: weeklyStatus.toUpperCase(),
+                status: weeklyStatus,
               })}
               onPress={() =>
                 navigation.navigate('Game', {
@@ -254,8 +210,8 @@ export function HomeScreen({ navigation }: Props) {
               stub={
                 // The week's stamp, inked once the challenge is beaten.
                 weeklyBestTime !== undefined ? (
-                  <DateStamp color={c.statusDone} size="small" style={styles.stampTilt}>
-                    <Text style={[styles.stampText, { color: c.statusDone }]}>
+                  <DateStamp color={TICKET_INK.done} size="small" style={styles.stampTilt}>
+                    <Text style={[styles.stampText, { color: TICKET_INK.done }]}>
                       {getWeekNumber(weekly.week)}
                     </Text>
                   </DateStamp>
@@ -275,7 +231,7 @@ export function HomeScreen({ navigation }: Props) {
                   ? describeGrounds(freeDraftPuzzle.terrains, language)
                   : t(language, 'freePlayTagline')
               }
-              detailColor={freeDraftPuzzle ? c.statusDraft : undefined}
+              detailColor={freeDraftPuzzle ? TICKET_INK.draft : undefined}
               disabled={progress.isLoading}
               eyebrow={
                 freeDraftPuzzle
@@ -288,11 +244,11 @@ export function HomeScreen({ navigation }: Props) {
               stub={
                 // One stamp for every trip made, the count inked in it.
                 freeSolvedCount > 0 ? (
-                  <DateStamp color={c.campaignEdge} size="small" style={styles.stampTilt}>
+                  <DateStamp color={TICKET_INK.accent} size="small" style={styles.stampTilt}>
                     <Text
                       adjustsFontSizeToFit
                       numberOfLines={1}
-                      style={[styles.stampText, { color: c.campaignEdge }]}
+                      style={[styles.stampText, { color: TICKET_INK.accent }]}
                     >
                       {freeSolvedCount > 999 ? '999+' : freeSolvedCount}
                     </Text>
@@ -310,7 +266,6 @@ export function HomeScreen({ navigation }: Props) {
           <HellMenuButton
             accessibilityHint={t(language, 'hellTagline')}
             accessibilityLabel={t(language, 'hellTitle')}
-            animated={animated}
             compact={compact}
             disabled={progress.isLoading}
             onPress={() =>
@@ -329,8 +284,6 @@ export function HomeScreen({ navigation }: Props) {
           <View style={styles.tiles}>
             <MenuTile
               accessibilityHint={t(language, 'archiveSubtitle')}
-              edge={c.dailyEdge}
-              face={c.surface}
               icon="archive"
               label={t(language, 'archiveTitle')}
               onPress={() => navigation.navigate('DailyArchive')}
@@ -338,8 +291,6 @@ export function HomeScreen({ navigation }: Props) {
             <MenuTile
               accessibilityHint={t(language, 'shopSubtitle')}
               accessibilityLabel={t(language, 'shopTitle')}
-              edge={c.campaignEdge}
-              face={c.surface}
               icon="shop"
               label={t(language, 'shopTitle')}
               onPress={() => navigation.navigate('Shop')}
@@ -347,8 +298,6 @@ export function HomeScreen({ navigation }: Props) {
             <MenuTile
               accessibilityHint={t(language, 'statsSubtitle')}
               accessibilityLabel={t(language, 'statsTitle')}
-              edge={c.statusDone}
-              face={c.surface}
               icon="stats"
               label={t(language, 'statsTile')}
               onPress={() => navigation.navigate('Stats')}
@@ -356,8 +305,6 @@ export function HomeScreen({ navigation }: Props) {
             <MenuTile
               accessibilityHint={t(language, 'homeSettingsDescription')}
               accessibilityLabel={t(language, 'settings')}
-              edge={c.settingsEdge}
-              face={c.surface}
               icon="settings"
               label={t(language, 'settingsTile')}
               onPress={() => setShowSettings(true)}
@@ -365,7 +312,7 @@ export function HomeScreen({ navigation }: Props) {
           </View>
 
           {progress.storageError ? (
-            <Text style={styles.storageWarning}>
+            <Text style={screenStyles.warning}>
               {translateStorageError(progress.storageError, language)}
             </Text>
           ) : null}
@@ -386,35 +333,20 @@ export function HomeScreen({ navigation }: Props) {
 
 const useStyles = makeStyles((c) => ({
   root: {
-    backgroundColor: c.skyMid,
+    backgroundColor: c.canvas,
     flex: 1,
     overflow: 'hidden',
   },
   header: {
-    alignItems: 'center',
-    paddingTop: 14,
+    alignItems: 'flex-start',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    maxWidth: 460,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    width: '100%',
     zIndex: 2,
-  },
-  trophy: {
-    alignItems: 'center',
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 24,
-    borderWidth: 3,
-    height: 46,
-    justifyContent: 'center',
-    marginLeft: 14,
-    marginTop: 10,
-    width: 46,
-  },
-  trophyBar: {
-    left: 0,
-    position: 'absolute',
-    top: 0,
-    zIndex: 2,
-  },
-  trophyPressed: {
-    transform: [{ scale: 0.94 }],
   },
   stage: {
     flex: 1,
@@ -422,25 +354,26 @@ const useStyles = makeStyles((c) => ({
   },
   // Short phones give the rail scene less room so the whole menu still fits.
   stageCompact: {
-    minHeight: 80,
+    minHeight: 120,
   },
-  ground: {
-    backgroundColor: c.grass,
-    borderTopColor: c.grassDark,
-    borderTopWidth: 4,
+  sheet: {
+    backgroundColor: c.canvas,
+    borderTopLeftRadius: theme.radius.xl,
+    borderTopRightRadius: theme.radius.xl,
+    marginTop: -SHEET_OVERLAP,
   },
   menu: {
     alignSelf: 'center',
-    gap: 14,
+    gap: 12,
     maxWidth: 460,
-    paddingBottom: 18,
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    paddingTop: 18,
     width: '100%',
   },
   menuCompact: {
-    gap: 10,
-    paddingBottom: 12,
+    gap: 9,
+    paddingBottom: 6,
     paddingTop: 14,
   },
   tiles: {
@@ -449,34 +382,21 @@ const useStyles = makeStyles((c) => ({
   },
   tickets: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   stampTilt: {
     transform: [{ rotate: '-10deg' }],
   },
   stampText: {
-    fontSize: 13,
+    fontFamily: fonts.bold,
+    fontSize: 14,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
   },
   stampFaintText: {
     color: c.outline,
-    fontSize: 13,
+    fontFamily: fonts.semibold,
+    fontSize: 14,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    opacity: 0.4,
-  },
-  storageWarning: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 2,
-    color: c.trainRedDark,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 17,
-    overflow: 'hidden',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    opacity: 0.55,
   },
 }));

@@ -1,14 +1,18 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { fonts } from '../app/fonts';
 import { AppLanguage, t } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
+import { theme } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
-import { Padlock, ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
-import { BackButton, ChunkyFrame, MenuIcon } from '../components/GameMenu';
 import { Badge } from '../components/Badge';
+import { ZONE_NAME_KEYS, ZONE_THEMES } from '../components/CampaignMap';
+import { Icon } from '../components/Icon';
+import { ScreenHeader, useScreenStyles } from '../components/Screen';
 import { StarIcon } from '../components/Stars';
+import { ProgressBar, Surface } from '../components/ui';
 import { CAMPAIGN_LEVELS_PER_ZONE } from '../content/campaignLevels';
 import { getLocalDateKey } from '../game/daily';
 import { formatDailyTime } from '../game/dailyProgress';
@@ -43,30 +47,23 @@ function Section({
   children: React.ReactNode;
   title: string;
 }) {
-  const c = useColors();
-  const styles = useStyles();
+  const screenStyles = useScreenStyles();
   return (
-    <ChunkyFrame
-      depth={7}
-      edge={c.settingsEdge}
-      face={c.settingsFace}
-      pressed={false}
-      radius={22}
-      style={styles.section}
-    >
-      <Text accessibilityRole="header" style={styles.sectionTitle}>
+    <Surface radius={theme.radius.lg} raised style={screenStyles.panel}>
+      <Text accessibilityRole="header" style={screenStyles.sectionTitle}>
         {title}
       </Text>
       {children}
-    </ChunkyFrame>
+    </Surface>
   );
 }
 
 export function StatsScreen({ navigation }: Props) {
+  const c = useColors();
   const styles = useStyles();
+  const screenStyles = useScreenStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
-  const { width } = useWindowDimensions();
   const stats = getPlayerStats(progress.progress, getLocalDateKey(new Date()));
   const none = t(language, 'statsNone');
   const achievementStatuses = getAchievementStatuses(progress.progress);
@@ -76,25 +73,17 @@ export function StatsScreen({ navigation }: Props) {
     ...achievementStatuses.filter(({ unlocked }) => unlocked).slice(-3),
     ...achievementStatuses.filter(({ unlocked }) => !unlocked),
   ].slice(0, 3);
-  const columnWidth = Math.min(430, width - 32);
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.hud}>
-        <View style={styles.hudRow}>
-          <BackButton
-            accessibilityLabel={t(language, 'backToMenu')}
-            onPress={() => navigation.goBack()}
-          />
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
-            {t(language, 'stats')}
-          </Text>
-          <MenuIcon kind="stats" size={34} />
-        </View>
-      </SafeAreaView>
+    <View style={screenStyles.root}>
+      <ScreenHeader
+        backLabel={t(language, 'backToMenu')}
+        onBack={() => navigation.goBack()}
+        title={t(language, 'stats')}
+      />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <SafeAreaView edges={['bottom']} style={[styles.column, { width: columnWidth }]}>
+      <ScrollView contentContainerStyle={screenStyles.content}>
+        <SafeAreaView edges={['bottom']} style={screenStyles.column}>
           <Pressable
             accessibilityHint={t(language, 'achievementsSubtitle')}
             accessibilityLabel={t(language, 'achievementsSeeAll')}
@@ -102,12 +91,10 @@ export function StatsScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('Achievements')}
           >
             {({ pressed }) => (
-              <ChunkyFrame
-                depth={7}
-                edge="#6D3FD4"
-                face="#8B5CF6"
+              <Surface
                 pressed={pressed}
-                radius={22}
+                radius={theme.radius.lg}
+                raised
                 style={styles.achievements}
               >
                 <View style={styles.achievementBadges}>
@@ -130,8 +117,8 @@ export function StatsScreen({ navigation }: Props) {
                     })}
                   </Text>
                 </View>
-                <Text style={styles.achievementArrow}>›</Text>
-              </ChunkyFrame>
+                <Icon color={c.textMuted} name="forward" size={20} />
+              </Surface>
             )}
           </Pressable>
 
@@ -176,19 +163,12 @@ export function StatsScreen({ navigation }: Props) {
                         </View>
                       ) : (
                         <View style={styles.zoneStars}>
-                          <Padlock size={12} />
+                          <Icon color={c.textMuted} name="padlock" size={14} weight={2.2} />
                           <Text style={styles.zoneMeta}>{t(language, 'statsLocked')}</Text>
                         </View>
                       )}
                     </View>
-                    <View style={styles.bar}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          { backgroundColor: zoneTheme.banner, width: `${fill * 100}%` },
-                        ]}
-                      />
-                    </View>
+                    <ProgressBar color={zoneTheme.banner} progress={fill} />
                   </View>
                 );
               })}
@@ -228,120 +208,60 @@ export function StatsScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
-  root: {
-    backgroundColor: c.skyMid,
-    flex: 1,
-  },
-  hud: {
-    backgroundColor: c.statusDone,
-    borderBottomColor: c.outline,
-    borderBottomWidth: 3,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-  },
-  hudRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-    paddingTop: 8,
-  },
-  hudTitle: {
-    color: c.white,
-    flex: 1,
-    fontSize: 26,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 3, width: 0 },
-    textShadowRadius: 0,
-  },
-  content: {
-    alignItems: 'center',
-    paddingVertical: 18,
-  },
-  column: {
-    gap: 16,
-  },
   achievements: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
-    padding: 12,
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
   achievementBadges: {
     flexDirection: 'row',
-    gap: 2,
+    gap: 6,
   },
   achievementCopy: {
     flex: 1,
   },
   achievementTitle: {
-    color: c.white,
-    fontSize: 20,
-    fontWeight: '900',
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
+    color: c.text,
+    fontFamily: fonts.semibold,
+    fontSize: 18,
   },
   achievementCount: {
-    color: c.white,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  achievementArrow: {
-    color: c.white,
-    fontSize: 34,
-    fontWeight: '900',
-  },
-  section: {
-    gap: 10,
-    padding: 14,
-  },
-  sectionTitle: {
-    color: c.accentText,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 14,
   },
   tiles: {
     flexDirection: 'row',
     gap: 8,
   },
   tile: {
-    alignItems: 'center',
-    backgroundColor: c.surface,
-    borderColor: c.settingsEdge,
-    borderRadius: 14,
-    borderWidth: 2,
+    backgroundColor: c.surfaceSoft,
+    borderRadius: theme.radius.md,
     flex: 1,
     gap: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
   },
   tileValue: {
     color: c.text,
-    fontSize: 20,
+    fontFamily: fonts.bold,
+    fontSize: 22,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
   },
   tileLabel: {
-    color: c.text,
-    fontSize: 11,
-    fontWeight: '700',
-    opacity: 0.7,
-    textAlign: 'center',
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 16,
   },
   zones: {
-    gap: 8,
+    gap: 14,
+    marginTop: 4,
   },
   zoneRow: {
-    backgroundColor: c.surface,
-    borderColor: c.settingsEdge,
-    borderRadius: 12,
-    borderWidth: 2,
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    gap: 6,
   },
   zoneLocked: {
     opacity: 0.6,
@@ -353,29 +273,18 @@ const useStyles = makeStyles((c) => ({
   },
   zoneName: {
     color: c.text,
-    fontSize: 14,
-    fontWeight: '900',
+    fontFamily: fonts.medium,
+    fontSize: 15,
   },
   zoneStars: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 3,
+    gap: 4,
   },
   zoneMeta: {
-    color: c.text,
-    fontSize: 12,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 14,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-  },
-  bar: {
-    backgroundColor: c.surfaceSunken,
-    borderColor: c.outline,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    height: 10,
-    overflow: 'hidden',
-  },
-  barFill: {
-    height: '100%',
   },
 }));

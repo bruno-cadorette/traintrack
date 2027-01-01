@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { fonts } from '../app/fonts';
 import { t } from '../app/locale';
 import { navigationRef } from '../app/navigation';
+import { theme } from '../app/theme';
 import { makeStyles } from '../app/ThemeProvider';
 import { getAchievement, getUnlockedAchievementIds } from '../game/achievements';
 import { playSound } from '../game/sounds';
@@ -115,19 +117,15 @@ const useStyles = makeStyles((c) => ({
     alignItems: 'center',
     alignSelf: 'center',
     backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 18,
-    borderWidth: 3,
-    elevation: 6,
+    borderColor: c.border,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    boxShadow: '0px 2px 6px rgba(20, 30, 40, 0.1), 0px 10px 28px rgba(20, 30, 40, 0.18)',
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
     maxWidth: 420,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    shadowColor: '#000000',
-    shadowOffset: { height: 4, width: 0 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
+    paddingVertical: 10,
     width: '92%',
   },
   copy: {
@@ -135,31 +133,28 @@ const useStyles = makeStyles((c) => ({
     gap: 1,
   },
   eyebrow: {
-    color: '#8B5CF6',
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 1,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 13,
   },
   title: {
     color: c.text,
+    fontFamily: fonts.semibold,
     fontSize: 17,
-    fontWeight: '900',
   },
   reward: {
     alignItems: 'center',
-    backgroundColor: '#FFF3C4',
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 2,
+    backgroundColor: c.surfaceGold,
+    borderRadius: theme.radius.sm,
     flexDirection: 'row',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
   rewardText: {
-    color: '#1D2B3A',
-    fontSize: 14,
+    color: c.text,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
   },
 }));

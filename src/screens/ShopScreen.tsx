@@ -3,7 +3,6 @@ import { useState } from 'react';
 import {
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -11,13 +10,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { G } from 'react-native-svg';
 
+import { fonts } from '../app/fonts';
 import { AppLanguage, t, translateStorageError, TranslationKey } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
+import { theme } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { CartoonTrain } from '../components/CartoonTrain';
 import { showAlert } from '../components/AppAlert';
-import { BackButton, ChunkyFrame } from '../components/GameMenu';
+import { Icon } from '../components/Icon';
+import { COLUMN_WIDTH, ScreenHeader, useScreenStyles } from '../components/Screen';
 import { TicketIcon } from '../components/Stars';
+import { Surface, Tabs } from '../components/ui';
 import {
   CATALOG,
   Cosmetic,
@@ -97,12 +100,14 @@ function ItemStatus({
   owned: boolean;
   price: number;
 }) {
+  const c = useColors();
   const styles = useStyles();
   if (equipped) {
     return (
       <View style={[styles.status, styles.statusEquipped]}>
-        <Text style={[styles.statusText, styles.statusTextLight]}>
-          {`✓ ${t(language, 'shopEquipped')}`}
+        <Icon color={c.statusDone} name="check" size={17} weight={2.6} />
+        <Text style={[styles.statusText, { color: c.statusDone }]}>
+          {t(language, 'shopEquipped')}
         </Text>
       </View>
     );
@@ -110,7 +115,7 @@ function ItemStatus({
   if (owned) {
     return (
       <View style={[styles.status, styles.statusOwned]}>
-        <Text style={[styles.statusText, styles.statusTextLight]}>{t(language, 'shopEquip')}</Text>
+        <Text style={[styles.statusText, { color: c.white }]}>{t(language, 'shopEquip')}</Text>
       </View>
     );
   }
@@ -181,12 +186,10 @@ function ShopCard({
       style={{ width }}
     >
       {({ pressed }) => (
-        <ChunkyFrame
-          depth={6}
-          edge={equipped ? c.statusDoneEdge : c.settingsEdge}
-          face={c.surface}
+        <Surface
+          border={equipped ? c.statusDone : c.border}
           pressed={pressed}
-          radius={18}
+          radius={theme.radius.lg}
           style={styles.cardFace}
         >
           <View style={[styles.preview, { height: width * 0.66 }]}>
@@ -203,7 +206,7 @@ function ShopCard({
             owned={owned}
             price={item.price}
           />
-        </ChunkyFrame>
+        </Surface>
       )}
     </Pressable>
   );
@@ -211,13 +214,14 @@ function ShopCard({
 
 export function ShopScreen({ navigation }: Props) {
   const styles = useStyles();
+  const screenStyles = useScreenStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<CosmeticKind>('model');
   const look = getEquippedLook(progress.progress);
   const balance = getTicketBalance(progress.progress);
-  const columnWidth = Math.min(430, width - 32);
+  const columnWidth = Math.min(COLUMN_WIDTH, width - 32);
   const cardWidth = Math.floor((columnWidth - CARD_GAP) / 2);
   const items = CATALOG[tab];
   const equippedId = equippedIdFor(tab, progress.progress);
@@ -239,56 +243,36 @@ export function ShopScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.hud}>
-        <View style={styles.hudRow}>
-          <BackButton
-            accessibilityLabel={t(language, 'backToMenu')}
-            onPress={() => navigation.goBack()}
-          />
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
-            {t(language, 'shop')}
-          </Text>
+    <View style={screenStyles.root}>
+      <ScreenHeader
+        backLabel={t(language, 'backToMenu')}
+        onBack={() => navigation.goBack()}
+        right={
           <View
             accessibilityLabel={t(language, 'ticketBalance', { count: balance })}
             accessible
             style={styles.wallet}
           >
-            <TicketIcon size={24} />
+            <TicketIcon size={22} />
             <Text style={styles.walletText}>{balance}</Text>
           </View>
-        </View>
-        <View style={styles.tabs}>
-          {TABS.map(({ kind, labelKey }) => {
-            const selected = tab === kind;
-            return (
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                key={kind}
-                onPress={() => setTab(kind)}
-                style={[styles.tab, selected ? styles.tabSelected : undefined]}
-              >
-                <Text
-                  adjustsFontSizeToFit
-                  numberOfLines={1}
-                  style={[styles.tabText, selected ? styles.tabTextSelected : undefined]}
-                >
-                  {t(language, labelKey)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        }
+        title={t(language, 'shop')}
+      >
+        <Tabs
+          onSelect={setTab}
+          selected={tab}
+          tabs={TABS.map(({ kind, labelKey }) => ({ label: t(language, labelKey), value: kind }))}
+        />
         {/* Above the list, so that a purchase that was not saved is never missed. */}
         {progress.storageError ? (
-          <Text accessibilityLiveRegion="polite" style={styles.storageWarning}>
+          <Text accessibilityLiveRegion="polite" style={screenStyles.warning}>
             {translateStorageError(progress.storageError, language)}
           </Text>
         ) : null}
-      </SafeAreaView>
+      </ScreenHeader>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={screenStyles.content}>
         <SafeAreaView edges={['bottom']} style={[styles.column, { width: columnWidth }]}>
           <View style={styles.grid}>
             {items.map((item) => {
@@ -309,8 +293,8 @@ export function ShopScreen({ navigation }: Props) {
             })}
           </View>
 
-          <View style={styles.earn}>
-            <Text style={styles.earnTitle}>{t(language, 'shopEarnTitle')}</Text>
+          <Surface radius={theme.radius.lg} style={screenStyles.panel}>
+            <Text style={screenStyles.sectionTitle}>{t(language, 'shopEarnTitle')}</Text>
             {[
               t(language, 'shopEarnStar', { count: TICKETS_PER_STAR }),
               t(language, 'shopEarnDaily', { count: TICKETS_PER_DAILY }),
@@ -322,7 +306,7 @@ export function ShopScreen({ navigation }: Props) {
                 <Text style={styles.earnText}>{line}</Text>
               </View>
             ))}
-          </View>
+          </Surface>
         </SafeAreaView>
       </ScrollView>
     </View>
@@ -330,91 +314,20 @@ export function ShopScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
-  storageWarning: {
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 12,
-    borderWidth: 2,
-    color: c.text,
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 18,
-    overflow: 'hidden',
-    padding: 8,
-  },
-  root: {
-    backgroundColor: c.skyMid,
-    flex: 1,
-  },
-  hud: {
-    backgroundColor: c.campaignFace,
-    borderBottomColor: c.outline,
-    borderBottomWidth: 3,
-    gap: 10,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-  },
-  hudRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-    paddingTop: 8,
-  },
-  hudTitle: {
-    color: c.white,
-    flex: 1,
-    fontSize: 26,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 3, width: 0 },
-    textShadowRadius: 0,
-  },
   wallet: {
     alignItems: 'center',
-    backgroundColor: c.surface,
-    borderColor: c.outline,
-    borderRadius: 16,
-    borderWidth: 2.5,
+    backgroundColor: c.surfaceGold,
+    borderRadius: theme.radius.sm,
     flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    gap: 7,
+    minHeight: 36,
+    paddingHorizontal: 12,
   },
   walletText: {
     color: c.text,
-    fontSize: 17,
+    fontFamily: fonts.bold,
+    fontSize: 18,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-  },
-  tabs: {
-    backgroundColor: c.campaignEdge,
-    borderColor: c.outline,
-    borderRadius: 14,
-    borderWidth: 2.5,
-    flexDirection: 'row',
-    padding: 3,
-  },
-  tab: {
-    alignItems: 'center',
-    borderRadius: 10,
-    flex: 1,
-    paddingVertical: 7,
-  },
-  tabSelected: {
-    backgroundColor: c.surface,
-  },
-  tabText: {
-    color: c.white,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  tabTextSelected: {
-    color: c.text,
-  },
-  content: {
-    alignItems: 'center',
-    paddingVertical: 18,
   },
   column: {
     gap: 18,
@@ -425,78 +338,57 @@ const useStyles = makeStyles((c) => ({
     gap: CARD_GAP,
   },
   cardFace: {
-    alignItems: 'center',
-    gap: 6,
+    gap: 8,
     padding: 10,
   },
   preview: {
     alignItems: 'center',
-    alignSelf: 'stretch',
-    backgroundColor: c.surfaceSoft,
-    borderRadius: 12,
+    backgroundColor: c.showcase,
+    borderRadius: theme.radius.sm,
     justifyContent: 'center',
     overflow: 'hidden',
   },
   cardName: {
     color: c.text,
-    fontSize: 14,
-    fontWeight: '900',
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    paddingHorizontal: 2,
   },
   status: {
     alignItems: 'center',
-    alignSelf: 'stretch',
-    borderColor: c.outline,
-    borderRadius: 10,
-    borderWidth: 2,
+    borderRadius: theme.radius.sm,
     flexDirection: 'row',
-    gap: 5,
+    gap: 6,
     justifyContent: 'center',
-    minHeight: 32,
+    minHeight: 36,
   },
   statusEquipped: {
-    backgroundColor: c.statusDone,
+    backgroundColor: c.statusDoneSoft,
   },
   statusOwned: {
-    backgroundColor: c.dailyFace,
+    backgroundColor: c.primary,
   },
   statusPrice: {
     backgroundColor: c.surfaceGold,
   },
   statusLocked: {
     backgroundColor: c.surfaceSunken,
-    opacity: 0.8,
   },
   statusText: {
     color: c.text,
-    fontSize: 14,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-  },
-  statusTextLight: {
-    color: c.white,
-  },
-  earn: {
-    backgroundColor: c.surfaceGlass,
-    borderColor: c.outline,
-    borderRadius: 16,
-    borderWidth: 2.5,
-    gap: 6,
-    padding: 12,
-  },
-  earnTitle: {
-    color: c.accentText,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
   },
   earnRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   earnText: {
-    color: c.text,
-    fontSize: 13,
-    fontWeight: '700',
+    color: c.textMuted,
+    flex: 1,
+    fontFamily: fonts.medium,
+    fontSize: 15,
   },
 }));

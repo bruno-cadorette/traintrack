@@ -2,17 +2,27 @@ import { ComponentProps, PropsWithChildren, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Line, Path } from 'react-native-svg';
 
+import { fonts } from '../app/fonts';
 import { AppLanguage, t } from '../app/locale';
+import { lightPalette } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { DailyProgressDay } from '../game/dailyProgress';
 
 /** Paper of every ticket, the same by day and by night. */
-export const TICKET_CREAM = '#FFF6DE';
-export const TICKET_NOTCH = 11;
-export const TICKET_RADIUS = 16;
+export const TICKET_CREAM = '#FBF6EA';
+/** Cut edge and perforations of the paper. */
+export const TICKET_EDGE = '#D3C8AF';
+/** Inks that stay readable on the paper, by night too. */
+export const TICKET_INK = {
+  accent: lightPalette.primary,
+  done: lightPalette.statusDone,
+  draft: lightPalette.statusDraft,
+  todo: lightPalette.statusTodo,
+} as const;
+export const TICKET_NOTCH = 9;
+const TICKET_RADIUS = 12;
 
 const STUB_HEIGHT = 70;
-const STUB_DEPTH = 4;
 const STUB_GAP = 6;
 const STUB_RADIUS = 8;
 const STUB_NOTCH = 5;
@@ -20,9 +30,9 @@ const STUB_STAMP_ANGLES = [-12, 7, -5, 10, -8, 4, -10];
 
 /** Outer ring, dashed inner ring and their strokes, per stamp size. */
 const STAMP_SIZES = {
-  small: { inner: 26, innerRing: 1, ring: 2.5, size: 34 },
-  large: { inner: 58, innerRing: 1.5, ring: 3, size: 72 },
-  poster: { inner: 72, innerRing: 1.5, ring: 3.5, size: 88 },
+  small: { inner: 26, innerRing: 1, ring: 1.8, size: 34 },
+  large: { inner: 58, innerRing: 1, ring: 2.2, size: 72 },
+  poster: { inner: 72, innerRing: 1, ring: 2.5, size: 88 },
 } as const;
 
 export const WEEKDAY_LABELS: Record<
@@ -76,21 +86,6 @@ export function ticketPath(
     `Q0 0 ${r} 0`,
     'Z',
   ].join(' ');
-}
-
-export function FlameIcon({ size = 22 }: { size?: number }) {
-  const c = useColors();
-  return (
-    <Svg height={size} viewBox="0 0 32 32" width={size}>
-      <G stroke={c.outline} strokeLinejoin="round" strokeWidth={2.5}>
-        <Path
-          d="M16 3 C19 9 26 12 26 20 A10 10 0 0 1 6 20 C6 15 9 12 11 10 C11 14 13 16 15 16 C13 11 14 6 16 3 Z"
-          fill={c.campaignFace}
-        />
-        <Path d="M16 17 C18 20 20 21 20 24 A4 4 0 0 1 12 24 C12 21 14 20 16 17 Z" fill={c.trainGold} strokeWidth={2} />
-      </G>
-    </Svg>
-  );
 }
 
 /** Rubber date stamp: a solid ring around a dashed one, inked in a single colour. */
@@ -208,40 +203,34 @@ export function WeekTickets({
     >
       {width > 0 ? (
         <>
-          <Svg height={STUB_HEIGHT + STUB_DEPTH} style={StyleSheet.absoluteFill} width={width}>
+          <Svg height={STUB_HEIGHT} style={StyleSheet.absoluteFill} width={width}>
             {placed.map(({ left, strip, width: stripWidth }) => {
               const solved = strip[0]!.status === 'completed';
-              const w = stripWidth - 3;
-              const h = STUB_HEIGHT - 3;
+              const w = stripWidth - 1;
+              const h = STUB_HEIGHT - 1;
               const perforations = strip.slice(1).map((_, index) => (index + 1) * stubWidth);
               const outline = ticketPath(w, h, perforations, STUB_RADIUS, STUB_NOTCH);
               return (
-                <G key={strip[0]!.date} opacity={solved ? 1 : 0.55}>
-                  <G transform={`translate(${left + 1.5} ${STUB_DEPTH + 1.5})`}>
-                    <Path d={outline} fill={c.settingsEdge} stroke={c.outline} strokeWidth={2.5} />
-                  </G>
-                  <G transform={`translate(${left + 1.5} 1.5)`}>
-                    <Path
-                      d={outline}
-                      fill={solved ? TICKET_CREAM : c.white}
-                      stroke={c.outline}
-                      strokeDasharray={solved ? undefined : '5 4'}
-                      strokeWidth={2.5}
+                <G key={strip[0]!.date} transform={`translate(${left + 0.5} 0.5)`}>
+                  <Path
+                    d={outline}
+                    fill={solved ? TICKET_CREAM : 'none'}
+                    stroke={solved ? TICKET_EDGE : c.borderStrong}
+                    strokeDasharray={solved ? undefined : '4 4'}
+                    strokeWidth={1}
+                  />
+                  {perforations.map((px) => (
+                    <Line
+                      key={px}
+                      stroke={TICKET_EDGE}
+                      strokeDasharray="3 3"
+                      strokeWidth={1}
+                      x1={px}
+                      x2={px}
+                      y1={STUB_NOTCH + 4}
+                      y2={h - STUB_NOTCH - 4}
                     />
-                    {perforations.map((px) => (
-                      <Line
-                        key={px}
-                        stroke={c.settingsEdge}
-                        strokeDasharray="3 4"
-                        strokeLinecap="round"
-                        strokeWidth={2}
-                        x1={px}
-                        x2={px}
-                        y1={STUB_NOTCH + 5}
-                        y2={h - STUB_NOTCH - 5}
-                      />
-                    ))}
-                  </G>
+                  ))}
                 </G>
               );
             })}
@@ -256,7 +245,7 @@ export function WeekTickets({
                 : day.status === 'missed'
                   ? t(language, 'dailyMissed')
                   : t(language, 'toPlay');
-              const stampColor = day.isToday ? todayStampColor : c.statusDone;
+              const stampColor = day.isToday ? todayStampColor : TICKET_INK.done;
               return (
                 <View
                   accessible
@@ -271,11 +260,11 @@ export function WeekTickets({
                   <Text
                     style={[
                       styles.stubWeekday,
-                      completed ? undefined : styles.stubMuted,
-                      day.isToday ? { color: todayStampColor, opacity: 1 } : undefined,
+                      completed ? styles.stubPrinted : undefined,
+                      day.isToday && completed ? { color: todayStampColor } : undefined,
                     ]}
                   >
-                    {WEEKDAY_LABELS[language].short[day.weekdayIndex]!.toUpperCase()}
+                    {WEEKDAY_LABELS[language].short[day.weekdayIndex]}
                   </Text>
                   {completed ? (
                     <DateStamp
@@ -294,7 +283,7 @@ export function WeekTickets({
                       </Text>
                     </DateStamp>
                   ) : (
-                    <Text style={[styles.stubBlankDate, styles.stubMuted]}>{day.date.slice(-2)}</Text>
+                    <Text style={styles.stubBlankDate}>{day.date.slice(-2)}</Text>
                   )}
                 </View>
               );
@@ -317,36 +306,35 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
   },
   weekTickets: {
-    height: STUB_HEIGHT + STUB_DEPTH,
+    height: STUB_HEIGHT,
   },
   stub: {
     alignItems: 'center',
-    bottom: STUB_DEPTH,
+    bottom: 0,
     gap: 3,
     paddingTop: 8,
     position: 'absolute',
     top: 0,
   },
   stubWeekday: {
-    color: c.outline,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.6,
-    opacity: 0.7,
+    color: c.textMuted,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    lineHeight: 15,
   },
-  stubMuted: {
-    opacity: 0.45,
+  stubPrinted: {
+    color: c.outline,
   },
   stubStampText: {
-    fontSize: 13,
+    fontFamily: fonts.bold,
+    fontSize: 14,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
   },
   stubBlankDate: {
-    color: c.outline,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
     fontSize: 15,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
     marginTop: 8,
   },
 }));

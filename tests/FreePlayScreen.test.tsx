@@ -89,7 +89,7 @@ it('resumes the board left on the table and starts from its settings', () => {
   });
   const { navigation, screen } = renderFreePlay();
 
-  expect(screen.getByText('EN COURS · 7×7')).toBeTruthy();
+  expect(screen.getByText('En cours · 7×7')).toBeTruthy();
   expect(screen.getByText('Gares + Glace')).toBeTruthy();
   expect(screen.getByText(/4 trajets terminés/)).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Reprendre le trajet en cours' }));

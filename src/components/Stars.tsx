@@ -13,20 +13,10 @@ export function StarIcon({ filled, size = 18 }: { filled: boolean; size?: number
       <Path
         d={STAR_PATH}
         fill={filled ? c.trainGold : c.starEmpty}
-        stroke={c.outline}
+        stroke={filled ? c.trainGold : c.starEmpty}
         strokeLinejoin="round"
-        strokeWidth={2.2}
+        strokeWidth={1.6}
       />
-      {filled ? (
-        <Path
-          d="M9.8 10.4 L11.3 7.4"
-          fill="none"
-          opacity={0.7}
-          stroke={c.white}
-          strokeLinecap="round"
-          strokeWidth={1.8}
-        />
-      ) : null}
     </Svg>
   );
 }
@@ -63,11 +53,11 @@ export function TicketIcon({ size = 20 }: { size?: number }) {
       <Path
         d="M2 2.5 H22 V6.2 A1.9 1.9 0 0 0 22 9.8 V13.5 H2 V9.8 A1.9 1.9 0 0 0 2 6.2 Z"
         fill={c.trainGold}
-        stroke={c.outline}
+        stroke={c.trainGold}
         strokeLinejoin="round"
-        strokeWidth={1.8}
+        strokeWidth={1}
       />
-      <Path d="M8 3.5 V12.5" stroke={c.outline} strokeDasharray="1.6 1.6" strokeWidth={1.2} />
+      <Path d="M8 3.5 V12.5" stroke={c.white} strokeDasharray="1.6 1.6" strokeWidth={1.2} />
       <Path
         d="M14.5 5.2 L15.3 7 L17.2 7.2 L15.8 8.4 L16.2 10.3 L14.5 9.3 L12.8 10.3 L13.2 8.4 L11.8 7.2 L13.7 7 Z"
         fill={c.white}
@@ -80,6 +70,6 @@ const styles = StyleSheet.create({
   row: {
     alignItems: 'flex-start',
     flexDirection: 'row',
-    gap: 1,
+    gap: 2,
   },
 });

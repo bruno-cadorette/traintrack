@@ -1,14 +1,18 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { fonts } from '../app/fonts';
 import { AppLanguage, t, TranslationKey } from '../app/locale';
 import { RootStackParamList } from '../app/navigation';
+import { theme } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
-import { BackButton, ChunkyFrame, GameButton } from '../components/GameMenu';
 import { InkStamp } from '../components/InkStamp';
+import { ScreenHeader, useScreenStyles } from '../components/Screen';
+import { TICKET_INK } from '../components/TicketArt';
 import { TicketButton } from '../components/TicketButton';
+import { GameButton, Surface } from '../components/ui';
 import { getEquippedLook, RailLivery } from '../content/cosmetics';
 import {
   canHaveTerrain,
@@ -52,7 +56,6 @@ function SizeChoice({
   selected: boolean;
   size: number;
 }) {
-  const c = useColors();
   const styles = useStyles();
   return (
     <Pressable
@@ -60,26 +63,20 @@ function SizeChoice({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={styles.sizeChoice}
+      style={({ pressed }) => [
+        styles.choice,
+        styles.size,
+        selected ? styles.sizeSelected : undefined,
+        pressed ? styles.pressed : undefined,
+      ]}
     >
-      {({ pressed }) => (
-        <ChunkyFrame
-          depth={4}
-          edge={selected ? c.campaignEdge : c.settingsEdge}
-          face={selected ? c.campaignFace : c.surface}
-          pressed={pressed}
-          radius={12}
-          style={styles.sizeFace}
-        >
-          <Text
-            adjustsFontSizeToFit
-            numberOfLines={1}
-            style={[styles.sizeText, selected ? styles.sizeTextSelected : undefined]}
-          >
-            {sizeLabel(size)}
-          </Text>
-        </ChunkyFrame>
-      )}
+      <Text
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={[styles.sizeText, selected ? styles.sizeTextSelected : undefined]}
+      >
+        {sizeLabel(size)}
+      </Text>
     </Pressable>
   );
 }
@@ -99,7 +96,6 @@ function GroundChoice({
   onPress: () => void;
   terrain: Terrain;
 }) {
-  const c = useColors();
   const styles = useStyles();
   return (
     <Pressable
@@ -108,30 +104,25 @@ function GroundChoice({
       accessibilityState={{ checked, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.groundChoice, disabled ? styles.disabled : undefined]}
+      style={({ pressed }) => [
+        styles.choice,
+        styles.ground,
+        checked ? styles.groundChecked : undefined,
+        disabled ? styles.disabled : undefined,
+        pressed ? styles.pressed : undefined,
+      ]}
     >
-      {({ pressed }) => (
-        <ChunkyFrame
-          depth={5}
-          edge={checked ? c.campaignEdge : c.settingsEdge}
-          face={checked ? c.surfaceGold : c.surface}
-          pressed={pressed}
-          radius={14}
-          style={styles.groundFace}
-        >
-          <View style={[styles.groundPreview, checked ? undefined : styles.groundPreviewOff]}>
-            <TerrainPreview livery={livery} size={16} terrain={terrain} />
-          </View>
-          <Text adjustsFontSizeToFit numberOfLines={1} style={styles.groundLabel}>
-            {t(language, GROUND_SHORT_NAMES[terrain])}
-          </Text>
-          {disabled ? (
-            <Text numberOfLines={1} style={styles.groundNote}>
-              {t(language, 'freePlayBridgeMinSize')}
-            </Text>
-          ) : null}
-        </ChunkyFrame>
-      )}
+      <View style={[styles.groundPreview, checked ? undefined : styles.groundPreviewOff]}>
+        <TerrainPreview livery={livery} size={16} terrain={terrain} />
+      </View>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.groundLabel}>
+        {t(language, GROUND_SHORT_NAMES[terrain])}
+      </Text>
+      {disabled ? (
+        <Text numberOfLines={1} style={styles.groundNote}>
+          {t(language, 'freePlayBridgeMinSize')}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -139,11 +130,10 @@ function GroundChoice({
 export function FreePlayScreen({ navigation }: Props) {
   const c = useColors();
   const styles = useStyles();
+  const screenStyles = useScreenStyles();
   const progress = useProgress();
   const language = progress.progress.settings.language;
   const livery = getEquippedLook(progress.progress).rail;
-  const { width } = useWindowDimensions();
-  const cardWidth = Math.min(430, width - 32);
   const draft = progress.progress.freeDraft;
   const draftPuzzle = draft ? parseFreePuzzleId(draft.puzzleId) : undefined;
   // The board on the table, or the last one solved, sets the starting choices.
@@ -167,27 +157,21 @@ export function FreePlayScreen({ navigation }: Props) {
     }));
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView edges={['top']} style={styles.hud}>
-        <View style={styles.hudRow}>
-          <BackButton
-            accessibilityLabel={t(language, 'backToMenu')}
-            onPress={() => navigation.goBack()}
-          />
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.hudTitle}>
-            {t(language, 'freePlayTitle')}
-          </Text>
-        </View>
-      </SafeAreaView>
+    <View style={screenStyles.root}>
+      <ScreenHeader
+        backLabel={t(language, 'backToMenu')}
+        onBack={() => navigation.goBack()}
+        title={t(language, 'freePlayTitle')}
+      />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <SafeAreaView edges={['bottom']} style={[styles.column, { width: cardWidth }]}>
+      <ScrollView contentContainerStyle={screenStyles.content}>
+        <SafeAreaView edges={['bottom']} style={screenStyles.column}>
           {draft && draftPuzzle ? (
             <View style={styles.resume}>
               <TicketButton
                 accessibilityLabel={t(language, 'freePlayResume')}
                 detail={describeGrounds(draftPuzzle.terrains, language)}
-                detailColor={c.statusDraft}
+                detailColor={TICKET_INK.draft}
                 eyebrow={t(language, 'freePlayResumeEyebrow', { size: sizeLabel(draftPuzzle.size) })}
                 onPress={() =>
                   navigation.navigate('Game', { mode: 'free', puzzleId: draft.puzzleId })
@@ -202,15 +186,8 @@ export function FreePlayScreen({ navigation }: Props) {
             </View>
           ) : null}
 
-          <ChunkyFrame
-            depth={7}
-            edge={c.settingsEdge}
-            face={c.settingsFace}
-            pressed={false}
-            radius={22}
-            style={styles.card}
-          >
-            <Text style={styles.sectionTitle}>{t(language, 'freePlaySizeTitle')}</Text>
+          <Surface radius={theme.radius.lg} raised style={screenStyles.panel}>
+            <Text style={screenStyles.sectionTitle}>{t(language, 'freePlaySizeTitle')}</Text>
             <View style={styles.sizes}>
               {FREE_PLAY_SIZES.map((size) => (
                 <SizeChoice
@@ -222,7 +199,7 @@ export function FreePlayScreen({ navigation }: Props) {
               ))}
             </View>
 
-            <Text style={styles.sectionTitle}>{t(language, 'freePlayGroundTitle')}</Text>
+            <Text style={[screenStyles.sectionTitle, styles.nextSection]}>{t(language, 'freePlayGroundTitle')}</Text>
             <View style={styles.grounds}>
               {TERRAINS.map((terrain) => (
                 <GroundChoice
@@ -241,7 +218,7 @@ export function FreePlayScreen({ navigation }: Props) {
                 ? t(language, 'freePlayNoGround')
                 : `${sizeLabel(settings.size)} · ${describeGrounds(settings.terrains, language)}`}
             </Text>
-          </ChunkyFrame>
+          </Surface>
 
           <GameButton
             label={t(language, 'freePlayStart')}
@@ -250,7 +227,7 @@ export function FreePlayScreen({ navigation }: Props) {
             }
           />
 
-          <Text style={styles.note}>
+          <Text style={screenStyles.note}>
             {solvedCount > 0 ? `${t(language, 'freePlaySolved', { count: solvedCount })} · ` : ''}
             {t(language, 'freePlayRewardNote', {
               size: sizeLabel(FREE_PLAY_REWARD_MIN_SIZE),
@@ -264,92 +241,61 @@ export function FreePlayScreen({ navigation }: Props) {
 }
 
 const useStyles = makeStyles((c) => ({
-  root: {
-    backgroundColor: c.skyMid,
-    flex: 1,
-  },
-  hud: {
-    backgroundColor: c.campaignFace,
-    borderBottomColor: c.outline,
-    borderBottomWidth: 3,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-  },
-  hudRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-    paddingTop: 8,
-  },
-  hudTitle: {
-    color: c.white,
-    flex: 1,
-    fontSize: 26,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 3, width: 0 },
-    textShadowRadius: 0,
-  },
-  content: {
-    alignItems: 'center',
-    paddingVertical: 18,
-  },
-  column: {
-    gap: 14,
-  },
   resume: {
     flexDirection: 'row',
   },
-  card: {
-    gap: 10,
-    padding: 14,
+  nextSection: {
+    marginTop: 8,
   },
-  sectionTitle: {
-    color: c.text,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
+  choice: {
+    alignItems: 'center',
+    backgroundColor: c.surface,
+    borderColor: c.borderStrong,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flex: 1,
+  },
+  pressed: {
     opacity: 0.7,
+  },
+  disabled: {
+    opacity: 0.45,
   },
   sizes: {
     flexDirection: 'row',
     gap: 6,
   },
-  sizeChoice: {
-    flex: 1,
-  },
-  sizeFace: {
-    alignItems: 'center',
-    height: 38,
+  size: {
+    height: 42,
     justifyContent: 'center',
     paddingHorizontal: 2,
   },
+  sizeSelected: {
+    backgroundColor: c.primary,
+    borderColor: c.primary,
+  },
   sizeText: {
     color: c.text,
-    fontSize: 15,
+    fontFamily: fonts.semibold,
+    fontSize: 16,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
   },
   sizeTextSelected: {
     color: c.white,
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 1.5, width: 0 },
-    textShadowRadius: 0,
   },
   grounds: {
     flexDirection: 'row',
     gap: 8,
   },
-  groundChoice: {
-    flex: 1,
-  },
-  groundFace: {
-    alignItems: 'center',
+  ground: {
     gap: 4,
-    paddingBottom: 6,
+    paddingBottom: 8,
     paddingHorizontal: 4,
-    paddingTop: 8,
+    paddingTop: 10,
+  },
+  groundChecked: {
+    backgroundColor: c.primarySoft,
+    borderColor: c.primary,
   },
   groundPreview: {
     alignItems: 'center',
@@ -357,28 +303,23 @@ const useStyles = makeStyles((c) => ({
     justifyContent: 'center',
   },
   groundPreviewOff: {
-    opacity: 0.45,
+    opacity: 0.55,
   },
   groundLabel: {
     color: c.text,
-    fontSize: 13,
-    fontWeight: '900',
+    fontFamily: fonts.semibold,
+    fontSize: 15,
   },
   groundNote: {
     color: c.text,
-    fontSize: 9,
-    fontWeight: '800',
+    fontFamily: fonts.medium,
+    fontSize: 11,
     marginTop: -3,
-    opacity: 0.7,
-  },
-  disabled: {
-    opacity: 0.45,
   },
   choiceSummary: {
-    color: c.text,
-    fontSize: 13,
-    fontWeight: '800',
-    opacity: 0.8,
+    color: c.textMuted,
+    fontFamily: fonts.medium,
+    fontSize: 15,
     textAlign: 'center',
   },
   stampTilt: {
@@ -386,21 +327,9 @@ const useStyles = makeStyles((c) => ({
   },
   stampText: {
     color: c.outline,
-    fontSize: 10,
+    fontFamily: fonts.semibold,
+    fontSize: 11,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    opacity: 0.45,
-  },
-  note: {
-    backgroundColor: c.surfaceGlass,
-    borderRadius: 12,
-    color: c.text,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 17,
-    overflow: 'hidden',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    textAlign: 'center',
+    opacity: 0.55,
   },
 }));

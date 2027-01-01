@@ -2,18 +2,21 @@ import { Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { fonts } from '../app/fonts';
 import { t } from '../app/locale';
 import { DailyShare } from '../app/shareDaily';
-import { Palette } from '../app/theme';
+import { theme } from '../app/theme';
 import { makeStyles, useColors } from '../app/ThemeProvider';
 import { formatDailyTime } from '../game/dailyProgress';
 import { ZONE_THEMES } from './CampaignMap';
 import { dailySceneryIndex, farLayer, SCENERIES } from './GameBackdrop';
+import { Icon } from './Icon';
 import {
   DateStamp,
-  FlameIcon,
   MONTH_SHORT,
   TICKET_CREAM,
+  TICKET_EDGE,
+  TICKET_INK,
   TICKET_NOTCH,
   ticketPath,
   WeekTickets,
@@ -23,11 +26,10 @@ import {
 export const SHARE_CARD_WIDTH = 360;
 const CARD_HEIGHT = 360;
 const CARD_PADDING = 18;
-const CARD_GROUND = 18;
+const WEEK_PADDING = 12;
 
 const TICKET_WIDTH = SHARE_CARD_WIDTH - CARD_PADDING * 2;
 const TICKET_HEIGHT = 188;
-const TICKET_DEPTH = 5;
 const TICKET_STUB = 104;
 
 /** The conductor's punch, through the stub's top corner. */
@@ -88,28 +90,24 @@ function RouteTrack() {
 /** The ticket, notched at the tear-off stub and punched through its corner. */
 function TicketPaper({ serial }: { serial: string }) {
   const c = useColors();
-  const w = TICKET_WIDTH - 3;
-  const h = TICKET_HEIGHT - 3;
+  const w = TICKET_WIDTH - 1;
+  const h = TICKET_HEIGHT - 1;
   const tear = w - TICKET_STUB;
   const outline = `${ticketPath(w, h, [tear])} ${holePath(w - PUNCH_INSET, PUNCH_INSET, PUNCH_RADIUS)}`;
   const barcodeLeft = tear + (TICKET_STUB - BARCODE_WIDTH) / 2;
   const barcodeTop = h - BARCODE_HEIGHT - 16;
   return (
-    <Svg height={TICKET_HEIGHT + TICKET_DEPTH} style={StyleSheet.absoluteFill} width={TICKET_WIDTH}>
-      <G transform={`translate(1.5 ${TICKET_DEPTH + 1.5})`}>
-        <Path d={outline} fill={c.settingsEdge} fillRule="evenodd" stroke={c.outline} strokeWidth={3} />
-      </G>
-      <G transform="translate(1.5 1.5)">
-        <Path d={outline} fill={TICKET_CREAM} fillRule="evenodd" stroke={c.outline} strokeWidth={3} />
+    <Svg height={TICKET_HEIGHT} style={StyleSheet.absoluteFill} width={TICKET_WIDTH}>
+      <G transform="translate(0.5 0.5)">
+        <Path d={outline} fill={TICKET_CREAM} fillRule="evenodd" stroke={TICKET_EDGE} strokeWidth={1} />
         <Line
-          stroke={c.settingsEdge}
-          strokeDasharray="5 5"
-          strokeLinecap="round"
-          strokeWidth={2.5}
+          stroke={TICKET_EDGE}
+          strokeDasharray="4 4"
+          strokeWidth={1.5}
           x1={tear}
           x2={tear}
-          y1={TICKET_NOTCH + 6}
-          y2={h - TICKET_NOTCH - 6}
+          y1={TICKET_NOTCH + 5}
+          y2={h - TICKET_NOTCH - 5}
         />
         {barcodeBars(serial).map((bar) => (
           <Rect
@@ -128,9 +126,8 @@ function TicketPaper({ serial }: { serial: string }) {
 
 /** The day's sky and skyline behind the ticket, as on the arrival screen. */
 function CardBackdrop({ zoneIndex }: { zoneIndex: number }) {
-  const zone = ZONE_THEMES[zoneIndex]!;
   const scenery = SCENERIES[zoneIndex]!;
-  const horizon = CARD_HEIGHT - CARD_GROUND;
+  const horizon = CARD_HEIGHT - 90;
   return (
     <Svg height={CARD_HEIGHT} style={StyleSheet.absoluteFill} width={SHARE_CARD_WIDTH}>
       <Defs>
@@ -140,9 +137,7 @@ function CardBackdrop({ zoneIndex }: { zoneIndex: number }) {
         </LinearGradient>
       </Defs>
       <Rect fill="url(#shareSky)" height={CARD_HEIGHT} width={SHARE_CARD_WIDTH} />
-      <Path d={farLayer(scenery.farShape, SHARE_CARD_WIDTH, horizon)} fill={scenery.far} opacity={0.9} />
-      <Rect fill={zone.ground} height={CARD_GROUND} width={SHARE_CARD_WIDTH} y={horizon} />
-      <Path d={`M0 ${horizon} H${SHARE_CARD_WIDTH}`} stroke={zone.groundEdge} strokeWidth={4} />
+      <Path d={farLayer(scenery.farShape, SHARE_CARD_WIDTH, horizon)} fill={scenery.far} />
     </Svg>
   );
 }
@@ -162,7 +157,7 @@ type ShareTicketProps = DailyShare & {
 export function ShareTicket({ date, days, durationMs, grid, language, ref, streak }: ShareTicketProps) {
   const styles = useStyles();
   const zoneIndex = dailySceneryIndex(date);
-  const stampColor = ZONE_THEMES[zoneIndex]!.bannerDark;
+  const stampColor = ZONE_THEMES[zoneIndex]!.banner;
   const [, month, day] = date.split('-').map(Number);
   const serial = ticketSerial(date);
 
@@ -181,7 +176,7 @@ export function ShareTicket({ date, days, durationMs, grid, language, ref, strea
           <View style={styles.fare}>
             <View>
               <Text allowFontScaling={false} style={styles.brand}>
-                TRAIN <Text style={{ color: stampColor }}>TRACK</Text>
+                Train <Text style={{ color: stampColor }}>Track</Text>
               </Text>
               <Text allowFontScaling={false} style={styles.fareLabel}>
                 {t(language, 'dailyPuzzle')}
@@ -221,7 +216,7 @@ export function ShareTicket({ date, days, durationMs, grid, language, ref, strea
                     {t(language, 'shareTicketStreak')}
                   </Text>
                   <View style={styles.streakRow}>
-                    <FlameIcon size={16} />
+                    <Icon color={TICKET_INK.draft} name="flame" size={16} weight={2.2} />
                     <Text allowFontScaling={false} style={styles.sideValue}>
                       {streak}
                     </Text>
@@ -249,7 +244,7 @@ export function ShareTicket({ date, days, durationMs, grid, language, ref, strea
           </View>
         </View>
 
-        <View>
+        <View style={styles.week}>
           <Text allowFontScaling={false} style={styles.weekLabel}>
             {t(language, 'lastSevenDays')}
           </Text>
@@ -258,20 +253,12 @@ export function ShareTicket({ date, days, durationMs, grid, language, ref, strea
             language={language}
             testID="share-week-tickets"
             todayStampColor={stampColor}
-            width={TICKET_WIDTH}
+            width={TICKET_WIDTH - WEEK_PADDING * 2}
           />
         </View>
       </View>
     </View>
   );
-}
-
-function outlinedText(c: Palette) {
-  return {
-    textShadowColor: c.outline,
-    textShadowOffset: { height: 2, width: 0 },
-    textShadowRadius: 0,
-  } as const;
 }
 
 const useStyles = makeStyles((c) => ({
@@ -281,41 +268,36 @@ const useStyles = makeStyles((c) => ({
     top: 0,
   },
   card: {
-    backgroundColor: c.skyMid,
+    backgroundColor: c.canvas,
     height: CARD_HEIGHT,
     justifyContent: 'space-between',
     overflow: 'hidden',
-    paddingBottom: CARD_GROUND + 8,
-    paddingHorizontal: CARD_PADDING,
-    paddingTop: CARD_PADDING,
+    padding: CARD_PADDING,
     width: SHARE_CARD_WIDTH,
   },
   ticket: {
     flexDirection: 'row',
-    height: TICKET_HEIGHT + TICKET_DEPTH,
+    height: TICKET_HEIGHT,
   },
   fare: {
     flex: 1,
     justifyContent: 'space-between',
-    paddingBottom: TICKET_DEPTH + 12,
+    paddingBottom: 14,
     paddingLeft: 18,
     paddingRight: 10,
     paddingTop: 14,
   },
   brand: {
     color: c.outline,
-    fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: 1.4,
-    lineHeight: 24,
+    fontFamily: fonts.bold,
+    fontSize: 23,
+    lineHeight: 26,
   },
   fareLabel: {
     color: c.outline,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-    opacity: 0.7,
-    textTransform: 'uppercase',
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    opacity: 0.75,
   },
   route: {
     alignItems: 'center',
@@ -324,12 +306,10 @@ const useStyles = makeStyles((c) => ({
   },
   caption: {
     color: c.outline,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-    lineHeight: 11,
-    opacity: 0.55,
-    textTransform: 'uppercase',
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    lineHeight: 13,
+    opacity: 0.65,
   },
   fields: {
     alignItems: 'flex-end',
@@ -341,10 +321,9 @@ const useStyles = makeStyles((c) => ({
   },
   timeValue: {
     color: c.outline,
+    fontFamily: fonts.bold,
     fontSize: 36,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
-    letterSpacing: -0.5,
     lineHeight: 40,
   },
   sideFields: {
@@ -353,9 +332,9 @@ const useStyles = makeStyles((c) => ({
   },
   sideValue: {
     color: c.outline,
+    fontFamily: fonts.bold,
     fontSize: 16,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
     lineHeight: 19,
   },
   streakRow: {
@@ -365,11 +344,10 @@ const useStyles = makeStyles((c) => ({
   },
   serial: {
     color: c.outline,
-    fontSize: 9,
+    fontFamily: fonts.medium,
+    fontSize: 11,
     fontVariant: ['tabular-nums'],
-    fontWeight: '800',
-    letterSpacing: 1,
-    opacity: 0.55,
+    opacity: 0.65,
   },
   stub: {
     alignItems: 'center',
@@ -380,27 +358,32 @@ const useStyles = makeStyles((c) => ({
     transform: [{ rotate: '-12deg' }],
   },
   stampWord: {
+    fontFamily: fonts.bold,
     fontSize: 7,
-    fontWeight: '900',
     letterSpacing: 0.8,
   },
   stampDay: {
+    fontFamily: fonts.bold,
     fontSize: 28,
     fontVariant: ['tabular-nums'],
-    fontWeight: '900',
     lineHeight: 30,
   },
   stampMonth: {
+    fontFamily: fonts.bold,
     fontSize: 10,
-    fontWeight: '900',
     letterSpacing: 1,
   },
+  week: {
+    backgroundColor: c.surface,
+    borderRadius: theme.radius.md,
+    gap: 7,
+    paddingBottom: WEEK_PADDING,
+    paddingHorizontal: WEEK_PADDING,
+    paddingTop: 9,
+  },
   weekLabel: {
-    ...outlinedText(c),
-    color: c.white,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1,
-    marginBottom: 6,
+    color: c.text,
+    fontFamily: fonts.semibold,
+    fontSize: 14,
   },
 }));

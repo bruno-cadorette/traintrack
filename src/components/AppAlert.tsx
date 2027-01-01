@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, AlertButton, Modal, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useDialogStyles } from './dialogStyles';
-import { ChunkyCard, GameButton } from './GameMenu';
+import { Card, GameButton } from './ui';
 
 type PendingAlert = {
   title: string;
@@ -78,7 +78,7 @@ export function AlertHost() {
       visible
     >
       <View style={dialogStyles.modalBackdrop}>
-        <ChunkyCard style={dialogStyles.compactDialog}>
+        <Card style={dialogStyles.compactDialog}>
           <View style={styles.body}>
             <Text style={dialogStyles.title}>{alert.title}</Text>
             {alert.message ? <Text style={dialogStyles.text}>{alert.message}</Text> : null}
@@ -97,7 +97,7 @@ export function AlertHost() {
               }
             />
           ))}
-        </ChunkyCard>
+        </Card>
       </View>
     </Modal>
   );

@@ -40,9 +40,9 @@ export function InkStamp({
   faint = false,
   height,
   inset = 7,
-  innerWidth = 1.5,
+  innerWidth = 1,
   radius,
-  ringWidth = 3,
+  ringWidth = 2,
   shape = 'round',
   style,
   width,
@@ -80,7 +80,7 @@ export function InkStamp({
               borderColor: color,
               borderRadius: outerRadius,
               borderStyle: faint ? 'dashed' : 'solid',
-              borderWidth: faint ? Math.max(1.5, ringWidth - 1) : ringWidth,
+              borderWidth: faint ? Math.max(1.2, ringWidth - 1) : ringWidth,
             },
         style,
       ]}
@@ -93,7 +93,7 @@ export function InkStamp({
             stroke={color}
             strokeDasharray={faint ? '5 4' : undefined}
             strokeLinejoin="round"
-            strokeWidth={faint ? Math.max(1.5, ringWidth - 1) : ringWidth}
+            strokeWidth={faint ? Math.max(1.2, ringWidth - 1) : ringWidth}
           />
         </Svg>
       ) : null}

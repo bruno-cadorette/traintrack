@@ -98,7 +98,7 @@ it('ends by sending the player to the campaign', () => {
   }
   solveCurrentStep(rerender);
 
-  expect(screen.getByText('TUTORIEL TERMINÉ')).toBeTruthy();
+  expect(screen.getByText('Tutoriel terminé')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Commencer la campagne' }));
   expect(navigation.popTo).toHaveBeenCalledWith('Campaign');
 });
